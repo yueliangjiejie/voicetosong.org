@@ -1,0 +1,236 @@
+.tool-body {
+  padding-left: 32rpx;
+  padding-right: 32rpx;
+  padding-bottom: calc(64rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+/* ---------- 节奏型 ---------- */
+.pattern-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.pattern-name {
+  font-size: 40rpx;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.pattern-progress {
+  font-size: 24rpx;
+}
+
+.beat-grid {
+  margin-top: 28rpx;
+  padding: 28rpx 24rpx;
+  display: flex;
+  gap: 12rpx;
+}
+
+.beat-cell {
+  flex: 1;
+  height: 96rpx;
+  border-radius: 12rpx;
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 1rpx solid transparent;
+}
+
+.cell-beat {
+  border-color: rgba(242, 247, 253, 0.1);
+}
+
+.cell-on {
+  background: rgba(61, 169, 252, 0.16);
+}
+
+.cell-lit {
+  background: var(--accent);
+}
+
+.cell-dot {
+  width: 20rpx;
+  height: 20rpx;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.cell-lit .cell-dot {
+  background: var(--on-accent);
+}
+
+.grid-legend {
+  margin-top: 12rpx;
+  display: flex;
+  padding: 0 24rpx;
+  justify-content: space-between;
+  font-size: 22rpx;
+}
+
+.grid-legend text {
+  flex: 2;
+  text-align: center;
+}
+
+.pattern-tip {
+  margin-top: 28rpx;
+  font-size: 24rpx;
+  text-align: center;
+}
+
+.setup-actions {
+  margin-top: 40rpx;
+  display: flex;
+  gap: 24rpx;
+}
+
+.action-btn {
+  flex: 1;
+}
+
+.btn-icon {
+  font-size: 26rpx;
+  line-height: 1;
+}
+
+/* ---------- 跟打 ---------- */
+.tap-pad {
+  margin-top: 40rpx;
+  height: 420rpx;
+  border-radius: 24rpx;
+  background: var(--surface);
+  border: 1rpx solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
+}
+
+.pad-pressed {
+  background: rgba(61, 169, 252, 0.14);
+}
+
+.tap-hint {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.tap-count {
+  font-size: 24rpx;
+  color: var(--muted-foreground);
+}
+
+.tap-feedback {
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.fb-good {
+  color: var(--success);
+}
+
+.fb-warn {
+  color: #e8b04b;
+}
+
+.fb-bad {
+  color: var(--danger);
+}
+
+/* ---------- 单段结果 ---------- */
+.review-card {
+  margin-top: 40rpx;
+  padding: 48rpx 32rpx;
+  text-align: center;
+}
+
+.review-accuracy {
+  font-size: 96rpx;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.acc-good {
+  color: var(--success);
+}
+
+.acc-bad {
+  color: var(--danger);
+}
+
+.review-text {
+  margin-top: 12rpx;
+  font-size: 28rpx;
+  color: var(--foreground);
+}
+
+.review-meta {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+}
+
+/* ---------- 训练完成 ---------- */
+.result-card {
+  margin-top: 40rpx;
+  padding: 40rpx 32rpx;
+  text-align: center;
+}
+
+.card-label {
+  font-size: 24rpx;
+  color: var(--muted-foreground);
+}
+
+.result-score {
+  margin-top: 16rpx;
+  font-size: 96rpx;
+  font-weight: 600;
+  color: var(--accent);
+  line-height: 1.2;
+}
+
+.result-total {
+  font-size: 30rpx;
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+.result-text {
+  margin-top: 8rpx;
+  font-size: 28rpx;
+  color: var(--foreground);
+}
+
+.result-date {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+}
+
+.saved-tip {
+  margin-top: 20rpx;
+  font-size: 24rpx;
+  color: var(--success);
+}
+
+.saving-tip {
+  margin-top: 20rpx;
+  font-size: 24rpx;
+}
+
+.result-actions {
+  margin-top: 48rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.again-btn {
+  width: 100% !important;
+}

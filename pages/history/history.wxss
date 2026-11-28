@@ -1,0 +1,282 @@
+.tab-bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 48rpx;
+  padding: 8rpx 32rpx 0;
+  border-bottom: 1rpx solid var(--border);
+}
+
+.tab-item {
+  position: relative;
+  padding: 16rpx 0;
+  font-size: 28rpx;
+  color: var(--muted-foreground);
+}
+
+.tab-item.tab-active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.tab-item.tab-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1rpx;
+  height: 3rpx;
+  border-radius: 999rpx;
+  background: var(--accent);
+}
+
+.t-name {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.t-score {
+  margin-left: auto;
+  font-size: 28rpx;
+  color: var(--accent);
+}
+
+.t-detail {
+  margin-top: 12rpx;
+}
+
+.t-comment {
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: var(--foreground);
+}
+
+.history-body {
+  padding-left: 32rpx;
+  padding-right: 32rpx;
+  padding-bottom: calc(64rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+.history-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.history-count {
+  font-size: 26rpx;
+  color: var(--muted-foreground);
+}
+
+.state-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32rpx;
+  padding-top: 120rpx;
+}
+
+.state-text {
+  font-size: 26rpx;
+}
+
+.retry-btn {
+  min-height: 72rpx;
+  padding: 0 48rpx;
+  font-size: 26rpx;
+}
+
+.empty-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 40rpx;
+  padding-top: 200rpx;
+}
+
+.empty-text {
+  font-size: 28rpx;
+}
+
+.empty-btn {
+  min-width: 320rpx;
+}
+
+.record-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.record-row {
+  padding: 24rpx;
+}
+
+.record-main {
+  display: block;
+}
+
+.row-hover {
+  opacity: 0.85;
+}
+
+.record-tags {
+  margin-top: 12rpx;
+}
+
+.record-voice {
+  display: inline-block;
+  font-size: 22rpx;
+  color: var(--accent);
+  background: rgba(61, 169, 252, 0.12);
+  border: 1rpx solid var(--button-border);
+  border-radius: 999rpx;
+  padding: 2rpx 18rpx;
+}
+
+.record-toggle {
+  margin-top: 12rpx;
+  font-size: 22rpx;
+}
+
+.record-detail {
+  margin-top: 20rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid var(--border);
+}
+
+.detail-voice {
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: var(--foreground);
+}
+
+.detail-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 16rpx;
+}
+
+.chip {
+  min-width: 68rpx;
+  box-sizing: border-box;
+  padding: 6rpx 16rpx;
+  border-radius: 12rpx;
+  text-align: center;
+  font-size: 24rpx;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-stable {
+  background: rgba(61, 169, 252, 0.16);
+  border: 1rpx solid var(--button-border);
+  color: var(--accent);
+}
+
+.chip-loose {
+  background: var(--surface-2);
+  border: 1rpx solid var(--border);
+  color: var(--muted-foreground);
+}
+
+.detail-songs {
+  margin-top: 16rpx;
+}
+
+.detail-songs-label {
+  font-size: 22rpx;
+  margin-bottom: 8rpx;
+}
+
+.detail-song {
+  font-size: 24rpx;
+  line-height: 1.7;
+}
+
+.detail-empty {
+  font-size: 24rpx;
+}
+
+.record-top {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.record-range {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.record-delta {
+  font-size: 22rpx;
+  padding: 2rpx 14rpx;
+  border-radius: 999rpx;
+}
+
+.delta-up {
+  color: var(--success);
+  background: rgba(95, 212, 164, 0.12);
+}
+
+.delta-down {
+  color: var(--danger);
+  background: rgba(217, 112, 95, 0.12);
+}
+
+.delta-flat {
+  color: var(--muted-foreground);
+  background: rgba(243, 238, 226, 0.08);
+}
+
+.record-del {
+  margin-left: auto;
+  width: 64rpx;
+  height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.del-icon {
+  font-size: 30rpx;
+  line-height: 1;
+  opacity: 0.6;
+}
+
+.del-hover {
+  opacity: 0.6;
+}
+
+.record-bar {
+  position: relative;
+  margin-top: 16rpx;
+  height: 8rpx;
+  border-radius: 999rpx;
+  background: var(--surface-2);
+}
+
+.record-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, var(--accent-dim), var(--accent));
+}
+
+.record-meta {
+  margin-top: 12rpx;
+  font-size: 22rpx;
+  color: var(--muted-foreground);
+}
+
+.list-end {
+  margin-top: 32rpx;
+  text-align: center;
+  font-size: 22rpx;
+}
+

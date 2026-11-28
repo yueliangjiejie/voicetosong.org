@@ -1,0 +1,113 @@
+.tool-body {
+  padding-left: 32rpx;
+  padding-right: 32rpx;
+  padding-bottom: 60rpx;
+}
+
+.section-label {
+  margin: 28rpx 0 16rpx;
+  font-size: 24rpx;
+  color: var(--muted-foreground);
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.pick-chip {
+  min-width: 96rpx;
+  box-sizing: border-box;
+  padding: 14rpx 24rpx;
+  border-radius: 999rpx;
+  background: var(--surface-2);
+  border: 1rpx solid var(--border);
+  font-size: 28rpx;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pick-chip.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.chip-hover {
+  opacity: 0.8;
+}
+
+/* ---------- 结果卡 ---------- */
+.result {
+  margin-top: 36rpx;
+  padding: 32rpx;
+}
+
+.result-head {
+  margin-bottom: 24rpx;
+}
+
+.result-title {
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.chord-seq {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.seq-card {
+  box-sizing: border-box;
+  width: calc((100% - 32rpx) / 3);
+  padding: 20rpx 10rpx;
+  border-radius: 16rpx;
+  background: var(--surface-2);
+  border: 1rpx solid var(--border);
+  text-align: center;
+}
+
+.seq-card.playing {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.seq-roman {
+  font-size: 21rpx;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.seq-card.playing .seq-roman {
+  color: rgba(6, 20, 38, 0.75);
+}
+
+.seq-name {
+  margin-top: 6rpx;
+  font-size: 34rpx;
+  font-weight: 700;
+}
+
+.seq-notes {
+  margin-top: 6rpx;
+  font-size: 20rpx;
+}
+
+.seq-hint {
+  margin-top: 20rpx;
+  font-size: 22rpx;
+}
+
+.action-row {
+  margin-top: 28rpx;
+  display: flex;
+  gap: 20rpx;
+}
+
+.action-btn {
+  flex: 1;
+  min-height: 80rpx;
+  font-size: 28rpx;
+}

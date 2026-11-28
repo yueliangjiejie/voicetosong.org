@@ -1,0 +1,67 @@
+<view class="page-root">
+  <view style="padding-top: {{navTop}}px;">
+    <view class="nav-row" style="height: {{navRowHeight}}px; padding-right: {{navRight}}px;">
+      <view class="nav-back" bindtap="onBack" hover-class="nav-back-hover">
+        <text class="nav-back-arrow">←</text>
+      </view>
+      <view class="nav-title">五度圈</view>
+    </view>
+  </view>
+
+  <view class="tool-body" style="padding-top: {{bodyGap}}px;">
+    <view class="circle-wrap">
+      <view class="circle-center">
+        <view class="center-name num">{{detail.name}}</view>
+        <view class="center-sig muted">{{detail.sigText}}</view>
+      </view>
+      <view
+        wx:for="{{circleKeys}}"
+        wx:key="index"
+        class="circle-key {{item.selected ? 'selected' : ''}}"
+        style="left: {{item.left}}%; top: {{item.top}}%;"
+        data-index="{{item.index}}"
+        bindtap="onKeyTap"
+        hover-class="key-hover"
+      >
+        <text class="ck-name num">{{item.name}}</text>
+        <text class="ck-sig">{{item.sigText}}</text>
+      </view>
+    </view>
+    <view class="circle-hint muted">外圈按纯五度排列，点任意调查看构成音与主要和弦</view>
+
+    <view class="detail card">
+      <view class="detail-head">
+        <text class="detail-title">{{detail.name}} 大调</text>
+        <text class="detail-sub muted">调号 {{detail.sigText}} · 关系小调 {{detail.minor}}{{detail.aliasText}}</text>
+      </view>
+
+      <view class="detail-label">构成音</view>
+      <view class="note-chips">
+        <view
+          class="note-chip"
+          wx:for="{{detail.scaleNotes}}"
+          wx:key="name"
+          data-midi="{{item.midi}}"
+          bindtap="onPlayScaleNote"
+          hover-class="chip-hover"
+        >{{item.name}}</view>
+      </view>
+
+      <view class="detail-label">主要和弦（点按试听）</view>
+      <view class="chord-cards">
+        <view
+          class="chord-card"
+          wx:for="{{detail.chords}}"
+          wx:key="num"
+          data-index="{{index}}"
+          bindtap="onPlayChord"
+          hover-class="chip-hover"
+        >
+          <view class="chord-num num">{{item.num}}</view>
+          <view class="chord-name num">{{item.name}}</view>
+          <view class="chord-notes muted">{{item.notesText}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

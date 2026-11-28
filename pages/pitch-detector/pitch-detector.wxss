@@ -1,0 +1,57 @@
+.tool-body {
+  padding-left: 32rpx;
+  padding-right: 32rpx;
+  padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.detect-area {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.detect-card {
+  width: 100%;
+  padding: 60rpx 32rpx;
+  text-align: center;
+}
+
+.detect-name {
+  font-size: 200rpx;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--muted-foreground);
+}
+
+.detect-name.live {
+  color: var(--accent);
+}
+
+.detect-hz {
+  margin-top: 12rpx;
+  font-size: 36rpx;
+  color: var(--foreground);
+}
+
+.detect-status {
+  margin-top: 20rpx;
+  font-size: 24rpx;
+}
+
+.detect-actions {
+  margin-top: 40rpx;
+}
+
+.detect-btn {
+  width: 100%;
+}
+
+.detect-btn.stop {
+  background: linear-gradient(165deg, #ff9a8d, #e85f50);
+  border-color: rgba(255, 123, 107, 0.55);
+}

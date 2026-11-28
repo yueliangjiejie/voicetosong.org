@@ -1,0 +1,44 @@
+<view class="card">
+  <view class="card-glow"></view>
+  <view class="card-shell">
+    <view class="card-head">
+      <view class="title-wrap">
+        <text class="eyebrow">VOCAL RANGE</text>
+        <text class="title">{{title}}</text>
+      </view>
+      <view class="status-pill">
+        <text class="status-dot"></text>
+        <text class="status-text">{{resultStatus}}</text>
+      </view>
+    </view>
+
+    <view class="result-panel">
+      <view class="note-row">
+        <view class="note-block note-block--low">
+          <text class="note-label">最低音</text>
+          <text class="note-value">{{lowestNote}}</text>
+        </view>
+        <view class="note-divider"></view>
+        <view class="note-block note-block--high">
+          <text class="note-label">最高音</text>
+          <text class="note-value">{{highestNote}}</text>
+        </view>
+      </view>
+      <view class="span-row">
+        <text class="span-label">半音跨度</text>
+        <text class="span-value">{{rangeSpan}}</text>
+      </view>
+    </view>
+
+    <view class="recent-card">
+      <view class="recent-main">
+        <text class="recent-title">{{latestRecord.rangeText}}</text>
+        <text class="recent-date">{{latestRecord.dateLabel}}</text>
+      </view>
+      <view class="recent-meta">
+        <text class="recent-meta-text">{{latestRecord.spanText}}</text>
+        <text class="recent-meta-text recent-meta-text--change">{{latestRecord.changeText}}</text>
+      </view>
+    </view>
+  </view>
+</view>

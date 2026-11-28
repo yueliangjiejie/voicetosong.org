@@ -1,0 +1,71 @@
+<view class="page-root">
+  <view style="padding-top: {{navTop}}px;">
+    <view class="nav-row" style="height: {{navRowHeight}}px; padding-right: {{navRight}}px;">
+      <view class="nav-back" bindtap="onBack" hover-class="nav-back-hover">
+        <text class="nav-back-arrow">←</text>
+      </view>
+      <view class="nav-title">钢琴和弦表</view>
+    </view>
+  </view>
+
+  <view class="tool-body" style="padding-top: {{bodyGap}}px;">
+    <view class="section-label">根音</view>
+    <view class="chip-row">
+      <view
+        class="pick-chip {{item.selected ? 'selected' : ''}}"
+        wx:for="{{roots}}"
+        wx:key="pc"
+        data-pc="{{item.pc}}"
+        bindtap="onRootTap"
+        hover-class="chip-hover"
+      >{{item.name}}</view>
+    </view>
+
+    <view class="section-label">和弦类型</view>
+    <view class="chip-row">
+      <view
+        class="pick-chip {{item.selected ? 'selected' : ''}}"
+        wx:for="{{types}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        bindtap="onTypeTap"
+        hover-class="chip-hover"
+      >{{item.name}}</view>
+    </view>
+
+    <view class="chord-display card">
+      <view class="chord-display-name num">{{chord.name}}</view>
+      <view class="chord-display-notes num">{{chord.notesText}}</view>
+    </view>
+
+    <view class="piano">
+      <view class="white-row">
+        <view
+          wx:for="{{whites}}"
+          wx:key="midi"
+          class="white-key {{item.tone ? 'tone' : ''}} {{item.root ? 'root' : ''}}"
+          data-midi="{{item.midi}}"
+          bindtap="onKeyTap"
+          hover-class="key-hover"
+        >
+          <view class="root-dot" wx:if="{{item.root}}"></view>
+          <text class="key-name">{{item.name}}</text>
+        </view>
+      </view>
+      <view
+        wx:for="{{blacks}}"
+        wx:key="midi"
+        class="black-key {{item.tone ? 'tone' : ''}} {{item.root ? 'root' : ''}}"
+        style="left: {{item.leftPct}}%;"
+        data-midi="{{item.midi}}"
+        bindtap="onKeyTap"
+        hover-class="key-hover"
+      >
+        <text class="key-name black-name">{{item.name}}</text>
+      </view>
+    </view>
+    <view class="piano-hint muted">点亮的是该和弦的键位，带圆点的是根音；点任意键试听单音</view>
+
+    <button class="btn-primary play-chord-btn" hover-class="btn-pressed" bindtap="onPlayChord">播放 {{chord.name}}</button>
+  </view>
+</view>

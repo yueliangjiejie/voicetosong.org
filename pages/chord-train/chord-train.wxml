@@ -1,0 +1,92 @@
+<view class="page-root">
+  <view style="padding-top: {{navTop}}px;">
+    <view class="nav-row" style="height: {{navRowHeight}}px; padding-right: {{navRight}}px;">
+      <view class="nav-back" bindtap="onBack" hover-class="nav-back-hover">
+        <text class="nav-back-arrow">←</text>
+      </view>
+      <view class="nav-title">和弦听辨</view>
+    </view>
+  </view>
+
+  <view class="tool-body" style="padding-top: {{bodyGap}}px;">
+
+    <!-- 起始 -->
+    <block wx:if="{{phase === 'setup'}}">
+      <view class="setup-hero">
+        <view class="setup-title">和弦明暗听辨</view>
+        <view class="setup-copy muted">
+          <view>随机播放一个三和弦，听出它色彩明亮还是暗淡</view>
+          <view>共 {{totalQ}} 题，答完给出评级与逐题解析</view>
+        </view>
+      </view>
+      <button class="btn-primary start-btn" hover-class="btn-pressed" bindtap="onStart">开始听辨</button>
+      <view class="setup-tip muted">可以多听几遍再作答</view>
+    </block>
+
+    <!-- 答题 -->
+    <block wx:if="{{phase === 'quiz'}}">
+      <view class="quiz-head">
+        <view class="quiz-progress num muted">第 {{qIndex}} / {{totalQ}} 题</view>
+        <view class="quiz-score num">答对 {{score}}</view>
+      </view>
+
+      <view class="listen-card card">
+        <view class="listen-label muted">这个和弦是</view>
+        <button class="btn-ghost replay-btn" hover-class="btn-pressed" bindtap="onReplay">
+          <text class="btn-icon">▶</text>
+          <text>播放和弦</text>
+        </button>
+      </view>
+
+      <view class="option-grid">
+        <view
+          class="option card {{optionStates[0]}}"
+          data-option="major"
+          bindtap="onOptionTap"
+          hover-class="option-hover"
+        >
+          <view class="option-name">明亮</view>
+          <view class="option-sub">大三和弦</view>
+        </view>
+        <view
+          class="option card {{optionStates[1]}}"
+          data-option="minor"
+          bindtap="onOptionTap"
+          hover-class="option-hover"
+        >
+          <view class="option-name">暗淡</view>
+          <view class="option-sub">小三和弦</view>
+        </view>
+      </view>
+      <view class="quiz-hint muted" wx:if="{{!feedback}}">点击你认为正确的色彩</view>
+      <view class="quiz-hint {{feedback.correct ? 'hint-good' : 'hint-bad'}}" wx:if="{{feedback}}">{{feedbackText}}</view>
+    </block>
+
+    <!-- 结果 -->
+    <block wx:if="{{phase === 'result' && result}}">
+      <view class="result-card card">
+        <view class="card-label">本次成绩</view>
+        <view class="result-score num">{{result.score}}<text class="result-total">/{{result.total}}</text></view>
+        <view class="result-text">{{result.scoreText}}</view>
+        <view class="result-rating">{{result.rating.title}}</view>
+        <view class="result-desc muted">{{result.rating.desc}}</view>
+        <view class="result-date muted">{{result.dateText}}</view>
+        <view class="saved-tip" wx:if="{{saved}}">成绩已存入历史</view>
+        <view class="saving-tip muted" wx:if="{{saving}}">正在保存成绩…</view>
+      </view>
+
+      <view class="review-card card">
+        <view class="review-title">逐题解析</view>
+        <view class="review-row" wx:for="{{result.review}}" wx:key="index">
+          <text class="review-q num">{{item.text}}</text>
+          <text class="review-tag {{item.correct ? 'tag-good' : 'tag-bad'}}">{{item.correct ? '答对' : '答错'}}</text>
+        </view>
+      </view>
+
+      <view class="result-actions">
+        <button class="btn-primary again-btn" hover-class="btn-pressed" bindtap="onRestart">再练一轮</button>
+        <button class="btn-ghost again-btn" hover-class="btn-pressed" bindtap="onBack">返回首页</button>
+      </view>
+    </block>
+  </view>
+</view>

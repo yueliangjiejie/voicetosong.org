@@ -1,0 +1,211 @@
+.tool-body {
+  padding-left: 32rpx;
+  padding-right: 32rpx;
+  padding-bottom: calc(64rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+/* ---------- 起始 ---------- */
+.setup-hero {
+  padding-top: 40rpx;
+  text-align: center;
+}
+
+.setup-level {
+  font-size: 26rpx;
+}
+
+.setup-note {
+  margin-top: 16rpx;
+  font-size: 120rpx;
+  font-weight: 600;
+  color: var(--accent);
+  line-height: 1.2;
+}
+
+.setup-copy {
+  margin-top: 20rpx;
+  font-size: 26rpx;
+  line-height: 1.8;
+}
+
+.best-line {
+  margin-top: 28rpx;
+  text-align: center;
+  font-size: 24rpx;
+}
+
+.demo-btn {
+  display: flex;
+  width: 100% !important;
+  margin-top: 40rpx;
+}
+
+.btn-icon {
+  font-size: 30rpx;
+  line-height: 1;
+}
+
+.start-btn {
+  width: 100% !important;
+  margin-top: 24rpx;
+}
+
+.setup-tip {
+  margin-top: 28rpx;
+  text-align: center;
+  font-size: 22rpx;
+}
+
+/* ---------- 跟唱中 ---------- */
+.sing-target {
+  margin-top: 48rpx;
+  text-align: center;
+  font-size: 110rpx;
+  font-weight: 600;
+  color: var(--accent);
+  line-height: 1.2;
+}
+
+.dev-display {
+  margin-top: 24rpx;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 12rpx;
+}
+
+.dev-value {
+  font-size: 88rpx;
+  font-weight: 600;
+}
+
+.dev-value.good {
+  color: var(--success);
+}
+
+.dev-value.off {
+  color: var(--danger);
+}
+
+.dev-value.none {
+  color: var(--muted-foreground);
+}
+
+.dev-unit {
+  font-size: 26rpx;
+}
+
+.dev-state {
+  margin-top: 8rpx;
+  text-align: center;
+  font-size: 26rpx;
+}
+
+.dev-state.good {
+  color: var(--success);
+}
+
+.dev-state.off {
+  color: var(--danger);
+}
+
+.dev-state.none {
+  color: var(--muted-foreground);
+}
+
+.hold-bar {
+  margin: 40rpx auto 0;
+  width: 60%;
+  height: 12rpx;
+  border-radius: 999rpx;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.hold-fill {
+  height: 100%;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, var(--accent-dim), var(--accent));
+  transition: width 120ms linear;
+}
+
+.hold-label {
+  margin-top: 10rpx;
+  text-align: center;
+  font-size: 22rpx;
+}
+
+.sing-hint {
+  margin-top: 32rpx;
+  text-align: center;
+  font-size: 24rpx;
+}
+
+.pass-flash {
+  margin-top: 20rpx;
+  text-align: center;
+  font-size: 36rpx;
+  font-weight: 600;
+  color: var(--success);
+}
+
+.end-btn {
+  display: flex;
+  width: 100% !important;
+  margin-top: 56rpx;
+}
+
+/* ---------- 完成 ---------- */
+.result-card {
+  padding: 40rpx 32rpx;
+  text-align: center;
+}
+
+.result-passed {
+  margin-top: 16rpx;
+  font-size: 96rpx;
+  font-weight: 600;
+  color: var(--accent);
+  line-height: 1.2;
+}
+
+.result-total {
+  font-size: 30rpx;
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+.result-score {
+  margin-top: 8rpx;
+  font-size: 28rpx;
+  color: var(--foreground);
+}
+
+.result-date {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+}
+
+.saved-tip {
+  margin-top: 20rpx;
+  font-size: 24rpx;
+  color: var(--success);
+}
+
+.saving-tip {
+  margin-top: 20rpx;
+  font-size: 24rpx;
+}
+
+.result-actions {
+  margin-top: 48rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.again-btn {
+  width: 100% !important;
+}
+

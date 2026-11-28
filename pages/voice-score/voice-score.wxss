@@ -1,0 +1,192 @@
+.tool-body {
+  padding-left: 32rpx;
+  padding-right: 32rpx;
+  padding-bottom: calc(64rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+/* ---------- 起始 ---------- */
+.setup-hero {
+  padding-top: 40rpx;
+  text-align: center;
+}
+
+.setup-title {
+  font-size: 48rpx;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.setup-copy {
+  margin-top: 20rpx;
+  font-size: 26rpx;
+  line-height: 1.8;
+}
+
+.start-btn {
+  width: 100% !important;
+  margin-top: 48rpx;
+}
+
+.btn-icon {
+  width: 32rpx;
+  height: 32rpx;
+}
+
+.setup-tip {
+  margin-top: 28rpx;
+  text-align: center;
+  font-size: 22rpx;
+}
+
+/* ---------- 录音中 ---------- */
+.rec-timer {
+  margin-top: 80rpx;
+  text-align: center;
+  font-size: 110rpx;
+  font-weight: 600;
+  color: var(--accent);
+  line-height: 1.2;
+}
+
+.rec-hint {
+  margin-top: 20rpx;
+  text-align: center;
+  font-size: 26rpx;
+}
+
+.level-bar {
+  margin: 48rpx auto 0;
+  width: 70%;
+  height: 12rpx;
+  border-radius: 999rpx;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.level-fill {
+  height: 100%;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, var(--accent-dim), var(--accent));
+  transition: width 100ms linear;
+}
+
+.stop-btn {
+  width: 100% !important;
+  margin-top: 72rpx;
+}
+
+/* ---------- 结果 ---------- */
+.result-card {
+  margin-top: 24rpx;
+  padding: 40rpx 32rpx;
+  text-align: center;
+}
+
+.result-score {
+  margin-top: 16rpx;
+  font-size: 96rpx;
+  font-weight: 600;
+  color: var(--accent);
+  line-height: 1.2;
+}
+
+.result-total {
+  font-size: 30rpx;
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+.result-date {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+}
+
+.metrics-card {
+  margin-top: 24rpx;
+  padding: 32rpx;
+}
+
+.metric-row {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 12rpx 0;
+}
+
+.metric-name {
+  width: 160rpx;
+  flex-shrink: 0;
+  font-size: 26rpx;
+  color: var(--foreground);
+}
+
+.metric-bar {
+  flex: 1;
+  min-width: 0;
+  height: 10rpx;
+  border-radius: 999rpx;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.metric-fill {
+  height: 100%;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, var(--accent-dim), var(--accent));
+}
+
+.metric-num {
+  width: 80rpx;
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 24rpx;
+  color: var(--muted-foreground);
+}
+
+.comments-card {
+  margin-top: 24rpx;
+  padding: 32rpx;
+}
+
+.comment-item {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  line-height: 1.6;
+}
+
+.comment-dot {
+  color: var(--accent);
+}
+
+.comment-text {
+  color: var(--foreground);
+  min-width: 0;
+}
+
+.saved-tip {
+  margin-top: 24rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: var(--success);
+}
+
+.saving-tip {
+  margin-top: 24rpx;
+  text-align: center;
+  font-size: 24rpx;
+}
+
+.result-actions {
+  margin-top: 40rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.again-btn {
+  width: 100% !important;
+}
+

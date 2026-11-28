@@ -1,0 +1,102 @@
+<view class="page-root {{view === 'practice' ? 'practice-mode' : ''}}">
+  <view class="nav-wrap" style="padding-top: {{navTop}}px;">
+    <view class="nav-row {{view === 'practice' && song ? 'practice-nav' : ''}}" style="height: {{navRowHeight}}px; padding-right: {{navRight}}px;">
+      <view class="nav-back" bindtap="onBack" hover-class="nav-back-hover">
+        <view class="back-arrow"></view>
+      </view>
+      <view class="nav-title" wx:if="{{view !== 'practice' || !song}}">钢琴练习区</view>
+      <view class="practice-nav-inner" wx:if="{{view === 'practice' && song}}">
+        <text class="practice-nav-title">{{song.title}}</text>
+        <view class="toolbar-link" hover-class="row-hover" bindtap="onBackToList">曲目列表</view>
+        <button class="btn-ghost tool-btn" hover-class="btn-pressed" bindtap="onToggleDemo">{{demoPlaying ? '停止示范' : '听示范'}}</button>
+        <button class="btn-primary tool-btn" hover-class="btn-pressed" bindtap="onFollowAction">{{followBtnText}}</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="tool-body" style="padding-top: {{view === 'practice' ? 8 : bodyGap}}px;">
+
+    <!-- ============ 曲目列表 ============ -->
+    <block wx:if="{{view === 'list'}}">
+      <view class="list-hero">
+        <view class="list-hero-title">选一首开始练</view>
+        <view class="list-hero-copy muted">琴键点击即发声，跟弹模式带你弹完整首曲目</view>
+      </view>
+      <view class="song-list">
+        <view
+          class="song-card card"
+          wx:for="{{songs}}"
+          wx:key="key"
+          data-key="{{item.key}}"
+          bindtap="onOpenSong"
+          hover-class="row-hover"
+        >
+          <view class="song-top">
+            <text class="song-title">{{item.title}}</text>
+            <text class="difficulty-tag">{{item.difficulty}}</text>
+          </view>
+          <view class="song-intro muted">{{item.intro}}</view>
+          <view class="song-bottom">
+            <text class="song-best num" wx:if="{{item.bestText}}">{{item.bestText}}</text>
+            <text class="song-go">去练习</text>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- ============ 练习（横屏：顶部工具条 + 全宽键盘） ============ -->
+    <block wx:if="{{view === 'practice' && song}}">
+      <view class="practice-status">
+        <text class="status-progress num {{followDone ? 'status-done' : ''}}" wx:if="{{mode === 'follow'}}">{{progressText}}</text>
+        <text class="status-hint muted">{{hint}}</text>
+      </view>
+
+      <view class="score-row">
+        <scroll-view class="score-strip" scroll-x scroll-into-view="{{chipInto}}" scroll-with-animation>
+          <view class="score-chip {{item.state}}" id="chip-{{item.i}}" wx:for="{{chips}}" wx:key="i">{{item.name}}</view>
+        </scroll-view>
+        <button class="btn-ghost save-sheet-btn" hover-class="btn-pressed" bindtap="onSaveSheet">保存曲谱</button>
+      </view>
+
+      <view class="zone-row">
+        <view class="zone-item">
+          <view class="zone-bar zone-bar-l"></view>
+          <text class="zone-text">左手位 C4–B4</text>
+        </view>
+        <view class="zone-item">
+          <view class="zone-bar zone-bar-r"></view>
+          <text class="zone-text">右手位 C5–C6</text>
+        </view>
+      </view>
+
+      <view class="piano">
+        <view class="white-row">
+          <view
+            wx:for="{{whites}}"
+            wx:key="midi"
+            class="white-key {{stateMap[item.midi]}}"
+            data-midi="{{item.midi}}"
+            bindtap="onKeyTap"
+            hover-class="key-hover"
+          >
+            <text class="key-name">{{item.name}}</text>
+          </view>
+        </view>
+        <view
+          wx:for="{{blacks}}"
+          wx:key="midi"
+          class="black-key {{stateMap[item.midi]}}"
+          style="left: {{item.leftPct}}%; width: {{blackKeyW}}%;"
+          data-midi="{{item.midi}}"
+          bindtap="onKeyTap"
+          hover-class="key-hover"
+        >
+          <text class="key-name black-name">{{item.name}}</text>
+        </view>
+      </view>
+
+      <!-- 曲谱导出用隐藏画布 -->
+      <canvas type="2d" id="scoreCanvas" class="score-canvas"></canvas>
+    </block>
+  </view>
+</view>

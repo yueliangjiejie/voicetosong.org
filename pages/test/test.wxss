@@ -1,0 +1,337 @@
+.test-body {
+  padding-left: 40rpx;
+  padding-right: 40rpx;
+  padding-bottom: calc(64rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+/* ---------- 起始页 ---------- */
+.setup-hero {
+  margin-top: 48rpx;
+  text-align: center;
+}
+
+.setup-title {
+  font-size: 52rpx;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.setup-copy {
+  margin-top: 20rpx;
+  font-size: 26rpx;
+  line-height: 1.7;
+}
+
+.play-pill {
+  display: flex;
+  margin: 56rpx auto 0;
+  border-color: var(--button-border);
+  color: var(--accent);
+}
+
+.play-icon {
+  font-size: 30rpx;
+  line-height: 1;
+}
+
+.start-test-btn {
+  width: 100% !important;
+  margin-top: 32rpx;
+}
+
+.setup-tip {
+  margin-top: 24rpx;
+  text-align: center;
+  font-size: 24rpx;
+}
+
+/* ---------- 录音中 ---------- */
+.rec-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: 24rpx;
+}
+
+.note-display {
+  text-align: left;
+}
+
+.note-name {
+  font-size: 128rpx;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.note-hz {
+  margin-top: 4rpx;
+  font-size: 26rpx;
+}
+
+.rec-timer {
+  font-size: 30rpx;
+  padding-bottom: 12rpx;
+}
+
+.canvas-wrap {
+  margin-top: 24rpx;
+  border: 1rpx solid var(--border);
+  border-radius: 20rpx;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.pitch-canvas {
+  width: 100%;
+  height: 440rpx;
+  display: block;
+}
+
+.sing-hint {
+  margin-top: 24rpx;
+  text-align: center;
+  font-size: 24rpx;
+}
+
+.stop-btn {
+  width: 100% !important;
+  margin-top: 32rpx;
+}
+
+@keyframes note-pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+.playing {
+  animation: note-pulse 0.6s ease infinite;
+}
+
+/* ---------- 结果 ---------- */
+.result-card {
+  margin-top: 24rpx;
+  padding: 48rpx 32rpx;
+  text-align: center;
+}
+
+.result-label {
+  font-size: 24rpx;
+  color: var(--muted-foreground);
+}
+
+.result-range {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 24rpx;
+  margin-top: 20rpx;
+}
+
+.result-note {
+  font-size: 96rpx;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.result-dash {
+  color: var(--muted-foreground);
+  font-size: 48rpx;
+}
+
+.result-span {
+  margin-top: 20rpx;
+  font-size: 28rpx;
+  color: var(--foreground);
+}
+
+.result-date {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+}
+
+.result-bar {
+  position: relative;
+  margin: 36rpx auto 0;
+  height: 10rpx;
+  border-radius: 999rpx;
+  background: var(--surface-2);
+}
+
+.result-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, var(--accent-dim), var(--accent));
+}
+
+.voice-card {
+  margin-top: 24rpx;
+  padding: 32rpx;
+}
+
+.card-label {
+  font-size: 24rpx;
+  color: var(--muted-foreground);
+}
+
+.voice-name {
+  margin-top: 12rpx;
+  font-size: 44rpx;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.voice-desc {
+  margin-top: 10rpx;
+  font-size: 26rpx;
+  line-height: 1.6;
+}
+
+.songs-card {
+  margin-top: 24rpx;
+  padding: 32rpx;
+}
+
+.song-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+  margin-top: 20rpx;
+  padding-bottom: 20rpx;
+  border-bottom: 1rpx solid var(--border);
+}
+
+.song-row:last-of-type {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.song-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.song-title {
+  font-size: 28rpx;
+  color: var(--foreground);
+}
+
+.song-artist {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+}
+
+.song-range {
+  font-size: 24rpx;
+  flex-shrink: 0;
+}
+
+.song-note {
+  margin-top: 20rpx;
+  font-size: 22rpx;
+}
+
+.detail-card {
+  margin-top: 24rpx;
+  padding: 32rpx;
+}
+
+.detail-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.detail-count {
+  font-size: 22rpx;
+}
+
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+  margin-top: 24rpx;
+}
+
+.chip {
+  min-width: 76rpx;
+  box-sizing: border-box;
+  padding: 8rpx 18rpx;
+  border-radius: 12rpx;
+  text-align: center;
+  font-size: 26rpx;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-stable {
+  background: rgba(61, 169, 252, 0.16);
+  border: 1rpx solid var(--button-border);
+  color: var(--accent);
+}
+
+.chip-loose {
+  background: var(--surface-2);
+  border: 1rpx solid var(--border);
+  color: var(--muted-foreground);
+}
+
+.legend {
+  display: flex;
+  gap: 32rpx;
+  margin-top: 24rpx;
+  font-size: 22rpx;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+}
+
+.dot-stable {
+  background: var(--accent);
+}
+
+.dot-loose {
+  background: var(--surface-2);
+  border: 1rpx solid var(--border);
+}
+
+.result-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24rpx;
+  margin-top: 48rpx;
+}
+
+.save-btn {
+  width: 100% !important;
+}
+
+.saved-tip {
+  font-size: 26rpx;
+  color: var(--success);
+}
+
+.restart-btn {
+  min-height: 72rpx;
+  padding: 0 48rpx;
+  font-size: 26rpx;
+}
+

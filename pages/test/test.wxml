@@ -1,0 +1,107 @@
+<view class="page-root">
+  <view style="padding-top: {{navTop}}px;">
+    <view class="nav-row" style="height: {{navRowHeight}}px; padding-right: {{navRight}}px;">
+      <view class="nav-back" bindtap="onBackHome" hover-class="nav-back-hover">
+        <text class="nav-back-arrow">←</text>
+      </view>
+      <view class="nav-title">音域测试</view>
+    </view>
+  </view>
+
+  <view class="test-body" style="padding-top: {{bodyGap}}px;">
+
+    <!-- 起始页 -->
+    <block wx:if="{{phase === 'setup'}}">
+      <view class="setup-hero">
+        <view class="setup-title">录音测音域</view>
+        <view class="setup-copy muted">
+          <view>开始后从低到高慢慢唱一段，滑音或音阶都可以</view>
+          <view>系统实时识别你的音高，唱稳的音会计入音域</view>
+        </view>
+      </view>
+      <button class="btn-ghost play-pill {{warmPlaying ? 'playing' : ''}}" hover-class="btn-pressed" bindtap="onPlayNote">
+        <text class="play-icon">▶</text>
+        <text>试听参考音 A4</text>
+      </button>
+      <button class="btn-primary start-test-btn" hover-class="btn-pressed" bindtap="onStartRecording">
+        <image class="play-icon" src="{{icons.mic}}" mode="aspectFit" />
+        <text>开始录音测试</text>
+      </button>
+      <view class="setup-tip muted">建议在安静环境进行，每个音尽量唱稳半秒以上</view>
+    </block>
+
+    <!-- 录音中 -->
+    <block wx:if="{{phase === 'recording'}}">
+      <view class="rec-head">
+        <view class="note-display">
+          <view class="note-name num">{{currentNote}}</view>
+          <view class="note-hz num muted" wx:if="{{currentHz}}">{{currentHz}}</view>
+        </view>
+        <view class="rec-timer num muted">{{elapsedText}}</view>
+      </view>
+      <view class="canvas-wrap">
+        <canvas id="pitchCanvas" type="2d" class="pitch-canvas"></canvas>
+      </view>
+      <view class="sing-hint muted">从低到高慢慢唱，曲线越高音越高</view>
+      <button class="btn-primary stop-btn" hover-class="btn-pressed" bindtap="onStopTap">停止并查看结果</button>
+    </block>
+
+    <!-- 结果 -->
+    <block wx:if="{{phase === 'result' && result}}">
+      <view class="result-card card">
+        <view class="result-label">你的音域</view>
+        <view class="result-range">
+          <text class="result-note num">{{result.lowName}}</text>
+          <text class="result-dash">—</text>
+          <text class="result-note num">{{result.highName}}</text>
+        </view>
+        <view class="result-span num">{{result.spanText}}</view>
+        <view class="result-date muted">{{result.dateText}}</view>
+        <view class="result-bar">
+          <view class="result-fill" style="left: {{result.barLeft}}%; width: {{result.barWidth}}%;"></view>
+        </view>
+      </view>
+
+      <view class="voice-card card">
+        <view class="card-label">嗓音类型</view>
+        <view class="voice-name">{{result.voiceName}}</view>
+        <view class="voice-desc muted">{{result.voiceDesc}}</view>
+      </view>
+
+      <view class="songs-card card" wx:if="{{result.songs.length > 0}}">
+        <view class="card-label">适合你的歌</view>
+        <view class="song-row" wx:for="{{result.songs}}" wx:key="title">
+          <view class="song-main">
+            <text class="song-title">{{item.title}}</text>
+            <text class="song-artist muted">{{item.artist}}</text>
+          </view>
+          <text class="song-range num muted">{{item.lowName}} – {{item.highName}}</text>
+        </view>
+        <view class="song-note muted">参考音域，实际因唱法而异</view>
+      </view>
+
+      <view class="detail-card card">
+        <view class="detail-head">
+          <text class="card-label">详细结果</text>
+          <text class="detail-count num muted">覆盖 {{result.coveredCount}} 音 · 稳定 {{result.stableCount}} 音</text>
+        </view>
+        <view class="chip-grid">
+          <view class="chip {{item.stable ? 'chip-stable' : 'chip-loose'}}" wx:for="{{result.detail}}" wx:key="midi">{{item.name}}</view>
+        </view>
+        <view class="legend muted">
+          <view class="legend-item"><text class="dot dot-stable"></text><text>稳定覆盖</text></view>
+          <view class="legend-item"><text class="dot dot-loose"></text><text>未稳定</text></view>
+        </view>
+      </view>
+
+      <view class="result-actions">
+        <button class="btn-primary save-btn" hover-class="btn-pressed" wx:if="{{!saved}}" disabled="{{saving}}" bindtap="onSave">
+          {{saving ? '保存中…' : '保存这次结果'}}
+        </button>
+        <view class="saved-tip" wx:if="{{saved}}">已保存到历史记录</view>
+        <button class="btn-ghost restart-btn" hover-class="btn-pressed" bindtap="onRestart">重新测试</button>
+        <button class="btn-ghost restart-btn" hover-class="btn-pressed" bindtap="onBackHome">返回首页</button>
+      </view>
+    </block>
+  </view>
+</view>

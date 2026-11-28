@@ -1,0 +1,87 @@
+<view class="page-root">
+  <view style="padding-top: {{navTop}}px;">
+    <view class="nav-row" style="height: {{navRowHeight}}px; padding-right: {{navRight}}px;">
+      <view class="nav-back" bindtap="onBack" hover-class="nav-back-hover">
+        <text class="nav-back-arrow">←</text>
+      </view>
+      <view class="nav-title">节拍器</view>
+    </view>
+  </view>
+
+  <view class="tool-body" style="padding-top: {{bodyGap}}px;">
+    <!-- 速度 -->
+    <view class="bpm-card card">
+      <view class="bpm-display">
+        <text class="bpm-num num">{{bpm}}</text>
+        <text class="bpm-unit muted">BPM</text>
+      </view>
+      <view class="bpm-controls">
+        <view class="step-btn" bindtap="onBpmMinus" hover-class="step-hover">−</view>
+        <slider
+          class="bpm-slider"
+          min="30"
+          max="240"
+          step="1"
+          value="{{bpm}}"
+          activeColor="#3DA9FC"
+          backgroundColor="rgba(138, 165, 196, 0.3)"
+          block-size="24"
+          bindchanging="onBpmSlide"
+          bindchange="onBpmSlide"
+        />
+        <view class="step-btn" bindtap="onBpmPlus" hover-class="step-hover">+</view>
+      </view>
+    </view>
+
+    <!-- 拍号与重拍 -->
+    <view class="row-card card">
+      <view class="opt-label muted">拍号</view>
+      <view class="sig-row">
+        <view
+          wx:for="{{signatures}}"
+          wx:key="*this"
+          class="sig-chip {{signature === item ? 'active' : ''}}"
+          data-sig="{{item}}"
+          bindtap="onSigTap"
+          hover-class="chip-hover"
+        >{{item}}</view>
+      </view>
+      <view class="accent-row">
+        <text class="opt-label muted">重拍提示</text>
+        <view class="accent-toggle {{accentOn ? 'on' : ''}}" bindtap="onAccentToggle" hover-class="chip-hover">
+          <view class="accent-knob"></view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 拍点指示 -->
+    <view class="beat-row">
+      <view
+        wx:for="{{dots}}"
+        wx:key="i"
+        class="beat-dot {{item.accent ? 'accented' : ''}} {{beatIndex === item.i ? 'current' : ''}}"
+      ></view>
+    </view>
+
+    <!-- 播放 -->
+    <button class="btn-primary play-btn {{playing ? 'playing' : ''}}" bindtap="onTogglePlay">
+      {{playing ? '停止' : '开始'}}
+    </button>
+
+    <!-- 常用速度 -->
+    <view class="tempo-card card">
+      <view class="tempo-head">
+        <text class="section-title">常用速度</text>
+        <view class="save-btn" bindtap="onSaveTempo" hover-class="chip-hover">保存当前速度</view>
+      </view>
+      <view class="tempo-chips" wx:if="{{savedTempos.length}}">
+        <view wx:for="{{savedTempos}}" wx:key="_id" class="tempo-chip">
+          <text class="tempo-val num" data-bpm="{{item.bpm}}" bindtap="onTempoTap">{{item.bpm}}</text>
+          <text class="tempo-del" data-id="{{item._id}}" catchtap="onTempoDelete">✕</text>
+        </view>
+      </view>
+      <view class="tempo-error" wx:elif="{{tempoError}}" bindtap="onTempoRetry">常用速度加载失败，点击重试</view>
+      <view class="tempo-empty muted" wx:else>还没有保存的速度，调好后点右上角保存</view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,87 @@
+<view class="page-root">
+  <view style="padding-top: {{navTop}}px;">
+    <view class="nav-row" style="height: {{navRowHeight}}px; padding-right: {{navRight}}px;">
+      <view class="nav-back" bindtap="onBack" hover-class="nav-back-hover">
+        <text class="nav-back-arrow">←</text>
+      </view>
+      <view class="nav-title">绝对音感测试</view>
+    </view>
+  </view>
+
+  <view class="tool-body" style="padding-top: {{bodyGap}}px;">
+
+    <!-- 起始 -->
+    <block wx:if="{{phase === 'setup'}}">
+      <view class="setup-hero">
+        <view class="setup-title">听音辨键</view>
+        <view class="setup-copy muted">
+          <view>每次随机播放一个音，凭听觉在琴键上点出它</view>
+          <view>共 {{totalQ}} 题，答完给出音感评级</view>
+        </view>
+      </view>
+      <button class="btn-primary start-btn" hover-class="btn-pressed" bindtap="onStart">开始测试</button>
+      <view class="setup-tip muted">建议戴耳机或保持环境安静，效果更准</view>
+    </block>
+
+    <!-- 答题 -->
+    <block wx:if="{{phase === 'quiz'}}">
+      <view class="quiz-head">
+        <view class="quiz-progress num muted">第 {{qIndex}} / {{totalQ}} 题</view>
+        <view class="quiz-score num">答对 {{score}}</view>
+      </view>
+
+      <view class="listen-card card">
+        <view class="listen-label muted">听这个音</view>
+        <view class="listen-hint">再听一遍</view>
+        <button class="btn-ghost replay-btn" hover-class="btn-pressed" bindtap="onReplay">
+          <text class="btn-icon">▶</text>
+          <text>重听</text>
+        </button>
+      </view>
+
+      <view class="piano">
+        <view class="white-row">
+          <view
+            wx:for="{{whites}}"
+            wx:key="midi"
+            class="white-key {{stateMap[item.midi]}}"
+            data-midi="{{item.midi}}"
+            bindtap="onKeyTap"
+            hover-class="key-hover"
+          >
+            <text class="key-name">{{item.name}}</text>
+          </view>
+        </view>
+        <view
+          wx:for="{{blacks}}"
+          wx:key="midi"
+          class="black-key {{stateMap[item.midi]}}"
+          style="left: {{item.leftPct}}%;"
+          data-midi="{{item.midi}}"
+          bindtap="onKeyTap"
+          hover-class="key-hover"
+        >
+          <text class="key-name black-name">{{item.name}}</text>
+        </view>
+      </view>
+      <view class="piano-hint muted" wx:if="{{!feedback}}">点击你听到的那个键</view>
+      <view class="piano-hint {{feedback.correct ? 'hint-good' : 'hint-bad'}}" wx:if="{{feedback}}">{{feedbackText}}</view>
+    </block>
+
+    <!-- 结果 -->
+    <block wx:if="{{phase === 'result' && result}}">
+      <view class="result-card card">
+        <view class="card-label">本次成绩</view>
+        <view class="result-score num">{{result.score}}<text class="result-total">/{{result.total}}</text></view>
+        <view class="result-rating">{{result.rating}}</view>
+        <view class="result-date muted">{{result.dateText}}</view>
+        <view class="saved-tip" wx:if="{{saved}}">成绩已存入历史</view>
+        <view class="saving-tip muted" wx:if="{{saving}}">正在保存成绩…</view>
+      </view>
+      <view class="result-actions">
+        <button class="btn-primary again-btn" hover-class="btn-pressed" bindtap="onRestart">再测一次</button>
+        <button class="btn-ghost again-btn" hover-class="btn-pressed" bindtap="onBack">返回首页</button>
+      </view>
+    </block>
+  </view>
+</view>

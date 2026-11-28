@@ -1,0 +1,65 @@
+<view class="page-root">
+  <view style="padding-top: {{navTop}}px;">
+    <view class="nav-row" style="height: {{navRowHeight}}px; padding-right: {{navRight}}px;">
+      <view class="nav-back" bindtap="onBack" hover-class="nav-back-hover">
+        <text class="nav-back-arrow">←</text>
+      </view>
+      <view class="nav-title">变调工具</view>
+    </view>
+  </view>
+
+  <view class="tool-body" style="padding-top: {{bodyGap}}px;">
+    <view class="input-card card">
+      <input
+        class="transpose-input"
+        value="{{inputText}}"
+        placeholder="输入音或和弦，如 C Em7 F G"
+        placeholder-style="color:#8AA5C4"
+        bindinput="onInput"
+      />
+    </view>
+
+    <view class="shift-card card">
+      <view class="shift-head">
+        <text class="shift-label">移调</text>
+        <text class="shift-value num">{{shiftText}}</text>
+      </view>
+      <slider
+        class="shift-slider"
+        min="-12"
+        max="12"
+        step="1"
+        value="{{shift}}"
+        activeColor="#3DA9FC"
+        backgroundColor="rgba(138,165,196,0.3)"
+        block-size="24"
+        bindchanging="onShift"
+        bindchange="onShift"
+      />
+      <view class="shift-scale num">
+        <text>-12</text>
+        <text>0</text>
+        <text>+12</text>
+      </view>
+    </view>
+
+    <view class="result card" wx:if="{{hasInput}}">
+      <view class="result-label">原句</view>
+      <view class="token-row">
+        <text class="token orig" wx:for="{{originals}}" wx:key="index">{{item}}</text>
+      </view>
+      <view class="result-label">变调后</view>
+      <view class="token-row">
+        <text class="token trans" wx:for="{{results}}" wx:key="index">{{item}}</text>
+      </view>
+      <view class="play-row">
+        <button class="btn-ghost play-btn" hover-class="btn-pressed" bindtap="onPlayOriginal">播放原句</button>
+        <button class="btn-primary play-btn" hover-class="btn-pressed" bindtap="onPlayTransposed">播放变调</button>
+      </view>
+    </view>
+
+    <view class="empty-hint card" wx:else>
+      <text class="muted">输入一串音或和弦，拖动滑杆即可实时变调；裸音名播放单音，带后缀（m / 7 / m7 等）播放和弦。</text>
+    </view>
+  </view>
+</view>

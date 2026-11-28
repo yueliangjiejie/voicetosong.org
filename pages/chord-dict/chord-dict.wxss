@@ -1,0 +1,171 @@
+.tool-body {
+  padding-left: 32rpx;
+  padding-right: 32rpx;
+  padding-bottom: 60rpx;
+}
+
+.section-label {
+  margin: 28rpx 0 16rpx;
+  font-size: 24rpx;
+  color: var(--muted-foreground);
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.pick-chip {
+  min-width: 96rpx;
+  box-sizing: border-box;
+  padding: 14rpx 24rpx;
+  border-radius: 999rpx;
+  background: var(--surface-2);
+  border: 1rpx solid var(--border);
+  font-size: 28rpx;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pick-chip.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.chip-hover {
+  opacity: 0.8;
+}
+
+/* ---------- 和弦展示 ---------- */
+.chord-display {
+  margin-top: 32rpx;
+  padding: 28rpx;
+  text-align: center;
+}
+
+.chord-display-name {
+  font-size: 52rpx;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.chord-display-notes {
+  margin-top: 8rpx;
+  font-size: 28rpx;
+  color: var(--muted-foreground);
+}
+
+/* ---------- 键盘 ---------- */
+.piano {
+  position: relative;
+  margin-top: 28rpx;
+  height: 320rpx;
+  border-radius: 16rpx;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1rpx solid var(--border);
+}
+
+.white-row {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+.white-key {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 12rpx;
+  background: #edf3fa;
+  border-right: 1px solid rgba(10, 23, 41, 0.3);
+  border-radius: 0 0 8rpx 8rpx;
+}
+
+.white-key:last-child {
+  border-right: none;
+}
+
+.white-key.tone {
+  background: #7fbcf5;
+}
+
+.white-key.root {
+  background: var(--accent);
+}
+
+.root-dot {
+  position: absolute;
+  top: 10rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: var(--on-accent);
+}
+
+.key-name {
+  font-size: 20rpx;
+  color: #14243d;
+  font-weight: 600;
+}
+
+.white-key.root .key-name {
+  color: var(--on-accent);
+}
+
+.black-key {
+  position: absolute;
+  top: 0;
+  width: 4.43%;
+  height: 58%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 8rpx;
+  background: #0e1d33;
+  border: 1px solid rgba(242, 247, 253, 0.18);
+  border-radius: 0 0 8rpx 8rpx;
+  z-index: 2;
+}
+
+.black-key.tone {
+  background: #2e8fe8;
+}
+
+.black-key.root {
+  background: var(--accent);
+}
+
+.black-name {
+  color: #f2f7fd;
+  font-size: 17rpx;
+  white-space: nowrap;
+}
+
+.black-key.root .black-name {
+  color: var(--on-accent);
+}
+
+.key-hover {
+  opacity: 0.85;
+}
+
+.piano-hint {
+  margin-top: 14rpx;
+  font-size: 22rpx;
+  text-align: center;
+}
+
+.play-chord-btn {
+  margin-top: 36rpx;
+  width: 100%;
+}

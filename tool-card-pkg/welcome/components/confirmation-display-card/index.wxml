@@ -1,0 +1,9 @@
+<view class="confirmation-display-card" wx:if="{{questions.length}}">
+  <view class="card">
+    <text class="badge">待确认</text>
+    <view class="question" wx:for="{{questions}}" wx:key="*this">
+      <view class="number">{{index + 1}}</view>
+      <text class="question-text">{{item}}</text>
+    </view>
+  </view>
+</view>

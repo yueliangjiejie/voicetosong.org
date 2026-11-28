@@ -1,0 +1,9 @@
+{
+  "miniprogramRoot": "",
+  "__compileDebugInfo__": {
+    "useSummer": true
+  },
+  "libVersion": "3.17.1",
+  "appid": "wxbaae68e91fe2a5ae",
+  "compileType": "miniprogram"
+}

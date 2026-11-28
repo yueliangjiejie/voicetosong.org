@@ -1,0 +1,108 @@
+<view class="page-root">
+  <!-- 导航层 -->
+  <view class="nav-layer" style="padding-top: {{navTop}}px;">
+    <view class="nav-row" style="height: {{navRowHeight}}px; padding-right: {{navRight}}px;">
+      <view class="nav-brand">
+        <image src="{{icons.mic}}" mode="aspectFit" />
+        <text>音域测试</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="body" style="padding-top: {{bodyGap}}px;">
+    <!-- 找到你的音域 · 测试大卡 -->
+    <view class="hero card" hover-class="entry-hover" bindtap="onStartTest">
+      <view class="hero-top">
+        <view class="hero-icon-wrap">
+          <image class="hero-icon" src="{{icons.mic}}" mode="aspectFit" />
+        </view>
+        <view class="hero-title-block">
+          <view class="hero-title">找到你的音域</view>
+          <view class="hero-desc">听参考音跟着唱，测出能稳定覆盖的最低音与最高音</view>
+        </view>
+      </view>
+      <view class="hero-scale">
+        <view class="hero-scale-track">
+          <view class="hero-scale-fill"></view>
+        </view>
+        <view class="hero-scale-notes num">
+          <text>C2</text><text>C3</text><text>C4</text><text>C5</text><text>C6</text>
+        </view>
+      </view>
+      <view class="hero-action">
+        <text class="hero-action-text">开始测试</text>
+        <view class="entry-arrow entry-arrow-accent"></view>
+      </view>
+    </view>
+
+    <!-- 工具入口 -->
+    <view class="section-head">
+      <text class="section-title">全部工具</text>
+    </view>
+    <view class="entry-list">
+      <view
+        class="entry card"
+        wx:for="{{mainEntries}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        bindtap="onOpenEntry"
+        hover-class="entry-hover"
+      >
+        <image wx:if="{{item.icon}}" class="entry-icon" src="{{item.icon}}" mode="aspectFit" />
+        <view wx:else class="entry-badge">{{item.badge}}</view>
+        <view class="entry-body">
+          <view class="entry-name">{{item.name}}</view>
+          <view class="entry-desc muted">{{item.desc}}</view>
+          <view class="entry-best num" wx:if="{{item.bestText}}">{{item.bestText}}</view>
+        </view>
+        <view class="entry-arrow"></view>
+      </view>
+    </view>
+
+    <!-- 乐理工具 -->
+    <view class="section-head">
+      <text class="section-title">乐理工具</text>
+    </view>
+    <view class="entry-list">
+      <view
+        class="entry card"
+        wx:for="{{musicEntries}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        bindtap="onOpenEntry"
+        hover-class="entry-hover"
+      >
+        <image wx:if="{{item.icon}}" class="entry-icon" src="{{item.icon}}" mode="aspectFit" />
+        <view wx:else class="entry-badge">{{item.badge}}</view>
+        <view class="entry-body">
+          <view class="entry-name">{{item.name}}</view>
+          <view class="entry-desc muted">{{item.desc}}</view>
+        </view>
+        <view class="entry-arrow"></view>
+      </view>
+    </view>
+
+    <!-- 更多乐器 -->
+    <view class="section-head">
+      <text class="section-title">更多乐器</text>
+    </view>
+    <view class="entry-list">
+      <view
+        class="entry card"
+        wx:for="{{instrumentEntries}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        bindtap="onOpenEntry"
+        hover-class="entry-hover"
+      >
+        <image wx:if="{{item.icon}}" class="entry-icon" src="{{item.icon}}" mode="aspectFit" />
+        <view wx:else class="entry-badge">{{item.badge}}</view>
+        <view class="entry-body">
+          <view class="entry-name">{{item.name}}</view>
+          <view class="entry-desc muted">{{item.desc}}</view>
+        </view>
+        <view class="entry-arrow"></view>
+      </view>
+    </view>
+  </view>
+</view>

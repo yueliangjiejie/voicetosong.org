@@ -1,0 +1,70 @@
+.confirmation-display-card {
+  width: 750rpx;
+  box-sizing: border-box;
+  padding: 56rpx 40rpx;
+  background: #f6f1ea;
+  font-family: -apple-system, "PingFang SC", sans-serif;
+  color: #3a2414;
+}
+
+.card {
+  background: #fffdf9;
+  border-radius: 44rpx;
+  padding: 44rpx 40rpx 16rpx;
+  box-shadow: 0 16rpx 48rpx rgba(120, 70, 20, .08);
+}
+
+.badge {
+  display: inline-block;
+  background: #ff8a3d;
+  color: #fff;
+  font-size: 24rpx;
+  font-weight: 650;
+  line-height: 1.5;
+  border-radius: 999rpx;
+  padding: 8rpx 20rpx;
+}
+
+.question {
+  display: flex;
+  align-items: flex-start;
+  padding: 28rpx 0;
+  font-size: 32rpx;
+  line-height: 1.5;
+}
+
+.question + .question {
+  border-top: 2rpx solid #f0e4d6;
+}
+
+.number {
+  flex: none;
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background: #ffe3cf;
+  color: #d4651a;
+  font-size: 26rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2rpx;
+  margin-right: 24rpx;
+}
+
+.question-text {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+@media (prefers-color-scheme: dark) {
+  .confirmation-display-card { background: #111111; color: #e6d5c5; }
+  .card { background: #191919; box-shadow: 0 16rpx 48rpx rgba(0, 0, 0, .2); }
+  .badge { background: #a94f1b; color: #fff3e8; }
+  .question + .question { border-top-color: #3a3028; }
+  .number { background: #3d291c; color: #ffa66b; }
+}

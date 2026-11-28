@@ -1,0 +1,81 @@
+<view class="page-root">
+  <view style="padding-top: {{navTop}}px;">
+    <view class="nav-row" style="height: {{navRowHeight}}px; padding-right: {{navRight}}px;">
+      <view class="nav-back" bindtap="onBack" hover-class="nav-back-hover">
+        <text class="nav-back-arrow">←</text>
+      </view>
+      <view class="nav-title">通用调音器</view>
+    </view>
+  </view>
+
+  <view class="tool-body" style="padding-top: {{bodyGap}}px;">
+    <!-- 读数卡 -->
+    <view class="reading-card card">
+      <view class="reading-main">
+        <view class="detected-name num {{inTune ? 'tuned' : ''}}">{{detectedName}}</view>
+        <view class="detected-meta">
+          <text class="muted num" wx:if="{{detectedHz}}">{{detectedHz}}</text>
+          <text class="muted" wx:else>目标 {{targetName}} · {{targetHz}}</text>
+        </view>
+      </view>
+      <view class="cents-block">
+        <view class="cents-num num {{level}}">{{centsText}}</view>
+        <view class="cents-label muted">音分</view>
+      </view>
+    </view>
+
+    <!-- 指针色带 -->
+    <view class="gauge">
+      <view class="gauge-band"></view>
+      <view class="gauge-pointer {{level}}" style="left: {{needlePct}}%;"></view>
+      <view class="gauge-scale num">
+        <text>-50</text>
+        <text>0</text>
+        <text>+50</text>
+      </view>
+    </view>
+    <view class="status-line {{level}}">{{statusText}}</view>
+
+    <!-- 实时波动图 -->
+    <view class="wave-card card">
+      <canvas type="2d" id="waveCanvas" class="wave-canvas"></canvas>
+    </view>
+
+    <!-- 乐器预设 -->
+    <view class="section-head">
+      <text class="section-title">乐器预设</text>
+    </view>
+    <view class="preset-row">
+      <view
+        wx:for="{{presets}}"
+        wx:key="key"
+        class="preset-chip {{activePreset === item.key ? 'active' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="onPresetTap"
+        hover-class="chip-hover"
+      >{{item.name}}</view>
+    </view>
+
+    <!-- 音位 -->
+    <scroll-view class="note-scroll" scroll-x>
+      <view class="note-row">
+        <view
+          wx:for="{{noteChips}}"
+          wx:key="midi"
+          class="note-chip {{item.selected ? 'active' : ''}}"
+          data-midi="{{item.midi}}"
+          bindtap="onNoteTap"
+          hover-class="chip-hover"
+        >{{item.name}}</view>
+      </view>
+    </scroll-view>
+    <view class="note-hint muted">点击音位切换目标音，弹奏或哼唱对应音即可调音</view>
+
+    <!-- 开始 / 停止 -->
+    <view class="action-wrap">
+      <button class="btn-primary listen-btn {{listening ? 'stop' : ''}}" bindtap="onToggle">
+        {{listening ? '停止调音' : '开始调音'}}
+      </button>
+    </view>
+  </view>
+</view>

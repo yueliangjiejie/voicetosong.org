@@ -1,0 +1,22 @@
+/* 小程序 button reset */
+wx-button:not([size=mini]) {
+  width: initial;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: initial;
+  margin-right: initial;
+  border: none;
+}
+
+/* 小程序 box-sizing 设置为 border-box */
+scroll-view, input, picker {
+  box-sizing: border-box;
+  height: initial;
+}
+
+/* 小程序 textarea */
+textarea {
+  box-sizing: border-box;
+  min-height: 150px;
+}
