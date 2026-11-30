@@ -295,6 +295,8 @@ textarea.input{min-height:140px;padding:12px;resize:vertical;line-height:1.5}
 .share-empty h2{color:var(--text);font-size:20px;margin-bottom:8px}
 
 /* ---------- misc ---------- */
+.closing-links{margin:10px 0 0;padding-left:18px;display:grid;gap:6px}
+.closing-links li{margin:0}
 .eyebrow{font-size:14px;color:var(--mint);font-weight:600;letter-spacing:0}
 .not-found{padding-block:80px;max-width:60ch}
 .not-found h1{font-size:clamp(30px,4vw,44px);margin-bottom:12px}

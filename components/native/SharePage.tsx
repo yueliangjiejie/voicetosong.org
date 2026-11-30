@@ -20,10 +20,10 @@ export default function SharePage({ content }: { content: PageContent }) {
       <SiteHeader config={siteConfig} />
       <main id="main" className="page">
         <article className="shell share-page">
-          <header className="share-hero">
+          <div className="share-hero">
             <h1>{content.h1}</h1>
             {content.heroText ? <p className="share-lead">{renderCopy(content.heroText)}</p> : null}
-          </header>
+          </div>
 
           <div className="share-stage">
             <SharePlayer />

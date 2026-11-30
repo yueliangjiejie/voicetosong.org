@@ -1,6 +1,6 @@
 {
   "title": "The Voicetosong Voice Library: Licensed Voices and Their Licences",
-  "description": "How the Voicetosong voice library works: your own voice is the default, library voices are licensed one by one, and every row names where the voice comes from and what its licence allows.",
+  "description": "How the Voicetosong voice library works: your own voice is the default, and every library voice names its source and what its licence allows.",
   "h1": "The voice library",
   "heroText": "Your own recording is the default voice and needs no permission from anyone. The library is the other way in: voices whose owners agreed to be sung with, listed with their source and the kind of licence that lets the site use them.",
   "sections": [
