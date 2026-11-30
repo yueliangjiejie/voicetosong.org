@@ -38,7 +38,7 @@ const PLANS: Plan[] = [
       "60 songs a month",
       "MP3 download of every song",
       "Commercial use",
-      "One share link per song",
+      "Takes up to 3 minutes",
     ],
   },
   {

@@ -136,6 +136,10 @@ export function SiteFooter({ config }: { config?: SiteConfig }) {
             © {new Date().getFullYear()} {config?.brandName ?? "Voicetosong"}. Songs are made
             from your own voice; keep the rights you record with.
           </p>
+          <p className="footer-updated">
+            Pricing, terms and pages last updated{" "}
+            <time dateTime="2026-11-30">30 November 2026</time>
+          </p>
           <p>
             Built on <a href="https://shipsite.ai">ShipSite</a>
           </p>
