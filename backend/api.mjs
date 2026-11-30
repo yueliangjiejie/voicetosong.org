@@ -441,8 +441,36 @@ async function events(request, env) {
 // empty: the page keeps its "unlock when the engine key is connected" hint.
 // A provider hiccup answers the same empty list rather than an error, so the
 // picker never blocks the core task (own-voice needs no library entry).
+// The site's own catalogue, served as data whether or not the engine key is
+// connected: the voice picker and /voices/ rows read these entries. The three
+// library voices are the site's own royalty-free synth voices (no impersonation);
+// the visitor's own recording is the default and needs no library entry.
+const BUILTIN_VOICES = [
+  {
+    id: "cartoon",
+    name: "Cartoon",
+    source: "Voicetosong built-in synth voice",
+    licence: "royalty-free",
+    note: "An original synth voice, free to use in any song the tool makes.",
+  },
+  {
+    id: "monster",
+    name: "Monster",
+    source: "Voicetosong built-in synth voice",
+    licence: "royalty-free",
+    note: "An original synth voice, free to use in any song the tool makes.",
+  },
+  {
+    id: "crooner",
+    name: "Crooner",
+    source: "Voicetosong built-in synth voice",
+    licence: "royalty-free",
+    note: "An original synth style, not an imitation of any named singer.",
+  },
+];
+
 async function voices(request, env) {
-  if (!musicfyConfigured(env)) return json({ voices: [] });
+  if (!musicfyConfigured(env)) return json({ voices: BUILTIN_VOICES });
   try {
     const list = await listVoices(env);
     const mapped = list
@@ -450,11 +478,17 @@ async function voices(request, env) {
         id: String(v?.voice_id ?? v?.id ?? v?.uuid ?? ""),
         name: String(v?.name ?? v?.title ?? v?.display_name ?? ""),
       }))
-      .filter((v) => v.id && v.name);
-    return json({ voices: mapped });
+      .filter((v) => v.id && v.name)
+      .map((v) => ({
+        ...v,
+        source: "Engine voice catalogue",
+        licence: "catalogue voice · provider licence applies",
+        note: "Read from the engine catalogue at request time.",
+      }));
+    return json({ voices: [...BUILTIN_VOICES, ...mapped] });
   } catch (err) {
     console.error("voices_failed", err?.message ?? err);
-    return json({ voices: [] });
+    return json({ voices: BUILTIN_VOICES });
   }
 }
 

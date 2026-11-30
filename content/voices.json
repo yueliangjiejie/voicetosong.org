@@ -10,6 +10,53 @@
       "body": "The tool opens on My own voice. Record or upload a take and the song is built on it; nothing else has to be chosen, and no library voice has to be granted anything for the default to work."
     },
     {
+      "id": "voice-catalogue",
+      "title": "The voices in the library right now",
+      "body": "Every voice the tool offers, where it comes from and what its licence lets you do with the song. Your own voice is the default. The three synth voices are the site's own: they imitate no named singer and need no permission from anyone.",
+      "table": {
+        "rows": [
+          {
+            "cells": [
+              "My own voice",
+              "Your microphone or your own recording",
+              "Own recording",
+              "Your voice, your rights: nothing is licensed from anyone else."
+            ]
+          },
+          {
+            "cells": [
+              "Cartoon",
+              "Voicetosong built-in synth voice",
+              "Royalty-free",
+              "An original synth voice, free to use in any song the tool makes."
+            ]
+          },
+          {
+            "cells": [
+              "Monster",
+              "Voicetosong built-in synth voice",
+              "Royalty-free",
+              "An original synth voice, free to use in any song the tool makes."
+            ]
+          },
+          {
+            "cells": [
+              "Parody crooner",
+              "Voicetosong built-in synth voice",
+              "Royalty-free",
+              "An original synth style, not an imitation of any named singer."
+            ]
+          }
+        ],
+        "columns": [
+          "Voice",
+          "Source",
+          "Licence",
+          "What it lets you do"
+        ]
+      }
+    },
+    {
       "id": "how-the-library-is-licensed",
       "title": "How the library is licensed",
       "body": "A library voice is only listed once its owner has agreed to it being used to make songs on Voicetosong. Each row names the voice, where it comes from and the licence category that covers it, so a visitor can see why the site may use it before choosing it. Voices whose terms do not allow this use are not listed."

@@ -3,6 +3,7 @@ import { AppHook } from "@/components/native/AppHook";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { uiStringsFor } from "@/lib/ui-strings";
+import { BUILTIN_VOICES } from "@/lib/voices";
 import type { UiStrings } from "@/lib/ui-strings";
 import { renderCopy } from "./PageSections";
 
@@ -28,12 +29,14 @@ type VoiceFile = { file: File; name: string; seconds: number; sizeMB: string; ur
 type Result = { url: string; seconds: number };
 type Dl = { state: "locked" | "busy" | "ready"; note?: string };
 
-// The supplier catalogue is fetched when the engine is configured; these two
-// in-house synth voices keep the library real when it is not (no impersonations).
-const LIBRARY_FALLBACK: LibraryVoice[] = [
-  { id: "cartoon", name: "Cartoon", licence: "in-house synth voice, royalty-free" },
-  { id: "monster", name: "Monster", licence: "in-house synth voice, royalty-free" },
-];
+// The site's own catalogue (lib/voices.ts) is the library before the engine
+// answers, so the picker always names each voice's source and licence. Voices
+// read from a connected engine catalogue are appended by the fetch below.
+const LIBRARY_FALLBACK: LibraryVoice[] = BUILTIN_VOICES.map((v) => ({
+  id: v.id,
+  name: v.label,
+  licence: `${v.licence} · ${v.source}`,
+}));
 
 function fmtTime(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
@@ -660,11 +663,10 @@ export default function VoiceToSongTool({
                 type="file"
                 className="vh-input"
                 accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm"
-                data-tool-input="source"
+                name="take" data-tool-input="take"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   if (f) void acceptFile(f);
-                  e.target.value = "";
                 }}
               />
               <strong>{strings.dropSwap}</strong>
@@ -704,11 +706,10 @@ export default function VoiceToSongTool({
                   type="file"
                   className="vh-input"
                   accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm"
-                  data-tool-input="source"
+                  name="take" data-tool-input="take"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
                     if (f) void acceptFile(f);
-                    e.target.value = "";
                   }}
                 />
                 <strong>{strings.dropTitle}</strong>
@@ -782,6 +783,7 @@ export default function VoiceToSongTool({
           <button
             type="button"
             className="btn btn--primary btn--big primary"
+            data-tool-primary
             data-jtbd-action="generate-song"
             aria-disabled={!voice || phase === "working" ? true : undefined}
             onClick={onPrimary}
@@ -918,6 +920,7 @@ export default function VoiceToSongTool({
                 </button>
               </div>
               {dl.note ? <p className="tool-note">{dl.note}</p> : null}
+              {dl.state === "ready" ? <AppHook variant="download" /> : null}
               <AppHook variant="result" />
               {shareLink ? (
                 <p className="tool-note">
@@ -931,12 +934,12 @@ export default function VoiceToSongTool({
       <div className="demo-block">
         <p className="demo-row">
           {strings.demoTitle}{" "}
-          <button type="button" className="demo-btn" onClick={() => void loadDemo()}>
+          <button type="button" className="demo-btn" data-shipsite-example onClick={() => void loadDemo()}>
             {strings.demoAction}
           </button>{" "}
           {strings.demoNote}
         </p>
-        <p className="demo-credit">{strings.demoCredit}</p>
+        <p className="demo-credit" data-shipsite-example-credit>{strings.demoCredit}</p>
       </div>
     </div>
   );

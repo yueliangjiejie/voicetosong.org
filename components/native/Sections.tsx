@@ -14,7 +14,7 @@ export function Inline({ text }: { text: string }): ReactNode {
       parts.push(
         <a key={key++} href={match[2]}>
           {match[1]}
-        </a>,
+        </a>
       );
     } else if (match[3]) {
       parts.push(<strong key={key++}>{match[3]}</strong>);

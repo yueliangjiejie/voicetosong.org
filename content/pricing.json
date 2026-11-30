@@ -73,16 +73,24 @@
             "cells": [
               "Voice upload length",
               "Up to 3 minutes",
-              "Up to 8 minutes",
+              "Up to 3 minutes",
               "Up to 8 minutes"
             ]
           },
           {
             "cells": [
-              "Watermark on the preview",
-              "Yes",
-              "No",
-              "No"
+              "Song you hear",
+              "The complete song, unwatermarked",
+              "The complete song, unwatermarked",
+              "The complete song, unwatermarked"
+            ]
+          },
+          {
+            "cells": [
+              "Share links per song",
+              "1",
+              "1",
+              "1"
             ]
           },
           {

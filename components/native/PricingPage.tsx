@@ -24,7 +24,8 @@ const PLANS: Plan[] = [
     features: [
       "One song a day, no account",
       "30 songs a month once you sign in with Google",
-      "A share link for every song",
+      "The complete song, unwatermarked",
+      "One share link per song",
     ],
   },
   {
@@ -37,7 +38,7 @@ const PLANS: Plan[] = [
       "60 songs a month",
       "MP3 download of every song",
       "Commercial use",
-      "Three share links per song",
+      "One share link per song",
     ],
   },
   {
@@ -139,8 +140,9 @@ export default function PricingPage({ content }: { content: PageContent }) {
               ))}
             </div>
             <p className="tier-soon-note">
-              Nothing is charged today: paid plans open later. The free song plays and shares while they
-              wait, and MP3 downloads arrive with Creator and Studio.
+              Nothing is charged today: the payment account is not connected yet, so checkout stays
+              closed for Creator and Studio while their prices stay as listed. The free song plays and
+              shares in the meantime, and MP3 downloads come with Creator and Studio.
             </p>
           </div>
         </section>

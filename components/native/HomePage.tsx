@@ -215,6 +215,13 @@ export default function HomePage({ content }: { content: PageContent }) {
                       <br />
                       <Link href="/privacy/">How recordings are kept</Link>
                     </p>
+                    <p>
+                      The rest of the site: <Link href="/turn-your-voice-into-a-song/">the steps of turning a voice into a song</Link>,{" "}
+                      <Link href="/ai-song-cover-generator/">song covers</Link>,{" "}
+                      <Link href="/voices/">the voice library and its licences</Link>,{" "}
+                      <Link href="/usage-rights/">what a finished song may be used for</Link>, and{" "}
+                      <Link href="/about/">who runs the studio</Link>.
+                    </p>
                   </aside>
                 </div>
               </section>
