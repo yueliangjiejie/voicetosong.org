@@ -66,6 +66,8 @@
     </view>
     <view class="piano-hint muted">点亮的是该和弦的键位，带圆点的是根音；点任意键试听单音</view>
 
-    <button class="btn-primary play-chord-btn" hover-class="btn-pressed" bindtap="onPlayChord">播放 {{chord.name}}</button>
+    <view class="chord-play-gap">
+      <button class="btn-primary play-chord-btn" hover-class="btn-pressed" bindtap="onPlayChord">播放 {{chord.name}}</button>
+    </view>
   </view>
 </view>

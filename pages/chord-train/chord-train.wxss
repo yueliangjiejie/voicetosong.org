@@ -23,9 +23,12 @@
   line-height: 1.8;
 }
 
+.start-gap {
+  margin-top: 48rpx;
+}
+
 .start-btn {
   width: 100% !important;
-  margin-top: 48rpx;
 }
 
 .setup-tip {

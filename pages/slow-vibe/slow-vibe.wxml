@@ -1,0 +1,86 @@
+<view class="page-root">
+  <view style="padding-top: {{navTop}}px;">
+    <view class="nav-row" style="height: {{navRowHeight}}px; padding-right: {{navRight}}px;">
+      <view class="nav-back" bindtap="onBack" hover-class="nav-back-hover">
+        <text class="nav-back-arrow">←</text>
+      </view>
+      <view class="nav-title">{{heroTitle}}</view>
+    </view>
+  </view>
+
+  <view class="fx-body" style="padding-top: {{bodyGap}}px;">
+    <view class="fx-hero">
+      <view class="fx-title">{{heroTitle}}</view>
+      <view class="fx-tag">{{heroTag}}</view>
+      <view class="fx-desc muted">{{heroDesc}}</view>
+    </view>
+
+    <view class="preset-row">
+      <view
+        class="preset-chip {{presetIndex === index ? 'active' : ''}}"
+        wx:for="{{presets}}"
+        wx:key="tag"
+        data-index="{{index}}"
+        bindtap="onPresetTap"
+        hover-class="chip-hover"
+      >{{item.label}} {{item.tag}}</view>
+    </view>
+
+    <block wx:if="{{phase === 'setup'}}">
+      <view class="rec-card card">
+        <view class="rec-hint muted">点击开始录音，清唱 3–30 秒，唱完停止即可应用效果</view>
+        <view class="record-gap">
+      <button class="btn-primary record-btn" hover-class="btn-pressed" bindtap="onStart">
+          <view class="mic-chip"><image class="mic-photo" src="/assets/mt-icons/brand-mic.png" mode="aspectFill" /></view>
+          <text>开始录清唱</text>
+        </button>
+    </view>
+      </view>
+    </block>
+
+    <block wx:if="{{phase === 'recording'}}">
+      <view class="rec-live card">
+        <view class="rec-timer num">{{elapsedText}}</view>
+        <view class="rec-pulse-wrap"><view class="rec-pulse"></view></view>
+        <view class="rec-hint muted">正在录音，请保持清唱</view>
+        <view class="stop-gap">
+      <button class="btn-primary stop-btn" hover-class="btn-pressed" bindtap="onStopTap">停止录音</button>
+    </view>
+      </view>
+    </block>
+
+    <block wx:if="{{phase === 'ready'}}">
+      <view class="ready-card card">
+        <view class="ready-info">
+          <text class="ready-label">已录清唱</text>
+          <text class="ready-dur num">{{recordDurationText}}</text>
+        </view>
+        <view class="ready-actions">
+          <button class="btn-ghost small-btn" hover-class="btn-pressed" bindtap="onRestart">重录</button>
+          <button class="btn-primary small-btn" hover-class="btn-pressed" bindtap="onApply">{{applyLabel}}</button>
+        </view>
+      </view>
+    </block>
+
+    <block wx:if="{{phase === 'result' && processed}}">
+      <view class="result-card card">
+        <view class="result-head">
+          <text class="result-label">效果预览</text>
+          <text class="result-tag num">{{processed.label}} {{processed.tag}} · {{processed.durationText}}</text>
+        </view>
+        <button class="play-btn {{playing ? 'playing' : ''}}" hover-class="btn-pressed" bindtap="onTogglePlay">
+          <text class="play-glyph">{{playing ? '■' : '▶'}}</text>
+          <text>{{playing ? '停止' : '试听效果'}}</text>
+        </button>
+        <view class="result-actions">
+          <button class="btn-ghost small-btn" hover-class="btn-pressed" bindtap="onSave" disabled="{{saving || saved}}">{{saved ? '已保存' : '保存到本地'}}</button>
+          <button class="btn-ghost small-btn" open-type="share">分享给好友</button>
+        </view>
+        <view class="result-note muted">效果音频已生成在本机，保存后可在文件目录中找到</view>
+      </view>
+      <view class="restart-gap">
+      <button class="btn-ghost restart-again" hover-class="btn-pressed" bindtap="onRestart">再录一段</button>
+    </view>
+    </block>
+  </view>
+</view>

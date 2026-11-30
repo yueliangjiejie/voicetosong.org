@@ -12,7 +12,13 @@ const aliases = {
   "tool.voice": "/assets/mt-icons/tool-voice.png",
   "tool.piano": "/assets/mt-icons/tool-piano.png",
   "nav.history": "/assets/mt-icons/nav-history.png",
-  "brand.mic": "/assets/mt-icons/brand-mic.png"
+  "brand.mic": "/assets/mt-icons/brand-mic.png",
+  "tool.circle": "/assets/mt-icons/tool-circle.png",
+  "tool.progression": "/assets/mt-icons/tool-progression.png",
+  "tool.transpose": "/assets/mt-icons/tool-transpose.png",
+  "tool.chorddict": "/assets/mt-icons/tool-chorddict.png",
+  "tool.detector": "/assets/mt-icons/tool-detector.png",
+  "action.export": "/assets/mt-icons/action-export.png"
 };
 
 module.exports = Object.assign({}, generated, aliases);

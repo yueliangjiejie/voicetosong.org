@@ -103,6 +103,7 @@ page {
 .nav-brand image {
   width: 36rpx;
   height: 36rpx;
+  border-radius: 8rpx;
 }
 
 /* ---------- 按钮 ---------- */

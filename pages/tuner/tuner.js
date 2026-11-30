@@ -1,9 +1,12 @@
 const nav = require('../../utils/nav');
 const notes = require('../../utils/notes');
 const pitchUtil = require('../../utils/pitch');
+const play = require('../../utils/play');
 
 const SAMPLE_RATE = 16000;
-const WAVE_LEN = 96;
+// frameSize 单位为 KB：4KB ≈ 2048 样本 ≈ 128ms/帧，指针响应及时，模拟器与真机均可正常启动
+const FRAME_SIZE_KB = 4;
+const START_WATCHDOG_MS = 3000;
 const HOLD_MS = 400;
 const IDLE_TEXT = '选择目标音后点击开始调音';
 const LISTEN_TEXT = '聆听中，请弹奏或哼唱…';
@@ -16,6 +19,15 @@ const PRESETS = [
   { key: 'kalimba', name: '卡林巴', notes: [60, 62, 64, 65, 67, 69, 71, 72] }
 ];
 
+// 表窗刻度：-50 ～ +50 音分，每 5 音分一格，-50/-25/0/25/50 为主刻度
+function buildTicks() {
+  const ticks = [];
+  for (let c = -50; c <= 50; c += 5) {
+    ticks.push({ pos: c + 50, major: c % 25 === 0 });
+  }
+  return ticks;
+}
+
 Page({
   data: {
     navTop: 0,
@@ -25,6 +37,7 @@ Page({
     presets: PRESETS.map(function (p) { return { key: p.key, name: p.name }; }),
     activePreset: 'guitar',
     noteChips: [],
+    ticks: buildTicks(),
     targetMidi: 40,
     targetName: 'E2',
     targetHz: '82 Hz',
@@ -41,12 +54,10 @@ Page({
 
   _recorder: null,
   _listening: false,
-  _wave: [],
   _smooth: null,
   _lastFreqAt: 0,
-  _ctx: null,
-  _cw: 0,
-  _ch: 0,
+  _gotFrame: false,
+  _startWatchdog: null,
 
   onLoad() {
     const m = nav.getNavMetrics(44, 32);
@@ -59,13 +70,11 @@ Page({
     this.applyPreset('guitar', null);
     this._recorder = wx.getRecorderManager();
     this._recorder.onFrameRecorded(this.onFrame.bind(this));
-    this._recorder.onError(() => {
-      if (this._listening) this.stopListening('录音启动失败，请重试');
+    this._recorder.onError((err) => {
+      if (!this._listening) return;
+      const msg = (err && err.errMsg) || '未知错误';
+      this.stopListening('录音失败：' + msg);
     });
-  },
-
-  onReady() {
-    this.initCanvas();
   },
 
   onShow() {
@@ -128,6 +137,12 @@ Page({
     this.resetReading(this.data.listening ? LISTEN_TEXT : IDLE_TEXT);
   },
 
+  // ---------- 参考音 ----------
+
+  onPlayRef() {
+    play.playNote(this.data.targetMidi, 1.6, 0.55);
+  },
+
   // ---------- 录音与检测 ----------
 
   onToggle() {
@@ -152,39 +167,57 @@ Page({
   },
 
   beginListening() {
-    this._wave = [];
     this._smooth = null;
     this._lastFreqAt = 0;
+    this._gotFrame = false;
     this._listening = true;
     this.setData({ listening: true, statusText: LISTEN_TEXT });
-    this._recorder.start({
-      format: 'pcm',
-      sampleRate: SAMPLE_RATE,
-      numberOfChannels: 1,
-      frameSize: 1024
-    });
+    try {
+      this._recorder.start({
+        format: 'pcm',
+        sampleRate: SAMPLE_RATE,
+        numberOfChannels: 1,
+        frameSize: FRAME_SIZE_KB
+      });
+    } catch (e) {
+      this._listening = false;
+      this.setData({ listening: false });
+      this.resetReading(IDLE_TEXT);
+      wx.showToast({
+        title: '录音启动失败：' + ((e && (e.errMsg || e.message)) || '未知错误'),
+        icon: 'none',
+        duration: 2500
+      });
+      return;
+    }
+    // 部分环境 start 不抛错也不回调错误，但始终收不到音频帧，超时给出明确反馈
+    this._startWatchdog = setTimeout(() => {
+      if (this._listening && !this._gotFrame) {
+        this.stopListening('录音启动失败：未收到音频帧，请检查麦克风权限或是否被其他应用占用');
+      }
+    }, START_WATCHDOG_MS);
   },
 
   stopListening(toast) {
     this._listening = false;
+    if (this._startWatchdog) {
+      clearTimeout(this._startWatchdog);
+      this._startWatchdog = null;
+    }
     if (this._recorder) this._recorder.stop();
-    this._wave = [];
     this.setData({ listening: false });
     this.resetReading(IDLE_TEXT);
-    if (toast) wx.showToast({ title: toast, icon: 'none' });
+    if (toast) wx.showToast({ title: toast, icon: 'none', duration: 2500 });
   },
 
   onFrame(e) {
     if (!this._listening) return;
-    const samples = new Int16Array(e.frameBuffer);
-    let peak = 0;
-    for (let i = 0; i < samples.length; i++) {
-      const a = samples[i] < 0 ? -samples[i] : samples[i];
-      if (a > peak) peak = a;
+    this._gotFrame = true;
+    if (this._startWatchdog) {
+      clearTimeout(this._startWatchdog);
+      this._startWatchdog = null;
     }
-    this._wave.push(Math.min(1, peak / 14000));
-    if (this._wave.length > WAVE_LEN) this._wave.shift();
-
+    const samples = new Int16Array(e.frameBuffer);
     const freq = pitchUtil.detectPitch(samples, SAMPLE_RATE);
     if (freq != null) {
       this._lastFreqAt = Date.now();
@@ -196,7 +229,6 @@ Page({
     } else if (this._lastFreqAt > 0 && Date.now() - this._lastFreqAt > HOLD_MS) {
       this.resetReading(LISTEN_TEXT);
     }
-    this.drawWave();
   },
 
   renderReading(midiFloat, freq) {
@@ -204,12 +236,12 @@ Page({
     const cents = (midiFloat - target) * 100;
     const nearest = Math.round(midiFloat);
     const abs = Math.abs(cents);
-    const level = abs <= 5 ? 'fine' : abs <= 15 ? 'close' : 'off';
+    const level = abs <= 10 ? 'fine' : abs <= 20 ? 'close' : 'off';
     let statusText;
     if (nearest !== target) {
       statusText = '听到的是 ' + notes.midiToName(nearest) + '，请弹目标音 ' + this.data.targetName;
     } else if (level === 'fine') {
-      statusText = '准了，保持住';
+      statusText = '进入绿色区域，准了，保持住';
     } else if (cents > 0) {
       statusText = '偏高一点，往下调';
     } else {
@@ -240,59 +272,5 @@ Page({
       level: 'idle',
       inTune: false
     });
-    this.drawWave();
-  },
-
-  // ---------- 波形 ----------
-
-  initCanvas() {
-    this.createSelectorQuery()
-      .select('#waveCanvas')
-      .fields({ node: true, size: true })
-      .exec((res) => {
-        const info = res && res[0];
-        if (!info || !info.node) return;
-        const win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-        const dpr = win.pixelRatio || 2;
-        const canvas = info.node;
-        canvas.width = info.width * dpr;
-        canvas.height = info.height * dpr;
-        const ctx = canvas.getContext('2d');
-        ctx.scale(dpr, dpr);
-        this._ctx = ctx;
-        this._cw = info.width;
-        this._ch = info.height;
-        this.drawWave();
-      });
-  },
-
-  drawWave() {
-    const ctx = this._ctx;
-    if (!ctx) return;
-    const w = this._cw;
-    const h = this._ch;
-    ctx.clearRect(0, 0, w, h);
-    ctx.strokeStyle = 'rgba(138, 165, 196, 0.25)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, h / 2);
-    ctx.lineTo(w, h / 2);
-    ctx.stroke();
-    const n = this._wave.length;
-    if (!n) return;
-    const barW = w / WAVE_LEN;
-    const level = this.data.level;
-    ctx.fillStyle = level === 'fine'
-      ? '#5FD4A4'
-      : level === 'close'
-        ? '#F5C36B'
-        : level === 'off'
-          ? '#8AA5C4'
-          : '#3DA9FC';
-    for (let i = 0; i < n; i++) {
-      const bh = Math.max(2, this._wave[i] * (h - 6));
-      const x = w - (n - i) * barW;
-      ctx.fillRect(x, (h - bh) / 2, Math.max(1, barW - 1), bh);
-    }
   }
 });

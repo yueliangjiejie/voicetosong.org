@@ -29,13 +29,20 @@ const ENTRIES = [
   { key: 'pitchdetector', name: '音高检测器', desc: '对麦克风哼唱，大字报出音高', icon: icons['tool.detector'], url: '/pages/pitch-detector/pitch-detector', group: 'music' }
 ];
 
+const HERO_ENTRIES = [
+  { key: 'pitchup', name: '升调·高亢', desc: 'sped up / nightcore，清唱加速变高亢', icon: icons['hero.pitchup'], url: '/pages/pitch-up/pitch-up' },
+  { key: 'slowvibe', name: '降调·氛围', desc: 'slowed + reverb / vaporwave，放慢加混响', icon: icons['hero.slowvibe'], url: '/pages/slow-vibe/slow-vibe' },
+  { key: 'test', name: '音域测试', desc: '录一段演唱，测出最低音与最高音', icon: icons['hero.voicetest'], url: '/pages/test/test' }
+];
+
 Page({
   data: {
     navTop: 0,
     navRowHeight: 44,
     navRight: 104,
     bodyGap: 32,
-    icons: { mic: icons['brand.mic'] },
+    icons: { mic: icons['hero.voicetest'] },
+    heroEntries: HERO_ENTRIES,
     mainEntries: ENTRIES.filter((t) => !t.group).map((t) => Object.assign({ bestText: '' }, t)),
     musicEntries: ENTRIES.filter((t) => t.group === 'music'),
     instrumentEntries: ENTRIES.filter((t) => t.group === 'instrument')
@@ -81,8 +88,9 @@ Page({
     }).catch(() => {});
   },
 
-  onStartTest() {
-    wx.navigateTo({ url: '/pages/test/test' });
+  onOpenHero(e) {
+    const url = e.currentTarget.dataset.url;
+    if (url) wx.navigateTo({ url });
   },
 
   onOpenEntry(e) {

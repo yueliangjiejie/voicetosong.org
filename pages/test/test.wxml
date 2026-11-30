@@ -19,14 +19,25 @@
           <view>系统实时识别你的音高，唱稳的音会计入音域</view>
         </view>
       </view>
-      <button class="btn-ghost play-pill {{warmPlaying ? 'playing' : ''}}" hover-class="btn-pressed" bindtap="onPlayNote">
-        <text class="play-icon">▶</text>
-        <text>试听参考音 A4</text>
-      </button>
-      <button class="btn-primary start-test-btn" hover-class="btn-pressed" bindtap="onStartRecording">
-        <image class="play-icon" src="{{icons.mic}}" mode="aspectFit" />
-        <text>开始录音测试</text>
-      </button>
+      <view class="setup-gap">
+        <button class="btn-ghost play-pill {{warmPlaying ? 'playing' : ''}}" hover-class="btn-pressed" bindtap="onPlayNote">
+          <text class="play-icon">▶</text>
+          <text>试听参考音 A4</text>
+        </button>
+      </view>
+      <view class="gender-select">
+        <view class="gender-label muted">测试前选择性别，嗓音类型将按对应声部判定</view>
+        <view class="gender-row">
+          <view class="gender-option {{gender === 'female' ? 'gender-active' : ''}}" data-gender="female" hover-class="btn-pressed" bindtap="onGenderTap">我是女生</view>
+          <view class="gender-option {{gender === 'male' ? 'gender-active' : ''}}" data-gender="male" hover-class="btn-pressed" bindtap="onGenderTap">我是男生</view>
+        </view>
+      </view>
+      <view class="setup-gap">
+        <button class="btn-primary start-test-btn" hover-class="btn-pressed" bindtap="onStartRecording">
+          <view class="mic-chip"><image class="mic-photo" src="{{icons.mic}}" mode="aspectFill" /></view>
+          <text>开始录音测试</text>
+        </button>
+      </view>
       <view class="setup-tip muted">建议在安静环境进行，每个音尽量唱稳半秒以上</view>
     </block>
 
@@ -35,7 +46,7 @@
       <view class="rec-head">
         <view class="note-display">
           <view class="note-name num">{{currentNote}}</view>
-          <view class="note-hz num muted" wx:if="{{currentHz}}">{{currentHz}}</view>
+          <view class="note-hz num muted">{{currentHz}}</view>
         </view>
         <view class="rec-timer num muted">{{elapsedText}}</view>
       </view>
@@ -43,7 +54,9 @@
         <canvas id="pitchCanvas" type="2d" class="pitch-canvas"></canvas>
       </view>
       <view class="sing-hint muted">从低到高慢慢唱，曲线越高音越高</view>
-      <button class="btn-primary stop-btn" hover-class="btn-pressed" bindtap="onStopTap">停止并查看结果</button>
+      <view class="rec-gap">
+        <button class="btn-primary stop-btn" hover-class="btn-pressed" bindtap="onStopTap">停止并查看结果</button>
+      </view>
     </block>
 
     <!-- 结果 -->

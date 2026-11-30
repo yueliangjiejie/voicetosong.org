@@ -19,10 +19,12 @@
           <view>从音准稳定性、气息、爆发力三个维度给出 1–10 分</view>
         </view>
       </view>
+      <view class="start-gap">
       <button class="btn-primary start-btn" hover-class="btn-pressed" bindtap="onStart">
-        <image class="btn-icon" src="{{icons.mic}}" mode="aspectFit" />
+        <view class="mic-chip"><image class="mic-photo" src="{{icons.mic}}" mode="aspectFill" /></view>
         <text>开始录音</text>
       </button>
+    </view>
       <view class="setup-tip muted">评分基于你本次录音的实测分析，多录几次看看变化</view>
     </block>
 
@@ -33,7 +35,9 @@
       <view class="level-bar">
         <view class="level-fill" style="width: {{levelPct}}%;"></view>
       </view>
+      <view class="stop-gap">
       <button class="btn-primary stop-btn" hover-class="btn-pressed" bindtap="onStopTap">结束并评分</button>
+    </view>
     </block>
 
     <!-- 结果 -->

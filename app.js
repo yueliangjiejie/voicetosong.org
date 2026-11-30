@@ -1919,7 +1919,7 @@ function hijackCloud() {
 hijackCloud();
 
 try {
-  wx.setStorageSync('aidev_task_id', '4803016483897573377')
+  wx.setStorageSync('aidev_task_id', '4804652716516179969')
 } catch (e) {
   console.log('save taskId to storage failed', e)
 }
@@ -1930,7 +1930,7 @@ try {
       var obs = wx.obs
       if (!obs || typeof obs.event !== 'function') return
       obs.event('aidev_version', {
-        task_id: '4803016483897573377',
+        task_id: '4804652716516179969',
       })
     } catch (e) {
       console.log('obs report version failed', e)
@@ -1968,7 +1968,7 @@ wx.onAppShow(() => {
           console.log('latest task_id is', task_id)
 
           if (typeof globalThis && typeof globalThis.window != 'undefined' && typeof globalThis.window.top != 'undefined' && globalThis.window.top._minicard) return
-          if (task_id !== '4803016483897573377') {
+          if (task_id !== '4804652716516179969') {
             wx.showModal({
               title: '小工具已更新，请重新打开',
               showCancel: false,

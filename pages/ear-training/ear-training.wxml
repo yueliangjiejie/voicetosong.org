@@ -19,7 +19,9 @@
           <view>共 {{totalQ}} 题，每 3 题升一关，音程种类逐步加难</view>
         </view>
       </view>
-      <button class="btn-primary start-btn" hover-class="btn-pressed" bindtap="onStart">开始练耳</button>
+      <view class="start-gap">
+        <button class="btn-primary start-btn" hover-class="btn-pressed" bindtap="onStart">开始练耳</button>
+      </view>
       <view class="setup-tip muted">可以多听几遍再作答</view>
     </block>
 

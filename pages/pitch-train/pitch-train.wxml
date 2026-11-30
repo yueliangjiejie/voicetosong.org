@@ -21,11 +21,15 @@
         </view>
       </view>
       <view class="best-line muted" wx:if="{{bestText}}">历史最好：{{bestText}}</view>
+      <view class="demo-gap">
       <button class="btn-ghost demo-btn" hover-class="btn-pressed" bindtap="onPlayDemo">
         <text class="btn-icon">▶</text>
         <text>试听示范音</text>
       </button>
+    </view>
+      <view class="start-gap">
       <button class="btn-primary start-btn" hover-class="btn-pressed" bindtap="onStartLevel">开始跟唱</button>
+    </view>
       <view class="setup-tip muted">共 8 关，由易到难，随时可提前结束并保存成绩</view>
     </block>
 
@@ -43,7 +47,9 @@
       <view class="hold-label muted num">{{holdPct}}%</view>
       <view class="sing-hint muted">{{singHint}}</view>
       <view class="pass-flash" wx:if="{{passFlash}}">过关！</view>
+      <view class="end-gap">
       <button class="btn-ghost end-btn" hover-class="btn-pressed" bindtap="onEndEarly">结束训练</button>
+    </view>
     </block>
 
     <!-- 完成 -->

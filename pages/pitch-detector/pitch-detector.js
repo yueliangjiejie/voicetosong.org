@@ -86,7 +86,7 @@ Page({
       format: 'pcm',
       sampleRate: SAMPLE_RATE,
       numberOfChannels: 1,
-      frameSize: 1024
+      frameSize: 4
     });
   },
 

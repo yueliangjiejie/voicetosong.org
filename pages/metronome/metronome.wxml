@@ -64,9 +64,11 @@
     </view>
 
     <!-- 播放 -->
-    <button class="btn-primary play-btn {{playing ? 'playing' : ''}}" bindtap="onTogglePlay">
+    <view class="play-gap">
+      <button class="btn-primary play-btn {{playing ? 'playing' : ''}}" bindtap="onTogglePlay">
       {{playing ? '停止' : '开始'}}
     </button>
+    </view>
 
     <!-- 常用速度 -->
     <view class="tempo-card card">

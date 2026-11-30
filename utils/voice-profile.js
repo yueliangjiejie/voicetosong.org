@@ -10,16 +10,32 @@ var VOICE_TYPES = [
   { key: 'bass', name: '男低音', low: 40, high: 64, desc: '低音区深沉浑厚，是男声中最低、最有分量的声部。' }
 ];
 
-// 以用户音域与各声部参考区间的交并比（Jaccard）评分，同分时取音区中心更接近者
-function classifyVoiceType(lowMidi, highMidi) {
+// 性别对应的声部组：女声只在三个女声声部内比较，男声只在三个男声声部内比较
+var GENDER_GROUPS = {
+  female: ['soprano', 'mezzo', 'alto'],
+  male: ['tenor', 'baritone', 'bass']
+};
+
+var TYPE_MAP = {};
+for (var i = 0; i < VOICE_TYPES.length; i++) {
+  TYPE_MAP[VOICE_TYPES[i].key] = VOICE_TYPES[i];
+}
+
+// 按用户音域与声部窗口的重叠度评分：重叠半音数 / min(用户音域跨度, 声部窗口跨度)，
+// 重叠度相同时取音区中心更接近者；只在所选性别的三个声部内打分，
+// 避免女性中低音区被误判为男声声部
+function classifyVoiceType(lowMidi, highMidi, gender) {
+  var keys = GENDER_GROUPS[gender] || GENDER_GROUPS.female;
   var userMid = (lowMidi + highMidi) / 2;
+  var userSpan = highMidi - lowMidi;
   var best = null;
-  for (var i = 0; i < VOICE_TYPES.length; i++) {
-    var t = VOICE_TYPES[i];
+  for (var i = 0; i < keys.length; i++) {
+    var t = TYPE_MAP[keys[i]];
     var inter = Math.min(highMidi, t.high) - Math.max(lowMidi, t.low);
     if (inter < 0) inter = 0;
-    var union = Math.max(highMidi, t.high) - Math.min(lowMidi, t.low);
-    var score = union > 0 ? inter / union : 0;
+    var typeSpan = t.high - t.low;
+    var denom = Math.min(userSpan, typeSpan);
+    var score = denom > 0 ? inter / denom : 0;
     var midDiff = Math.abs(userMid - (t.low + t.high) / 2);
     if (!best || score > best.score + 1e-9 ||
       (Math.abs(score - best.score) <= 1e-9 && midDiff < best.midDiff - 1e-9)) {

@@ -296,9 +296,11 @@
 }
 
 /* ---------- 八度试听按钮 ---------- */
-.octave-btn {
+.octave-gap {
   margin-top: 20rpx;
-  align-self: flex-start;
+}
+
+.octave-btn {
   font-size: 24rpx;
   min-height: 60rpx;
   line-height: 60rpx;

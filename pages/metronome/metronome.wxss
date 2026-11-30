@@ -165,10 +165,13 @@
 }
 
 /* ---------- 播放 ---------- */
+.play-gap {
+  margin-top: 32rpx;
+}
+
 .play-btn {
   width: 100% !important;
   min-height: 96rpx;
-  margin-top: 32rpx;
   font-size: 32rpx;
 }
 

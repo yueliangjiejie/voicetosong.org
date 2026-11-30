@@ -9,9 +9,13 @@ const icons = require('../../utils/mt-icons');
 const audio = getSharedEngine();
 const BELL_BASE_HZ = 880; // bell 预设基音 midi 81 = 880Hz
 const SAMPLE_RATE = 16000;
+const FRAME_SIZE_KB = 4; // frameSize 单位为 KB：4KB ≈ 2048 样本 ≈ 128ms/帧，识别帧在录音过程中持续送达
 const MAX_RECORD_MS = 90000;
 const STABLE_MS = 150; // 稳定音过滤：持续时长达到该值的音才计入稳定覆盖
 const CURVE_WINDOW_MS = 8000; // 曲线横轴最小显示窗口
+const PENDING_STABLE_MS = 200; // 显示防抖：候选音名需稳定持续该时长才更新到界面
+const LOST_GRACE_MS = 150; // 短暂识别不到时保留上一个音的时长，超时才清空显示
+const UI_THROTTLE_MS = 250; // 大字音名/Hz 界面刷新限频
 
 function formatDuration(ms) {
   const totalSec = Math.floor(ms / 1000);
@@ -31,6 +35,7 @@ Page({
       mic: icons['brand.mic']
     },
     phase: 'setup', // setup | recording | result
+    gender: 'female', // female | male，记住上次选择
     warmPlaying: false,
     currentNote: '—',
     currentHz: '',
@@ -53,6 +58,13 @@ Page({
   _lastElapsedUpdate: 0,
   _resultMidi: null,
   _playTimer: null,
+  // ---------- 显示防抖缓冲区 ----------
+  _pendingName: null, // 待确认的候选音名
+  _pendingSince: 0, // 候选音起始时间
+  _confirmedNote: null, // 已确认并展示的音名
+  _confirmedHz: '', // 已确认音的最新频率文本
+  _lostSince: 0, // 识别丢失起始时间
+  _lastUiUpdate: 0, // 上次界面 setData 时间
   _canvas: null,
   _ctx: null,
   _canvasW: 0,
@@ -67,6 +79,12 @@ Page({
       bodyTop: m.bodyTop,
       bodyGap: m.bodyGap
     });
+    try {
+      const g = wx.getStorageSync('voiceTestGender');
+      if (g === 'female' || g === 'male') {
+        this.setData({ gender: g });
+      }
+    } catch (_) {}
     this._recorder = wx.getRecorderManager();
     this._recorder.onFrameRecorded(this.onFrame.bind(this));
     this._recorder.onStop(this.onRecStop.bind(this));
@@ -75,6 +93,7 @@ Page({
         this._recording = false;
         this._finalized = true;
         if (this._stopTimer) clearTimeout(this._stopTimer);
+        this.resetDisplayBuffer();
         this.setData({ phase: 'setup', currentNote: '—', currentHz: '', elapsedText: '0:00' });
         wx.showToast({ title: '录音启动失败，请重试', icon: 'none' });
       }
@@ -104,6 +123,16 @@ Page({
   },
 
   // ---------- 起始页 ----------
+
+  onGenderTap(e) {
+    const g = e.currentTarget.dataset.gender;
+    if (g !== 'female' && g !== 'male') return;
+    if (g === this.data.gender) return;
+    this.setData({ gender: g });
+    try {
+      wx.setStorageSync('voiceTestGender', g);
+    } catch (_) {}
+  },
 
   async onPlayNote() {
     await audio.unlock();
@@ -149,6 +178,7 @@ Page({
     this._stable = new Set();
     this._frameMs = 64;
     this._lastElapsedUpdate = 0;
+    this.resetDisplayBuffer();
     this.setData({
       phase: 'recording',
       currentNote: '—',
@@ -161,7 +191,7 @@ Page({
           format: 'pcm',
           sampleRate: SAMPLE_RATE,
           numberOfChannels: 1,
-          frameSize: 1024,
+          frameSize: FRAME_SIZE_KB,
           duration: MAX_RECORD_MS
         });
         this._stopTimer = setTimeout(() => this.stopRecording(true), MAX_RECORD_MS + 500);
@@ -208,7 +238,33 @@ Page({
       clearTimeout(this._stopTimer);
       this._stopTimer = null;
     }
+    // 结算收尾：用缓冲区里最新的已确认音名刷新界面，不把防抖中已确认的音丢掉
+    if (this._confirmedNote) {
+      this.syncDisplay(true);
+    }
     try { this._recorder.stop(); } catch (_) {}
+  },
+
+  // ---------- 显示防抖 ----------
+
+  // 把缓冲区里已确认的音名/频率刷到界面：距上次更新不足 250ms 时跳过 setData（缓冲区照常更新）
+  syncDisplay(force) {
+    const note = this._confirmedNote || '—';
+    const hz = this._confirmedNote ? this._confirmedHz : '';
+    if (note === this.data.currentNote && hz === this.data.currentHz) return;
+    const now = Date.now();
+    if (!force && now - this._lastUiUpdate < UI_THROTTLE_MS) return;
+    this._lastUiUpdate = now;
+    this.setData({ currentNote: note, currentHz: hz });
+  },
+
+  resetDisplayBuffer() {
+    this._pendingName = null;
+    this._pendingSince = 0;
+    this._confirmedNote = null;
+    this._confirmedHz = '';
+    this._lostSince = 0;
+    this._lastUiUpdate = 0;
   },
 
   // ---------- 帧处理与稳定音过滤 ----------
@@ -226,13 +282,37 @@ Page({
       this.trackRun(midiFloat);
       this._points.push({ t: elapsed, y: midiFloat });
       const name = notes.midiToName(notes.clampMidi(Math.round(midiFloat)));
-      if (name !== this.data.currentNote) {
-        this.setData({ currentNote: name, currentHz: Math.round(freq) + ' Hz' });
+      const hz = Math.round(freq) + ' Hz';
+      this._lostSince = 0;
+      if (name === this._confirmedNote) {
+        // 与已确认音一致：只更新缓冲区频率，界面刷新受限频
+        this._confirmedHz = hz;
+        this.syncDisplay(false);
+      } else if (name === this._pendingName) {
+        // 候选音稳定持续约 200ms 后才确认并更新到界面
+        if (Date.now() - this._pendingSince >= PENDING_STABLE_MS) {
+          this._confirmedNote = name;
+          this._confirmedHz = hz;
+          this._pendingName = null;
+          this.syncDisplay(false);
+        }
+      } else {
+        // 新的候选音：进入待显示缓冲区，暂不更新界面
+        this._pendingName = name;
+        this._pendingSince = Date.now();
       }
     } else {
       this.finalizeRun();
-      if (this.data.currentNote !== '—') {
-        this.setData({ currentNote: '—', currentHz: '' });
+      // 短暂识别不到：保留上一个音约 150ms，超时才清空为占位符
+      const now = Date.now();
+      if (!this._lostSince) this._lostSince = now;
+      if (now - this._lostSince >= LOST_GRACE_MS) {
+        if (this._confirmedNote) {
+          this._confirmedNote = null;
+          this._confirmedHz = '';
+          this._pendingName = null;
+        }
+        this.syncDisplay(false);
       }
     }
     if (elapsed - this._lastElapsedUpdate > 250) {
@@ -343,6 +423,10 @@ Page({
   onRecStop() {
     if (this._finalized) return;
     this._finalized = true;
+    // 结算收尾：用缓冲区里最新的已确认音名刷新界面
+    if (this._confirmedNote) {
+      this.syncDisplay(true);
+    }
     this.finalizeRun();
     if (Date.now() - this._startTime >= MAX_RECORD_MS - 200) {
       wx.showToast({ title: '已达最长录音时长', icon: 'none' });
@@ -366,7 +450,7 @@ Page({
         detail.push({ midi: m, name: notes.midiToName(m), stable: this._stable.has(m) });
       }
     }
-    const voiceType = voiceProfile.classifyVoiceType(low, high);
+    const voiceType = voiceProfile.classifyVoiceType(low, high, this.data.gender);
     const songs = voiceProfile.recommendSongs(low, high);
     const semitones = high - low;
     const span = notes.MAX_MIDI - notes.MIN_MIDI;
@@ -420,6 +504,7 @@ Page({
 
   onRestart() {
     this._resultMidi = null;
+    this.resetDisplayBuffer();
     this.setData({
       phase: 'setup',
       currentNote: '—',

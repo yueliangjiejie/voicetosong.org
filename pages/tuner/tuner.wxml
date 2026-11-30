@@ -9,42 +9,50 @@
   </view>
 
   <view class="tool-body" style="padding-top: {{bodyGap}}px;">
-    <!-- 读数卡 -->
-    <view class="reading-card card">
-      <view class="reading-main">
-        <view class="detected-name num {{inTune ? 'tuned' : ''}}">{{detectedName}}</view>
-        <view class="detected-meta">
-          <text class="muted num" wx:if="{{detectedHz}}">{{detectedHz}}</text>
-          <text class="muted" wx:else>目标 {{targetName}} · {{targetHz}}</text>
+    <!-- 复古黄铜大表盘 -->
+    <view class="dial">
+      <view class="screw screw-tl"></view>
+      <view class="screw screw-tr"></view>
+      <view class="screw screw-bl"></view>
+      <view class="screw screw-br"></view>
+
+      <!-- 表窗上方 ±10 音分绿色分区 -->
+      <view class="green-zone {{inTune ? 'lit' : ''}}"></view>
+
+      <!-- 横向表窗：乳白表盘底 + 黑色刻度 + 中央红色指针 -->
+      <view class="window">
+        <view
+          wx:for="{{ticks}}"
+          wx:key="pos"
+          class="tick {{item.major ? 'major' : ''}}"
+          style="left: {{item.pos}}%;"
+        ></view>
+        <view class="needle" style="left: {{needlePct}}%;"></view>
+        <view class="window-labels num">
+          <text>-50</text>
+          <text>0</text>
+          <text>+50</text>
         </view>
       </view>
-      <view class="cents-block">
-        <view class="cents-num num {{level}}">{{centsText}}</view>
-        <view class="cents-label muted">音分</view>
+
+      <!-- 表盘中央读数 -->
+      <view class="readout">
+        <view class="note-name {{inTune ? 'tuned' : ''}}">{{detectedName}}</view>
+        <view class="cents-line {{level}}" wx:if="{{hasReading}}">{{detectedHz}} · {{centsText}} 音分</view>
+        <view class="cents-line" wx:else>目标 {{targetName}} · {{targetHz}}</view>
       </view>
     </view>
 
-    <!-- 指针色带 -->
-    <view class="gauge">
-      <view class="gauge-band"></view>
-      <view class="gauge-pointer {{level}}" style="left: {{needlePct}}%;"></view>
-      <view class="gauge-scale num">
-        <text>-50</text>
-        <text>0</text>
-        <text>+50</text>
-      </view>
-    </view>
     <view class="status-line {{level}}">{{statusText}}</view>
 
-    <!-- 实时波动图 -->
-    <view class="wave-card card">
-      <canvas type="2d" id="waveCanvas" class="wave-canvas"></canvas>
+    <!-- 操作区 -->
+    <view class="action-wrap">
+      <button class="btn-primary listen-btn {{listening ? 'stop' : ''}}" bindtap="onToggle">
+        {{listening ? '停止调音' : '开始调音'}}
+      </button>
     </view>
 
     <!-- 乐器预设 -->
-    <view class="section-head">
-      <text class="section-title">乐器预设</text>
-    </view>
     <view class="preset-row">
       <view
         wx:for="{{presets}}"
@@ -56,7 +64,7 @@
       >{{item.name}}</view>
     </view>
 
-    <!-- 音位 -->
+    <!-- 音位切换 -->
     <scroll-view class="note-scroll" scroll-x>
       <view class="note-row">
         <view
@@ -69,13 +77,9 @@
         >{{item.name}}</view>
       </view>
     </scroll-view>
-    <view class="note-hint muted">点击音位切换目标音，弹奏或哼唱对应音即可调音</view>
+    <view class="note-hint muted">点击音位切换目标音，没有麦克风时也可点下方参考音对照调音</view>
 
-    <!-- 开始 / 停止 -->
-    <view class="action-wrap">
-      <button class="btn-primary listen-btn {{listening ? 'stop' : ''}}" bindtap="onToggle">
-        {{listening ? '停止调音' : '开始调音'}}
-      </button>
-    </view>
+    <!-- 参考音播放 -->
+    <button class="ref-btn" bindtap="onPlayRef" hover-class="chip-hover">播放参考音 · {{targetName}}</button>
   </view>
 </view>

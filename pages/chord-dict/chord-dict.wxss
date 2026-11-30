@@ -165,7 +165,10 @@
   text-align: center;
 }
 
-.play-chord-btn {
+.chord-play-gap {
   margin-top: 36rpx;
+}
+
+.play-chord-btn {
   width: 100%;
 }

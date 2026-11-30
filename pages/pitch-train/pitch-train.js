@@ -163,7 +163,7 @@ Page({
       format: 'pcm',
       sampleRate: SAMPLE_RATE,
       numberOfChannels: 1,
-      frameSize: 1024
+      frameSize: 4
     });
     this.setData({ devStateText: '跟着唱，尽量唱准并保持' });
   },

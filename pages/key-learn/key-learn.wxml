@@ -85,7 +85,9 @@
         <text class="lesson-title">什么是八度</text>
       </view>
       <view class="lesson-copy">从一个 C 到下一个 C 的距离叫一个八度，比如 C4 到 C5。两端音名相同、听起来很像，高音的频率正好是低音的两倍。</view>
+      <view class="octave-gap">
       <button class="btn-ghost octave-btn" hover-class="btn-pressed" bindtap="onPlayOctave">听一听：C4 → C5</button>
+    </view>
     </view>
   </view>
 </view>

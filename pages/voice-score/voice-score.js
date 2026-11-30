@@ -176,7 +176,7 @@ Page({
       format: 'pcm',
       sampleRate: SAMPLE_RATE,
       numberOfChannels: 1,
-      frameSize: 1024,
+      frameSize: 4,
       duration: MAX_MS
     });
     this._elapsedTimer = setInterval(() => {

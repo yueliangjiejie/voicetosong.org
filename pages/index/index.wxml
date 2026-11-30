@@ -4,33 +4,40 @@
     <view class="nav-row" style="height: {{navRowHeight}}px; padding-right: {{navRight}}px;">
       <view class="nav-brand">
         <image src="{{icons.mic}}" mode="aspectFit" />
-        <text>音域测试</text>
+        <text>voicetosong</text>
       </view>
     </view>
   </view>
 
   <view class="body" style="padding-top: {{bodyGap}}px;">
-    <!-- 找到你的音域 · 测试大卡 -->
-    <view class="hero card" hover-class="entry-hover" bindtap="onStartTest">
-      <view class="hero-top">
-        <view class="hero-icon-wrap">
-          <image class="hero-icon" src="{{icons.mic}}" mode="aspectFit" />
-        </view>
-        <view class="hero-title-block">
-          <view class="hero-title">找到你的音域</view>
-          <view class="hero-desc">听参考音跟着唱，测出能稳定覆盖的最低音与最高音</view>
-        </view>
+    <!-- voicetosong 品牌区 -->
+    <view class="brand-hero">
+      <view class="brand-eq">
+        <view class="eq-bar"></view>
+        <view class="eq-bar"></view>
+        <view class="eq-bar"></view>
+        <view class="eq-bar"></view>
+        <view class="eq-bar"></view>
       </view>
-      <view class="hero-scale">
-        <view class="hero-scale-track">
-          <view class="hero-scale-fill"></view>
+      <view class="brand-title">voicetosong</view>
+      <view class="brand-slogan">把清唱变成歌</view>
+    </view>
+
+    <!-- 三大主入口 -->
+    <view class="main-list">
+      <view
+        class="entry card"
+        wx:for="{{heroEntries}}"
+        wx:key="key"
+        data-url="{{item.url}}"
+        bindtap="onOpenHero"
+        hover-class="entry-hover"
+      >
+        <image class="entry-icon" src="{{item.icon}}" mode="aspectFit" />
+        <view class="entry-body">
+          <view class="entry-name">{{item.name}}</view>
+          <view class="entry-desc muted">{{item.desc}}</view>
         </view>
-        <view class="hero-scale-notes num">
-          <text>C2</text><text>C3</text><text>C4</text><text>C5</text><text>C6</text>
-        </view>
-      </view>
-      <view class="hero-action">
-        <text class="hero-action-text">开始测试</text>
         <view class="entry-arrow entry-arrow-accent"></view>
       </view>
     </view>
