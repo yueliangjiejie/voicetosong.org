@@ -104,7 +104,7 @@ export function SiteHeader({
 }
 
 export function SiteFooter({ config }: { config?: SiteConfig }) {
-  const groups = (config?.footerGroups ?? []).filter((group) => group.links.length > 0);
+  const groups = config && config.footerGroups ? config.footerGroups : [];
   return (
     <footer className="site-footer">
       <div className="shell footer-inner">
@@ -140,9 +140,9 @@ export function SiteFooter({ config }: { config?: SiteConfig }) {
             Built on <a href="https://shipsite.ai">ShipSite</a>
           </p>
         </div>
-      </div>
-      <div className="footer-apphook">
-        <AppHook variant="footer" />
+        <div className="footer-apphook">
+          <AppHook variant="footer" />
+        </div>
       </div>
     </footer>
   );

@@ -77,10 +77,10 @@ footer button {
 .record-btn.is-recording{background:var(--honey);color:#241A08;border-color:var(--honey)}
 
 /* --- Share page --- */
-.share-page{max-width:960px;padding-bottom:64px}
+.share-page{max-width:var(--shell);padding-bottom:64px}
 .share-hero{max-width:64ch}
 .share-stage{margin:28px 0 8px;padding:24px;border-radius:22px;background:var(--surface)}
-.share-body{display:grid;gap:40px;margin-top:40px;max-width:72ch}
+
 .share-section h2{font-size:24px;margin-bottom:10px}
 .share-cta{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:40px;padding:24px;border-radius:18px;background:var(--surface)}
 .share-cta p{margin:0;color:var(--text-soft)}
@@ -162,3 +162,37 @@ footer button {
   line-height:1.6;
   color:var(--muted);
 }
+
+
+/* --- measured layout fixes --- */
+.table-wrap{padding:8px}
+.footer-apphook{padding:0}
+
+/* --- share page: one content edge with the header, two columns of prose --- */
+.share-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 48px;margin-top:40px}
+.share-body p{max-width:62ch}
+.share-faq{max-width:82ch;margin-top:44px}
+@media (max-width:880px){
+  .share-body{grid-template-columns:1fr}
+}
+
+/* --- footer: brand, link groups and smallprint on one grid --- */
+.footer-inner{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,2.1fr);gap:clamp(28px,4vw,56px);align-items:start}
+.footer-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:24px 28px}
+.footer-group ul{list-style:none;margin:0;padding:0}
+.footer-group li{margin-bottom:2px}
+.footer-group a{color:var(--muted);font-size:15px;text-decoration:none;border-bottom:1px solid transparent}
+.footer-group a:hover{color:var(--text);border-bottom-color:currentColor}
+.footer-small{grid-column:1 / -1;margin-top:8px;padding-top:22px}
+.footer-apphook{grid-column:1 / -1}
+.footer-apphook .app-hook{margin-top:0}
+@media (max-width:760px){
+  .footer-inner{grid-template-columns:1fr}
+  .footer-groups{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+}
+
+/* --- tool card: solid edge, labels left-aligned like the fields they name --- */
+.tool-zone{border-style:solid !important;border-color:var(--line) !important}
+.tool-zone.is-drag,.tool-zone[data-dragging="true"]{border-style:dashed !important;border-color:#8FD2BC !important;background:rgba(143,210,188,.08)}
+.field label,.field .field-label{display:block;text-align:left}
+.field{text-align:left}

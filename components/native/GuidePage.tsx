@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SiteHeader, SiteFooter } from "@/components/site/SiteChrome";
 import { siteConfig } from "@/lib/site-config";
 import type { PageContent } from "@/lib/content";
+import { renderCopy } from "./PageSections";
 
 // One reading page: the five guided pages under /voices/ etc. each render
 // their own approved copy; the shape they share is a title block, a reading
@@ -23,7 +24,7 @@ function Guide({ content }: { content: PageContent }) {
       <main id="main">
         <section className="shell guide-hero">
           <h1>{content.h1}</h1>
-          {content.heroText ? <p className="guide-lead">{content.heroText}</p> : null}
+          {content.heroText ? <p className="guide-lead">{renderCopy(content.heroText)}</p> : null}
           <p className="guide-cta">
             <Link className="btn btn--primary" href="/">
               Record a song

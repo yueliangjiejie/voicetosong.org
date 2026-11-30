@@ -339,7 +339,7 @@ textarea.input{min-height:140px;padding:12px;resize:vertical;line-height:1.5}
 .dropzone.is-over,.dropzone:focus-within{border-color:var(--accent)}
 .dz-choose{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:999px;background:var(--accent);color:#12241F;font-weight:600;font-size:.875rem}
 /* Reading pages (guides) */
-.guide-hero{padding:clamp(36px,6vw,64px) 0 clamp(16px,2vw,24px)}
+.guide-hero{padding-block:clamp(36px,6vw,64px) clamp(16px,2vw,24px)}
 .guide-hero h1{font-size:clamp(2rem,4vw,3rem);line-height:1.08;margin:0 0 12px;max-width:22ch}
 .guide-lead{margin:0;max-width:60ch;color:var(--ink-soft,#C9D8D1);font-size:1.0625rem;line-height:1.6}
 .guide-cta{margin:18px 0 0}
@@ -369,10 +369,10 @@ textarea.input{min-height:140px;padding:12px;resize:vertical;line-height:1.5}
 .tier-grid.tier-grid--annual{display:none}
 .billing-toggle:has(#billing-annual:checked)~.tier-grid.tier-grid--monthly{display:none}
 .billing-toggle:has(#billing-annual:checked)~.tier-grid.tier-grid--annual{display:grid}
-.share-page{max-width:1000px}
+.share-page{max-width:var(--shell)}
 .share-hero h1,.share-page h1{font-size:clamp(30px,3.6vw,46px);line-height:1.08;margin:0;max-width:24ch}
 .share-hero p,.share-page .page-lede{margin:14px 0 0;max-width:62ch;color:var(--text-soft);font-size:17px;line-height:1.6}
-.share-stage{margin-top:24px}
+.share-stage{margin-top:28px}
 .notfound{padding:96px 0 120px}
 .notfound h1{font-size:clamp(30px,3.6vw,46px);line-height:1.08;margin:0 0 12px}
 .notfound p{max-width:56ch;color:var(--text-soft);font-size:17px;line-height:1.6;margin:0 0 24px}

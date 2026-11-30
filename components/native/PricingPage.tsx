@@ -3,6 +3,7 @@ import { siteConfig } from "@/lib/site-config";
 import { Paragraphs, Inline, DataTable } from "@/components/native/Sections";
 import ContactForm from "@/components/native/ContactForm";
 import type { PageContent } from "@/lib/content";
+import { renderCopy } from "./PageSections";
 
 type Plan = {
   id: string;
@@ -48,7 +49,7 @@ function TierCard({ plan, billing }: { plan: Plan; billing: "monthly" | "annual"
       </p>
       {showIntro ? (
         <p className="tier-meta">
-          first month <s>{money(plan.price)}</s>, then {money(plan.price)}/mo
+          <s>{money(plan.price)}</s> after the first month
         </p>
       ) : null}
       {billing === "annual" && yearly ? (
@@ -86,7 +87,7 @@ export default function PricingPage({ content }: { content: PageContent }) {
         <section className="page-hero">
           <div className="shell">
             <h1>{content.h1}</h1>
-            {content.heroText ? <p className="lead">{content.heroText}</p> : null}
+            {content.heroText ? <p className="lead">{renderCopy(content.heroText)}</p> : null}
           </div>
         </section>
 

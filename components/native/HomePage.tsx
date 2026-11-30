@@ -5,6 +5,7 @@ import VoiceToSongTool from "@/components/native/VoiceToSongTool";
 import { Inline, Paragraphs } from "@/components/native/Sections";
 import { siteConfig } from "@/lib/site-config";
 import type { PageContent, PageSection } from "@/lib/content";
+import { renderCopy } from "./PageSections";
 
 const STAGES = ["Voice uploaded", "Backing track", "Mixing", "Song complete"];
 
@@ -92,7 +93,7 @@ export default function HomePage({ content }: { content: PageContent }) {
               <VoiceToSongTool pricingHref="/pricing/" />
             </div>
             <div className="hero-foot">
-              {content.heroText ? <p className="hero-lead">{content.heroText}</p> : null}
+              {content.heroText ? <p className="hero-lead">{renderCopy(content.heroText)}</p> : null}
               {primaryCta || secondaryCta ? (
                 <p className="hero-links">
                   {primaryCta ? (

@@ -6,6 +6,7 @@ import { AppHook } from "@/components/native/AppHook";
 import { Paragraphs } from "@/components/native/Sections";
 import { siteConfig } from "@/lib/site-config";
 import type { PageContent } from "@/lib/content";
+import { renderCopy } from "./PageSections";
 
 type Cta = { label: string; href: string; primary?: boolean };
 
@@ -21,7 +22,7 @@ export default function SharePage({ content }: { content: PageContent }) {
         <article className="shell share-page">
           <header className="share-hero">
             <h1>{content.h1}</h1>
-            {content.heroText ? <p className="share-lead">{content.heroText}</p> : null}
+            {content.heroText ? <p className="share-lead">{renderCopy(content.heroText)}</p> : null}
           </header>
 
           <div className="share-stage">
@@ -38,7 +39,7 @@ export default function SharePage({ content }: { content: PageContent }) {
                     {s.items.map((item) => (
                       <li key={item.title} className="item-card">
                         <h3>{item.title}</h3>
-                        <p>{item.body}</p>
+                        <p>{renderCopy(item.body)}</p>
                       </li>
                     ))}
                   </ul>
@@ -54,7 +55,7 @@ export default function SharePage({ content }: { content: PageContent }) {
                 {faq.map((q) => (
                   <div key={q.question} className="share-faq-item">
                     <dt>{q.question}</dt>
-                    <dd>{q.answer}</dd>
+                    <dd>{renderCopy(q.answer)}</dd>
                   </div>
                 ))}
               </dl>

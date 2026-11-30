@@ -3,6 +3,7 @@ import { siteConfig } from "@/lib/site-config";
 import { Paragraphs } from "@/components/native/Sections";
 import ContactForm from "@/components/native/ContactForm";
 import type { PageContent } from "@/lib/content";
+import { renderCopy } from "./PageSections";
 
 export default function ContactPage({ content }: { content: PageContent }) {
   return (
@@ -12,7 +13,7 @@ export default function ContactPage({ content }: { content: PageContent }) {
         <section className="page-hero">
           <div className="shell">
             <h1>{content.h1}</h1>
-            {content.heroText ? <p className="lead">{content.heroText}</p> : null}
+            {content.heroText ? <p className="lead">{renderCopy(content.heroText)}</p> : null}
           </div>
         </section>
 
