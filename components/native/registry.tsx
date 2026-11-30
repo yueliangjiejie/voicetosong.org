@@ -5,6 +5,7 @@ import type { Route, SiteConfig } from "../../lib/site-config";
 import type { PageContent } from "../../lib/content";
 
 import HomePage from "./HomePage";
+import GuidePage from "./GuidePage";
 import ContactPage from "./ContactPage";
 import PricingPage from "./PricingPage";
 import DocRoute from "./DocRoute";
@@ -28,5 +29,10 @@ export const nativeRoutes: Record<string, ComponentType<NativeRouteProps>> = {
   "/refund-policy/": DocRoute,
   "/share/:id/": SharePage,
   "/terms/": DocRoute,
+  "/turn-your-voice-into-a-song/": GuidePage,
+  "/ai-song-cover-generator/": GuidePage,
+  "/voices/": GuidePage,
+  "/usage-rights/": GuidePage,
+  "/about/": GuidePage,
 };
 

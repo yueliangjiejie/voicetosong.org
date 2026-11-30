@@ -296,9 +296,18 @@ export type ResolvedRoute = { route: Route; locale: SiteLocale | null };
 /** Resolve a public URL path to a renderable route: primary routes as-is,
  * locale routes materialized with their public `/{code}/...` path. */
 export function resolveRoute(path: string): ResolvedRoute | null {
-  const { locale, basePath } = splitLocalePath(path);
+  // Next's static export percent-encodes a dynamic segment, so the export of
+  // "/share/:id/" reaches this with "%3Aid" where the route table has ":id".
+  // Decode first, so the built page is the share page rather than a 404.
+  let decodedPath = path;
+  try {
+    decodedPath = decodeURIComponent(path);
+  } catch {
+    decodedPath = path;
+  }
+  const { locale, basePath } = splitLocalePath(decodedPath);
   if (!locale) {
-    const route = findRoute(path);
+    const route = findRoute(decodedPath);
     return route ? { route, locale: null } : null;
   }
   const localeRoute = locale.routes.find((route) => normalizeRoutePath(route.path) === basePath);

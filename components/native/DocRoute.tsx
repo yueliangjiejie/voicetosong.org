@@ -29,16 +29,16 @@ export default function DocRoute({ content }: { content: PageContent }) {
             <nav className="doc-toc" aria-label="On this page">
               <p className="doc-toc-title">On this page</p>
               {sections.map((s) => (
-                <a key={s.id} href={`#${slugId(s.id)}`}>
+                <a key={s.id} href={`#${s.id}`}>
                   {s.title}
                 </a>
               ))}
               {faq.length ? <a href="#questions">Questions</a> : null}
             </nav>
 
-            <div className="doc-body">
+            <article className="doc-body">
               {sections.map((s) => (
-                <section key={s.id} id={slugId(s.id)} className="doc-section">
+                <section key={s.id} id={s.id} className="doc-section">
                   <h2>{s.title}</h2>
                   <SectionBody section={s} />
                 </section>
@@ -66,7 +66,7 @@ export default function DocRoute({ content }: { content: PageContent }) {
                   </dl>
                 </section>
               ) : null}
-            </div>
+            </article>
           </div>
         </div>
       </main>

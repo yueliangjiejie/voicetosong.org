@@ -1,0 +1,33 @@
+{
+  "title": "Usage Rights: What You Can Do With a Song Made on Voicetosong",
+  "description": "What the free plan allows, what a Creator or Studio commercial licence adds, who owns the voice you recorded, and how share links work.",
+  "h1": "Usage rights",
+  "heroText": "A song made on Voicetosong is yours to listen to and share. A commercial licence, which comes with Creator and Studio, is what lets you sell it, publish it or put it under a video that makes money.",
+  "sections": [
+    {
+      "id": "free-plan",
+      "title": "On the free plan",
+      "body": "A free song plays on the site, stays in your history if you have an account, and gets a listen-only share link that opens for anyone without signing in. Free does not include an MP3 download or a commercial licence: the song can be listened to and shared, not sold or published commercially."
+    },
+    {
+      "id": "paid-plans",
+      "title": "On Creator and Studio",
+      "body": "A paid plan includes MP3 downloads and a commercial licence for the songs made while it is active. That covers publishing a song, using it in a monetised video, and selling a release you made with it. The backing track the tool wrote and the mix it produced are covered; third-party material you added yourself is not."
+    },
+    {
+      "id": "your-voice",
+      "title": "Your voice",
+      "body": "You keep the rights to the voice you recorded. Voicetosong uses the take to make the song and to keep it in your history until you delete it or close the account, and does not sell the recording or use your voice to make songs for other visitors. Deleting a song removes its share link with it."
+    },
+    {
+      "id": "share-links",
+      "title": "Share links",
+      "body": "Every finished song gets a link that plays the song, read-only, for anyone holding it. Nothing on that page needs an account. A link stops working when the song is deleted or the account is closed."
+    },
+    {
+      "id": "where-to-go-next",
+      "title": "Where to go next",
+      "body": "Prices and quotas are on the pricing page, the voice library's licences are on the voice library page, and turning a recording into a song is on the how-to page."
+    }
+  ]
+}

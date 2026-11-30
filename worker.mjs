@@ -130,7 +130,17 @@ export default {
       }
       return new Response(apiResponse.body, { status: apiResponse.status, headers: apiHeaders });
     }
-    const response = await env.ASSETS.fetch(request);
+    // /share/<id>/ has no file of its own in a static export: serve the
+    // read-only share page template and let it read the id from the URL.
+    let assetRequest = request;
+    if (/^\/share\/[^/]+\/?$/.test(new URL(request.url).pathname)) {
+      const shareUrl = new URL(request.url);
+      const shareId = new URL(request.url).pathname.split("/").filter(Boolean)[1] ?? "";
+      shareUrl.pathname = "/s/";
+      shareUrl.search = "?id=" + encodeURIComponent(shareId);
+      assetRequest = new Request(shareUrl.toString(), request);
+    }
+    const response = await env.ASSETS.fetch(assetRequest);
     const headers = new Headers(response.headers);
     const cacheControl = cacheControlFor(new URL(request.url).pathname, response.status);
     if (cacheControl) headers.set("Cache-Control", cacheControl);

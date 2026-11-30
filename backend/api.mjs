@@ -1,3 +1,4 @@
+import { audioStore } from "./audio.mjs";
 // Every /api route the pages call. Execution runs on the site's own Worker:
 // metering, provider calls, storage and plan checks all happen here, never in
 // the visitor's browser. Provider file_urls die after ~1h, so every artifact
@@ -88,7 +89,7 @@ async function startConvert(env, job) {
   const key = `convert:${job.id}`;
   if (inflight.has(key)) return;
   const p = (async () => {
-    const obj = await env.AUDIO.get(`jobs/${job.id}/mix.mp3`);
+    const obj = await audioStore(env).get(`jobs/${job.id}/mix.mp3`);
     if (!obj) throw new Error("mix_missing");
     const blob = new Blob([await obj.arrayBuffer()], { type: "audio/mpeg" });
     const url = await convertVoice(env, { audio: blob, filename: `voicetosong-${job.id}.mp3`, voiceId: job.voiceId });
@@ -301,7 +302,7 @@ async function audio(request, env, url, id) {
   if (!mine && !signedOk && !publicListen) return json({ error: "not_found" }, 404);
   const key = { backing: job.backing_key, mix: job.mix_key, song: job.song_key ?? job.mix_key }[stem];
   if (!key) return json({ error: "not_ready" }, 409);
-  const obj = await env.AUDIO.get(key);
+  const obj = await audioStore(env).get(key);
   if (!obj) return json({ error: "not_found" }, 404);
   const headers = {
     "Content-Type": obj.httpMetadata?.contentType ?? "audio/mpeg",
@@ -311,7 +312,7 @@ async function audio(request, env, url, id) {
   if (dl) headers["Content-Disposition"] = `attachment; filename="voicetosong-${job.style}-${id}.mp3"`;
   const range = parseRange(request.headers.get("range"), obj.size);
   if (range) {
-    const slice = await env.AUDIO.get(key, { range });
+    const slice = await audioStore(env).get(key, { range });
     if (!slice) return new Response(obj.body, { status: 200, headers });
     headers["Content-Range"] = `bytes ${range.offset}-${range.offset + range.length - 1}/${obj.size}`;
     headers["Content-Length"] = String(range.length);
@@ -397,7 +398,7 @@ async function share(request, env, url, id) {
     await env.DB.prepare("UPDATE jobs SET shared = 1 WHERE id = ?").bind(id).run();
     await recordEvent(env, "share", "/", { job_id: id });
   }
-  return json({ url: `/s/?id=${id}` });
+  return json({ url: `/share/${id}/` });
 }
 
 // --- contact and events -------------------------------------------------------
@@ -460,6 +461,23 @@ async function voices(request, env) {
 // --- router -------------------------------------------------------------------
 
 export async function handleApi(request, env, url) {
+  if (url.pathname === "/api/_site/events") {
+    if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    let body = null;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "bad_request" }, 400);
+    }
+    const name = typeof body?.name === "string" ? body.name.slice(0, 48) : "";
+    if (!name) return json({ error: "bad_request" }, 400);
+    const path = typeof body?.path === "string" ? body.path.slice(0, 200) : null;
+    const props = body?.props && typeof body.props === "object" ? body.props : {};
+    if (body?.entrance === true) props.entrance = true;
+    const id = await recordEvent(env, name, path, props);
+    return json({ ok: true, id });
+  }
+
   const seg = url.pathname.split("/").filter(Boolean).slice(1);
   try {
     if (seg[0] === "generate") {

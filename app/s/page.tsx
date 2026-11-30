@@ -1,31 +1,37 @@
 import type { Metadata } from "next";
-import { recipeStyles } from "@/components/native/recipe-styles";
-import { stylesheetHref } from "@/lib/static-assets";
-import SharePage from "@/components/native/SharePage";
 
-export const metadata: Metadata = {
-  title: "A shared song — Voicetosong",
-  description: "Listen to a song made with Voicetosong.",
-  robots: { index: false, follow: true },
-};
+import { PageRenderer } from "@/components/PageRenderer";
+import { loadPageContent } from "@/lib/content-loader";
+import { isPreviewDeployment, resolveRoute, siteConfig } from "@/lib/site-config";
 
-// /s/ is not an authored plan route: PageRenderer (which owns <html>/<head>
-// for the plan routes) never renders it, and the root layout deliberately
-// returns children bare — so without a document here Next's auto shell has no
-// <html> at all. Render the document exactly like app/not-found.tsx does.
-export default function Share() {
+// /share/<id>/ has no file of its own (any id may be shared), so the Worker
+// rewrites that path here. The page renders through the same PageRenderer as
+// every other route, which is what gives it the document head a shared link
+// needs: canonical, og:*, JSON-LD and the build's version stamp.
+const SHARE_ROUTE = "/share/:id";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const resolved = resolveRoute(SHARE_ROUTE);
+  const content = resolved ? await loadPageContent(resolved.route.contentKey, resolved.route) : null;
+  return {
+    title: content?.title || resolved?.route.title || siteConfig.title,
+    description: (content?.description || resolved?.route.description || "").slice(0, 300),
+    robots: isPreviewDeployment()
+      ? { index: false, follow: false }
+      : { index: resolved?.route.index ?? true, follow: true },
+  };
+}
+
+export default async function SharedSongPage() {
+  const resolved = resolveRoute(SHARE_ROUTE);
+  if (!resolved) return null;
+  const content = await loadPageContent(resolved.route.contentKey, resolved.route);
   return (
-    <html lang="en">
-      <head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>A shared song — Voicetosong</title>
-        <meta name="robots" content="noindex, follow" />
-        {recipeStyles ? <link rel="stylesheet" href={stylesheetHref(recipeStyles)} /> : null}
-      </head>
-      <body>
-        <SharePage route="/s/" />
-      </body>
-    </html>
+    <PageRenderer
+      route={resolved.route}
+      content={content}
+      config={siteConfig}
+      locale={resolved.locale ?? undefined}
+    />
   );
 }

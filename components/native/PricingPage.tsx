@@ -48,7 +48,7 @@ function TierCard({ plan, billing }: { plan: Plan; billing: "monthly" | "annual"
       </p>
       {showIntro ? (
         <p className="tier-meta">
-          first month, then <s>{money(plan.price)}</s> {money(plan.price)}/mo
+          first month <s>{money(plan.price)}</s>, then {money(plan.price)}/mo
         </p>
       ) : null}
       {billing === "annual" && yearly ? (
@@ -68,21 +68,16 @@ function TierCard({ plan, billing }: { plan: Plan; billing: "monthly" | "annual"
           Start free
         </a>
       ) : (
-        <a
-          className="btn btn--primary tier-cta"
-          href={"/api/pay/checkout?plan=" + plan.id + (billing === "annual" ? "-annual" : "")}
-          data-shipsite-checkout
-          data-product={plan.id + (billing === "annual" ? "-annual" : "")}
-        >
-          {billing === "annual" ? "Subscribe yearly" : "Subscribe"} to {plan.name}
-        </a>
+        <span className="btn btn--secondary tier-cta tier-cta--soon" aria-disabled="true">
+          {plan.name}: coming soon
+        </span>
       )}
     </article>
   );
 }
 
 export default function PricingPage({ content }: { content: PageContent }) {
-  const compare = content.sections.find((s) => s.id === "compare");
+  const compare = content.sections.find((s) => s.id === "comparison");
   const faq = content.sections.find((s) => s.id === "faq");
   return (
     <>
@@ -95,7 +90,7 @@ export default function PricingPage({ content }: { content: PageContent }) {
           </div>
         </section>
 
-        <section className="section section--tight">
+        <section className="section section--tight" id="plans">
           <div className="shell">
             <div className="billing-toggle" role="group" aria-label="Billing period">
               <input type="radio" name="billing" id="billing-monthly" defaultChecked />
@@ -113,6 +108,10 @@ export default function PricingPage({ content }: { content: PageContent }) {
                 <TierCard key={p.id} plan={p} billing="annual" />
               ))}
             </div>
+            <p className="tier-soon-note">
+              Paid plans open soon. Today the free song is the whole product: no
+              card, no signup, and the song is yours to download.
+            </p>
           </div>
         </section>
 
@@ -132,7 +131,7 @@ export default function PricingPage({ content }: { content: PageContent }) {
 
         {faq ? (
           <section className="section section--faq" id={faq.id}>
-            <div className="shell faq-grid">
+            <div className="shell faq-grid faq-grid--stacked" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: "24px" }}>
               <div>
                 <h2>{faq.title}</h2>
                 <dl className="faq-list">

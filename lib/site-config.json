@@ -211,6 +211,146 @@
       "verdict": "not_applicable",
       "publicExposure": true,
       "lastModified": "2026-11-30"
+    },
+    {
+      "path": "/turn-your-voice-into-a-song/",
+      "contentKey": "turn-your-voice-into-a-song",
+      "title": "Turn Your Voice Into a Song: Record, Pick a Style, Download",
+      "description": "How Voicetosong turns a three-minute voice recording into a finished song: what to record, the three styles, what the mix contains, and when MP3 downloads start.",
+      "index": true,
+      "canonical": "/turn-your-voice-into-a-song/",
+      "navLabel": "Turn your voice into a song",
+      "role": "legal",
+      "routeArchetype": "legal",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/privacy/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-11-30"
+    },
+    {
+      "path": "/ai-song-cover-generator/",
+      "contentKey": "ai-song-cover-generator",
+      "title": "AI Song Cover Generator: Make a Cover With Your Own Voice",
+      "description": "What an AI song cover is, how Voicetosong makes one from your own recording, the difference between a cover and an artist impersonation, and the rights that come with it.",
+      "index": true,
+      "canonical": "/ai-song-cover-generator/",
+      "navLabel": "Make a song cover",
+      "role": "legal",
+      "routeArchetype": "legal",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/privacy/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-11-30"
+    },
+    {
+      "path": "/voices/",
+      "contentKey": "voices",
+      "title": "The Voicetosong Voice Library: Licensed Voices and Licences",
+      "description": "How the Voicetosong voice library works: your own voice is the default, library voices are licensed one by one, and every row names where the voice comes from and what its licence allows.",
+      "index": true,
+      "canonical": "/voices/",
+      "navLabel": "Voice library",
+      "role": "legal",
+      "routeArchetype": "legal",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/privacy/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-11-30"
+    },
+    {
+      "path": "/usage-rights/",
+      "contentKey": "usage-rights",
+      "title": "Usage Rights: What You Can Do With a Song Made on Voicetosong",
+      "description": "What the free plan allows, what a Creator or Studio commercial licence adds, who owns the voice you recorded, and how share links work.",
+      "index": true,
+      "canonical": "/usage-rights/",
+      "navLabel": "Usage rights",
+      "role": "legal",
+      "routeArchetype": "legal",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/privacy/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-11-30"
+    },
+    {
+      "path": "/about/",
+      "contentKey": "about",
+      "title": "About Voicetosong: The Voice-to-Song Tool and How It Runs",
+      "description": "What Voicetosong is, how a recording becomes a song, where the audio goes, and who to write to when something goes wrong.",
+      "index": true,
+      "canonical": "/about/",
+      "navLabel": "About",
+      "role": "legal",
+      "routeArchetype": "legal",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/privacy/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-11-30"
     }
   ],
   "nav": [
@@ -316,7 +456,7 @@
         },
         {
           "type": "row",
-          "variant": "首屏 take 区：左标题栏 5 栏、右 take 卡 7 栏，同一顶线对齐，卡片比标题栏高",
+          "variant": "",
           "children": [
             {
               "type": "group",
@@ -324,14 +464,14 @@
               "children": [
                 {
                   "type": "hero",
-                  "variant": "Gabarito 大标题，下面一根蜜金细波形线（代码绘制）横过标题下三分之一；导语 17px 限 30 字符行宽；两个静",
+                  "variant": "",
                   "source": "opening",
                   "emphasis": "lead",
-                  "motion": "标题下的波形线从左至右画出一次，0.9s，透明度+位移；prefers-reduced-motion 下直接显示"
+                  "motion": ""
                 },
                 {
                   "type": "statusStrip",
-                  "variant": "一行小字：每天首首免费、无需注册；MP3 属于 Creator/Studio",
+                  "variant": "",
                   "source": "opening",
                   "emphasis": "quiet"
                 }
@@ -343,11 +483,11 @@
               "children": [
                 {
                   "type": "tool",
-                  "variant": "take 卡：#14382F 面板，20px 圆角，内部分四个编号舱位——1 Your take（Record/Stop",
+                  "variant": "",
                   "source": "how-it-works",
                   "emphasis": "lead",
                   "capability": "voice-to-song",
-                  "motion": "录音时电平条随输入跳动，停止即静止；结果到达时波形柱一次性升起（transform+opacity，0.5s）；播放时播"
+                  "motion": ""
                 }
               ]
             }
@@ -358,7 +498,7 @@
           "children": [
             {
               "type": "media",
-              "variant": "全容器宽 260px 高带子，画面裁到手机与手，蜜金单色调压过最亮处，图注在右下角",
+              "variant": "",
               "source": "how-it-works",
               "emphasis": "quiet",
               "span": 12
@@ -374,7 +514,7 @@
               "children": [
                 {
                   "type": "steps",
-                  "variant": "六步按序两列排，序号用正文同字号普通数字，不做徽章；每步 h3 + 一句",
+                  "variant": "",
                   "source": "how-it-works"
                 }
               ]
@@ -386,7 +526,7 @@
           "children": [
             {
               "type": "cards",
-              "variant": "两张宽卡（One song, not a credit / No signup on the first visit）：",
+              "variant": "",
               "source": "how-it-works",
               "span": 12
             }
@@ -401,7 +541,7 @@
               "children": [
                 {
                   "type": "cards",
-                  "variant": "四条权利边界排成 2×2，小标题为正常大小写",
+                  "variant": "",
                   "source": "rights-and-limits",
                   "collapse": "stack"
                 }
@@ -413,7 +553,7 @@
               "children": [
                 {
                   "type": "media",
-                  "variant": "1:1 方图，立麦居中，图注一行",
+                  "variant": "",
                   "source": "rights-and-limits",
                   "emphasis": "quiet"
                 }
@@ -426,7 +566,7 @@
           "children": [
             {
               "type": "gallery",
-              "variant": "一条宽幅 figure：两个人共用一副耳机，图下一行图注说明分享链接去哪儿",
+              "variant": "",
               "source": "how-it-works",
               "span": 12
             }
@@ -441,12 +581,12 @@
               "children": [
                 {
                   "type": "prose",
-                  "variant": "只有一句引言，68ch",
+                  "variant": "",
                   "source": "faq"
                 },
                 {
                   "type": "faq",
-                  "variant": "七问竖排，问答之间只靠间距分隔，不画线不做盒子；问句加粗同字号",
+                  "variant": "",
                   "source": "faq"
                 }
               ]
@@ -457,7 +597,7 @@
               "children": [
                 {
                   "type": "actions",
-                  "variant": "一张安静的侧栏：回工具的链接 + 一句套餐行",
+                  "variant": "",
                   "source": "faq",
                   "emphasis": "quiet"
                 }
@@ -488,7 +628,7 @@
                 "children": [
                   {
                     "type": "hero",
-                    "variant": "h1 + 一段导语，左对齐；本页只有一个蜜金主按钮（当前视图里推荐档的行动）",
+                    "variant": "",
                     "source": "opening",
                     "emphasis": "lead"
                   }
@@ -500,7 +640,7 @@
                 "children": [
                   {
                     "type": "media",
-                    "variant": "3:4 竖图，裁到戴耳机的人，图注一行",
+                    "variant": "",
                     "source": "plans",
                     "emphasis": "quiet"
                   }
@@ -513,7 +653,7 @@
             "children": [
               {
                 "type": "cards",
-                "variant": "三张同高计划卡并排：Free / Creator / Studio；月付年付切换打开在月付；年付视图把 Creator",
+                "variant": "",
                 "source": "plans",
                 "span": 12
               }
@@ -524,7 +664,7 @@
             "children": [
               {
                 "type": "table",
-                "variant": "一张对比表，行标签左列，数字等宽对齐；手机端每行折成带行标签的卡",
+                "variant": "",
                 "source": "comparison",
                 "span": 12,
                 "mobilePresentation": "cards"
@@ -540,7 +680,7 @@
                 "children": [
                   {
                     "type": "prose",
-                    "variant": "一句引言 + 条款/退款链接",
+                    "variant": "",
                     "source": "faq"
                   }
                 ]
@@ -551,7 +691,7 @@
                 "children": [
                   {
                     "type": "faq",
-                    "variant": "问答竖排，问题加粗同字号",
+                    "variant": "",
                     "source": "faq"
                   }
                 ]
@@ -580,7 +720,7 @@
                 "children": [
                   {
                     "type": "hero",
-                    "variant": "h1 + 一段导语，左对齐",
+                    "variant": "",
                     "source": "opening",
                     "emphasis": "lead"
                   }
@@ -592,7 +732,7 @@
                 "children": [
                   {
                     "type": "form",
-                    "variant": "站点自己的联系表单（data-shipsite-contact）：姓名、邮箱、主题下拉、正文，底部一行字数与一个蜜金发送",
+                    "variant": "",
                     "capability": "contact-message",
                     "children": [
                       {
@@ -647,12 +787,12 @@
                 "children": [
                   {
                     "type": "cards",
-                    "variant": "四条来信类型，小标题 + 一句，2×2",
+                    "variant": "",
                     "source": "what-to-write-about"
                   },
                   {
                     "type": "cards",
-                    "variant": "三条先自查，竖排清单式，无图标",
+                    "variant": "",
                     "source": "before-you-send"
                   }
                 ]
@@ -663,17 +803,17 @@
                 "children": [
                   {
                     "type": "prose",
-                    "variant": "一段边界说明，68ch",
+                    "variant": "",
                     "source": "what-we-cannot-help-with"
                   },
                   {
                     "type": "prose",
-                    "variant": "回复顺序，一段",
+                    "variant": "",
                     "source": "response-times"
                   },
                   {
                     "type": "media",
-                    "variant": "3:2 图，手写便条，贴本栏下部",
+                    "variant": "",
                     "source": "what-to-write-about",
                     "emphasis": "quiet"
                   }
@@ -703,13 +843,13 @@
                 "children": [
                   {
                     "type": "hero",
-                    "variant": "h1 + 一段导语，左对齐；导语下方一个文字链接回工具",
+                    "variant": "",
                     "source": "opening",
                     "emphasis": "lead"
                   },
                   {
                     "type": "cards",
-                    "variant": "歌曲事实卡：voice / style / length / date 四行 label-value，等宽数字；cove",
+                    "variant": "",
                     "source": "this-song"
                   }
                 ]
@@ -720,19 +860,19 @@
                 "children": [
                   {
                     "type": "actions",
-                    "variant": "聆听卡：蜜金波形 + 一个 Play/Pause 开关（播放中标签与 aria-label 都写 Pause）+ 时间读",
+                    "variant": "",
                     "source": "listening",
                     "emphasis": "lead"
                   },
                   {
                     "type": "statusStrip",
-                    "variant": "一行：链接只在持有者手里能听 + 版权投诉路径",
+                    "variant": "",
                     "source": "voice-consent-and-takedown",
                     "emphasis": "quiet"
                   },
                   {
                     "type": "media",
-                    "variant": "3:2 图，两人共听一副耳机，压在聆听卡下方，图注一行",
+                    "variant": "",
                     "source": "listening",
                     "emphasis": "quiet"
                   }
@@ -745,7 +885,7 @@
             "children": [
               {
                 "type": "prose",
-                "variant": "聆听与分享的三条说明，68ch",
+                "variant": "",
                 "source": "listening",
                 "span": 7
               }
@@ -773,32 +913,32 @@
                 "children": [
                   {
                     "type": "prose",
-                    "variant": "文档标题 + 该节正文，68ch，章节小标题用 h2",
+                    "variant": "",
                     "source": "what-we-collect"
                   },
                   {
                     "type": "prose",
-                    "variant": "同上",
+                    "variant": "",
                     "source": "why-it-is-held"
                   },
                   {
                     "type": "prose",
-                    "variant": "同上",
+                    "variant": "",
                     "source": "your-voice-your-control"
                   },
                   {
                     "type": "prose",
-                    "variant": "同上",
+                    "variant": "",
                     "source": "sharing-and-third-parties"
                   },
                   {
                     "type": "prose",
-                    "variant": "同上",
+                    "variant": "",
                     "source": "keeping-and-deleting"
                   },
                   {
                     "type": "prose",
-                    "variant": "同上",
+                    "variant": "",
                     "source": "children-and-changes"
                   }
                 ]
@@ -827,32 +967,32 @@
                 "children": [
                   {
                     "type": "prose",
-                    "variant": "文档标题 + 该节正文，68ch",
+                    "variant": "",
                     "source": "the-service"
                   },
                   {
                     "type": "prose",
-                    "variant": "同上",
+                    "variant": "",
                     "source": "your-input-and-consent"
                   },
                   {
                     "type": "prose",
-                    "variant": "同上",
+                    "variant": "",
                     "source": "who-owns-the-song"
                   },
                   {
                     "type": "prose",
-                    "variant": "同上",
+                    "variant": "",
                     "source": "plans-and-renewals"
                   },
                   {
                     "type": "prose",
-                    "variant": "同上",
+                    "variant": "",
                     "source": "accounts-and-ending-use"
                   },
                   {
                     "type": "prose",
-                    "variant": "同上",
+                    "variant": "",
                     "source": "liability-and-independence"
                   }
                 ]
@@ -881,22 +1021,22 @@
                 "children": [
                   {
                     "type": "prose",
-                    "variant": "文档标题 + 该节正文，68ch",
+                    "variant": "",
                     "source": "how-to-cancel"
                   },
                   {
                     "type": "prose",
-                    "variant": "同上",
+                    "variant": "",
                     "source": "when-a-refund-applies"
                   },
                   {
                     "type": "prose",
-                    "variant": "同上",
+                    "variant": "",
                     "source": "what-is-not-refunded"
                   },
                   {
                     "type": "prose",
-                    "variant": "同上",
+                    "variant": "",
                     "source": "how-to-ask"
                   }
                 ]
@@ -918,7 +1058,7 @@
           },
           {
             "type": "row",
-            "variant": "首屏 take 区：左标题栏 5 栏、右 take 卡 7 栏，同一顶线对齐，卡片比标题栏高",
+            "variant": "",
             "children": [
               {
                 "type": "group",
@@ -926,14 +1066,14 @@
                 "children": [
                   {
                     "type": "hero",
-                    "variant": "Gabarito 大标题，下面一根蜜金细波形线（代码绘制）横过标题下三分之一；导语 17px 限 30 字符行宽；两个静",
+                    "variant": "",
                     "source": "opening",
                     "emphasis": "lead",
-                    "motion": "标题下的波形线从左至右画出一次，0.9s，透明度+位移；prefers-reduced-motion 下直接显示"
+                    "motion": ""
                   },
                   {
                     "type": "statusStrip",
-                    "variant": "一行小字：每天首首免费、无需注册；MP3 属于 Creator/Studio",
+                    "variant": "",
                     "source": "opening",
                     "emphasis": "quiet"
                   }
@@ -945,11 +1085,11 @@
                 "children": [
                   {
                     "type": "tool",
-                    "variant": "take 卡：#14382F 面板，20px 圆角，内部分四个编号舱位——1 Your take（Record/Stop",
+                    "variant": "",
                     "source": "how-it-works",
                     "emphasis": "lead",
                     "capability": "voice-to-song",
-                    "motion": "录音时电平条随输入跳动，停止即静止；结果到达时波形柱一次性升起（transform+opacity，0.5s）；播放时播"
+                    "motion": ""
                   }
                 ]
               }
@@ -960,7 +1100,7 @@
             "children": [
               {
                 "type": "media",
-                "variant": "全容器宽 260px 高带子，画面裁到手机与手，蜜金单色调压过最亮处，图注在右下角",
+                "variant": "",
                 "source": "how-it-works",
                 "emphasis": "quiet",
                 "span": 12
@@ -976,7 +1116,7 @@
                 "children": [
                   {
                     "type": "steps",
-                    "variant": "六步按序两列排，序号用正文同字号普通数字，不做徽章；每步 h3 + 一句",
+                    "variant": "",
                     "source": "how-it-works"
                   }
                 ]
@@ -988,7 +1128,7 @@
             "children": [
               {
                 "type": "cards",
-                "variant": "两张宽卡（One song, not a credit / No signup on the first visit）：",
+                "variant": "",
                 "source": "how-it-works",
                 "span": 12
               }
@@ -1003,7 +1143,7 @@
                 "children": [
                   {
                     "type": "cards",
-                    "variant": "四条权利边界排成 2×2，小标题为正常大小写",
+                    "variant": "",
                     "source": "rights-and-limits",
                     "collapse": "stack"
                   }
@@ -1015,7 +1155,7 @@
                 "children": [
                   {
                     "type": "media",
-                    "variant": "1:1 方图，立麦居中，图注一行",
+                    "variant": "",
                     "source": "rights-and-limits",
                     "emphasis": "quiet"
                   }
@@ -1028,7 +1168,7 @@
             "children": [
               {
                 "type": "gallery",
-                "variant": "一条宽幅 figure：两个人共用一副耳机，图下一行图注说明分享链接去哪儿",
+                "variant": "",
                 "source": "how-it-works",
                 "span": 12
               }
@@ -1043,12 +1183,12 @@
                 "children": [
                   {
                     "type": "prose",
-                    "variant": "只有一句引言，68ch",
+                    "variant": "",
                     "source": "faq"
                   },
                   {
                     "type": "faq",
-                    "variant": "七问竖排，问答之间只靠间距分隔，不画线不做盒子；问句加粗同字号",
+                    "variant": "",
                     "source": "faq"
                   }
                 ]
@@ -1059,7 +1199,7 @@
                 "children": [
                   {
                     "type": "actions",
-                    "variant": "一张安静的侧栏：回工具的链接 + 一句套餐行",
+                    "variant": "",
                     "source": "faq",
                     "emphasis": "quiet"
                   }
@@ -1078,7 +1218,7 @@
     {
       "id": "contact-message",
       "title": "Message the owner",
-      "summary": "整理访客写下的内容（去首尾空白、合并多余空格、统计字数）并在字段旁说明将要发送什么；消息本身由站点自己的联系表单端点发出。",
+      "summary": "",
       "operation": "text-transform",
       "params": {
         "pipeline": [
@@ -1090,7 +1230,7 @@
       },
       "execution": "client",
       "privacy": "in-browser",
-      "privacyNote": "消息只进入站点自己的联系端点与站长信箱，不做分析、不转给第三方。",
+      "privacyNote": "",
       "inputs": [
         {
           "id": "full-name",
@@ -1142,26 +1282,26 @@
         }
       ],
       "states": {
-        "idle": "空表单，主题未选。",
-        "working": "输入时实时去空白并显示字数。",
-        "success": "站点联系表单给出已发送状态与回复顺序。",
-        "error": "缺失字段在其输入框上方点名，不发送。",
-        "empty": "尚未输入：不显示字数与状态。"
+        "idle": "",
+        "working": "",
+        "success": "",
+        "error": "",
+        "empty": ""
       },
       "validation": [
         {
           "id": "message-min",
-          "rule": "去空白后至少 30 个字符",
+          "rule": "",
           "message": "Add a sentence or two about what happened so the reply can be acted on."
         },
         {
           "id": "email-shape",
-          "rule": "含一个 @，且 @ 之后有句点",
+          "rule": "",
           "message": "That email address is missing something."
         }
       ],
       "limits": {
-        "notes": "超过 2,000 字符的部分在末尾截断并提示。"
+        "notes": ""
       },
       "telemetry": [
         "contact-message-sent"
@@ -1701,6 +1841,31 @@
         {
           "label": "Terms",
           "href": "/terms/"
+        }
+      ]
+    },
+    {
+      "title": "Guides",
+      "links": [
+        {
+          "label": "How it works",
+          "href": "/turn-your-voice-into-a-song/"
+        },
+        {
+          "label": "Song covers",
+          "href": "/ai-song-cover-generator/"
+        },
+        {
+          "label": "Voice library",
+          "href": "/voices/"
+        },
+        {
+          "label": "Usage rights",
+          "href": "/usage-rights/"
+        },
+        {
+          "label": "About",
+          "href": "/about/"
         }
       ]
     }

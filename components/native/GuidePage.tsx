@@ -1,0 +1,61 @@
+import Link from "next/link";
+
+import { SiteHeader, SiteFooter } from "@/components/site/SiteChrome";
+import { siteConfig } from "@/lib/site-config";
+import type { PageContent } from "@/lib/content";
+
+// One reading page: the five guided pages under /voices/ etc. each render
+// their own approved copy; the shape they share is a title block, a reading
+// column with a short "keep reading" rail, and the way back into the tool.
+function Guide({ content }: { content: PageContent }) {
+  const others = [
+    { href: "/turn-your-voice-into-a-song/", label: "Turn your voice into a song" },
+    { href: "/ai-song-cover-generator/", label: "AI song covers" },
+    { href: "/voices/", label: "The voice library" },
+    { href: "/usage-rights/", label: "Usage rights" },
+    { href: "/pricing/", label: "Pricing" },
+    { href: "/", label: "Make a song" },
+  ];
+
+  return (
+    <>
+      <SiteHeader config={siteConfig} />
+      <main id="main">
+        <section className="shell guide-hero">
+          <h1>{content.h1}</h1>
+          {content.heroText ? <p className="guide-lead">{content.heroText}</p> : null}
+          <p className="guide-cta">
+            <Link className="btn btn--primary" href="/">
+              Record a song
+            </Link>
+          </p>
+        </section>
+        <div className="shell guide-grid">
+          <article className="guide-body">
+            {content.sections.map((section) => (
+              <section id={section.id} key={section.id}>
+                <h2>{section.title}</h2>
+                {section.body
+                  ? section.body.split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>)
+                  : null}
+              </section>
+            ))}
+          </article>
+          <aside className="guide-aside" aria-label="Keep reading">
+            <h2>Keep reading</h2>
+            <ul>
+              {others.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href}>{item.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        </div>
+      </main>
+      <SiteFooter config={siteConfig} />
+    </>
+  );
+}
+
+export default Guide;

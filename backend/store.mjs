@@ -1,3 +1,4 @@
+import { audioStore } from "./audio.mjs";
 // D1 + R2 data access shared by every /api route. Table shipsite_sessions and
 // shipsite_events follow the platform contract (id, token_hash = SHA-256 hex,
 // user_sub, user_email, expires_at / id, name, props, at) so QA rows land.
@@ -155,15 +156,16 @@ export async function verifyDownload(env, jobId, exp, sig, dl) {
   return (await signDownload(env, jobId, expNum, dl)) === sig;
 }
 
-// --- R2 audio objects -------------------------------------------------------
+// --- generated audio (D1-backed, see backend/audio.mjs) ---------------------
 
 export async function putAudio(env, key, data, contentType) {
-  await env.AUDIO.put(key, data, { httpMetadata: { contentType } });
+  await audioStore(env).put(key, data, { httpMetadata: { contentType } });
   return key;
 }
 
 export function getAudio(env, key, range) {
-  return range ? env.AUDIO.get(key, { range }) : env.AUDIO.get(key);
+  const store = audioStore(env);
+  return range ? store.get(key, { range }) : store.get(key);
 }
 
 // --- events -----------------------------------------------------------------

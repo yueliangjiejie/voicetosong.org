@@ -1,4 +1,5 @@
 "use client";
+import { AppHook } from "@/components/native/AppHook";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { uiStringsFor } from "@/lib/ui-strings";
@@ -21,11 +22,18 @@ type Me = {
   allowance?: { used: number; limit: number; period: string } | null;
   limits?: { upload_length_seconds?: number } | null;
 };
-type LibraryVoice = { id: string; name: string };
+type LibraryVoice = { id: string; name: string; licence?: string };
 type Msg = { kind: "error" | "info"; title: string; body?: string; actions?: "upgrade" } | null;
 type VoiceFile = { file: File; name: string; seconds: number; sizeMB: string; url: string };
 type Result = { url: string; seconds: number };
 type Dl = { state: "locked" | "busy" | "ready"; note?: string };
+
+// The supplier catalogue is fetched when the engine is configured; these two
+// in-house synth voices keep the library real when it is not (no impersonations).
+const LIBRARY_FALLBACK: LibraryVoice[] = [
+  { id: "cartoon", name: "Cartoon", licence: "in-house synth voice, royalty-free" },
+  { id: "monster", name: "Monster", licence: "in-house synth voice, royalty-free" },
+];
 
 function fmtTime(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
@@ -130,7 +138,7 @@ export default function VoiceToSongTool({
   const [style, setStyle] = useState("pop");
   const [planCode, setPlanCode] = useState("");
   const [voiceChoice, setVoiceChoice] = useState("own");
-  const [library, setLibrary] = useState<LibraryVoice[] | null>(null);
+  const [library, setLibrary] = useState<LibraryVoice[] | null>(LIBRARY_FALLBACK);
   const [voice, setVoice] = useState<VoiceFile | null>(null);
   const [reading, setReading] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -753,6 +761,22 @@ export default function VoiceToSongTool({
               <option value="edm">{strings.styleEdm}</option>
             </select>
           </div>
+          <div className="field">
+            <label htmlFor="vts-voice">{strings.voiceLabel}</label>
+            <select id="vts-voice" className="select" data-tool-input="voice" value={voiceChoice} onChange={(e) => setVoiceChoice(e.target.value)}>
+              <option value="own">{strings.voiceOwn}</option>
+              {library?.length ? (
+                <optgroup label={strings.voiceLibLabel}>
+                  {library.map((v) => (
+                    <option key={v.id} value={`lib:${v.id}`}>
+                      {v.name}{v.licence ? ` — ${v.licence}` : ""}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+            </select>
+            {library?.length ? null : <p className="field-hint">{strings.voiceLibEmpty}</p>}
+          </div>
         </div>
         <div className="tool-primary-zone capability-actions">
           <button
@@ -784,22 +808,6 @@ export default function VoiceToSongTool({
                 autoComplete="off"
               />
               <p className="field-hint">{strings.planCodeHint}</p>
-            </div>
-            <div className="field">
-              <label htmlFor="vts-voice">{strings.voiceLabel}</label>
-              <select id="vts-voice" className="select" value={voiceChoice} onChange={(e) => setVoiceChoice(e.target.value)}>
-                <option value="own">{strings.voiceOwn}</option>
-                {library?.length ? (
-                  <optgroup label={strings.voiceLibLabel}>
-                    {library.map((v) => (
-                      <option key={v.id} value={`lib:${v.id}`}>
-                        {v.name} (royalty-safe)
-                      </option>
-                    ))}
-                  </optgroup>
-                ) : null}
-              </select>
-              {library?.length ? null : <p className="field-hint">{strings.voiceLibEmpty}</p>}
             </div>
           </div>
         </details>
@@ -843,6 +851,7 @@ export default function VoiceToSongTool({
                   <a className="link-quiet" href={pricingHref}>
                     {strings.quotaUpgrade}
                   </a>
+                  <AppHook variant="quota" />
                 </div>
               ) : null}
             </div>
@@ -909,6 +918,7 @@ export default function VoiceToSongTool({
                 </button>
               </div>
               {dl.note ? <p className="tool-note">{dl.note}</p> : null}
+              <AppHook variant="result" />
               {shareLink ? (
                 <p className="tool-note">
                   <code>{shareLink}</code>
