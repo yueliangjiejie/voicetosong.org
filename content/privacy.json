@@ -1,0 +1,137 @@
+{
+  "title": "Voicetosong Privacy Policy: Voice Recordings and Your Data",
+  "description": "What Voicetosong keeps when you record your voice or upload a file, why each piece of data is held, and how to get a recording or an account deleted.",
+  "h1": "Voicetosong Privacy Policy",
+  "heroText": "Your voice recording leaves your device the moment you press to turn it into a song: every song is made on the site's server, which keeps what it needs to make the track and to show you the result. This page lists what that covers, and how to ask for it back or gone.",
+  "ctas": [
+    {
+      "label": "See how a song is made",
+      "href": "/",
+      "primary": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "what-we-collect",
+      "title": "What we collect",
+      "body": "Three kinds of data come in, and each has a reason tied to making a song.",
+      "items": [
+        {
+          "title": "The voice input",
+          "body": "A recording made in the browser or an audio file you upload, up to three minutes, plus the style you pick and the voice option: My voice, or a library voice. Without it no ai song cover or any other song exists, so it is sent whole."
+        },
+        {
+          "title": "The songs it makes",
+          "body": "Each finished track is saved with its share link and play count so the link keeps working. That is what /share/:id/ shows to whoever you send it to."
+        },
+        {
+          "title": "The account and the plan",
+          "body": "If you sign in with Google, the site holds the email address and name Google returns, your monthly usage, and which plan your checkout set. Nothing more."
+        }
+      ]
+    },
+    {
+      "id": "why-it-is-held",
+      "title": "Why each piece is held",
+      "body": "Usage counts are kept so an allowance can be counted honestly: 1 song a day or 30 a month free, 60 on Creator and 120 on Studio, and a daily limit that resets around the clock.",
+      "items": [
+        {
+          "title": "Abuse checks",
+          "body": "A per-day limit needs a way to tell visitors apart, so the site records a coarse timestamp, the style and the voice option for each song, never the audio alone."
+        },
+        {
+          "title": "Billing records",
+          "body": "The payment provider handles card details. The site keeps the plan id, the billing period and the date of a charge or a cancellation, which is what a refund question needs."
+        },
+        {
+          "title": "Analytics",
+          "body": "Counts of tool starts, finished songs, share-link opens and checkouts. These stay separate from voice audio, so a recording is never used to profile one visitor."
+        }
+      ]
+    },
+    {
+      "id": "your-voice-your-control",
+      "title": "Your own voice is your decision",
+      "body": "Voice conversion changes the singer of a track into the timbre of another voice, so recording your voice gives the site a copy of something personal. The safety rules sit on the server, not in a checkbox.",
+      "items": [
+        {
+          "title": "Consent before the first library song",
+          "body": "Opening the voice library confirms that the audio you send is your own voice, a voice you have permission to use, or material you are licensed to handle. Voice consent is recorded with the song so an objection can be traced to a track."
+        },
+        {
+          "title": "The library is impersonation, not recordings",
+          "body": "Every library voice is an impersonation of a public or comedy figure, labelled with its licence type. None of them is a recording supplied by that person, so the site never asks a named singer to give consent to a parody voice."
+        },
+        {
+          "title": "Stopping it",
+          "body": "Anyone can ask for a voice to be withdrawn from the library, and it comes out for new songs. Songs already shared keep the label they were made with until they are deleted."
+        }
+      ]
+    },
+    {
+      "id": "sharing-and-third-parties",
+      "title": "Sharing and who else sees it",
+      "body": "There are no ad networks on this site, no third-party analytics tags and no sale of data. A few service providers get the minimum they need.",
+      "items": [
+        {
+          "title": "The share link",
+          "body": "A share link makes a song public to whoever holds it, including the voice and the style, and can be listed as noindex. The card is removed when the song is deleted, not hidden."
+        },
+        {
+          "title": "The processing service",
+          "body": "The song is generated through a third-party audio model run by the site, which receives the voice input for the length of the job. It is not given your name or email address."
+        },
+        {
+          "title": "Sign-in and payment",
+          "body": "Google handles sign-in; the checkout provider handles payment. Each firm follows its own policy for what it stores."
+        }
+      ]
+    },
+    {
+      "id": "keeping-and-deleting",
+      "title": "How long it is kept and how to delete it",
+      "body": "A song and its share link stay until you delete the song or close the account. Deleting removes the song and the copied voice from any card, and the link stops playing.",
+      "items": [
+        {
+          "title": "Account closure",
+          "body": "Close the account from the signed-in menu, or write in through the [contact form](/contact/) with the email you signed in with. Songs, share cards and the submitted input go with the account."
+        },
+        {
+          "title": "Billing records",
+          "body": "Records a refund or tax question might need are held as long as the law requires, kept apart from the voice audio."
+        },
+        {
+          "title": "Rights questions",
+          "body": "If a song uses a voice that should not be in it, write to us with the song link and we take it down while the labelled licence is checked."
+        }
+      ]
+    },
+    {
+      "id": "children-and-changes",
+      "title": "Children and policy changes",
+      "body": "Voicetosong is for visitors aged 13 and over, and the site does not knowingly keep data from a child under 13. When this policy changes, a new date goes on it and a signed-in visitor is told in the account area."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Is my voice recording stored on the site's servers?",
+      "answer": "Yes. Every song is generated on Voicetosong's server, so the recording or uploaded file is uploaded and held in your project until you delete that song or close the account. Nothing is generated on your device, and no song exists without that upload."
+    },
+    {
+      "question": "Can I delete my recording and still keep the song?",
+      "answer": "No. Deleting the input removes only the source clip, and the finished track keeps playing from its own file. If you want the whole thing gone, delete the song itself: the share link, the share card and the play count go with it."
+    },
+    {
+      "question": "Do I need to prove consent for a voice I upload of somebody else?",
+      "answer": "Yes, in the licence field. If the audio is not your own voice, you confirm you hold permission from the person, or that it is a licensed recording you may process. Songs flagged through the [contact form](/contact/) are taken down while that claim is checked."
+    },
+    {
+      "question": "Does deleting my account cancel my paid plan?",
+      "answer": "No. Close the plan first, then the account, or the provider keeps billing a subscription that no longer has anywhere to sign in. Cancelling keeps the plan active until the end of the period you paid for."
+    },
+    {
+      "question": "Who can open a share link I create?",
+      "answer": "Anyone holding the link, with no account and no sign-in, because the song page is built for a listener who was sent it. The link cannot be searched from Google, and it stops working the moment you delete the song."
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "title": "A Song Made With Voicetosong",
+  "description": "A shared Voicetosong song: whose voice it was made with, the style, and how it plays for anyone holding the link, with no account or sign-in needed.",
+  "h1": "A Shared Song Made With Voicetosong",
+  "heroText": "Someone made this song in their own voice, or in one of the labelled voices from the library, in this style, and chose to share the link. Press play to hear it; no account or sign-in is needed to listen.",
+  "ctas": [
+    {
+      "label": "Make a song in your own voice",
+      "href": "/",
+      "primary": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "this-song",
+      "title": "This song",
+      "body": "The card names the style, the length and the date it was made, so a listener knows what they are hearing before the first chorus.",
+      "items": [
+        {
+          "title": "The voice",
+          "body": "A song marked as my voice is the singer in the card maker's own voice, recorded and sent to Voicetosong's server. A library voice is an impression of a public or comedy figure, labelled with its licence type."
+        },
+        {
+          "title": "The style",
+          "body": "Every Voicetosong song is made in Pop, Ballad or EDM, the style the maker picked. The card shows which one, so a folk listener knows what to expect."
+        },
+        {
+          "title": "A cover",
+          "body": "A song marked a cover follows an existing melody, and a listening card shows that marker on every share page it appears on. An ai song cover made of a popular track keeps that label."
+        }
+      ]
+    },
+    {
+      "id": "listening",
+      "title": "Listening and sharing",
+      "body": "The player is the same one the maker heard on the result screen, so the shared file is the finished track rather than a preview of it.",
+      "items": [
+        {
+          "title": "Phone or desktop",
+          "body": "The song streams in the browser at whatever length it was made, so a listener on mobile data hears it without downloading a file first."
+        },
+        {
+          "title": "What a listener cannot do here",
+          "body": "This page plays the song. It has no download button and no editing controls, because the MP3 check belongs to the maker's plan, not to whoever hears the link."
+        },
+        {
+          "title": "When it stops working",
+          "body": "A song whose maker deleted it stops playing and the card turns into a plain notice. The same happens when a song is taken down for a rights complaint while its licence is checked."
+        }
+      ]
+    },
+    {
+      "id": "voice-consent-and-takedown",
+      "title": "Voice consent and takedowns",
+      "body": "Voice conversion of a real person's singing is the part that brings complaints, so every library voice carries a licence label and a takedown route stays open.",
+      "items": [
+        {
+          "title": "What the link never shows",
+          "body": "The card shows the style, the date, the voice label and the song's length. It shows nothing the maker uploaded, no account detail and no email, so a link forwarded to a group stays a link and not a profile of its maker."
+        }
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "question": "How long does a shared song stay online?",
+      "answer": "Until the maker deletes it or closes their account. The card and the file go together, so a link that has been sent to a group chat stops playing for everyone at once, and no copy of the recording is left on the share page."
+    },
+    {
+      "question": "Do I need an account to listen?",
+      "answer": "No. A share link opens for anyone holding it, with no account, no sign-in and no payment. That is what a share link is for, so a friend on a phone can hear the song without creating anything."
+    },
+    {
+      "question": "Can I use this song in my own video?",
+      "answer": "The maker owns the output and decides where it goes. A cover carries the mark on its card, and a library voice carries its licence label, so ask the maker before publishing someone else's shared song."
+    },
+    {
+      "question": "Why cannot I find this song in Google?",
+      "answer": "Share pages stay out of search indexes to keep a private link private. The song opens for whoever holds the link, and a search engine never lists it."
+    }
+  ]
+}

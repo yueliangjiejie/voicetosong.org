@@ -1,0 +1,147 @@
+{
+  "title": "Voicetosong Terms of Service, Refunds and Cancellation",
+  "description": "The rules for using Voicetosong: what you may upload, who owns the song, how the free allowance and the paid plans work, and how to cancel or get a refund.",
+  "h1": "Voicetosong Terms of Service",
+  "heroText": "These terms are the agreement between you and Voicetosong, an independent site run by its owner. Using the tool, signing in or paying for a plan means you accept them, so read the parts that matter to you: what you may upload, who owns the song, and how billing ends.",
+  "ctas": [
+    {
+      "label": "Read the refund policy",
+      "href": "/refund-policy/",
+      "primary": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "the-service",
+      "title": "What the service is",
+      "body": "Voicetosong turns a voice you record or upload into one complete song in the style you choose, and returns it as a playable preview with an MP3 download once the plan check passes.",
+      "items": [
+        {
+          "title": "The states you can be in",
+          "body": "1 song a day without signing in, then 30 songs a month free after Google sign-in, 60 a month on Creator and 120 on Studio. When an allowance is used up the tool says so instead of returning a song."
+        },
+        {
+          "title": "Length and formats",
+          "body": "A voice input runs up to three minutes and the styles are Pop, Ballad and EDM. Inputs past three minutes are cut, not refused."
+        },
+        {
+          "title": "Downloads",
+          "body": "Preview playback is part of the free use. An MP3 download unlocks only after the server checks that your plan covers it, so a free visitor hears the whole song and hears it before paying."
+        }
+      ]
+    },
+    {
+      "id": "your-input-and-consent",
+      "title": "What you may upload",
+      "body": "You keep what you upload. You grant Voicetosong the limited licence needed to process it and to keep the finished track while your account exists.",
+      "items": [
+        {
+          "title": "Your own voice, or one you may use",
+          "body": "Upload audio only if it is your own voice, a voice the person gave you permission to use, or material you already hold the rights to. Consent is asked once per song when a library voice is in play."
+        },
+        {
+          "title": "Library voices are impressions",
+          "body": "The voice library labels each option by licence type, and every one is an impersonation of a public or comedy figure rather than a recording supplied by them. A parody voice must be labelled a parody wherever the song is published."
+        },
+        {
+          "title": "What is not allowed",
+          "body": "No audio of a private person without their consent, nothing meant to deceive a listener about who is singing, nothing that breaks the law where you live, and no attempt to reach another person's account or plan."
+        }
+      ]
+    },
+    {
+      "id": "who-owns-the-song",
+      "title": "Who owns the song",
+      "body": "You own the output of your own generation, subject to the model provider's terms and to the licence on the library voice you chose. Voicetosong claims no ownership of your song.",
+      "items": [
+        {
+          "title": "Library voices and the platform",
+          "body": "A song made with a library voice carries that label wherever it is published, including on the share page. You get the same rights to the output as any visitor, whether or not you pay."
+        },
+        {
+          "title": "Your responsibility",
+          "body": "Publishing a song is your decision. Keep a copy of what you uploaded, because deleting a song removes the input with it."
+        },
+        {
+          "title": "Our licence to host it",
+          "body": "The site keeps a copy of the songs you make so the share link keeps working. That copy goes when you delete the song."
+        }
+      ]
+    },
+    {
+      "id": "plans-and-renewals",
+      "title": "Plans, prices and renewals",
+      "body": "Paid plans renew on their own billing period until cancelled, and the first month of Creator can carry an introductory price.",
+      "items": [
+        {
+          "title": "The prices",
+          "body": "Creator is $9.99 a month or $96 a year; Studio is $24.99 a month or $240 a year. New Creator customers can take $3.49 for the first month once, before the regular $9.99 begins."
+        },
+        {
+          "title": "When the period ends",
+          "body": "Cancelling stops the next charge but keeps the plan running until the end of the period already paid for. The allowance is counted per calendar month, so it is not refunded when a plan ends early."
+        },
+        {
+          "title": "Price changes",
+          "body": "A price change is posted before it reaches your renewal, and it never applies to a period you have already paid for."
+        }
+      ]
+    },
+    {
+      "id": "accounts-and-ending-use",
+      "title": "Accounts and ending use",
+      "body": "You may stop using Voicetosong at any time, and the owner may suspend an account that keeps breaking these rules or that uploads someone else's voice without consent.",
+      "items": [
+        {
+          "title": "Closing your account",
+          "body": "Close it from the signed-in menu or write in through the [contact form](/contact/). Close the paid plan first, or the provider keeps charging a plan with nowhere to sign in."
+        },
+        {
+          "title": "Suspension",
+          "body": "A song taken down for a rights complaint stays hidden while the licence is checked; the account stays unless the same problem repeats."
+        },
+        {
+          "title": "Changes to these terms",
+          "body": "A new date goes on this page when the terms change, and a signed-in visitor is told in the account area before the change takes effect."
+        }
+      ]
+    },
+    {
+      "id": "liability-and-independence",
+      "title": "Limits and independence",
+      "body": "Voicetosong is an independent site. It is not affiliated with, endorsed by or sponsored by any of the singers, public figures or comedy characters named in the voice library, and names them only to describe the voice you are choosing.",
+      "items": [
+        {
+          "title": "The limits of the promise",
+          "body": "The site aims to finish every song and says plainly when a generation fails, but no song is guaranteed to arrive in a set time, and the audio quality depends on the input and the style."
+        },
+        {
+          "title": "Liability",
+          "body": "The service is provided as it is. Where the law allows, the owner's liability for a paid plan is limited to the amount paid for the current period."
+        },
+        {
+          "title": "Governing law",
+          "body": "These terms are read under the law of the owner's country of residence, and a dispute that cannot be settled between the two of you goes to the courts there."
+        }
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "question": "Can I use a song I made on Voicetosong commercially?",
+      "answer": "Yes. Nothing in these terms limits commercial use for free or paid visitors alike, though the model provider's terms and any licence on the library voice still apply. Music services sometimes require proof of rights when a cover is claimed."
+    },
+    {
+      "question": "What happens to my songs when I cancel?",
+      "answer": "Nothing is deleted. The plan runs until the end of the period you paid for, then the account drops to the free allowance of 30 songs a month after sign-in. Songs and share links stay until you delete them."
+    },
+    {
+      "question": "Is Voicetosong connected to the singers in the voice library?",
+      "answer": "No. Voicetosong is independent and not affiliated with, endorsed by or sponsored by any of them, and every library voice is an impression made with its licence labelled, never a recording or an official release."
+    },
+    {
+      "question": "Is there a minimum age?",
+      "answer": "You must be at least 13 to use Voicetosong, and where the law sets a higher age for consenting to a data service, that age applies. A parent or guardian should handle a paid plan for a younger teen."
+    }
+  ]
+}

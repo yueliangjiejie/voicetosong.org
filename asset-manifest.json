@@ -1,0 +1,21 @@
+{
+  "available": [
+    "/images/contact-note-writing.png",
+    "/images/hero-voice-recording.png",
+    "/images/how-listening-friends.png",
+    "/images/how-phone-voice-memo.png",
+    "/images/pricing-creator-listening.png",
+    "/images/rights-microphone.png",
+    "/images/share-listeners.png",
+    "/images/vision-manifest.json",
+    "/images/entities/row-price.svg",
+    "/images/entities/row-yearly.svg",
+    "/images/entities/row-songs.svg",
+    "/images/entities/row-upload.svg",
+    "/images/entities/row-share.svg",
+    "/images/entities/row-download.svg",
+    "/images/entities/row-commercial.svg",
+    "/images/entities/row-queue.svg"
+  ],
+  "missing": []
+}

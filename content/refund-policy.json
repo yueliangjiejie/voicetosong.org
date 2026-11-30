@@ -1,0 +1,109 @@
+{
+  "title": "Voicetosong Refund Policy: Cancelling a Paid Plan",
+  "description": "How to cancel or stop a Voicetosong plan, which charges count toward a refund, and how long a request takes. Monthly and yearly plans, plus the first-month price.",
+  "h1": "Voicetosong Refund Policy",
+  "heroText": "Cancel a plan from the signed-in menu and nothing more is charged. A refund on top of that depends on whether the plan's songs were already used in the period you paid for, so the rules below say where the line sits.",
+  "ctas": [
+    {
+      "label": "Compare the plans",
+      "href": "/pricing/",
+      "primary": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "how-to-cancel",
+      "title": "How to cancel",
+      "body": "Cancelling stops the next charge: the paid period runs to its end, then the account falls back to the free allowance of 30 songs a month after sign-in.",
+      "items": [
+        {
+          "title": "Monthly plans",
+          "body": "Cancel anytime in the signed-in menu. Creator keeps its 60 songs and Studio its 120 until the period ends. No cancellation fee is charged."
+        },
+        {
+          "title": "Yearly plans",
+          "body": "A yearly Creator at $96 or Studio at $240 can be cancelled at any time. The plan runs to the end of the twelve months it covers, with no automatic refund of the remaining months."
+        },
+        {
+          "title": "The first-month price",
+          "body": "Creator's introductory $3.49 for the first month, once for a new customer, is followed by $9.99 a month unless you cancel before the first month ends."
+        }
+      ]
+    },
+    {
+      "id": "when-a-refund-applies",
+      "title": "When a refund applies",
+      "body": "Most buyers refund because the checkout charged something the page did not show or a payment happened twice. That is where a refund is the answer.",
+      "items": [
+        {
+          "title": "We charged you twice",
+          "body": "A duplicate charge on the same plan and period is refunded in full. Send both receipt dates from the provider's email."
+        },
+        {
+          "title": "The plan never worked",
+          "body": "If the paid allowance was never usable, because a generation failed in a way the tool reported and the songs were never used, the charge is refunded."
+        },
+        {
+          "title": "You meant to cancel",
+          "body": "A charge made after a cancellation was confirmed is refunded. A renewal you forgot is reviewed case by case, and goes to no refund once songs in that period were generated."
+        }
+      ]
+    },
+    {
+      "id": "what-is-not-refunded",
+      "title": "What is not refunded",
+      "body": "A plan whose songs for the period were generated is not refunded for a change of mind. The free option does not block you: one song a day without an account, and 30 a month after sign-in.",
+      "items": [
+        {
+          "title": "Used periods",
+          "body": "60 songs on Creator or 120 on Studio, counted in a month, are not refunded when not all of them were used. The allowance resets, and it does not roll over."
+        },
+        {
+          "title": "Downloads already taken",
+          "body": "An MP3 taken off the site with the paid download check passed is not recalled, though the account itself keeps nothing after a refund."
+        },
+        {
+          "title": "Library voices",
+          "body": "A song made with a library voice is refunded on the same rules as one in your own voice. The choice of voice is not a reason for a refund."
+        }
+      ]
+    },
+    {
+      "id": "how-to-ask",
+      "title": "How to ask for one",
+      "body": "Write in through the [contact form](/contact/) with the signed-in email and the receipt date. You will get a decision, and a refunded amount goes back to the card the checkout used.",
+      "items": [
+        {
+          "title": "What to include",
+          "body": "The signed-in email, the plan name and billing period (monthly or yearly), the receipt date, and one line on what happened. Never send a card number."
+        },
+        {
+          "title": "How long it takes",
+          "body": "The decision comes first, then the provider posts the refund, which usually shows on the card within five to ten business days. The provider's own timeline applies."
+        },
+        {
+          "title": "After a refund",
+          "body": "A refunded plan ends there and then, and the account drops to the free allowance of 30 songs a month after sign-in. Songs already made stay on the account."
+        }
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "question": "Can I get a refund after using a few songs on Creator?",
+      "answer": "Generally no. A plan whose songs were generated in the period is not refunded for a change of mind. It is refunded when the plan never worked or when a charge was made twice for the same period."
+    },
+    {
+      "question": "Does cancelling give me back the rest of a yearly plan?",
+      "answer": "No. A yearly Creator at $96 or Studio at $240 runs to the end of the twelve months it covers, and cancelling stops the next year's charge. The remaining months are not refunded as a rule."
+    },
+    {
+      "question": "What if I was charged after I cancelled?",
+      "answer": "That charge is refunded in full. Write in through the [contact form](/contact/) with the date the cancellation was confirmed and the receipt date of the charge, and the refund goes back to the same card."
+    },
+    {
+      "question": "Is the $3.49 first-month price refundable?",
+      "answer": "It is treated like any other charge: refunded if the plan never worked or the payment was duplicated, not refunded for a change of mind once songs in that month were generated. Cancel before the month ends and $9.99 is never charged."
+    }
+  ]
+}

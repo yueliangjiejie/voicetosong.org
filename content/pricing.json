@@ -1,0 +1,216 @@
+{
+  "title": "Voicetosong Pricing: Free Daily Song, Creator $9.99, Studio $24.99",
+  "description": "One song a day free, no signup. Creator $9.99 (first month $3.49) for MP3 downloads and commercial use; Studio $24.99, or $96/$240 a year.",
+  "h1": "Voicetosong pricing",
+  "heroText": "For people who make songs with their voice and want to take them off the site — a few a week, or one every day. The cards carry price and quota; the table carries the differences.",
+  "ctas": [
+    {
+      "label": "Get Creator",
+      "href": "/pricing/",
+      "primary": true,
+      "action": "checkout",
+      "product": "creator",
+      "provider": "stripe"
+    },
+    {
+      "label": "Get Creator, billed yearly",
+      "href": "/pricing/",
+      "primary": false,
+      "action": "checkout",
+      "product": "creator-annual",
+      "provider": "stripe"
+    },
+    {
+      "label": "Get Studio",
+      "href": "/pricing/",
+      "primary": false,
+      "action": "checkout",
+      "product": "studio",
+      "provider": "stripe"
+    },
+    {
+      "label": "Get Studio, billed yearly",
+      "href": "/pricing/",
+      "primary": false,
+      "action": "checkout",
+      "product": "studio-annual",
+      "provider": "stripe"
+    }
+  ],
+  "sections": [
+    {
+      "id": "plans",
+      "title": "Plans",
+      "body": "Three plans, monthly or yearly, and the yearly view opens on monthly. The cards below carry each plan's price and quota; the table after them carries the differences.",
+      "items": [
+        {
+          "title": "Free",
+          "body": "One song a day without signing in; a free account with Google keeps 30 songs a month in history and gives each one a share link. No card."
+        },
+        {
+          "title": "Creator",
+          "body": "The middle plan, and the one most buyers pick: for people posting a few short videos a week who want the MP3 to post with, plus commercial use."
+        },
+        {
+          "title": "Creator, billed yearly",
+          "body": "The same Creator plan paid once a year, for anyone who already knows they will keep making songs."
+        },
+        {
+          "title": "Studio",
+          "body": "For daily posters and small teams making content at volume, who need the longest voice uploads and to be served ahead of the standard queue."
+        },
+        {
+          "title": "Studio, billed yearly",
+          "body": "The same Studio plan paid once a year, for volume users who would rather settle the bill in one payment."
+        }
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "What separates the plans",
+      "body": "The rows below are the only differences between the three plans.",
+      "table": {
+        "caption": "Free, Creator and Studio side by side",
+        "columns": [
+          "Free",
+          "Creator",
+          "Studio"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "Price",
+              "$0",
+              "$9.99 a month; $3.49 first month"
+            ],
+            "status": "working",
+            "recordKey": "row-price",
+            "observedAt": "2026-11-28T09:06:47.306Z"
+          },
+          {
+            "cells": [
+              "Yearly price",
+              "—",
+              "$96 a year"
+            ],
+            "status": "working",
+            "recordKey": "row-yearly",
+            "observedAt": "2026-11-28T09:06:47.306Z"
+          },
+          {
+            "cells": [
+              "Songs a month",
+              "—",
+              "60"
+            ],
+            "status": "working",
+            "recordKey": "row-songs",
+            "observedAt": "2026-11-28T09:06:47.306Z"
+          },
+          {
+            "cells": [
+              "Voice upload length",
+              "—",
+              "3 minutes"
+            ],
+            "status": "working",
+            "recordKey": "row-upload",
+            "observedAt": "2026-11-28T09:06:47.306Z"
+          },
+          {
+            "cells": [
+              "Share link",
+              "—",
+              "Yes"
+            ],
+            "status": "working",
+            "recordKey": "row-share",
+            "observedAt": "2026-11-28T09:06:47.306Z"
+          },
+          {
+            "cells": [
+              "MP3 download",
+              "—",
+              "Yes"
+            ],
+            "status": "working",
+            "recordKey": "row-download",
+            "observedAt": "2026-11-28T09:06:47.306Z"
+          },
+          {
+            "cells": [
+              "Commercial use",
+              "—",
+              "Yes"
+            ],
+            "status": "working",
+            "recordKey": "row-commercial",
+            "observedAt": "2026-11-28T09:06:47.306Z"
+          },
+          {
+            "cells": [
+              "Priority queue",
+              "—",
+              "No"
+            ],
+            "status": "working",
+            "recordKey": "row-queue",
+            "observedAt": "2026-11-28T09:06:47.306Z"
+          }
+        ],
+        "lastCheckedAt": "2026-11-28"
+      }
+    },
+    {
+      "id": "faq",
+      "title": "Billing questions",
+      "body": "Charges, cancelling and refunds, as [the terms](/terms/) state them."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Can I download the song and post it?",
+      "answer": "Posting starts with a share link, which is free: anyone can listen. The MP3 file and commercial use come with the Creator and Studio plans, so a song used in paid work is covered."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "name": "Voicetosong",
+    "description": "Turn a recorded or uploaded voice into a finished song.",
+    "brand": {
+      "@type": "Organization",
+      "name": "Voicetosong"
+    },
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Creator",
+        "price": "9.99",
+        "priceCurrency": "USD",
+        "url": "https://site.example/pricing/"
+      },
+      {
+        "@type": "Offer",
+        "name": "Creator (yearly)",
+        "price": "96",
+        "priceCurrency": "USD",
+        "url": "https://site.example/pricing/"
+      },
+      {
+        "@type": "Offer",
+        "name": "Studio",
+        "price": "24.99",
+        "priceCurrency": "USD",
+        "url": "https://site.example/pricing/"
+      },
+      {
+        "@type": "Offer",
+        "name": "Studio (yearly)",
+        "price": "240",
+        "priceCurrency": "USD",
+        "url": "https://site.example/pricing/"
+      }
+    ]
+  }
+}

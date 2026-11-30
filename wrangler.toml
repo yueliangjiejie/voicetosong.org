@@ -1,0 +1,84 @@
+name = "shipsite-site-prj-d807a706-b04-voicetosong"
+main = "worker.mjs"
+compatibility_date = "2026-07-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[assets]
+directory = "dist"
+binding = "ASSETS"
+run_worker_first = true
+# An address the site does not have gets the built 404.html with status 404,
+# not an empty body (Mashup Maker's blank 404, 2026-11-24).
+not_found_handling = "404-page"
+
+[observability]
+enabled = true
+
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+
+[vars]
+NEXT_PUBLIC_SITE_URL = "https://prj-d807a706-b04-voicetosong.shipsite-preview.dev"
+SHIPSITE_ENVIRONMENT = "production"
+
+[env.preview]
+name = "shipsite-site-prj-d807a706-b04-voicetosong-preview"
+workers_dev = true
+
+[env.preview.assets]
+directory = "dist"
+binding = "ASSETS"
+run_worker_first = true
+not_found_handling = "404-page"
+
+[env.preview.observability]
+enabled = true
+
+[env.preview.version_metadata]
+binding = "CF_VERSION_METADATA"
+
+[env.preview.vars]
+NEXT_PUBLIC_SITE_URL = "https://prj-d807a706-b04-voicetosong.shipsite-preview.dev"
+SHIPSITE_ENVIRONMENT = "preview"
+
+[env.production]
+name = "shipsite-site-prj-d807a706-b04-voicetosong"
+workers_dev = true
+
+[env.production.assets]
+directory = "dist"
+binding = "ASSETS"
+run_worker_first = true
+not_found_handling = "404-page"
+
+[env.production.observability]
+enabled = true
+
+[env.production.version_metadata]
+binding = "CF_VERSION_METADATA"
+
+[env.production.vars]
+NEXT_PUBLIC_SITE_URL = "https://prj-d807a706-b04-voicetosong.shipsite-preview.dev"
+SHIPSITE_ENVIRONMENT = "production"
+
+# Voicetosong resources. Separate databases per environment so QA's test rows
+# never reach visitor data; the audio bucket holds voice takes and finished
+# songs (provider file_urls die after ~1h, so results are stored here).
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "voicetosong-preview"
+database_id = "699631f9-b3fa-4545-a1b0-f214fd7d90fd"
+
+[[env.preview.r2_buckets]]
+binding = "AUDIO"
+bucket_name = "voicetosong-audio-preview"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "voicetosong-production"
+database_id = "999d5a77-23d0-4d6b-a0e8-bb8625cbcaef"
+
+[[env.production.r2_buckets]]
+binding = "AUDIO"
+bucket_name = "voicetosong-audio-production"
