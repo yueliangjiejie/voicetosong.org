@@ -1,0 +1,16 @@
+{
+  "name": "Voicetosong",
+  "short_name": "Voicetosong",
+  "description": "Record or upload your voice, pick a voice and a style, and get a finished song you can play and share. First song free, no sign-up.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#0c2b26",
+  "theme_color": "#0c2b26",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    }
+  ]
+}

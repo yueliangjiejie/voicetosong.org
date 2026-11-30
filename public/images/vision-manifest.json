@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "updatedAt": "2026-11-30T09:37:27.739Z",
+  "assets": {
+    "/images/contact-note-writing.png": {
+      "path": "/images/contact-note-writing.png",
+      "width": 1880,
+      "height": 1253,
+      "orientation": "landscape",
+      "dominantColors": [],
+      "contentDescription": "A close-up of a hand writing with a black fountain pen on a sheet of rough-edged beige paper resting on a gray surface.",
+      "subjectTags": [
+        "writing",
+        "hand",
+        "paper",
+        "pen",
+        "desk",
+        "close-up"
+      ],
+      "composition": "full-scene",
+      "textDensity": "some",
+      "qualityScore": 88,
+      "suitableRoles": [
+        "section-media",
+        "gallery-media",
+        "atmospheric-background"
+      ],
+      "usage": "page",
+      "annotator": "vlm",
+      "annotatedAt": "2026-11-28T12:14:56.012Z",
+      "sourceEtag": "05ee84ff88ccf7a36319c6448163fdcc"
+    },
+    "/images/hero-voice-recording.png": {
+      "path": "/images/hero-voice-recording.png",
+      "width": 1880,
+      "height": 1254,
+      "orientation": "landscape",
+      "dominantColors": [],
+      "contentDescription": "A man in a black t-shirt holding a microphone on a dimly lit stage with red stage lights in the background.",
+      "subjectTags": [
+        "microphone",
+        "singer",
+        "stage",
+        "man",
+        "performance"
+      ],
+      "composition": "full-scene",
+      "textDensity": "none",
+      "qualityScore": 88,
+      "suitableRoles": [
+        "hero-subject",
+        "section-media"
+      ],
+      "usage": "page",
+      "annotator": "vlm",
+      "annotatedAt": "2026-11-28T12:14:56.012Z",
+      "sourceEtag": "26990cf721164d6542a1c4ed99a0dd36"
+    },
+    "/images/how-listening-friends.png": {
+      "path": "/images/how-listening-friends.png",
+      "width": 1880,
+      "height": 1253,
+      "orientation": "landscape",
+      "dominantColors": [],
+      "contentDescription": "Two young women sitting back-to-back outdoors wearing wired earphones; one writes in a notebook while the other holds a phone.",
+      "subjectTags": [
+        "friends",
+        "earphones",
+        "phone",
+        "students",
+        "outdoors"
+      ],
+      "composition": "full-scene",
+      "textDensity": "none",
+      "qualityScore": 90,
+      "suitableRoles": [
+        "hero-subject",
+        "section-media",
+        "gallery-media"
+      ],
+      "usage": "page",
+      "annotator": "vlm",
+      "annotatedAt": "2026-11-28T12:14:56.012Z",
+      "sourceEtag": "f68c02698ad36616d7974ea05ea30c00"
+    },
+    "/images/how-phone-voice-memo.png": {
+      "path": "/images/how-phone-voice-memo.png",
+      "width": 1880,
+      "height": 1253,
+      "orientation": "landscape",
+      "dominantColors": [],
+      "contentDescription": "Close-up of a woman's lower face and hand with red nail polish holding a smartphone near her mouth as if speaking a voice message.",
+      "subjectTags": [
+        "phone",
+        "voice-memo",
+        "hand",
+        "woman",
+        "close-up"
+      ],
+      "composition": "full-scene",
+      "textDensity": "none",
+      "qualityScore": 85,
+      "suitableRoles": [
+        "hero-subject",
+        "section-media"
+      ],
+      "usage": "page",
+      "annotator": "vlm",
+      "annotatedAt": "2026-11-28T12:14:56.012Z",
+      "sourceEtag": "b98ded63297141baf0376dab0e177263"
+    },
+    "/images/pricing-creator-listening.png": {
+      "path": "/images/pricing-creator-listening.png",
+      "width": 1880,
+      "height": 1253,
+      "orientation": "landscape",
+      "dominantColors": [],
+      "contentDescription": "A smiling woman wearing white headphones holds them with both hands outdoors in bright sunlight, with lens flare and blurred trees in the background.",
+      "subjectTags": [
+        "headphones",
+        "music",
+        "smiling",
+        "woman",
+        "outdoors",
+        "sunlight"
+      ],
+      "composition": "full-scene",
+      "textDensity": "none",
+      "qualityScore": 85,
+      "suitableRoles": [
+        "hero-subject",
+        "section-media",
+        "gallery-media"
+      ],
+      "usage": "page",
+      "annotator": "vlm",
+      "annotatedAt": "2026-11-28T12:14:56.012Z",
+      "sourceEtag": "2991979dbcf9b4ae52b4421f8a2dafe2"
+    },
+    "/images/rights-microphone.png": {
+      "path": "/images/rights-microphone.png",
+      "width": 1880,
+      "height": 1253,
+      "orientation": "landscape",
+      "dominantColors": [],
+      "contentDescription": "A single studio microphone with a foam windscreen mounted on a stand against a dark background, lit from the side.",
+      "subjectTags": [
+        "microphone",
+        "studio",
+        "dark",
+        "equipment"
+      ],
+      "composition": "isolated-subject",
+      "textDensity": "none",
+      "qualityScore": 80,
+      "suitableRoles": [
+        "section-media",
+        "atmospheric-background"
+      ],
+      "usage": "page",
+      "annotator": "vlm",
+      "annotatedAt": "2026-11-28T12:14:56.012Z",
+      "sourceEtag": "039fcb1ca7d5f287b5d882861df01d27"
+    },
+    "/images/share-listeners.png": {
+      "path": "/images/share-listeners.png",
+      "width": 1880,
+      "height": 1253,
+      "orientation": "landscape",
+      "dominantColors": [],
+      "contentDescription": "Two young men sit on a concrete ledge outdoors beside a portable radio; one wears an orange long-sleeve shirt and jeans, the other a gray hoodie and white shorts.",
+      "subjectTags": [
+        "two-people",
+        "outdoors",
+        "radio",
+        "casual",
+        "friends",
+        "seated"
+      ],
+      "composition": "full-scene",
+      "textDensity": "none",
+      "qualityScore": 90,
+      "suitableRoles": [
+        "hero-subject",
+        "section-media",
+        "gallery-media"
+      ],
+      "usage": "page",
+      "annotator": "vlm",
+      "annotatedAt": "2026-11-30T09:37:27.739Z",
+      "sourceEtag": "5ef3dc3e03d7bbe111f1c7b292d11dce"
+    }
+  },
+  "vision": {
+    "lastVlmSuccessAt": "2026-11-30T09:37:27.739Z"
+  }
+}

@@ -1,0 +1,943 @@
+"use client";
+import { AppHook } from "@/components/native/AppHook";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { uiStringsFor } from "@/lib/ui-strings";
+import type { UiStrings } from "@/lib/ui-strings";
+import { renderCopy } from "./PageSections";
+
+type Phase = "idle" | "working" | "success" | "error";
+type Ticket = { cancelled: boolean };
+type JobView = {
+  status: string;
+  stage?: string;
+  error?: string;
+  result?: { audio_url: string; duration_seconds: number; style?: string } | null;
+};
+type ApiErr = { error?: string; message?: string };
+type Me = {
+  signed_in?: boolean;
+  email?: string;
+  plan?: string;
+  allowance?: { used: number; limit: number; period: string } | null;
+  limits?: { upload_length_seconds?: number } | null;
+};
+type LibraryVoice = { id: string; name: string; licence?: string };
+type Msg = { kind: "error" | "info"; title: string; body?: string; actions?: "upgrade" } | null;
+type VoiceFile = { file: File; name: string; seconds: number; sizeMB: string; url: string };
+type Result = { url: string; seconds: number };
+type Dl = { state: "locked" | "busy" | "ready"; note?: string };
+
+// The supplier catalogue is fetched when the engine is configured; these two
+// in-house synth voices keep the library real when it is not (no impersonations).
+const LIBRARY_FALLBACK: LibraryVoice[] = [
+  { id: "cartoon", name: "Cartoon", licence: "in-house synth voice, royalty-free" },
+  { id: "monster", name: "Monster", licence: "in-house synth voice, royalty-free" },
+];
+
+function fmtTime(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+
+async function decodeAudio(file: Blob): Promise<AudioBuffer> {
+  const Ctx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctx) throw new Error("no-audio-context");
+  const ctx = new Ctx();
+  try {
+    const data = await file.arrayBuffer();
+    return await ctx.decodeAudioData(data);
+  } finally {
+    void ctx.close();
+  }
+}
+
+function floatToInt16(input: Float32Array): Int16Array {
+  const out = new Int16Array(input.length);
+  for (let i = 0; i < input.length; i += 1) {
+    const v = Math.max(-1, Math.min(1, input[i]));
+    out[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+  }
+  return out;
+}
+
+async function encodeMp3(buffer: AudioBuffer, onPct: (pct: number) => void): Promise<Blob> {
+  const { Mp3Encoder } = await import("@breezystack/lamejs");
+  const left = floatToInt16(buffer.getChannelData(0));
+  const right = buffer.numberOfChannels > 1 ? floatToInt16(buffer.getChannelData(1)) : left;
+  const encoder = new Mp3Encoder(2, buffer.sampleRate, 128);
+  const blockSize = 1152 * 20;
+  const chunks: BlobPart[] = [];
+  for (let i = 0; i < left.length; i += blockSize) {
+    const part = encoder.encodeBuffer(
+      left.subarray(i, i + blockSize),
+      right.subarray(i, i + blockSize),
+    );
+    if (part.length > 0) chunks.push(new Uint8Array(part));
+    onPct(62 + Math.min(26, Math.round((i / left.length) * 26)));
+    if ((i / blockSize) % 4 === 0) await sleep(0);
+  }
+  const rest = encoder.flush();
+  if (rest.length > 0) chunks.push(new Uint8Array(rest));
+  return new Blob(chunks, { type: "audio/mpeg" });
+}
+
+function drawWaveform(canvas: HTMLCanvasElement | null, buffer: AudioBuffer): void {
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  const data = buffer.getChannelData(0);
+  const bars = 88;
+  const step = Math.max(1, Math.floor(data.length / bars));
+  const peaks: number[] = [];
+  for (let i = 0; i < bars; i += 1) {
+    let peak = 0;
+    const end = Math.min((i + 1) * step, data.length);
+    for (let j = i * step; j < end; j += 8) {
+      const v = Math.abs(data[j]);
+      if (v > peak) peak = v;
+    }
+    peaks.push(peak);
+  }
+  const top = Math.max(0.02, ...peaks);
+  const barW = Math.floor(w / bars);
+  ctx.fillStyle = "#f2c14e";
+  for (let i = 0; i < bars; i += 1) {
+    const barH = Math.max(2, Math.round((peaks[i] / top) * (h - 8)));
+    const x = i * barW;
+    const y = Math.round((h - barH) / 2);
+    ctx.fillRect(x, y, Math.max(2, barW - 2), barH);
+  }
+}
+
+const PlayIcon = () => (
+  <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
+    <path d="M4 2.5l8.5 5.5L4 13.5z" fill="currentColor" />
+  </svg>
+);
+const PauseIcon = () => (
+  <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
+    <path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" fill="currentColor" />
+  </svg>
+);
+
+export default function VoiceToSongTool({
+  pricingHref,
+}: {
+  pricingHref: string;
+}) {
+  const strings = uiStringsFor("en");
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [style, setStyle] = useState("pop");
+  const [planCode, setPlanCode] = useState("");
+  const [voiceChoice, setVoiceChoice] = useState("own");
+  const [library, setLibrary] = useState<LibraryVoice[] | null>(LIBRARY_FALLBACK);
+  const [voice, setVoice] = useState<VoiceFile | null>(null);
+  const [reading, setReading] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [recordSecs, setRecordSecs] = useState(0);
+  const [voicePlaying, setVoicePlaying] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [chipNow, setChipNow] = useState(-1);
+  const [pct, setPct] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
+  const [msg, setMsg] = useState<Msg>(null);
+  const [result, setResult] = useState<Result | null>(null);
+  const [songPlaying, setSongPlaying] = useState(false);
+  const [songAt, setSongAt] = useState(0);
+  const [songDur, setSongDur] = useState(0);
+  const [dl, setDl] = useState<Dl>({ state: "locked" });
+  const [shared, setShared] = useState(false);
+  const [shareLink, setShareLink] = useState<string | null>(null);
+  const [blocker, setBlocker] = useState<string | null>(null);
+  const [allowance, setAllowance] = useState<{ used: number; limit: number; period: string } | null>(null);
+
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const voiceCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const songCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
+  const songAudioRef = useRef<HTMLAudioElement | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const recordTimerRef = useRef<number | null>(null);
+  const cancelRef = useRef<Ticket>({ cancelled: false });
+  const mixBufferRef = useRef<AudioBuffer | null>(null);
+  const voiceUrlRef = useRef<string | null>(null);
+  const resultRef = useRef<HTMLDivElement | null>(null);
+  const phaseRef = useRef<Phase>("idle");
+
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+
+  const [me, setMe] = useState<Me | null>(null);
+  const songLimit = me?.limits?.upload_length_seconds ?? 180;
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: Me | null) => {
+        if (alive && j) {
+          setMe(j);
+          if (j.allowance) setAllowance({ used: j.allowance.used, limit: j.allowance.limit, period: j.allowance.period });
+        }
+      })
+      .catch(() => {});
+    fetch("/api/generate/voices")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { voices?: LibraryVoice[] } | null) => {
+        if (alive && j?.voices?.length) setLibrary(j.voices);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(
+    () => () => {
+      cancelRef.current.cancelled = true;
+      if (voiceUrlRef.current) URL.revokeObjectURL(voiceUrlRef.current);
+    },
+    [],
+  );
+
+  const acceptFile = useCallback(
+    async (file: File) => {
+      if (phaseRef.current === "working") return;
+      setMsg(null);
+      setResult(null);
+      setShared(false);
+      setShareLink(null);
+      setDl({ state: "locked" });
+      setPhase("idle");
+      setReading(true);
+      try {
+        if (file.size > 20 * 1024 * 1024) throw new Error("too-big");
+        const buffer = await decodeAudio(file);
+        if (buffer.duration < 1) throw new Error("too-short");
+        if (voiceUrlRef.current) URL.revokeObjectURL(voiceUrlRef.current);
+        const url = URL.createObjectURL(file);
+        voiceUrlRef.current = url;
+        setVoice({
+          file,
+          name: file.name,
+          seconds: buffer.duration,
+          sizeMB: (file.size / 1048576).toFixed(1),
+          url,
+        });
+        requestAnimationFrame(() => drawWaveform(voiceCanvasRef.current, buffer));
+      } catch {
+        setPhase("error");
+        setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.readErrorBody });
+      } finally {
+        setReading(false);
+      }
+    },
+    [strings],
+  );
+
+  const stopRecording = useCallback(() => {
+    if (recordTimerRef.current !== null) {
+      window.clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+    const rec = recorderRef.current;
+    if (rec && rec.state === "recording") rec.stop();
+  }, []);
+
+  const startRecording = useCallback(async () => {
+    setMsg(null);
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setPhase("error");
+      setMsg({ kind: "error", title: strings.micDeniedTitle, body: strings.micDeniedBody });
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4";
+      const rec = new MediaRecorder(stream, { mimeType });
+      chunksRef.current = [];
+      rec.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      rec.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        setRecording(false);
+        const blob = new Blob(chunksRef.current, { type: mimeType });
+        if (blob.size > 2000) {
+          const ext = mimeType.includes("webm") ? "webm" : "m4a";
+          void acceptFile(new File([blob], `voice-recording.${ext}`, { type: mimeType }));
+        }
+      };
+      recorderRef.current = rec;
+      rec.start();
+      setRecording(true);
+      setRecordSecs(0);
+      const startedAt = Date.now();
+      recordTimerRef.current = window.setInterval(() => {
+        const secs = Math.round((Date.now() - startedAt) / 1000);
+        setRecordSecs(secs);
+        if (secs >= songLimit) stopRecording();
+      }, 500);
+    } catch {
+      setPhase("error");
+      setMsg({ kind: "error", title: strings.micDeniedTitle, body: strings.micDeniedBody });
+    }
+  }, [strings, songLimit, stopRecording, acceptFile]);
+
+  const readAllowance = (res: Response) => {
+    const used = res.headers.get("X-Allowance-Used");
+    const lim = res.headers.get("X-Allowance-Limit");
+    const period = res.headers.get("X-Allowance-Period");
+    if (used !== null && lim !== null) {
+      setAllowance({ used: Number(used), limit: Number(lim), period: period || "day" });
+    }
+  };
+
+  const planName = () => {
+    const p = me?.plan ?? "free";
+    if (p === "creator") return "Creator";
+    if (p === "studio") return "Studio";
+    return "Free";
+  };
+
+  const failFrom = (status: number, body: ApiErr) => {
+    const err = String(body?.error ?? "");
+    setPhase("error");
+    if (err === "api_key_missing") {
+      setBlocker("api_key_missing");
+      setMsg({ kind: "error", title: strings.notConnectedTitle, body: strings.notConnectedBody });
+      return;
+    }
+    if (status === 429 || err === "site_daily_cap") {
+      setMsg({ kind: "error", title: strings.siteCapTitle, body: strings.siteCapBody });
+      return;
+    }
+    if (status === 401 || err === "login_required") {
+      setMsg({
+        kind: "error",
+        title: strings.quotaAnonTitle,
+        body: strings.quotaAnonBody(allowance?.limit ?? 1),
+        actions: "upgrade",
+      });
+      return;
+    }
+    if (status === 402 || err === "quota_exhausted") {
+      setMsg({
+        kind: "error",
+        title: strings.quotaUserTitle,
+        body: `${strings.quotaUserBody(planName(), allowance?.limit ?? 30)} ${strings.quotaWaitBody}`,
+        actions: "upgrade",
+      });
+      return;
+    }
+    setMsg({ kind: "error", title: strings.providerErrorTitle, body: strings.providerErrorBody });
+  };
+
+  const pollJob = async (
+    id: string,
+    ticket: Ticket,
+    startedAt: number,
+    creep: (waitedSec: number) => void,
+  ): Promise<JobView | null> => {
+    for (;;) {
+      await sleep(3000);
+      if (ticket.cancelled) return null;
+      creep(Math.round((Date.now() - startedAt) / 1000));
+      if (Date.now() - startedAt > 10 * 60 * 1000) throw new Error("timeout");
+      const res = await fetch(`/api/generate/${id}`);
+      if (!res.ok) continue;
+      readAllowance(res);
+      const j = (await res.json()) as JobView;
+      if (j.status === "failed") throw new Error(j.error ?? "provider_error");
+      if (j.status === "done" && j.result) return j;
+      if (j.stage === "awaiting_mix") return j;
+    }
+  };
+
+  const buildMix = async (
+    id: string,
+    songSeconds: number,
+    onPct: (p: number) => void,
+  ): Promise<Blob> => {
+    if (!voice) throw new Error("no-voice");
+    const backingRes = await fetch(`/api/generate/${id}/audio?stem=backing`);
+    if (!backingRes.ok) throw new Error("backing-missing");
+    const [voiceBuf, backingBuf] = await Promise.all([
+      decodeAudio(voice.file),
+      decodeAudio(await backingRes.blob()),
+    ]);
+    const sr = 44100;
+    const dur = Math.max(1, Math.min(voiceBuf.duration, backingBuf.duration, songSeconds + 0.8));
+    const offline = new OfflineAudioContext(2, Math.ceil(dur * sr), sr);
+    const voiceSrc = offline.createBufferSource();
+    voiceSrc.buffer = voiceBuf;
+    const backSrc = offline.createBufferSource();
+    backSrc.buffer = backingBuf;
+    const voiceGain = offline.createGain();
+    voiceGain.gain.value = 1;
+    const backGain = offline.createGain();
+    backGain.gain.value = 0.45;
+    const master = offline.createGain();
+    master.gain.setValueAtTime(1, Math.max(0, dur - 0.6));
+    master.gain.linearRampToValueAtTime(0.0001, dur);
+    voiceSrc.connect(voiceGain);
+    voiceGain.connect(master);
+    backSrc.connect(backGain);
+    backGain.connect(master);
+    master.connect(offline.destination);
+    voiceSrc.start(0);
+    backSrc.start(0);
+    const mixed = await offline.startRendering();
+    mixBufferRef.current = mixed;
+    onPct(62);
+    return encodeMp3(mixed, onPct);
+  };
+
+  const finish = (r: { audio_url: string; duration_seconds: number }) => {
+    setResult({ url: r.audio_url, seconds: r.duration_seconds });
+    setSongDur(r.duration_seconds);
+    setSongAt(0);
+    setSongPlaying(false);
+    setMsg(null);
+    setPhase("success");
+    setDl({ state: "locked" });
+    const mixedBuf = mixBufferRef.current;
+    if (mixedBuf) {
+      requestAnimationFrame(() => drawWaveform(songCanvasRef.current, mixedBuf));
+    }
+    requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+  };
+
+  const run = useCallback(async () => {
+    if (phaseRef.current === "working") return;
+    if (!voice) {
+      setPhase("error");
+      setMsg({ kind: "error", title: strings.needVoice });
+      return;
+    }
+    const ticket: Ticket = { cancelled: false };
+    cancelRef.current = ticket;
+    setBlocker(null);
+    setMsg(null);
+    setResult(null);
+    setShared(false);
+    setShareLink(null);
+    setDl({ state: "locked" });
+    setPhase("working");
+    setPct(8);
+    setChipNow(1);
+    setElapsed(0);
+    const startedAt = Date.now();
+    const tick = window.setInterval(() => setElapsed(Math.round((Date.now() - startedAt) / 1000)), 1000);
+    const songSeconds = Math.min(Math.round(voice.seconds), songLimit);
+    try {
+      const fd = new FormData();
+      fd.append("source", voice.file);
+      fd.append("style", style);
+      fd.append("voice", voiceChoice);
+      fd.append("duration", String(songSeconds));
+      if (planCode.trim()) fd.append("plan_code", planCode.trim());
+      const res = await fetch("/api/generate", { method: "POST", body: fd });
+      const body = (await res.json().catch(() => ({}))) as ApiErr & { job?: { id?: string } };
+      readAllowance(res);
+      if (!res.ok) {
+        failFrom(res.status, body);
+        return;
+      }
+      const id = body?.job?.id ? String(body.job.id) : "";
+      if (!id) throw new Error("no-job");
+      setJobId(id);
+      setPct(14);
+      let job = await pollJob(id, ticket, startedAt, (waited) =>
+        setPct((p) => (p >= 58 ? p : Math.min(55, 14 + waited * 0.6))),
+      );
+      if (!job || ticket.cancelled) return;
+      if (!job.result) {
+        setChipNow(2);
+        setPct(60);
+        const mixBlob = await buildMix(id, songSeconds, (p) => setPct(p));
+        if (ticket.cancelled) return;
+        const fd2 = new FormData();
+        fd2.append("mix", new File([mixBlob], "mix.mp3", { type: "audio/mpeg" }));
+        const mixRes = await fetch(`/api/generate/${id}/mix`, { method: "POST", body: fd2 });
+        const mixBody = (await mixRes.json().catch(() => ({}))) as JobView & ApiErr;
+        readAllowance(mixRes);
+        if (!mixRes.ok) {
+          failFrom(mixRes.status, mixBody);
+          return;
+        }
+        if (mixBody.status === "done" && mixBody.result) {
+          job = mixBody;
+        } else {
+          setChipNow(3);
+          setPct(86);
+          job = (await pollJob(id, ticket, startedAt, () =>
+            setPct((p) => Math.min(95, Math.max(p, 86))),
+          )) as JobView;
+          if (!job || ticket.cancelled) return;
+        }
+      }
+      if (ticket.cancelled || !job.result) return;
+      setPct(100);
+      finish(job.result);
+    } catch {
+      if (!ticket.cancelled) {
+        setPhase("error");
+        setMsg({ kind: "error", title: strings.providerErrorTitle, body: strings.providerErrorBody });
+      }
+    } finally {
+      window.clearInterval(tick);
+    }
+  }, [voice, style, voiceChoice, planCode, songLimit, strings]);
+
+  const onPrimary = () => {
+    if (phaseRef.current === "working") return;
+    if (!voice) {
+      setPhase("error");
+      setMsg({ kind: "error", title: strings.needVoice });
+      return;
+    }
+    void run();
+  };
+
+  const download = async () => {
+    if (!jobId || !result) return;
+    setDl({ state: "busy" });
+    try {
+      const res = await fetch(`/api/generate/${jobId}/download`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: planCode.trim() || undefined }),
+      });
+      const body = (await res.json().catch(() => ({}))) as ApiErr & { url?: string };
+      if (res.ok && body?.url) {
+        const fileRes = await fetch(body.url);
+        const blob = await fileRes.blob();
+        const href = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = href;
+        a.download = `voicetosong-${style}-${jobId.slice(0, 8)}.mp3`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(href), 4000);
+        setDl({ state: "ready" });
+        return;
+      }
+      setDl({ state: "locked", note: body?.message || strings.downloadGateBody });
+    } catch {
+      setDl({ state: "locked", note: strings.downloadGateBody });
+    }
+  };
+
+  const share = async () => {
+    if (!jobId) return;
+    try {
+      const res = await fetch(`/api/generate/${jobId}/share`, { method: "POST" });
+      const body = (await res.json().catch(() => null)) as { url?: string } | null;
+      if (!body?.url) throw new Error("no-url");
+      const url = new URL(body.url, window.location.origin).toString();
+      setShareLink(url);
+      await navigator.clipboard.writeText(url);
+      setShared(true);
+      window.setTimeout(() => setShared(false), 2500);
+    } catch {
+      setShared(false);
+    }
+  };
+
+  const reset = () => {
+    cancelRef.current.cancelled = true;
+    stopRecording();
+    setPhase("idle");
+    setResult(null);
+    setMsg(null);
+    setJobId(null);
+    setChipNow(-1);
+    setPct(0);
+    setDl({ state: "locked" });
+    setShared(false);
+    setShareLink(null);
+    setSongPlaying(false);
+    setSongAt(0);
+    if (voiceUrlRef.current) {
+      URL.revokeObjectURL(voiceUrlRef.current);
+      voiceUrlRef.current = null;
+    }
+    setVoice(null);
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const loadDemo = async () => {
+    setMsg(null);
+    try {
+      const res = await fetch("/sounds/sample-voice.mp3");
+      if (!res.ok) throw new Error("demo");
+      const blob = await res.blob();
+      await acceptFile(new File([blob], "librivox-gettysburg-address.mp3", { type: "audio/mpeg" }));
+    } catch {
+      setPhase("error");
+      setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.readErrorBody });
+    }
+  };
+
+  const toggleVoice = () => {
+    const el = voiceAudioRef.current;
+    if (!el) return;
+    if (el.paused) void el.play();
+    else el.pause();
+  };
+
+  const toggleSong = () => {
+    const el = songAudioRef.current;
+    if (!el) return;
+    if (el.paused) void el.play();
+    else el.pause();
+  };
+
+  const styleLabel =
+    style === "pop" ? strings.stylePop : style === "ballad" ? strings.styleBallad : strings.styleEdm;
+
+  const chips = [
+    strings.stageUploaded,
+    strings.stageBacking,
+    strings.stageMixing,
+    ...(voiceChoice === "own" ? [] : [strings.stageVocals]),
+    strings.stageDone,
+  ];
+  const stageLine =
+    chipNow === 1
+      ? strings.stageLineBacking
+      : chipNow === 2
+        ? strings.stageLineMixing
+        : chipNow === 3 && voiceChoice !== "own"
+          ? strings.stageLineConverting
+          : "";
+
+  const primaryLabel =
+    phase === "working" ? strings.primaryWorking : voice ? strings.primaryReady : strings.primaryNotReady;
+
+  return (
+    <div className="tool-zone">
+      <section
+        className="tool-card"
+        data-capability="voice-to-song"
+        data-operation="tool-spec"
+        data-state={phase}
+        aria-busy={phase === "working" ? true : undefined}
+        data-tool-blocker={blocker ?? undefined}
+        data-tool-implementation={blocker ? "unsupported" : undefined}
+      >
+        <div className={`tool-row${voice ? " tool-row--single" : ""}`}>
+          {voice ? (
+            <label
+              className={`dropzone dropzone--swap${dragOver ? " is-over" : ""}`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOver(true);
+              }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragOver(false);
+                const f = e.dataTransfer.files?.[0];
+                if (f) void acceptFile(f);
+              }}
+            >
+              <input
+                ref={fileRef}
+                type="file"
+                className="vh-input"
+                accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm"
+                data-tool-input="source"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void acceptFile(f);
+                  e.target.value = "";
+                }}
+              />
+              <strong>{strings.dropSwap}</strong>
+              <span className="dz-choose">{strings.dropChoose}</span>
+            </label>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={`record-btn${recording ? " is-recording" : ""}`}
+                onClick={recording ? stopRecording : startRecording}
+                disabled={reading}
+              >
+                <span>{recording ? strings.recordStop : strings.recordStart}</span>
+                {recording ? (
+                  <span className="record-timer">
+                    {strings.recordTimerLabel} {fmtTime(recordSecs)}
+                  </span>
+                ) : null}
+              </button>
+              <label
+                className={`dropzone${dragOver ? " is-over" : ""}`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragOver(true);
+                }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragOver(false);
+                  const f = e.dataTransfer.files?.[0];
+                  if (f) void acceptFile(f);
+                }}
+              >
+                <input
+                  ref={fileRef}
+                  type="file"
+                  className="vh-input"
+                  accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm"
+                  data-tool-input="source"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void acceptFile(f);
+                    e.target.value = "";
+                  }}
+                />
+                <strong>{strings.dropTitle}</strong>
+                <span className="field-hint">{reading ? strings.readingFile : strings.dropHint}</span>
+                <span className="dz-choose">{strings.dropChoose}</span>
+              </label>
+            </>
+          )}
+        </div>
+        {voice ? (
+          <div className="voice-ready">
+            <div className="voice-ready__meta">
+              <div className="voice-ready__name">{voice.name}</div>
+              <div className="voice-ready__facts">
+                {fmtTime(voice.seconds)}, {voice.sizeMB} MB
+                {voice.seconds > songLimit ? `, ${strings.tooLongNote(songLimit)}` : ""}
+              </div>
+              <canvas ref={voiceCanvasRef} className="waveform" width={600} height={60} aria-hidden="true" />
+            </div>
+            <div className="voice-ready__actions">
+              <button
+                type="button"
+                className={`icon-btn${voicePlaying ? " is-playing" : ""}`}
+                onClick={toggleVoice}
+                aria-label={voicePlaying ? strings.voicePause : strings.voicePreview}
+                aria-pressed={voicePlaying}
+              >
+                {voicePlaying ? <PauseIcon /> : <PlayIcon />}
+                <span>{voicePlaying ? strings.voicePause : strings.voicePreview}</span>
+              </button>
+              <button type="button" className="link-quiet" onClick={reset}>
+                {strings.voiceReplace}
+              </button>
+            </div>
+          </div>
+        ) : null}
+        <audio ref={voiceAudioRef} src={voice?.url} preload="metadata" onPlay={() => setVoicePlaying(true)} onPause={() => setVoicePlaying(false)} onEnded={() => setVoicePlaying(false)} />
+        <div className="tool-controls">
+          <div className="field">
+            <label htmlFor="vts-style">{strings.styleLabel}</label>
+            <select
+              id="vts-style"
+              className="select"
+              data-tool-input="style"
+              value={style}
+              onChange={(e) => setStyle(e.target.value)}
+            >
+              <option value="pop">{strings.stylePop}</option>
+              <option value="ballad">{strings.styleBallad}</option>
+              <option value="edm">{strings.styleEdm}</option>
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="vts-voice">{strings.voiceLabel}</label>
+            <select id="vts-voice" className="select" data-tool-input="voice" value={voiceChoice} onChange={(e) => setVoiceChoice(e.target.value)}>
+              <option value="own">{strings.voiceOwn}</option>
+              {library?.length ? (
+                <optgroup label={strings.voiceLibLabel}>
+                  {library.map((v) => (
+                    <option key={v.id} value={`lib:${v.id}`}>
+                      {v.name}{v.licence ? ` — ${v.licence}` : ""}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+            </select>
+            {library?.length ? null : <p className="field-hint">{strings.voiceLibEmpty}</p>}
+          </div>
+        </div>
+        <div className="tool-primary-zone capability-actions">
+          <button
+            type="button"
+            className="btn btn--primary btn--big primary"
+            data-jtbd-action="generate-song"
+            aria-disabled={!voice || phase === "working" ? true : undefined}
+            onClick={onPrimary}
+          >
+            {primaryLabel}
+          </button>
+          {allowance ? (
+            <p className="tool-allowance">{strings.allowanceLine(allowance.used, allowance.limit, allowance.period)}</p>
+          ) : null}
+        </div>
+        <details className="tool-more">
+          <summary>{strings.moreOptions}</summary>
+          <div className="tool-more-body">
+            <div className="field">
+              <label htmlFor="vts-plan">{strings.planCodeLabel}</label>
+              <input
+                id="vts-plan"
+                className="input"
+                type="text"
+                data-tool-input="plan_code"
+                value={planCode}
+                onChange={(e) => setPlanCode(e.target.value)}
+                placeholder={strings.planCodePlaceholder}
+                autoComplete="off"
+              />
+              <p className="field-hint">{strings.planCodeHint}</p>
+            </div>
+          </div>
+        </details>
+        <div className="tool-output" data-tool-output data-state={phase} aria-live="polite">
+          {phase === "idle" && !msg ? <p className="tool-note">{strings.idleHint}</p> : null}
+          {phase === "working" ? (
+            <div className="tool-progress">
+              <div
+                className="progress-track"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={pct}
+                aria-label={strings.progressLabel}
+              >
+                <div className="progress-fill" style={{ width: `${pct}%` }} />
+              </div>
+              <div className="stage-chips">
+                {chips.map((chip, i) => (
+                  <span
+                    key={chip}
+                    className={`stage-chip${i < chipNow ? " is-done" : i === chipNow ? " is-now" : ""}`}
+                  >
+                    {chip}
+                  </span>
+                ))}
+              </div>
+              <p className="stage-line">
+                {stageLine}
+                {stageLine ? " " : ""}
+                {strings.elapsedLine(elapsed)}
+              </p>
+            </div>
+          ) : null}
+          {msg ? (
+            <div className={`tool-message tool-message--${msg.kind}`} role={msg.kind === "error" ? "alert" : "status"}>
+              <h3>{msg.title}</h3>
+              {msg.body ? <p>{renderCopy(msg.body)}</p> : null}
+              {msg.actions ? (
+                <div className="message-actions">
+                  <a className="link-quiet" href={pricingHref}>
+                    {strings.quotaUpgrade}
+                  </a>
+                  <AppHook variant="quota" />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {phase === "success" && result ? (
+            <div className="tool-result" ref={resultRef}>
+              <div className="result-title">
+                <h3>{strings.resultTitle}</h3>
+                <p className="result-facts">
+                  {strings.songOf(styleLabel)}, {fmtTime(result.seconds)}
+                </p>
+              </div>
+              <div className="player">
+                <button
+                  type="button"
+                  className="play-btn"
+                  onClick={toggleSong}
+                  aria-label={songPlaying ? strings.pause : strings.play}
+                  aria-pressed={songPlaying}
+                >
+                  {songPlaying ? <PauseIcon /> : <PlayIcon />}
+                </button>
+                <div className="result-wave">
+                  <canvas ref={songCanvasRef} className="waveform" width={600} height={60} aria-hidden="true" />
+                </div>
+              </div>
+              <div className="seek-row">
+                <input
+                  className="seek"
+                  type="range"
+                  min={0}
+                  max={Math.max(1, Math.round(songDur || result.seconds))}
+                  step={1}
+                  value={Math.round(songAt)}
+                  aria-label={strings.seekLabel}
+                  onChange={(e) => {
+                    const t = Number(e.target.value);
+                    setSongAt(t);
+                    if (songAudioRef.current) songAudioRef.current.currentTime = t;
+                  }}
+                />
+                <span className="seek-at">{fmtTime(songAt)}</span>
+                <span className="seek-total">{fmtTime(songDur || result.seconds)}</span>
+              </div>
+              <audio
+                ref={songAudioRef}
+                src={result.url}
+                preload="metadata"
+                onPlay={() => setSongPlaying(true)}
+                onPause={() => setSongPlaying(false)}
+                onEnded={() => setSongPlaying(false)}
+                onTimeUpdate={(e) => setSongAt(e.currentTarget.currentTime)}
+                onLoadedMetadata={(e) => setSongDur(e.currentTarget.duration || result.seconds)}
+              />
+              <div className="result-actions">
+                <button type="button" className="btn btn--secondary" onClick={() => void download()} disabled={dl.state === "busy"}>
+                  {dl.state === "busy" ? strings.downloadPreparing : dl.state === "ready" ? strings.downloadReady : strings.downloadLocked}
+                </button>
+                <button type="button" className="btn btn--secondary" onClick={() => void share()}>
+                  {shared ? strings.shareCopied : strings.shareAction}
+                </button>
+                <button type="button" className="link-quiet" onClick={reset}>
+                  {strings.resetAction}
+                </button>
+              </div>
+              {dl.note ? <p className="tool-note">{dl.note}</p> : null}
+              <AppHook variant="result" />
+              {shareLink ? (
+                <p className="tool-note">
+                  <code>{shareLink}</code>
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </section>
+      <div className="demo-block">
+        <p className="demo-row">
+          {strings.demoTitle}{" "}
+          <button type="button" className="demo-btn" onClick={() => void loadDemo()}>
+            {strings.demoAction}
+          </button>{" "}
+          {strings.demoNote}
+        </p>
+        <p className="demo-credit">{strings.demoCredit}</p>
+      </div>
+    </div>
+  );
+}

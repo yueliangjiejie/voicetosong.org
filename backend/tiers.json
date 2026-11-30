@@ -1,0 +1,46 @@
+{
+  "currency": "USD",
+  "anonymous": {
+    "id": "anonymous",
+    "name": "Free (no account)",
+    "limits": { "songs_per_day": 1, "downloads_per_month": 0, "upload_length_seconds": 180, "queue": "standard", "commercial_license": false }
+  },
+  "free": {
+    "id": "free",
+    "name": "Free",
+    "price_usd": 0,
+    "limits": { "songs_per_month": 30, "downloads_per_month": 0, "upload_length_seconds": 180, "queue": "standard", "commercial_license": false }
+  },
+  "creator": {
+    "id": "creator",
+    "name": "Creator",
+    "price_usd": 9.99,
+    "most_popular": true,
+    "limits": { "songs_per_month": 60, "downloads_per_month": 60, "upload_length_seconds": 180, "queue": "standard", "commercial_license": true },
+    "intro_offer": { "price_usd": 3.49, "periods": 1, "who": "new customers, once" }
+  },
+  "creator-annual": {
+    "id": "creator-annual",
+    "name": "Creator yearly",
+    "price_usd": 96,
+    "period": "year",
+    "per_month_usd": 8,
+    "grants": "creator"
+  },
+  "studio": {
+    "id": "studio",
+    "name": "Studio",
+    "price_usd": 24.99,
+    "limits": { "songs_per_month": 120, "downloads_per_month": 120, "upload_length_seconds": 480, "queue": "priority", "commercial_license": true }
+  },
+  "studio-annual": {
+    "id": "studio-annual",
+    "name": "Studio yearly",
+    "price_usd": 240,
+    "period": "year",
+    "per_month_usd": 20,
+    "grants": "studio"
+  },
+  "monthly_ids": ["creator", "studio"],
+  "annual_ids": ["creator-annual", "studio-annual"]
+}

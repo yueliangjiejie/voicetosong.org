@@ -1,0 +1,33 @@
+{
+  "title": "AI Song Cover Generator: Make a Cover With Your Own Voice",
+  "description": "What an AI song cover is, how Voicetosong makes one from your own recording, the difference between a cover and an artist impersonation, and the rights that come with it.",
+  "h1": "AI song cover generator",
+  "heroText": "A cover is a new performance of a song you already know. Voicetosong records your performance and rebuilds the music under it, so the cover carries your voice rather than a copy of the original singer's.",
+  "sections": [
+    {
+      "id": "what-a-cover-is",
+      "title": "What a cover is here",
+      "body": "You perform the song: the melody, the words, the timing. Voicetosong writes a new backing in the style you pick and mixes your performance over it. The result is a recording of you singing, with an arrangement under it, not a synthetic singer standing in for you."
+    },
+    {
+      "id": "cover-not-impersonation",
+      "title": "A cover, not an impersonation",
+      "body": "The voice in the result is the voice that was recorded. Voicetosong does not clone an artist's voice from a song, and the licensed library is built from voices whose owners agreed to be there, each row naming its source and licence. Using a famous singer's recording to make it sound like them is outside what the tool does."
+    },
+    {
+      "id": "how-to-make-one",
+      "title": "How to make one",
+      "body": "Record the song yourself, in one take, up to three minutes. Choose Pop, Ballad or EDM for the backing. Press Make my song and listen to the mix. On a paid plan the MP3 downloads; on the free plan the song plays and gets a share link, and a download is not part of what free includes."
+    },
+    {
+      "id": "rights-of-a-cover",
+      "title": "The rights of a cover",
+      "body": "The song you cover may still be someone else's composition. A commercial licence from Voicetosong covers the recording the tool makes and the backing it wrote; clearing the composition is the cover artist's job, and a song you wrote yourself needs no such clearance."
+    },
+    {
+      "id": "where-to-go-next",
+      "title": "Where to go next",
+      "body": "The voice library page lists the voices that are licensed for use on the site, and the usage rights page sets out what a free song and a paid song each allow."
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "title": "Contact Voicetosong: Song Help, Billing and Privacy",
+  "description": "Write to Voicetosong about a song that came out wrong, the voice library, billing or deleting your recordings. Here is what to include so we can act on it.",
+  "h1": "Contact Voicetosong",
+  "heroText": "Voicetosong is run by one independent owner who reads every message, so say which problem you hit and what you expected. Add the voice mode you used or your plan, and you will get a reply you can act on.",
+  "ctas": [
+    {
+      "label": "Read how a song is made",
+      "href": "/",
+      "primary": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "what-to-write-about",
+      "title": "What people write in about",
+      "body": "Four kinds of message reach the owner most often, and each one has a detail that makes it easy to answer.",
+      "items": [
+        {
+          "title": "A song that came out wrong",
+          "body": "Send the voice input you used: whether you recorded it or uploaded it, and under three minutes of audio. Name the style you picked (Pop, Ballad or EDM), the voice option, and the result you expected."
+        },
+        {
+          "title": "A voice that seems mislabeled",
+          "body": "Say which library voice you chose and what its licence label said. Every library voice is an impersonation of a public or comedy figure, so a label that reads wrong is worth reporting."
+        },
+        {
+          "title": "Billing and the paid plans",
+          "body": "Give the plan name (Creator or Studio, monthly or yearly) and the email address you signed in with. Do not send card numbers or passwords; billing runs through the checkout provider's own page."
+        },
+        {
+          "title": "Privacy and deletions",
+          "body": "Write in through the form on this page if you want a recording or an account removed, and say which signed-in email to look for. The privacy policy lists the data involved."
+        }
+      ]
+    },
+    {
+      "id": "before-you-send",
+      "title": "Check these before you send",
+      "body": "Many messages turn out to be an allowance that has run out, which the tool states in plain words on the screen rather than returning a song.",
+      "items": [
+        {
+          "title": "Was the allowance used up?",
+          "body": "One song a day without an account, 30 a month after Google sign-in, 60 on Creator and 120 on Studio. The page tells you which state you are in before a message is needed."
+        },
+        {
+          "title": "Did the audio end too soon?",
+          "body": "Recordings and uploads are cut at three minutes. A longer file can still produce a song, but the part past the cut is not used."
+        },
+        {
+          "title": "Is the download missing?",
+          "body": "MP3 downloads unlock only after the server checks your plan. A track that plays but has no working download usually means that check did not pass."
+        }
+      ]
+    },
+    {
+      "id": "what-we-cannot-help-with",
+      "title": "What we cannot help with",
+      "body": "Voicetosong cannot get a song unblocked from TikTok, YouTube or Instagram, take down a post someone else made, or settle a rights claim for you. It is also not a route to a real singer's voice: every library voice is an impression of a public or comedy figure, never a licensed recording of a person singing."
+    },
+    {
+      "id": "response-times",
+      "title": "How quickly you hear back",
+      "body": "A report about a song or a mislabeled voice gets a reply first, because that is the product. Billing and privacy requests follow, in the order the payment provider can confirm them. The site is independent and run by its owner, so a message waits no queue behind a support team."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "ContactPage",
+    "name": "Contact Voicetosong",
+    "url": "https://site.example/contact/",
+    "description": "How to reach Voicetosong about a song, the voice library, billing or deleting your data.",
+    "publisher": {
+      "@type": "Organization",
+      "name": "Voicetosong"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "title": "The Voicetosong Voice Library: Licensed Voices and Their Licences",
+  "description": "How the Voicetosong voice library works: your own voice is the default, library voices are licensed one by one, and every row names where the voice comes from and what its licence allows.",
+  "h1": "The voice library",
+  "heroText": "Your own recording is the default voice and needs no permission from anyone. The library is the other way in: voices whose owners agreed to be sung with, listed with their source and the kind of licence that lets the site use them.",
+  "sections": [
+    {
+      "id": "my-voice-first",
+      "title": "My voice comes first",
+      "body": "The tool opens on My own voice. Record or upload a take and the song is built on it; nothing else has to be chosen, and no library voice has to be granted anything for the default to work."
+    },
+    {
+      "id": "how-the-library-is-licensed",
+      "title": "How the library is licensed",
+      "body": "A library voice is only listed once its owner has agreed to it being used to make songs on Voicetosong. Each row names the voice, where it comes from and the licence category that covers it, so a visitor can see why the site may use it before choosing it. Voices whose terms do not allow this use are not listed."
+    },
+    {
+      "id": "what-the-library-is-for",
+      "title": "What the library is for",
+      "body": "It is for visitors who want a finished song without recording themselves: a melody in a style they like, sung by a voice they can credit. It is not a way to sound like a particular famous singer, and no artist's voice is copied from a commercial recording."
+    },
+    {
+      "id": "library-availability",
+      "title": "Availability",
+      "body": "The library opens as each agreement is signed, so it may be short or empty while that work is under way. When no library voice is available the tool says so in the voice step and stays on My own voice, and the site's not-connected state explains that the engine key is what is missing."
+    },
+    {
+      "id": "where-to-go-next",
+      "title": "Where to go next",
+      "body": "What a finished song may be used for is on the usage rights page, and the steps of making one are on the turn your voice into a song page."
+    }
+  ]
+}

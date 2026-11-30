@@ -1,0 +1,28 @@
+{
+  "title": "About Voicetosong: The Voice-to-Song Tool and How It Runs",
+  "description": "What Voicetosong is, how a recording becomes a song, where the audio goes, and who to write to when something goes wrong.",
+  "h1": "About Voicetosong",
+  "heroText": "Voicetosong makes one thing: a song out of a voice recording. You sing or speak, pick a style, and the site writes the backing and mixes your take over it.",
+  "sections": [
+    {
+      "id": "what-it-does",
+      "title": "What it does",
+      "body": "It takes a recording of one person and gives back a mixed song in Pop, Ballad or EDM. It does not separate stems, transcribe lyrics or master a finished album; those jobs belong to other tools. The output is one track, and it plays in the page before you decide anything about it."
+    },
+    {
+      "id": "how-it-runs",
+      "title": "How it runs",
+      "body": "The take is uploaded to the site's own server and sent to its voice-to-song engine, which writes the backing and returns the mix. The finished audio is stored with the song so that a share link keeps working, and the voice recording stays in the visitor's history until they delete it."
+    },
+    {
+      "id": "what-it-costs",
+      "title": "What it costs",
+      "body": "One song a day costs nothing and needs no signup. A free account keeps 30 songs a month in history and gives each one a share link. Downloads and a commercial licence start at Creator; the pricing page carries the quotas and the yearly prices."
+    },
+    {
+      "id": "how-to-reach-us",
+      "title": "How to reach us",
+      "body": "Questions about a song, a charge or a privacy request go through the contact page, which stores the message and answers at the address you leave. Refunds and cancellations have a page of their own; the legal pages carry the terms and the privacy policy."
+    }
+  ]
+}

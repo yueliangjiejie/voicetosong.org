@@ -1,0 +1,207 @@
+{
+  "title": "Voice to Song: Turn Your Voice Into a Song Free — Voicetosong",
+  "description": "Record your own voice for up to 3 minutes and get a finished song in the style you pick. One song free every day, no signup — preview free, MP3 on a paid plan.",
+  "h1": "Voicetosong: Turn Your Voice Into a Song",
+  "heroText": "Record a line, hum a melody or upload a voice memo, pick Pop, Ballad or EDM, and Voicetosong returns one finished song that sings in your voice — a voice to song in one take. Your first song each day costs nothing and needs no signup, and you hear the whole thing before anyone asks you for anything.",
+  "ctas": [
+    {
+      "label": "Record my voice",
+      "href": "/",
+      "primary": true
+    },
+    {
+      "label": "See what the plans include",
+      "href": "/pricing/",
+      "primary": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "how-it-works",
+      "title": "How the voice to song tool works",
+      "body": "Six steps from a recording to a song you can send, on a take of up to 3 minutes. Who runs the site and why is on [the about page](/about/).",
+      "items": [
+        {
+          "title": "One song, not a credit",
+          "body": "The free run gives you a whole song, intro to end, not a shortened clip to judge."
+        },
+        {
+          "title": "No signup on the first visit",
+          "body": "Nothing to create, nothing to confirm by email: record, pick a style, listen."
+        }
+      ],
+      "steps": [
+        {
+          "title": "Pick who sings",
+          "body": "My voice is the default: your own recording is what the song sings in. Below it sits the [voice library](/voices/) of royalty free voices — cartoon, monster and parody-style voices, each labelled with its source and its licence so you know what you are singing with."
+        },
+        {
+          "title": "Choose a style",
+          "body": "Pop, Ballad or EDM. The style sets the tempo, the beat and the instrumentation ([how the tool works](/turn-your-voice-into-a-song/)); your voice stays the lead, and no option turns it into another singer."
+        },
+        {
+          "title": "Record or upload",
+          "body": "Use the mic on the page, or drop in a phone memo as WAV, MP3 or M4A. A clean, quiet take of 20 to 60 seconds is enough."
+        },
+        {
+          "title": "Wait through three labelled stages",
+          "body": "The progress bar names each stage as it runs — reading your voice, building the music, fitting the vocal — so you can tell a slow run from a stopped one."
+        },
+        {
+          "title": "Listen, then share or download",
+          "body": "The finished song plays in full on the result page, free on any plan — no account, no app, no download. Press share and you get a read-only link to [the song page](/share/:id/), so you can send your song to whoever should hear it."
+        },
+        {
+          "title": "Take the MP3 after checkout",
+          "body": "The MP3 is a separate file: Creator or Studio unlocks the download once a plan is active, and a download made on a paid plan can be used commercially — see [what you may do with a song](/usage-rights/)."
+        }
+      ]
+    },
+    {
+      "id": "rights-and-limits",
+      "title": "Whose voice, what you can do with it",
+      "body": "Your own voice or a library voice — nothing else sings here.",
+      "items": [
+        {
+          "title": "Your voice, or a library voice",
+          "body": "We do not convert one voice into another or clone anyone. A voice you upload or record must be yours; the other singers on the menu are library voices, each with its licence shown."
+        },
+        {
+          "title": "Not for impersonating real people",
+          "body": "Songs made to sound like a named artist, a celebrity or anyone who did not agree to it are outside what this site offers, and accounts that try are closed. This is the line the recording industry is drawing now: see what happened to [the AI Drake and Weeknd track](https://en.wikipedia.org/wiki/Heart_on_My_Sleeve_(Ghostwriter_song)) in 2023."
+        },
+        {
+          "title": "Where your recording goes",
+          "body": "A take of up to 3 minutes is uploaded to our server to make the song and is stored in your account history. [The privacy policy](/privacy/) says how long it is kept and how to delete it, and [the terms](/terms/) set the licence for what you make."
+        },
+        {
+          "title": "Every plan has a ceiling",
+          "body": "A song is one completed generation, and Free, Creator and Studio each cap how many you make in a month. Nothing here runs without a count."
+        }
+      ]
+    },
+    {
+      "id": "faq",
+      "title": "Questions before your first take",
+      "body": "Before your first take: whether an account is needed, what happens when today's song is used, and which voice sings."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Do I need an account to make a song?",
+      "answer": "Not for the first one. Each day you can make one song without signing in, and you hear it in full before anything is asked of you. After that, signing in with Google gives you 30 songs a month on the free plan."
+    },
+    {
+      "question": "Will my song sound like the artist I copied the tune from?",
+      "answer": "No. The style sets the beat and instruments, but the vocal stays the one you picked: your own recording, or a library voice. There is no option to swap in a named artist, which is why this song cover generator can stay open to anyone."
+    },
+    {
+      "question": "Where does the finished song go after I listen?",
+      "answer": "It waits in your history, and you can send its read-only link straight to a friend. The MP3 is a separate file you take once a Creator or Studio plan is active, which keeps the commercial-use copy you post covered. A cover image for it is drawn in [the song cover guide](/ai-song-cover-generator/)."
+    },
+    {
+      "question": "What happens when my free song for the day is used?",
+      "answer": "The tool says plainly that the allowance is used and offers the next step: sign in with Google for 30 songs a month, or look at the paid plans on [the pricing page](/pricing/)."
+    },
+    {
+      "question": "Can I use a cartoon or parody voice instead of my own?",
+      "answer": "Yes. Open the voice library under My voice and pick any royalty free voice you like; each one shows where it came from and which licence it carries."
+    },
+    {
+      "question": "How does a song I send to a friend open?",
+      "answer": "Every song gets a read-only link, free on any plan. The player loads the finished song, and the listener needs no account, no app and no download. The page is marked as made with Voicetosong, so nobody mistakes it for a released record."
+    },
+    {
+      "question": "My song came out wrong — who do I tell?",
+      "answer": "Write through [the contact form](/contact/) with the recording you used and what you expected to hear, and the song will be looked at."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "Voicetosong",
+        "url": "https://site.example/"
+      },
+      {
+        "@type": "Organization",
+        "name": "Voicetosong",
+        "url": "https://site.example/"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "Voicetosong",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Web browser",
+        "url": "https://site.example/",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Do I need an account to make a song?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Not for the first one. Each day you can make one song without signing in, and you hear it in full before anything is asked of you. After that, signing in with Google gives you 30 songs a month on the free plan."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Will my song sound like the artist I copied the tune from?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. The style sets the beat and instruments, but the vocal stays the one you picked: your own recording, or a library voice. There is no option to swap in a named artist."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Where does the finished song go after I listen?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It waits in your history, and you can send its read-only link straight to a friend. The MP3 is a separate file you take once a Creator or Studio plan is active."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens when my free song for the day is used?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The tool says plainly that the allowance is used and offers the next step: sign in with Google for 30 songs a month, or look at the paid plans."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I use a cartoon or parody voice instead of my own?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Open the voice library under My voice and pick any royalty free voice you like; each one shows where it came from and which licence it carries."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does a song I send to a friend open?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Every song gets a read-only link, free on any plan. The listener needs no account, no app and no download."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "My song came out wrong — who do I tell?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Write through the form on the contact page with the recording you used and what you expected to hear."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
