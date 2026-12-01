@@ -3,6 +3,7 @@
  "description": "Record or upload your voice, pick a voice and a style, and get a finished song you can play and share. First song free, no sign-up.",
  "brandName": "Voicetosong",
  "domain": "voicetosong.shipsite-preview.dev",
+ "contactEmail": "hello@voicetosong.org",
  "language": "en",
  "locales": [],
  "routes": [

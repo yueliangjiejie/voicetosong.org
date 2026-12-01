@@ -93,6 +93,25 @@ export function httpsRedirectStatus(method) {
   return method === "GET" || method === "HEAD" ? 301 : 308;
 }
 
+// - A production site whose public address is its own domain answers a request
+//   on its workers.dev host with a 301 to the same path and query on that
+//   domain (NEXT_PUBLIC_SITE_URL), so connecting the domain moves visitors and
+//   search ranking to it instead of leaving two addresses for the same page.
+//   A preview never redirects, and neither does production once it is served
+//   on the domain itself.
+export function canonicalHostRedirectFor(requestUrl, env) {
+  if (!env || env.SHIPSITE_ENVIRONMENT !== "production") return null;
+  let url; try { url = new URL(requestUrl); } catch { return null; }
+  let site; try { site = new URL(env.NEXT_PUBLIC_SITE_URL || ""); } catch { return null; }
+  const host = url.hostname.toLowerCase();
+  const siteHost = site.hostname.toLowerCase();
+  if (host !== "workers.dev" && !host.endsWith(".workers.dev")) return null;
+  if (!siteHost || siteHost === host || siteHost.endsWith(".workers.dev")) return null;
+  url.protocol = "https:";
+  url.host = site.host;
+  return url.toString();
+}
+
 // - The asset layer's trailing-slash redirect (/pricing -> /pricing/) is a
 //   307, which says "temporary"; the slash URL is the canonical one for
 //   good, so the redirect says so (308 keeps the method like 307 does).
@@ -117,6 +136,16 @@ export default {
     const secureUrl = httpsRedirectFor(request.url);
     if (secureUrl) return new Response(null, { status: httpsRedirectStatus(request.method), headers: { Location: secureUrl, "Cache-Control": "public, max-age=3600" } });
     const requestUrl = new URL(request.url);
+    const canonicalUrl = canonicalHostRedirectFor(request.url, env);
+    if (canonicalUrl) {
+      const canonicalHeaders = new Headers({
+        Location: canonicalUrl,
+        "Cache-Control": "public, max-age=3600",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
+        "X-Content-Type-Options": "nosniff",
+      });
+      return new Response(null, { status: 301, headers: canonicalHeaders });
+    }
     if (requestUrl.pathname.startsWith("/api/")) {
       const apiResponse = await handleApi(request, env, requestUrl);
       const apiHeaders = new Headers(apiResponse.headers);

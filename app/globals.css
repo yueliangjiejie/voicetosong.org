@@ -230,3 +230,8 @@ main h3{font-size:clamp(19px,1.6vw,22px);line-height:1.25;letter-spacing:-.005em
 .voice-card__cta{margin-top:auto;align-self:flex-start}
 @media (max-width:480px){.voice-card__facts{grid-template-columns:1fr;gap:2px}
 .voice-card__facts dd{margin-bottom:6px}}
+
+/* Contact details shown beside the form, in the footer and on legal pages. */
+.footer-contact a{color:inherit}
+.contact-email{margin-top:6px}
+.doc-contact{margin-top:30px;font-size:.95rem}

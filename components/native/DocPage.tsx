@@ -32,11 +32,17 @@ export default function DocPage({ route, content }: { route: Route; content: Pag
         <section className="section">
           <div className="container legal-body">
             <PageSections sections={content.sections} faq={content.faq} bare />
+            {siteConfig.contactEmail ? (
+              <p className="doc-contact">
+                Questions about this page:{" "}
+                <a href={`mailto:${siteConfig.contactEmail}`}>{siteConfig.contactEmail}</a>
+              </p>
+            ) : null}
           </div>
         </section>
         </article>
       </main>
-      <SiteFooter />
+      <SiteFooter config={siteConfig} />
     </>
   );
 }

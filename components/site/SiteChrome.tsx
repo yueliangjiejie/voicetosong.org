@@ -136,6 +136,11 @@ export function SiteFooter({ config }: { config?: SiteConfig }) {
             © {new Date().getFullYear()} {config?.brandName ?? "Voicetosong"}. Songs are made
             from your own voice; keep the rights you record with.
           </p>
+          {config?.contactEmail ? (
+            <p className="footer-contact">
+              Contact: <a href={`mailto:${config.contactEmail}`}>{config.contactEmail}</a>
+            </p>
+          ) : null}
           <p className="footer-updated">
             Pricing, terms and pages last updated{" "}
             <time dateTime="2026-11-30">30 November 2026</time>

@@ -72,7 +72,16 @@
     "description": "How to reach Voicetosong about a song, the voice library, billing or deleting your data.",
     "publisher": {
       "@type": "Organization",
-      "name": "Voicetosong"
+      "name": "Voicetosong",
+      "email": "hello@voicetosong.org",
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "contactType": "customer support",
+          "email": "hello@voicetosong.org",
+          "url": "https://site.example/contact/"
+        }
+      ]
     }
   }
 }

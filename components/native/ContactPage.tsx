@@ -48,6 +48,11 @@ export default function ContactPage({ content }: { content: PageContent }) {
                 Tell us what you sent, what came back and what you expected. Include the email you sign
                 in with when the question is about a plan or a payment.
               </p>
+              <p className="contact-email">
+                Prefer email? Write to{" "}
+                <a href={`mailto:${siteConfig.contactEmail}`}>{siteConfig.contactEmail}</a> from the
+                address you signed in with.
+              </p>
               <ContactForm />
             </aside>
           </div>
