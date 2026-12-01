@@ -12,54 +12,12 @@
     {
       "id": "voice-catalogue",
       "title": "The voices in the library right now",
-      "body": "Every voice the tool offers, where it comes from and what its licence lets you do with the song. Your own voice is the default. The three synth voices are the site's own: they imitate no named singer and need no permission from anyone.",
-      "table": {
-        "rows": [
-          {
-            "cells": [
-              "My own voice",
-              "Your microphone or your own recording",
-              "Own recording",
-              "Your voice, your rights: nothing is licensed from anyone else."
-            ]
-          },
-          {
-            "cells": [
-              "Cartoon",
-              "Voicetosong built-in synth voice",
-              "Royalty-free",
-              "An original synth voice, free to use in any song the tool makes."
-            ]
-          },
-          {
-            "cells": [
-              "Monster",
-              "Voicetosong built-in synth voice",
-              "Royalty-free",
-              "An original synth voice, free to use in any song the tool makes."
-            ]
-          },
-          {
-            "cells": [
-              "Parody crooner",
-              "Voicetosong built-in synth voice",
-              "Royalty-free",
-              "An original synth style, not an imitation of any named singer."
-            ]
-          }
-        ],
-        "columns": [
-          "Voice",
-          "Source",
-          "Licence",
-          "What it lets you do"
-        ]
-      }
+      "body": "Every voice the tool offers, where it comes from and what its licence lets you do with the song. Your own voice is the default. The three synth voices are the site's own: they imitate no named singer and need no permission from anyone. Each card names its source, its licence class and the date that was last checked, and opens the tool on that voice."
     },
     {
       "id": "how-the-library-is-licensed",
       "title": "How the library is licensed",
-      "body": "A library voice is only listed once its owner has agreed to it being used to make songs on Voicetosong. Each row names the voice, where it comes from and the licence category that covers it, so a visitor can see why the site may use it before choosing it. Voices whose terms do not allow this use are not listed."
+      "body": "A library voice is only listed once its owner has agreed to it being used to make songs on Voicetosong. Each entry below names the voice, where it comes from and the licence category that covers it, so a visitor can see why the site may use it before choosing it. Voices whose terms do not allow this use are not listed."
     },
     {
       "id": "what-the-library-is-for",
@@ -69,7 +27,7 @@
     {
       "id": "library-availability",
       "title": "Availability",
-      "body": "The library opens as each agreement is signed, so it may be short or empty while that work is under way. When no library voice is available the tool says so in the voice step and stays on My own voice, and the site's not-connected state explains that the engine key is what is missing."
+      "body": "The library today holds the four voices listed above: your own recording first, then the site's three original synth voices. A further voice is added only once its owner has agreed to the use and its terms have been checked, and a voice whose terms stop allowing it is taken off the list."
     },
     {
       "id": "where-to-go-next",

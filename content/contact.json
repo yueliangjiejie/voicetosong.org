@@ -45,7 +45,7 @@
         },
         {
           "title": "Did the audio end too soon?",
-          "body": "Recordings and uploads are cut at three minutes. A longer file can still produce a song, but the part past the cut is not used."
+          "body": "Recordings and uploads are cut at your plan's limit: three minutes on Free and Creator, eight on Studio. A longer file can still produce a song, but the part past the cut is not used."
         },
         {
           "title": "Is the download missing?",

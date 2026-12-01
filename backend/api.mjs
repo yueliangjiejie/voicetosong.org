@@ -207,6 +207,18 @@ async function restartIfNeeded(env, job) {
   return next;
 }
 
+const PUBLIC_VOICE_LABELS = {
+  own: "My own voice",
+  cartoon: "Cartoon",
+  monster: "Monster",
+  crooner: "Parody crooner",
+};
+
+function publicVoiceLabel(voice) {
+  const id = String(voice || "own").replace(/^lib:/, "");
+  return PUBLIC_VOICE_LABELS[id] ?? "A library voice";
+}
+
 async function jobStatus(request, env, url, id) {
   let job = await getJob(env, id);
   if (!job) return json({ error: "not_found" }, 404);
@@ -218,9 +230,12 @@ async function jobStatus(request, env, url, id) {
     job.status === "done"
       ? { style: job.style, duration_seconds: job.duration_seconds, audio_url: `/api/generate/${id}/audio?stem=song` }
       : null;
+  // The shared page names the voice, the style, the length and the date, so the
+  // public payload carries the same four facts (nothing about the uploader).
+  const facts = { voice: publicVoiceLabel(job.voice), created_at: job.created_at ?? null };
   const payload = mine
-    ? { id, status: job.status, stage: job.stage, error: job.error ?? null, result }
-    : { id, status: job.status, shared: true, result };
+    ? { id, status: job.status, stage: job.stage, error: job.error ?? null, result, ...facts }
+    : { id, status: job.status, shared: true, result, ...facts };
   const headers = {};
   if (mine) {
     const a = await allowanceFor(env, ctx);
@@ -517,6 +532,10 @@ export async function handleApi(request, env, url) {
     if (seg[0] === "generate") {
       if (seg.length === 1 && request.method === "POST") return generate(request, env, url);
       if (seg.length === 2 && seg[1] === "voices" && request.method === "GET") return voices(request, env);
+      // Whether the song engine is connected (the owner's API key is in place),
+      // so the tool says so before a visitor records rather than after a run.
+      if (seg.length === 2 && seg[1] === "status" && request.method === "GET")
+        return json({ connected: musicfyConfigured(env) });
       if (seg.length === 2 && request.method === "GET") return jobStatus(request, env, url, seg[1]);
       if (seg.length === 3 && seg[2] === "audio" && request.method === "GET") return audio(request, env, url, seg[1]);
       if (seg.length === 3 && seg[2] === "mix" && request.method === "POST") return mix(request, env, url, seg[1]);

@@ -46,7 +46,12 @@ const PLANS: Plan[] = [
     name: "Studio",
     price: 24.99,
     annual: 240,
-    features: ["120 songs a month", "Priority generation queue", "MP3 download and commercial use"],
+    features: [
+      "120 songs a month",
+      "Up to 8-minute voice uploads",
+      "Priority generation queue",
+      "MP3 download and commercial use",
+    ],
   },
 ];
 

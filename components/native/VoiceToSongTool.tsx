@@ -24,7 +24,7 @@ type Me = {
   limits?: { upload_length_seconds?: number } | null;
 };
 type LibraryVoice = { id: string; name: string; licence?: string };
-type Msg = { kind: "error" | "info"; title: string; body?: string; actions?: "upgrade" } | null;
+type Msg = { kind: "error" | "info" | "notice"; title: string; body?: string; actions?: "upgrade" } | null;
 type VoiceFile = { file: File; name: string; seconds: number; sizeMB: string; url: string };
 type Result = { url: string; seconds: number };
 type Dl = { state: "locked" | "busy" | "ready"; note?: string };
@@ -35,7 +35,7 @@ type Dl = { state: "locked" | "busy" | "ready"; note?: string };
 const LIBRARY_FALLBACK: LibraryVoice[] = BUILTIN_VOICES.map((v) => ({
   id: v.id,
   name: v.label,
-  licence: `${v.licence} · ${v.source}`,
+  licence: `${v.licenceLabel} · ${v.source}`,
 }));
 
 function fmtTime(seconds: number): string {
@@ -182,6 +182,7 @@ export default function VoiceToSongTool({
   }, [phase]);
 
   const [me, setMe] = useState<Me | null>(null);
+  const [connected, setConnected] = useState<boolean | null>(null);
   const songLimit = me?.limits?.upload_length_seconds ?? 180;
 
   useEffect(() => {
@@ -319,7 +320,9 @@ export default function VoiceToSongTool({
     setPhase("error");
     if (err === "api_key_missing") {
       setBlocker("api_key_missing");
-      setMsg({ kind: "error", title: strings.notConnectedTitle, body: strings.notConnectedBody });
+      setConnected(false);
+      setPhase("idle");
+      setMsg({ kind: "notice", title: strings.notConnectedTitle, body: strings.notConnectedBody });
       return;
     }
     if (status === 429 || err === "site_daily_cap") {
@@ -346,6 +349,34 @@ export default function VoiceToSongTool({
     }
     setMsg({ kind: "error", title: strings.providerErrorTitle, body: strings.providerErrorBody });
   };
+
+  useEffect(() => {
+    // /?voice=<id>#take arrives from the library page: preselect that voice.
+    const wanted = new URLSearchParams(window.location.search).get("voice");
+    if (!wanted) return;
+    const id = wanted.replace(/^lib:/, "");
+    setVoiceChoice(!id || id === "own" || id === "my-voice" ? "own" : `lib:${id}`);
+  }, []);
+
+  // Is the song engine connected? Ask before anyone records, so a visitor is
+  // told once, up front, instead of watching a run fail a second after it starts.
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/generate/status")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { connected?: boolean } | null) => {
+        if (!alive || !j || typeof j.connected !== "boolean") return;
+        setConnected(j.connected);
+        if (!j.connected) {
+          setBlocker("api_key_missing");
+          setMsg({ kind: "notice", title: strings.notConnectedTitle, body: strings.notConnectedBody });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [strings]);
 
   const pollJob = async (
     id: string,
@@ -424,6 +455,12 @@ export default function VoiceToSongTool({
 
   const run = useCallback(async () => {
     if (phaseRef.current === "working") return;
+    if (connected === false) {
+      setBlocker("api_key_missing");
+      setPhase("idle");
+      setMsg({ kind: "notice", title: strings.notConnectedTitle, body: strings.notConnectedBody });
+      return;
+    }
     if (!voice) {
       setPhase("error");
       setMsg({ kind: "error", title: strings.needVoice });
@@ -794,6 +831,11 @@ export default function VoiceToSongTool({
             <p className="tool-allowance">{strings.allowanceLine(allowance.used, allowance.limit, allowance.period)}</p>
           ) : null}
         </div>
+        <p className="tool-limit" data-tool-limit="upload">
+          {voice
+            ? strings.clipLimit(fmtTime(voice.seconds), `${Math.round(songLimit / 60)} minutes`)
+            : strings.uploadLimit(`${Math.round(songLimit / 60)} minutes`, songLimit > 180)}
+        </p>
         <details className="tool-more">
           <summary>{strings.moreOptions}</summary>
           <div className="tool-more-body">

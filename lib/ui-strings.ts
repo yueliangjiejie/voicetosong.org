@@ -29,6 +29,8 @@ export type UiStrings = {
   readErrorTitle: string;
   readErrorBody: string;
   tooLongNote: (limit: number) => string;
+  uploadLimit: (limit: string, paid: boolean) => string;
+  clipLimit: (length: string, limit: string) => string;
 
   // tool: controls
   styleLabel: string;
@@ -176,6 +178,9 @@ const en: UiStrings = {
   readErrorBody: "Try an MP3, WAV, M4A, AAC or OGG recording. Very short or silent files cannot be turned into a song.",
   tooLongNote: (limit: number) =>
     `That recording is longer than ${Math.round(limit / 60)} minutes, so the song uses its first ${Math.round(limit / 60)} minutes.`,
+  uploadLimit: (limit: string, paid: boolean) =>
+    paid ? `Up to ${limit} per take on your plan.` : `Up to ${limit} per take on the free plan.`,
+  clipLimit: (length: string, limit: string) => `Your clip: ${length} of ${limit} per take.`,
 
   styleLabel: "Pick a style",
   styleHint: "The backing track follows this choice",

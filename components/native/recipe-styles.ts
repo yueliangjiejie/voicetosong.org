@@ -193,6 +193,7 @@ textarea.input{min-height:140px;padding:12px;resize:vertical;line-height:1.5}
 .tool-message h3{font-size:17px;margin-bottom:6px}
 .tool-message p{color:var(--text-soft);font-size:15px}
 .tool-message--error h3{color:var(--danger)}
+.tool-message--notice h3{color:var(--accent)}
 .message-actions{margin-top:10px}
 .tool-result{background:var(--panel);border-radius:14px;padding:16px;animation:result-in .32s ease-out}
 .result-title h3{font-size:17px}

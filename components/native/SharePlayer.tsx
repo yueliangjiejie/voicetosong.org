@@ -8,6 +8,8 @@ type Shared = {
   id: string;
   status: string;
   result: { style: string; duration_seconds: number; audio_url: string } | null;
+  voice?: string;
+  created_at?: string;
 };
 
 const COPY = {
@@ -17,7 +19,7 @@ const COPY = {
   working: "This song is still being made — try the link again in a minute.",
   error: "This song can't be played right now.",
   make: "Make your own song — the first one each day is free",
-  facts: (style: string, time: string) => `${style}, ${time}, made from a voice recording`,
+  facts: "Song facts",
 };
 
 function fmt(s: number) {
@@ -63,6 +65,20 @@ export function SharePlayer() {
   const styleLabel = shared?.result?.style
     ? shared.result.style.charAt(0).toUpperCase() + shared.result.style.slice(1)
     : "";
+  const madeLabel = (() => {
+    const raw = shared?.created_at;
+    if (!raw) return "";
+    const iso = raw.includes("T") ? raw : `${raw.replace(" ", "T")}Z`;
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  })();
+  const facts = [
+    shared?.voice ? { label: "Voice", value: shared.voice } : null,
+    styleLabel ? { label: "Style", value: styleLabel } : null,
+    shared?.result ? { label: "Length", value: fmt(shared.result.duration_seconds) } : null,
+    madeLabel ? { label: "Made", value: madeLabel } : null,
+  ].filter((f): f is { label: string; value: string } => Boolean(f));
 
   return (
     <div className="share-card">
@@ -73,7 +89,14 @@ export function SharePlayer() {
       {state === "error" && <p className="share-note">{COPY.error}</p>}
       {state === "ready" && shared?.result && (
         <div className="share-player">
-          <p className="share-facts">{COPY.facts(styleLabel, fmt(shared.result.duration_seconds))}</p>
+          <p className="share-facts">
+            {facts.map((fact, i) => (
+              <span className="share-fact" key={fact.label}>
+                {i > 0 ? <span aria-hidden="true"> · </span> : null}
+                <span className="share-fact__label">{fact.label}:</span> {fact.value}
+              </span>
+            ))}
+          </p>
           <div className="player">
             <button
               type="button"
