@@ -43,7 +43,7 @@ export const BUILTIN_VOICES: VoiceEntry[] = [
     source: "Voicetosong original synth voice",
     licenceClass: "royalty-free-commercial",
     licenceLabel: "Royalty-free, commercial use",
-    note: "An original synth voice, free to use in any song the tool makes, including a monetised one.",
+    note: "A bright, playful synthetic timbre. See the licence class above for permitted use.",
     verifiedAt: VERIFIED_AT,
   },
   {
@@ -52,7 +52,7 @@ export const BUILTIN_VOICES: VoiceEntry[] = [
     source: "Voicetosong original synth voice",
     licenceClass: "royalty-free-commercial",
     licenceLabel: "Royalty-free, commercial use",
-    note: "An original synth voice, free to use in any song the tool makes, including a monetised one.",
+    note: "A low, textured synthetic timbre. See the licence class above for permitted use.",
     verifiedAt: VERIFIED_AT,
   },
   {

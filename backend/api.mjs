@@ -469,14 +469,14 @@ const BUILTIN_VOICES = [
     name: "Cartoon",
     source: "Voicetosong built-in synth voice",
     licence: "royalty-free",
-    note: "An original synth voice, free to use in any song the tool makes.",
+    note: "A bright, playful synthetic timbre.",
   },
   {
     id: "monster",
     name: "Monster",
     source: "Voicetosong built-in synth voice",
     licence: "royalty-free",
-    note: "An original synth voice, free to use in any song the tool makes.",
+    note: "A low, textured synthetic timbre.",
   },
   {
     id: "crooner",

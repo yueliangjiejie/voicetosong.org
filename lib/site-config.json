@@ -2,7 +2,7 @@
  "title": "Voicetosong — turn your voice into a song",
  "description": "Record or upload your voice, pick a voice and a style, and get a finished song you can play and share. First song free, no sign-up.",
  "brandName": "Voicetosong",
- "domain": "voicetosong.shipsite-preview.dev",
+ "domain": "voicetosong.org",
  "contactEmail": "hello@voicetosong.org",
  "language": "en",
  "locales": [],
@@ -1796,7 +1796,7 @@
   "https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;700&display=swap",
   "https://fonts.googleapis.com/css2?family=Gabarito:wght@400;700&display=swap"
  ],
- "ogImage": "/images/how-phone-voice-memo.png",
+ "ogImage": "/images/voicetosong-share-card.png",
  "brandLogo": "/brand/logo.svg",
  "footerGroups": [
   {

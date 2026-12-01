@@ -184,6 +184,7 @@ export default function VoiceToSongTool({
 
   const [me, setMe] = useState<Me | null>(null);
   const [connected, setConnected] = useState<boolean | null>(null);
+  const canDownload = me?.plan === "creator" || me?.plan === "studio";
   const songLimit = me?.limits?.upload_length_seconds ?? 180;
 
   useEffect(() => {
@@ -552,14 +553,15 @@ export default function VoiceToSongTool({
 
   const onPrimary = () => {
     if (phaseRef.current === "working") return;
+    if (!voice) {
+      setPhase("error");
+      setBlocker(null);
+      setMsg({ kind: "error", title: strings.needVoice });
+      return;
+    }
     if (connected === false) {
       setPhase("idle");
       setMsg({ kind: "notice", title: strings.notConnectedTitle, body: strings.notConnectedBody });
-      return;
-    }
-    if (!voice) {
-      setPhase("error");
-      setMsg({ kind: "error", title: strings.needVoice });
       return;
     }
     void run();
@@ -850,6 +852,8 @@ export default function VoiceToSongTool({
             className="btn btn--primary btn--big primary"
             data-tool-primary
             data-jtbd-action="generate-song"
+            disabled={phase === "working"}
+            aria-busy={phase === "working"}
             aria-disabled={!voice || phase === "working" ? true : undefined}
             onClick={onPrimary}
           >
@@ -985,9 +989,13 @@ export default function VoiceToSongTool({
                 onLoadedMetadata={(e) => setSongDur(e.currentTarget.duration || result.seconds)}
               />
               <div className="result-actions">
-                <button type="button" className="btn btn--secondary" onClick={() => void download()} disabled={dl.state === "busy"}>
-                  {dl.state === "busy" ? strings.downloadPreparing : dl.state === "ready" ? strings.downloadReady : strings.downloadLocked}
-                </button>
+                {canDownload || planCode.trim() ? (
+                  <button type="button" className="btn btn--secondary" onClick={() => void download()} disabled={dl.state === "busy"}>
+                    {dl.state === "busy" ? strings.downloadPreparing : dl.state === "ready" ? strings.downloadReady : strings.downloadLocked}
+                  </button>
+                ) : (
+                  <a className="link-quiet" href={pricingHref}>{strings.upgradeCta}</a>
+                )}
                 <button type="button" className="btn btn--secondary" onClick={() => void share()}>
                   {shared ? strings.shareCopied : strings.shareAction}
                 </button>

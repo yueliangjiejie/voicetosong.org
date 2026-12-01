@@ -18,12 +18,13 @@ export default function ContactForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const name = String(data.get("name") ?? "").trim();
     const email = String(data.get("email") ?? "").trim();
     const message = String(data.get("message") ?? "").trim();
-    if (!message) {
+    if (message.length < 2) {
       setOk(false);
       setStatus(strings.contactStatusEmpty);
       return;
@@ -41,11 +42,12 @@ export default function ContactForm() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, message }),
+        signal: AbortSignal.timeout(15000),
       });
-      const out = (await res.json().catch(() => null)) as { ok?: boolean } | null;
-      if (res.ok && out && out.ok === true) {
+      const out = (await res.json().catch(() => null)) as { ok?: boolean; id?: string } | null;
+      if (res.ok && out && out.ok === true && typeof out.id === "string") {
         setOk(true);
-        setStatus(strings.contactStatusOk);
+        setStatus(`${strings.contactStatusOk} Reference: ${out.id}`);
         form.reset();
       } else {
         setStatus(strings.contactStatusFail);
@@ -70,7 +72,7 @@ export default function ContactForm() {
       </label>
       <label className="field">
         <span className="field-label">{strings.contactMessage}</span>
-        <textarea name="message" rows={6} required />
+        <textarea name="message" rows={6} minLength={2} maxLength={4000} required />
       </label>
       <button type="submit" className="btn btn--primary" disabled={busy}>
         {busy ? strings.contactSending : strings.contactSend}

@@ -45,20 +45,11 @@ function StageStrip() {
   );
 }
 
-function WaveLine() {
-  const points = [4, 16, 9, 26, 14, 34, 18, 12, 30, 20, 38, 16, 8, 28, 14, 22, 10, 32, 18, 6, 24, 12, 28, 16, 9, 20, 12, 24, 8, 14, 18, 6, 10, 20, 14, 8];
-  const width = 340;
-  const step = width / (points.length - 1);
-  let d = "";
-  points.forEach((p, i) => {
-    const x = i * step;
-    const y = 22 - p / 2;
-    d += (i === 0 ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1) + " ";
-  });
+function MusicEqualizer() {
   return (
-    <svg className="hero-wave" viewBox={"0 0 " + width + " 44"} aria-hidden="true" focusable="false">
-      <path d={d} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <div className="music-equalizer" aria-hidden="true">
+      {[0, 1, 2, 3, 4].map((bar) => <span key={bar} />)}
+    </div>
   );
 }
 
@@ -87,7 +78,7 @@ export default function HomePage({ content }: { content: PageContent }) {
           <div className="shell hero-grid">
             <div className="hero-head">
               <h1 id="hero-title" className="hero-title">{content.h1}</h1>
-              <WaveLine />
+              <MusicEqualizer />
             </div>
             <div className="hero-tool" id="take">
               <VoiceToSongTool pricingHref="/pricing/" />
