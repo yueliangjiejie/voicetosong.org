@@ -460,15 +460,16 @@ export default function VoiceToSongTool({
 
   const run = useCallback(async () => {
     if (phaseRef.current === "working") return;
+    if (!voice) {
+      setPhase("error");
+      setBlocker(null);
+      setMsg({ kind: "error", title: strings.needVoice });
+      return;
+    }
     if (connected === false) {
       setBlocker("api_key_missing");
       setPhase("idle");
       setMsg({ kind: "notice", title: strings.notConnectedTitle, body: strings.notConnectedBody });
-      return;
-    }
-    if (!voice) {
-      setPhase("error");
-      setMsg({ kind: "error", title: strings.needVoice });
       return;
     }
     const ticket: Ticket = { cancelled: false };
