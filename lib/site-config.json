@@ -1871,5 +1871,12 @@
    "own_domain",
    "google_sign_in"
   ]
+ },
+ "analyticsTags": {
+  "cloudflare": "e464fbb6cc98420197ee7073306f40c8",
+  "plausible": {
+   "src": "https://plausible.shipsolo.io/js/script.js",
+   "domain": "voicetosong.org"
+  }
  }
 }
