@@ -1,5 +1,6 @@
 "use client";
 import { AppHook } from "@/components/native/AppHook";
+import { reportEvent } from "@/lib/events";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { uiStringsFor } from "@/lib/ui-strings";
@@ -240,7 +241,10 @@ export default function VoiceToSongTool({
           url,
         });
         requestAnimationFrame(() => drawWaveform(voiceCanvasRef.current, buffer));
-      } catch {
+      } catch (error) {
+        reportEvent("task_error", {
+          reason: error instanceof Error && error.message === "too-big" ? "too_large" : "unsupported_format",
+        });
         setPhase("error");
         setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.readErrorBody });
       } finally {
@@ -339,6 +343,7 @@ export default function VoiceToSongTool({
       return;
     }
     if (status === 402 || err === "quota_exhausted") {
+      reportEvent("paywall_shown", { where: "result", reason: "limit" });
       setMsg({
         kind: "error",
         title: strings.quotaUserTitle,
@@ -347,6 +352,7 @@ export default function VoiceToSongTool({
       });
       return;
     }
+    reportEvent("task_error", { reason: "provider_error" });
     setMsg({ kind: "error", title: strings.providerErrorTitle, body: strings.providerErrorBody });
   };
 
@@ -530,8 +536,11 @@ export default function VoiceToSongTool({
       if (ticket.cancelled || !job.result) return;
       setPct(100);
       finish(job.result);
-    } catch {
+    } catch (error) {
       if (!ticket.cancelled) {
+        reportEvent("task_error", {
+          reason: error instanceof Error && error.message === "timeout" ? "timeout" : "provider_error",
+        });
         setPhase("error");
         setMsg({ kind: "error", title: strings.providerErrorTitle, body: strings.providerErrorBody });
       }
@@ -579,6 +588,7 @@ export default function VoiceToSongTool({
         setDl({ state: "ready" });
         return;
       }
+      reportEvent("paywall_shown", { where: "download", reason: "export" });
       setDl({ state: "locked", note: body?.message || strings.downloadGateBody });
     } catch {
       setDl({ state: "locked", note: strings.downloadGateBody });
@@ -636,18 +646,31 @@ export default function VoiceToSongTool({
     }
   };
 
+  // The visible state flips on the click itself (a slow media element must not
+  // make the button look dead); onPlay/onPause correct it if the browser
+  // refuses the play() call.
   const toggleVoice = () => {
     const el = voiceAudioRef.current;
     if (!el) return;
-    if (el.paused) void el.play();
-    else el.pause();
+    if (el.paused) {
+      setVoicePlaying(true);
+      void el.play().catch(() => setVoicePlaying(false));
+    } else {
+      el.pause();
+      setVoicePlaying(false);
+    }
   };
 
   const toggleSong = () => {
     const el = songAudioRef.current;
     if (!el) return;
-    if (el.paused) void el.play();
-    else el.pause();
+    if (el.paused) {
+      setSongPlaying(true);
+      void el.play().catch(() => setSongPlaying(false));
+    } else {
+      el.pause();
+      setSongPlaying(false);
+    }
   };
 
   const styleLabel =
@@ -686,7 +709,7 @@ export default function VoiceToSongTool({
         <div className={`tool-row${voice ? " tool-row--single" : ""}`}>
           {voice ? (
             <label
-              className={`dropzone dropzone--swap${dragOver ? " is-over" : ""}`}
+              className={`dropzone dropzone--swap${dragOver ? " is-over" : ""}${phase === "error" && !voice ? " is-missing" : ""}`}
               onDragOver={(e) => {
                 e.preventDefault();
                 setDragOver(true);
@@ -729,7 +752,7 @@ export default function VoiceToSongTool({
                 ) : null}
               </button>
               <label
-                className={`dropzone${dragOver ? " is-over" : ""}`}
+                className={`dropzone${dragOver ? " is-over" : ""}${phase === "error" && !voice ? " is-missing" : ""}`}
                 onDragOver={(e) => {
                   e.preventDefault();
                   setDragOver(true);
@@ -982,17 +1005,17 @@ export default function VoiceToSongTool({
             </div>
           ) : null}
         </div>
+        <div className="demo-block">
+          <p className="demo-row">
+            {strings.demoTitle}{" "}
+            <button type="button" className="demo-btn" data-shipsite-example onClick={() => void loadDemo()}>
+              {strings.demoAction}
+            </button>{" "}
+            {strings.demoNote}
+          </p>
+          <p className="demo-credit" data-shipsite-example-credit>{strings.demoCredit}</p>
+        </div>
       </section>
-      <div className="demo-block">
-        <p className="demo-row">
-          {strings.demoTitle}{" "}
-          <button type="button" className="demo-btn" data-shipsite-example onClick={() => void loadDemo()}>
-            {strings.demoAction}
-          </button>{" "}
-          {strings.demoNote}
-        </p>
-        <p className="demo-credit" data-shipsite-example-credit>{strings.demoCredit}</p>
-      </div>
     </div>
   );
 }
