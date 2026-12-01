@@ -75,6 +75,7 @@ export type UiStrings = {
   idleHint: string;
   needVoice: string;
   notConnectedTitle: string;
+  notConnectedShort: string;
   notConnectedBody: string;
   quotaAnonTitle: string;
   quotaAnonBody: (n: number) => string;
@@ -191,7 +192,7 @@ const en: UiStrings = {
   planCodeHint: "From your plan email. It unlocks the MP3 download.",
   planCodePlaceholder: "From your plan email",
 
-  primaryNotReady: "Add your voice to start",
+  primaryNotReady: "Make my song",
   primaryReady: "Make my song",
   primaryWorking: "Making your song…",
   progressLabel: "Making your song",
@@ -221,6 +222,7 @@ const en: UiStrings = {
   idleHint: "Your finished song plays here.",
   needVoice: "No voice yet. Record or upload yours to start.",
   notConnectedTitle: "Not connected yet",
+  notConnectedShort: "the site owner still needs to add the music engine key, so no song can be made until it is added. Your take is kept on this device.",
   notConnectedBody:
     "This tool isn't connected to its music engine yet. The site owner still needs to add the API key. Your daily free song isn't spent, so try again later.",
   quotaAnonTitle: "That's today's free song",

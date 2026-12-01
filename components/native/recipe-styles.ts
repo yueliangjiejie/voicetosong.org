@@ -242,7 +242,7 @@ textarea.input{min-height:140px;padding:12px;resize:vertical;line-height:1.5}
 .tier-actions{margin-top:auto;display:grid;gap:8px}
 .plan-note{font-size:14px;color:var(--muted);text-align:center}
 .billing-toggle{display:inline-flex;padding:4px;border-radius:12px;background:var(--surface);gap:4px;margin-top:22px}
-.billing-toggle button{min-height:40px;padding:0 16px;border:0;border-radius:9px;background:transparent;color:var(--text-soft);font:inherit;font-size:15px;cursor:pointer}
+.billing-toggle button{min-height:40px;padding:0 16px;border:0;border-radius:12px;background:transparent;color:var(--text-soft);font:inherit;font-size:15px;cursor:pointer}
 .billing-toggle button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
 
 /* ---------- docs ---------- */
@@ -367,7 +367,7 @@ textarea.input{min-height:140px;padding:12px;resize:vertical;line-height:1.5}
 .contact-form input:focus-visible,.contact-form textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent)}
 .billing-toggle{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#0B2A23;border:1px solid #2F5A4C}
 .billing-toggle input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.billing-toggle label{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:9px;font-size:15px;color:var(--text-soft);cursor:pointer}
+.billing-toggle label{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:12px;font-size:15px;color:var(--text-soft);cursor:pointer}
 .billing-toggle label:hover{color:var(--text)}
 .billing-toggle input:checked+label{background:var(--accent);color:var(--accent-ink);font-weight:600}
 .billing-toggle input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}

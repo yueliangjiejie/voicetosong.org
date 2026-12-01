@@ -369,7 +369,6 @@ export default function VoiceToSongTool({
         setConnected(j.connected);
         if (!j.connected) {
           setBlocker("api_key_missing");
-          setMsg({ kind: "notice", title: strings.notConnectedTitle, body: strings.notConnectedBody });
         }
       })
       .catch(() => {});
@@ -539,10 +538,15 @@ export default function VoiceToSongTool({
     } finally {
       window.clearInterval(tick);
     }
-  }, [voice, style, voiceChoice, planCode, songLimit, strings]);
+  }, [voice, style, voiceChoice, planCode, songLimit, strings, connected]);
 
   const onPrimary = () => {
     if (phaseRef.current === "working") return;
+    if (connected === false) {
+      setPhase("idle");
+      setMsg({ kind: "notice", title: strings.notConnectedTitle, body: strings.notConnectedBody });
+      return;
+    }
     if (!voice) {
       setPhase("error");
       setMsg({ kind: "error", title: strings.needVoice });
@@ -856,7 +860,13 @@ export default function VoiceToSongTool({
           </div>
         </details>
         <div className="tool-output" data-tool-output data-state={phase} aria-live="polite">
-          {phase === "idle" && !msg ? <p className="tool-note">{strings.idleHint}</p> : null}
+          {phase === "idle" && !msg ? (
+            <p className="tool-note" data-tool-not-connected={connected === false ? "" : undefined}>
+              {connected === false
+                ? `${strings.notConnectedTitle} — ${strings.notConnectedShort}`
+                : strings.idleHint}
+            </p>
+          ) : null}
           {phase === "working" ? (
             <div className="tool-progress">
               <div

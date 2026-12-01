@@ -22,7 +22,7 @@
         },
         {
           "title": "A voice that seems mislabeled",
-          "body": "Say which library voice you chose and what its licence label said. Every library voice is an impersonation of a public or comedy figure, so a label that reads wrong is worth reporting."
+          "body": "Say which library voice you chose and what its licence label said. Every library voice is the site's own synth voice with its own source and licence label, so a label that reads wrong is worth reporting."
         },
         {
           "title": "Billing and the paid plans",
@@ -56,7 +56,7 @@
     {
       "id": "what-we-cannot-help-with",
       "title": "What we cannot help with",
-      "body": "Voicetosong cannot get a song unblocked from TikTok, YouTube or Instagram, take down a post someone else made, or settle a rights claim for you. It is also not a route to a real singer's voice: every library voice is an impression of a public or comedy figure, never a licensed recording of a person singing."
+      "body": "Voicetosong cannot get a song unblocked from TikTok, YouTube or Instagram, take down a post someone else made, or settle a rights claim for you. It is also not a route to a real singer's voice: every library voice is the site's own synth voice, never a licensed recording of a person singing."
     },
     {
       "id": "response-times",

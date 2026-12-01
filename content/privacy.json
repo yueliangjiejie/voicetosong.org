@@ -119,7 +119,7 @@
     },
     {
       "question": "Can I delete my recording and still keep the song?",
-      "answer": "No. Deleting the input removes only the source clip, and the finished track keeps playing from its own file. If you want the whole thing gone, delete the song itself: the share link, the share card and the play count go with it."
+      "answer": "Yes. Deleting the input removes only the source clip, and the finished track keeps playing from its own file. If you want the whole thing gone, delete the song itself: the share link, the share card and the play count go with it."
     },
     {
       "question": "Do I need to prove consent for a voice I upload of somebody else?",
