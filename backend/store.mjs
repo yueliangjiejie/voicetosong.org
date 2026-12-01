@@ -135,13 +135,16 @@ export async function allowanceFor(env, ctx) {
 // --- signed short-lived download links -------------------------------------
 
 export function signingKey(env) {
-  return env.DOWNLOAD_SIGNING_KEY ?? "voicetosong-signing-1";
+  const key = env.DOWNLOAD_SIGNING_KEY;
+  return typeof key === "string" && key.length >= 32 ? key : null;
 }
 
 export async function signDownload(env, jobId, exp, dl) {
+  const secret = signingKey(env);
+  if (!secret) throw new Error("download_signing_key_missing_or_too_short");
   const key = await crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(signingKey(env)),
+    new TextEncoder().encode(secret),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
@@ -152,7 +155,7 @@ export async function signDownload(env, jobId, exp, dl) {
 
 export async function verifyDownload(env, jobId, exp, sig, dl) {
   const expNum = Number(exp);
-  if (!expNum || !sig || expNum * 1000 < Date.now()) return false;
+  if (!signingKey(env) || !expNum || !sig || expNum * 1000 < Date.now()) return false;
   return (await signDownload(env, jobId, expNum, dl)) === sig;
 }
 
