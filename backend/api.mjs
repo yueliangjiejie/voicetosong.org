@@ -340,6 +340,9 @@ async function audio(request, env, url, id) {
 // --- download (plan-verified, short-lived signed link) -----------------------
 
 async function download(request, env, url, id) {
+  if (typeof env.DOWNLOAD_SIGNING_KEY !== "string" || env.DOWNLOAD_SIGNING_KEY.length < 32) {
+    return json({ error: "download_unavailable", message: "MP3 downloads are temporarily unavailable. Please try again later." }, 503);
+  }
   const job = await getJob(env, id);
   if (!job) return json({ error: "not_found" }, 404);
   const ctx = await ownerContext(env, request);
