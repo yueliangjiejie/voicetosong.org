@@ -1,4 +1,5 @@
 import { audioStore } from "./audio.mjs";
+import { MODERATION_MODEL, reviewGeneratedAudio, mayReleaseSong, mayPlayBacking } from "./moderation.mjs";
 // Every /api route the pages call. Execution runs on the site's own Worker:
 // metering, provider calls, storage and plan checks all happen here, never in
 // the visitor's browser. Provider file_urls die after ~1h, so every artifact
@@ -62,18 +63,61 @@ function utcDayStart() {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
 }
 
+async function reviewAndRecord(env, jobId, stem, bytes) {
+  const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))]
+    .map((b) => b.toString(16).padStart(2, "0")).join("");
+  let verdict;
+  try {
+    verdict = await reviewGeneratedAudio(env, new Uint8Array(bytes));
+  } catch (err) {
+    verdict = { decision: "error", reason: String(err?.message ?? "moderation_failed").slice(0, 200), requestId: "" };
+  }
+  await env.DB.prepare("INSERT INTO audio_moderation (id, job_id, stem, audio_sha256, provider, model, decision, reason, provider_request_id, created_at) VALUES (?, ?, ?, ?, 'google_gemini', ?, ?, ?, ?, ?)")
+    .bind(randomToken(12), jobId, stem, hash, MODERATION_MODEL, verdict.decision, verdict.reason, verdict.requestId || null, new Date().toISOString())
+    .run();
+  return verdict;
+}
+
+function startSongReview(env, job, ctx) {
+  const key = `moderate:${job.id}`;
+  if (inflight.has(key)) return;
+  const p = (async () => {
+    const obj = await audioStore(env).get(job.songKey);
+    if (!obj) throw new Error("song_missing");
+    const verdict = await reviewAndRecord(env, job.id, "song", await obj.arrayBuffer());
+    if (verdict.decision === "allow") {
+      await env.DB.prepare("UPDATE jobs SET song_moderation = 'allow', stage = 'done', status = 'done', completed_at = ? WHERE id = ? AND stage = 'moderation_pending' AND song_key = ?")
+        .bind(new Date().toISOString(), job.id, job.songKey).run();
+      await recordEvent(env, "task_complete", "/", { job_id: job.id, style: job.style, voice: job.voice });
+    } else {
+      await env.DB.prepare("UPDATE jobs SET song_moderation = ?, status = 'error', error = 'song_review_failed' WHERE id = ? AND stage = 'moderation_pending'")
+        .bind(verdict.decision, job.id).run();
+    }
+  })().catch(async (err) => {
+    console.error("song_review_failed", job.id, err?.message ?? err);
+    await env.DB.prepare("UPDATE jobs SET status = 'error', error = 'song_review_failed' WHERE id = ? AND stage = 'moderation_pending'").bind(job.id).run();
+  }).finally(() => inflight.delete(key));
+  inflight.set(key, p);
+  ctx?.waitUntil(p);
+}
+
 // --- generation -------------------------------------------------------------
 
-function startBacking(env, job) {
+function startBacking(env, job, ctx) {
   const key = `backing:${job.id}`;
   if (inflight.has(key)) return;
   const p = (async () => {
     const url = await generateBacking(env, { style: job.style, duration: Math.max(10, Math.ceil((job.voiceDuration ?? 30) + 2)) });
     const bytes = await fetchAudio(url);
     await putAudio(env, `jobs/${job.id}/backing.mp3`, bytes, "audio/mpeg");
-    await env.DB.prepare("UPDATE jobs SET stage = 'awaiting_mix', backing_key = ? WHERE id = ? AND stage = 'backing_pending'")
-      .bind(`jobs/${job.id}/backing.mp3`, job.id)
-      .run();
+    const verdict = await reviewAndRecord(env, job.id, "backing", bytes);
+    if (verdict.decision !== "allow") {
+      await env.DB.prepare("UPDATE jobs SET backing_moderation = ?, status = 'error', error = 'backing_review_failed' WHERE id = ? AND stage = 'backing_pending'")
+        .bind(verdict.decision, job.id).run();
+      return;
+    }
+    await env.DB.prepare("UPDATE jobs SET stage = 'awaiting_mix', backing_key = ?, backing_moderation = 'allow' WHERE id = ? AND stage = 'backing_pending'")
+      .bind(`jobs/${job.id}/backing.mp3`, job.id).run();
   })()
     .catch(async (err) => {
       console.error("backing_failed", job.id, err?.message ?? err);
@@ -83,9 +127,10 @@ function startBacking(env, job) {
     })
     .finally(() => inflight.delete(key));
   inflight.set(key, p);
+  ctx?.waitUntil(p);
 }
 
-async function startConvert(env, job) {
+async function startConvert(env, job, ctx) {
   const key = `convert:${job.id}`;
   if (inflight.has(key)) return;
   const p = (async () => {
@@ -95,10 +140,10 @@ async function startConvert(env, job) {
     const url = await convertVoice(env, { audio: blob, filename: `voicetosong-${job.id}.mp3`, voiceId: job.voiceId });
     const bytes = await fetchAudio(url);
     await putAudio(env, `jobs/${job.id}/song.mp3`, bytes, "audio/mpeg");
-    await env.DB.prepare("UPDATE jobs SET stage = 'done', status = 'done', song_key = ?, completed_at = ? WHERE id = ? AND stage = 'converting_pending'")
-      .bind(`jobs/${job.id}/song.mp3`, new Date().toISOString(), job.id)
-      .run();
-    await recordEvent(env, "task_complete", "/", { job_id: job.id, style: job.style, voice: "library" });
+    const songKey = `jobs/${job.id}/song.mp3`;
+    const updated = await env.DB.prepare("UPDATE jobs SET stage = 'moderation_pending', song_key = ?, song_moderation = 'pending' WHERE id = ? AND stage = 'converting_pending'")
+      .bind(songKey, job.id).run();
+    if (updated.meta.changes === 1) startSongReview(env, { id: job.id, songKey, style: job.style, voice: "library" }, ctx);
   })()
     .catch(async (err) => {
       console.error("convert_failed", job.id, err?.message ?? err);
@@ -108,10 +153,12 @@ async function startConvert(env, job) {
     })
     .finally(() => inflight.delete(key));
   inflight.set(key, p);
+  ctx?.waitUntil(p);
 }
 
-async function generate(request, env, url) {
+async function generate(request, env, url, waitCtx) {
   if (!musicfyConfigured(env)) return json({ error: "api_key_missing" }, 503);
+  if (!env.GEMINI_API_KEY) return json({ error: "moderation_unavailable" }, 503);
   const ctx = await ownerContext(env, request);
   const newAnon = ctx.kind === "anon" && !ctx.anonId;
   if (newAnon) {
@@ -173,7 +220,7 @@ async function generate(request, env, url) {
     .bind(id, ctx.ownerKey, ctx.email ?? null, style, voice, planCode || null, voiceKey, file.type || null, file.size, duration, songDuration, new Date().toISOString())
     .run();
 
-  startBacking(env, { id, style, voiceDuration: songDuration });
+  startBacking(env, { id, style, voiceDuration: songDuration }, waitCtx);
   const fresh = await allowanceFor(env, ctx);
   const headers = {};
   if (newCookieHeader) headers["Set-Cookie"] = newCookieHeader;
@@ -183,12 +230,12 @@ async function generate(request, env, url) {
 
 // --- poll -------------------------------------------------------------------
 
-async function restartIfNeeded(env, job) {
+async function restartIfNeeded(env, job, ctx) {
   if (job.status !== "working") return job;
-  const busy = inflight.has(`backing:${job.id}`) || inflight.has(`convert:${job.id}`);
+  const busy = inflight.has(`backing:${job.id}`) || inflight.has(`convert:${job.id}`) || inflight.has(`moderate:${job.id}`);
   if (busy) return job;
   const ageMs = Date.now() - Date.parse(job.created_at);
-  const stale = job.stage === "backing_pending" ? ageMs > 45000 : job.stage === "converting_pending" ? ageMs > 45000 : false;
+  const stale = ["backing_pending", "converting_pending", "moderation_pending"].includes(job.stage) && ageMs > 45000;
   if (!stale) return job;
   if (job.attempts >= 3 && ageMs > 240000) {
     await env.DB.prepare("UPDATE jobs SET status = 'error', error = 'generation_failed' WHERE id = ?").bind(job.id).run();
@@ -200,9 +247,11 @@ async function restartIfNeeded(env, job) {
   if (upd.meta.changes !== 1) return job;
   const next = { ...job, attempts: job.attempts + 1 };
   if (job.stage === "backing_pending") {
-    startBacking(env, { id: job.id, style: job.style, voiceDuration: job.duration_seconds ?? 30 });
+    startBacking(env, { id: job.id, style: job.style, voiceDuration: job.duration_seconds ?? 30 }, ctx);
   } else if (job.stage === "converting_pending") {
-    startConvert(env, { id: job.id, style: job.style, voiceId: job.voice?.startsWith("lib:") ? job.voice.slice(4) : "" });
+    startConvert(env, { id: job.id, style: job.style, voiceId: job.voice?.startsWith("lib:") ? job.voice.slice(4) : "" }, ctx);
+  } else if (job.stage === "moderation_pending" && job.song_key) {
+    startSongReview(env, { id: job.id, songKey: job.song_key, style: job.style, voice: job.voice }, ctx);
   }
   return next;
 }
@@ -219,15 +268,15 @@ function publicVoiceLabel(voice) {
   return PUBLIC_VOICE_LABELS[id] ?? "A library voice";
 }
 
-async function jobStatus(request, env, url, id) {
+async function jobStatus(request, env, url, id, waitCtx) {
   let job = await getJob(env, id);
   if (!job) return json({ error: "not_found" }, 404);
   const ctx = await ownerContext(env, request);
   const mine = ctx.ownerKey === job.owner_key;
   if (!mine && !job.shared) return json({ error: "not_found" }, 404);
-  if (mine) job = await restartIfNeeded(env, job);
+  if (mine) job = await restartIfNeeded(env, job, waitCtx);
   const result =
-    job.status === "done"
+    mayReleaseSong(job)
       ? { style: job.style, duration_seconds: job.duration_seconds, audio_url: `/api/generate/${id}/audio?stem=song` }
       : null;
   // The shared page names the voice, the style, the length and the date, so the
@@ -246,12 +295,12 @@ async function jobStatus(request, env, url, id) {
 
 // --- mix upload (the browser returns its mix; not metered) -------------------
 
-async function mix(request, env, url, id) {
+async function mix(request, env, url, id, waitCtx) {
   const job = await getJob(env, id);
   if (!job) return json({ error: "not_found" }, 404);
   const ctx = await ownerContext(env, request);
   if (ctx.ownerKey !== job.owner_key) return json({ error: "not_found" }, 404);
-  if (job.status !== "working" || !["awaiting_mix", "converting_pending"].includes(job.stage)) {
+  if (job.status !== "working" || job.stage !== "awaiting_mix") {
     return json({ error: "bad_stage", stage: job.stage }, 409);
   }
   let form;
@@ -266,20 +315,16 @@ async function mix(request, env, url, id) {
   const mixKey = `jobs/${id}/mix.mp3`;
   await putAudio(env, mixKey, await file.arrayBuffer(), "audio/mpeg");
   if (job.voice === "own") {
-    await env.DB.prepare("UPDATE jobs SET stage = 'done', status = 'done', mix_key = ?, song_key = ?, duration_seconds = ?, completed_at = ? WHERE id = ?")
-      .bind(mixKey, mixKey, duration, new Date().toISOString(), id)
-      .run();
-    await recordEvent(env, "task_complete", "/", { job_id: id, style: job.style, voice: "own" });
-    return json({
-      status: "done",
-      stage: "done",
-      result: { style: job.style, duration_seconds: duration, audio_url: `/api/generate/${id}/audio?stem=song` },
-    });
+    const updated = await env.DB.prepare("UPDATE jobs SET stage = 'moderation_pending', mix_key = ?, song_key = ?, duration_seconds = ?, song_moderation = 'pending' WHERE id = ? AND stage = 'awaiting_mix'")
+      .bind(mixKey, mixKey, duration, id).run();
+    if (updated.meta.changes !== 1) return json({ error: "bad_stage" }, 409);
+    startSongReview(env, { id, songKey: mixKey, style: job.style, voice: "own" }, waitCtx);
+    return json({ status: "working", stage: "moderation_pending" });
   }
   await env.DB.prepare("UPDATE jobs SET stage = 'converting_pending', mix_key = ?, duration_seconds = ? WHERE id = ?")
     .bind(mixKey, duration, id)
     .run();
-  startConvert(env, { id, style: job.style, voiceId: job.voice?.startsWith("lib:") ? job.voice.slice(4) : "" });
+  startConvert(env, { id, style: job.style, voiceId: job.voice?.startsWith("lib:") ? job.voice.slice(4) : "" }, waitCtx);
   return json({ status: "working", stage: "converting_pending" });
 }
 
@@ -315,6 +360,8 @@ async function audio(request, env, url, id) {
   const signedOk = exp ? await verifyDownload(env, id, exp, sig, dl) : false;
   const publicListen = job.shared === 1 && stem === "song" && !dl;
   if (!mine && !signedOk && !publicListen) return json({ error: "not_found" }, 404);
+  if (stem === "backing" && !mayPlayBacking(job)) return json({ error: "not_ready" }, 409);
+  if ((stem === "song" || stem === "mix") && !mayReleaseSong(job)) return json({ error: "not_ready" }, 409);
   const key = { backing: job.backing_key, mix: job.mix_key, song: job.song_key ?? job.mix_key }[stem];
   if (!key) return json({ error: "not_ready" }, 409);
   const obj = await audioStore(env).get(key);
@@ -347,7 +394,7 @@ async function download(request, env, url, id) {
   if (!job) return json({ error: "not_found" }, 404);
   const ctx = await ownerContext(env, request);
   if (ctx.ownerKey !== job.owner_key) return json({ error: "not_found" }, 404);
-  if (job.status !== "done" || !job.song_key) return json({ error: "not_ready" }, 409);
+  if (!mayReleaseSong(job) || !job.song_key) return json({ error: "not_ready" }, 409);
   let body = {};
   try {
     body = await request.json();
@@ -411,7 +458,7 @@ async function share(request, env, url, id) {
   if (!job) return json({ error: "not_found" }, 404);
   const ctx = await ownerContext(env, request);
   if (ctx.ownerKey !== job.owner_key) return json({ error: "not_found" }, 404);
-  if (job.status !== "done") return json({ error: "not_ready" }, 409);
+  if (!mayReleaseSong(job)) return json({ error: "not_ready" }, 409);
   if (!job.shared) {
     await env.DB.prepare("UPDATE jobs SET shared = 1 WHERE id = ?").bind(id).run();
     await recordEvent(env, "share", "/", { job_id: id });
@@ -512,7 +559,7 @@ async function voices(request, env) {
 
 // --- router -------------------------------------------------------------------
 
-export async function handleApi(request, env, url) {
+export async function handleApi(request, env, url, waitCtx) {
   if (url.pathname === "/api/_site/events") {
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
     let body = null;
@@ -533,15 +580,15 @@ export async function handleApi(request, env, url) {
   const seg = url.pathname.split("/").filter(Boolean).slice(1);
   try {
     if (seg[0] === "generate") {
-      if (seg.length === 1 && request.method === "POST") return generate(request, env, url);
+      if (seg.length === 1 && request.method === "POST") return generate(request, env, url, waitCtx);
       if (seg.length === 2 && seg[1] === "voices" && request.method === "GET") return voices(request, env);
       // Whether the song engine is connected (the owner's API key is in place),
       // so the tool says so before a visitor records rather than after a run.
       if (seg.length === 2 && seg[1] === "status" && request.method === "GET")
-        return json({ connected: musicfyConfigured(env) });
-      if (seg.length === 2 && request.method === "GET") return jobStatus(request, env, url, seg[1]);
+        return json({ connected: musicfyConfigured(env) && Boolean(env.GEMINI_API_KEY) });
+      if (seg.length === 2 && request.method === "GET") return jobStatus(request, env, url, seg[1], waitCtx);
       if (seg.length === 3 && seg[2] === "audio" && request.method === "GET") return audio(request, env, url, seg[1]);
-      if (seg.length === 3 && seg[2] === "mix" && request.method === "POST") return mix(request, env, url, seg[1]);
+      if (seg.length === 3 && seg[2] === "mix" && request.method === "POST") return mix(request, env, url, seg[1], waitCtx);
       if (seg.length === 3 && seg[2] === "download" && request.method === "POST") return download(request, env, url, seg[1]);
       if (seg.length === 3 && seg[2] === "share" && request.method === "POST") return share(request, env, url, seg[1]);
       return json({ error: "not_found" }, 404);

@@ -399,7 +399,7 @@ export default function VoiceToSongTool({
       if (!res.ok) continue;
       readAllowance(res);
       const j = (await res.json()) as JobView;
-      if (j.status === "failed") throw new Error(j.error ?? "provider_error");
+      if (j.status === "failed" || j.status === "error") throw new Error(j.error ?? "provider_error");
       if (j.status === "done" && j.result) return j;
       if (j.stage === "awaiting_mix") return j;
     }
