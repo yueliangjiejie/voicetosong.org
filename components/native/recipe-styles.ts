@@ -393,6 +393,9 @@ html,body{background:var(--bg);color:var(--text)}
 .tool-card,.item-card,.aside-note,.tier,.contact-form,.share-card,.share-stage,.share-cta,.sale-paused,.tool-progress,.tool-message,.tool-result,.tool-more-body{background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 30px rgba(32,57,44,.045)}
 .section--panel{background:#F0F4EF}
 .tool-zone,.dropzone,.input,.select,.contact-form input,.contact-form textarea,.billing-toggle{background:#FBFCFA;color:var(--text);border-color:var(--line)}
+/* A field's own edge has to be seen against the white card it sits on
+   (WCAG 1.4.11, 3:1): the divider line used for cards is too faint for it. */
+.input,.select,.contact-form input,.contact-form textarea{border-color:#5E8F7C}
 .tool-zone:hover,.tool-zone.is-over,.tool-zone.drag-over,.tool-zone[data-drag="true"],.dropzone:hover,.dropzone.is-over,.dropzone:focus-within{background:#F1F6F1;border-color:#A8C7B5}
 .tool-zone.is-ready{background:#F7FAF7;border-color:#B9D0C2}
 .input:focus,.select:focus,.contact-form input:focus-visible,.contact-form textarea:focus-visible{outline-color:#91B8A2;border-color:#91B8A2}
