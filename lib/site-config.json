@@ -1,1875 +1,1882 @@
 {
- "title": "Voicetosong — turn your voice into a song",
- "description": "Record or upload your voice, pick a voice and a style, and get a finished song you can play and share. First song free, no sign-up.",
- "brandName": "Voicetosong",
- "domain": "voicetosong.shipsite-preview.dev",
- "contactEmail": "hello@voicetosong.org",
- "language": "en",
- "locales": [],
- "routes": [
-  {
-   "path": "/",
-   "contentKey": "home",
-   "title": "Voice to Song: Turn Your Voice Into a Song Free — Voicetosong",
-   "description": "Record your own voice for up to 3 minutes and get a finished song in the style you pick. One song free every day, no signup — preview free, MP3 on a paid plan.",
-   "index": true,
-   "canonical": "/",
-   "navLabel": "Make a song",
-   "role": "home",
-   "routeArchetype": "home_tool",
-   "indexPolicy": "index",
-   "routeCompositionRequired": true,
-   "compositionIdOrTemplateFamily": "route:/",
-   "coverageMode": "direct_screen",
-   "representativeScreenId": null,
-   "designIrHash": "801804bd714adcc30fa729dd06ae8db3a7961e9221f4a26b4502e632df0bed9b",
-   "requiredStates": [
-    "empty",
-    "selected_or_uploaded",
-    "processing",
-    "success",
-    "validation_error",
-    "runtime_error",
-    "reset"
-   ],
-   "requiredActions": [
-    "select_or_upload",
-    "preview_source",
-    "start_or_confirm_processing",
-    "preview_result",
-    "download",
-    "replace_or_reset"
-   ],
-   "copyContractRef": "copy:49e51ce3488fb4db20762e73130f87f3051e45ac3a8cdadf3c2672a97f4309e1",
-   "verdict": "not_applicable",
-   "publicExposure": true,
-   "lastModified": "2026-11-30"
-  },
-  {
-   "path": "/pricing/",
-   "contentKey": "pricing",
-   "title": "Voicetosong Pricing: Free Daily Song, Creator $9.99, Studio $24.99",
-   "description": "One song a day free, no signup. Creator $9.99 (first month $3.49) for MP3 downloads and commercial use; Studio $24.99, or $96/$240 a year.",
-   "index": true,
-   "canonical": "/pricing/",
-   "navLabel": "Pricing",
-   "role": "pricing",
-   "routeArchetype": "pricing",
-   "indexPolicy": "index",
-   "routeCompositionRequired": true,
-   "compositionIdOrTemplateFamily": "route:/pricing/",
-   "coverageMode": "direct_screen",
-   "representativeScreenId": null,
-   "designIrHash": "ee48463cbfe1d00f11129023bc9d523865f6d8986d132f480f6473215c4a25ba",
-   "requiredStates": [
-    "plans_ready",
-    "checkout_unavailable_or_removed"
-   ],
-   "requiredActions": [
-    "inspect_plan_limits",
-    "select_plan_or_contact"
-   ],
-   "copyContractRef": "copy:49acaee9caadf4ca145c2cc23a69d5567f6595a7b013b97e5d91bc61f14588c5",
-   "verdict": "not_applicable",
-   "publicExposure": true,
-   "lastModified": "2026-11-30"
-  },
-  {
-   "path": "/contact/",
-   "contentKey": "contact",
-   "title": "Contact Voicetosong: Song Help, Billing and Privacy",
-   "description": "Write to Voicetosong about a song that came out wrong, the voice library, billing or deleting your recordings. Here is what to include so we can act on it.",
-   "index": true,
-   "canonical": "/contact/",
-   "navLabel": "Contact",
-   "role": "contact",
-   "routeArchetype": "article_guide",
-   "indexPolicy": "index",
-   "routeCompositionRequired": true,
-   "compositionIdOrTemplateFamily": "route:/contact/",
-   "coverageMode": "inherited_template",
-   "representativeScreenId": null,
-   "designIrHash": "468508331d98f2e914dbfe55d107caff4e66ad006c263e2c5dadc7759c897955",
-   "requiredStates": [
-    "ready"
-   ],
-   "requiredActions": [
-    "navigate_context",
-    "follow_contextual_cta"
-   ],
-   "copyContractRef": "copy:82a35319e701a752cf4ab64e72cbbb383d3889e5c47807550123b8bb24a262bf",
-   "verdict": "not_applicable",
-   "publicExposure": true,
-   "lastModified": "2026-11-30"
-  },
-  {
-   "path": "/privacy/",
-   "contentKey": "privacy",
-   "title": "Voicetosong Privacy Policy: Voice Recordings and Your Data",
-   "description": "What Voicetosong keeps when you record your voice or upload a file, why each piece of data is held, and how to get a recording or an account deleted.",
-   "index": true,
-   "canonical": "/privacy/",
-   "navLabel": "Privacy",
-   "role": "legal",
-   "routeArchetype": "legal",
-   "indexPolicy": "index",
-   "routeCompositionRequired": true,
-   "compositionIdOrTemplateFamily": "route:/privacy/",
-   "coverageMode": "inherited_template",
-   "representativeScreenId": null,
-   "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
-   "requiredStates": [
-    "ready"
-   ],
-   "requiredActions": [
-    "navigate_document",
-    "return_to_product"
-   ],
-   "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
-   "verdict": "not_applicable",
-   "publicExposure": true,
-   "lastModified": "2026-11-30"
-  },
-  {
-   "path": "/terms/",
-   "contentKey": "terms",
-   "title": "Voicetosong Terms of Service, Refunds and Cancellation",
-   "description": "The rules for using Voicetosong: what you may upload, who owns the song, how the free allowance and the paid plans work, and how to cancel or get a refund.",
-   "index": true,
-   "canonical": "/terms/",
-   "navLabel": "Terms",
-   "role": "legal",
-   "routeArchetype": "legal",
-   "indexPolicy": "index",
-   "routeCompositionRequired": true,
-   "compositionIdOrTemplateFamily": "route:/terms/",
-   "coverageMode": "inherited_template",
-   "representativeScreenId": null,
-   "designIrHash": "9a66011f423e892d2fd151a30a6c4253406364d9eb50c71e4b44f413a8d48a2f",
-   "requiredStates": [
-    "ready"
-   ],
-   "requiredActions": [
-    "navigate_document",
-    "return_to_product"
-   ],
-   "copyContractRef": "copy:2447eb30e1a07c2a068576873fbc481f77ab25a5ce5a72113b208b9c2eb4453c",
-   "verdict": "not_applicable",
-   "publicExposure": true,
-   "lastModified": "2026-11-30"
-  },
-  {
-   "path": "/share/:id/",
-   "contentKey": "share",
-   "title": "A Song Made With Voicetosong",
-   "description": "A shared Voicetosong song: whose voice it was made with, the style, and how it plays for anyone holding the link, with no account or sign-in needed.",
-   "index": false,
-   "canonical": "/share/:id/",
-   "navLabel": "Shared song",
-   "role": "detail",
-   "routeArchetype": "article_guide",
-   "indexPolicy": "noindex",
-   "routeCompositionRequired": true,
-   "compositionIdOrTemplateFamily": "route:/share/:id/",
-   "coverageMode": "inherited_template",
-   "representativeScreenId": null,
-   "designIrHash": "2bbeef26d068c68fdd600ba47248b4bac56234341993342764910dfd67b6d7e0",
-   "requiredStates": [
-    "ready"
-   ],
-   "requiredActions": [
-    "navigate_context",
-    "follow_contextual_cta"
-   ],
-   "copyContractRef": "copy:9443d38841896e8dd082bb31d6883b3b9e9f0970a5bb4342cbcd6717ffa6259d",
-   "verdict": "not_applicable",
-   "publicExposure": true,
-   "lastModified": "2026-11-30"
-  },
-  {
-   "path": "/refund-policy/",
-   "contentKey": "refund-policy",
-   "title": "Voicetosong Refund Policy: Cancelling a Paid Plan",
-   "description": "How to cancel or stop a Voicetosong plan, which charges count toward a refund, and how long a request takes. Monthly and yearly plans, plus the first-month price.",
-   "index": true,
-   "canonical": "/refund-policy/",
-   "navLabel": "Voicetosong Refund Policy: Cancelling a Paid Plan",
-   "routeArchetype": "article_guide",
-   "indexPolicy": "index",
-   "routeCompositionRequired": true,
-   "compositionIdOrTemplateFamily": "route:/refund-policy/",
-   "coverageMode": "inherited_template",
-   "representativeScreenId": null,
-   "designIrHash": "612e7cfec4c2305320b93a7a8b40d25c6bf265b0575394bb5a1fdc3ea234acc9",
-   "requiredStates": [
-    "ready"
-   ],
-   "requiredActions": [
-    "navigate_context",
-    "follow_contextual_cta"
-   ],
-   "copyContractRef": "copy:0831ac5e03aa8b23c1ef7b1b6d2076a02410a97c50874c9584e67ceac3e9b41e",
-   "verdict": "not_applicable",
-   "publicExposure": true,
-   "lastModified": "2026-11-30"
-  },
-  {
-   "path": "/turn-your-voice-into-a-song/",
-   "contentKey": "turn-your-voice-into-a-song",
-   "title": "Turn Your Voice Into a Song: Record, Pick a Style, Download",
-   "description": "How Voicetosong turns a three-minute voice recording into a finished song: what to record, the three styles, what the mix contains, and when MP3 downloads start.",
-   "index": true,
-   "canonical": "/turn-your-voice-into-a-song/",
-   "navLabel": "Turn your voice into a song",
-   "role": "legal",
-   "routeArchetype": "legal",
-   "indexPolicy": "index",
-   "routeCompositionRequired": true,
-   "compositionIdOrTemplateFamily": "route:/privacy/",
-   "coverageMode": "inherited_template",
-   "representativeScreenId": null,
-   "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
-   "requiredStates": [
-    "ready"
-   ],
-   "requiredActions": [
-    "navigate_document",
-    "return_to_product"
-   ],
-   "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
-   "verdict": "not_applicable",
-   "publicExposure": true,
-   "lastModified": "2026-11-30"
-  },
-  {
-   "path": "/ai-song-cover-generator/",
-   "contentKey": "ai-song-cover-generator",
-   "title": "AI Song Cover Generator: Make a Cover With Your Own Voice",
-   "description": "What an AI song cover is, how Voicetosong makes one from your own recording, the difference between a cover and an artist impersonation, and the rights that come with it.",
-   "index": true,
-   "canonical": "/ai-song-cover-generator/",
-   "navLabel": "Make a song cover",
-   "role": "legal",
-   "routeArchetype": "legal",
-   "indexPolicy": "index",
-   "routeCompositionRequired": true,
-   "compositionIdOrTemplateFamily": "route:/privacy/",
-   "coverageMode": "inherited_template",
-   "representativeScreenId": null,
-   "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
-   "requiredStates": [
-    "ready"
-   ],
-   "requiredActions": [
-    "navigate_document",
-    "return_to_product"
-   ],
-   "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
-   "verdict": "not_applicable",
-   "publicExposure": true,
-   "lastModified": "2026-11-30"
-  },
-  {
-   "path": "/voices/",
-   "contentKey": "voices",
-   "title": "The Voicetosong Voice Library: Licensed Voices and Licences",
-   "description": "Your own voice is the default; the Cartoon, Monster and Parody crooner library voices are licensed one by one, each row naming its source.",
-   "index": true,
-   "canonical": "/voices/",
-   "navLabel": "Voice library",
-   "role": "legal",
-   "routeArchetype": "legal",
-   "indexPolicy": "index",
-   "routeCompositionRequired": true,
-   "compositionIdOrTemplateFamily": "route:/privacy/",
-   "coverageMode": "inherited_template",
-   "representativeScreenId": null,
-   "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
-   "requiredStates": [
-    "ready"
-   ],
-   "requiredActions": [
-    "navigate_document",
-    "return_to_product"
-   ],
-   "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
-   "verdict": "not_applicable",
-   "publicExposure": true,
-   "lastModified": "2026-11-30"
-  },
-  {
-   "path": "/usage-rights/",
-   "contentKey": "usage-rights",
-   "title": "Usage Rights: What You Can Do With a Song Made on Voicetosong",
-   "description": "What the free plan allows, what a Creator or Studio commercial licence adds, who owns the voice you recorded, and how share links work.",
-   "index": true,
-   "canonical": "/usage-rights/",
-   "navLabel": "Usage rights",
-   "role": "legal",
-   "routeArchetype": "legal",
-   "indexPolicy": "index",
-   "routeCompositionRequired": true,
-   "compositionIdOrTemplateFamily": "route:/privacy/",
-   "coverageMode": "inherited_template",
-   "representativeScreenId": null,
-   "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
-   "requiredStates": [
-    "ready"
-   ],
-   "requiredActions": [
-    "navigate_document",
-    "return_to_product"
-   ],
-   "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
-   "verdict": "not_applicable",
-   "publicExposure": true,
-   "lastModified": "2026-11-30"
-  },
-  {
-   "path": "/about/",
-   "contentKey": "about",
-   "title": "About Voicetosong: The Voice-to-Song Tool and How It Runs",
-   "description": "What Voicetosong is, how a recording becomes a song, where the audio goes, and who to write to when something goes wrong.",
-   "index": true,
-   "canonical": "/about/",
-   "navLabel": "About",
-   "role": "legal",
-   "routeArchetype": "legal",
-   "indexPolicy": "index",
-   "routeCompositionRequired": true,
-   "compositionIdOrTemplateFamily": "route:/privacy/",
-   "coverageMode": "inherited_template",
-   "representativeScreenId": null,
-   "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
-   "requiredStates": [
-    "ready"
-   ],
-   "requiredActions": [
-    "navigate_document",
-    "return_to_product"
-   ],
-   "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
-   "verdict": "not_applicable",
-   "publicExposure": true,
-   "lastModified": "2026-11-30"
-  }
- ],
- "nav": [
-  {
-   "label": "Make a song",
-   "href": "/"
-  },
-  {
-   "label": "Pricing",
-   "href": "/pricing/"
-  }
- ],
- "navGroups": [],
- "navMore": [],
- "design": {
-  "background": "#0c2b26",
-  "surface": "#14382f",
-  "text": "#f3eee2",
-  "accent": "#e9b24c",
-  "font": "system-ui, sans-serif"
- },
- "visual": {
-  "layoutArchetype": "",
-  "navigationModel": "",
-  "heroComposition": "",
-  "radiusFamily": "",
-  "buttonGeometry": "",
-  "surfaceTreatment": "",
-  "backgroundTexture": "",
-  "dataDisplay": "",
-  "iconLanguage": "",
-  "sectionSequence": [
-   "take",
-   "how-it-works",
-   "how-it-works",
-   "rights-and-limits",
-   "faq",
-   "footer"
-  ],
-  "density": "comfortable",
-  "motion": "subtle",
-  "motionMotifs": [
-   "",
-   "",
-   ""
-  ],
-  "typeScale": 1.35,
-  "headingWeight": 700,
-  "headingCase": "none",
-  "contentMeasure": 68,
-  "maxWidth": 1200,
-  "colors": {
-   "background": "#0c2b26",
-   "surface": "#14382f",
-   "text": "#f3eee2",
-   "accent": "#e9b24c",
-   "secondary": "#8fd2bc",
-   "gradient": {
-    "angle": 150,
-    "from": "#273b2b",
-    "to": "#4e5431"
-   },
-   "font": "'Public Sans', system-ui, sans-serif",
-   "headingFont": "'Gabarito', 'Trebuchet MS', sans-serif"
-  },
-  "variantDefaults": {
-   "hero": "",
-   "tool": "",
-   "select": "",
-   "cards": "",
-   "media": "",
-   "table": "",
-   "play": ""
-  },
-  "aestheticDirection": "",
-  "customDialect": {
-   "space": {
-    "related": 0.9,
-    "group": 1,
-    "section": 1.2
-   },
-   "displayFloorBoost": 1.05,
-   "textureOpacity": 0.06,
-   "motion": {
-    "duration": 0.9,
-    "distance": 0.9
-   }
-  },
-  "firstScreenBrief": "",
-  "brandVoice": {
-   "headline": "Turn Your Voice Into a Song",
-   "lede": "Hum a line, choose who sings it, and get a whole song back in minutes."
-  },
-  "signatureObject": "",
-  "subjectInventory": []
- },
- "composition": {
-  "root": {
-   "type": "shell",
-   "children": [
+  "title": "Voicetosong — turn your voice into a song",
+  "description": "Record or upload your voice, pick a voice and a style, and get a finished song you can play and share. First song free, no sign-up.",
+  "brandName": "Voicetosong",
+  "domain": "voicetosong.shipsite-preview.dev",
+  "contactEmail": "hello@voicetosong.org",
+  "language": "en",
+  "locales": [],
+  "routes": [
     {
-     "type": "nav"
+      "path": "/",
+      "contentKey": "home",
+      "title": "Voice to Song: Turn Your Voice Into a Song Free — Voicetosong",
+      "description": "Record your own voice for up to 3 minutes and get a finished song in the style you pick. One song free every day, no signup — preview free, MP3 on a paid plan.",
+      "index": true,
+      "canonical": "/",
+      "navLabel": "Make a song",
+      "role": "home",
+      "routeArchetype": "home_tool",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/",
+      "coverageMode": "direct_screen",
+      "representativeScreenId": null,
+      "designIrHash": "801804bd714adcc30fa729dd06ae8db3a7961e9221f4a26b4502e632df0bed9b",
+      "requiredStates": [
+        "empty",
+        "selected_or_uploaded",
+        "processing",
+        "success",
+        "validation_error",
+        "runtime_error",
+        "reset"
+      ],
+      "requiredActions": [
+        "select_or_upload",
+        "preview_source",
+        "start_or_confirm_processing",
+        "preview_result",
+        "download",
+        "replace_or_reset"
+      ],
+      "copyContractRef": "copy:49e51ce3488fb4db20762e73130f87f3051e45ac3a8cdadf3c2672a97f4309e1",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-11-30"
     },
     {
-     "type": "row",
-     "variant": "",
-     "children": [
-      {
-       "type": "group",
-       "span": 5,
-       "children": [
-        {
-         "type": "hero",
-         "variant": "",
-         "source": "opening",
-         "emphasis": "lead",
-         "motion": ""
-        },
-        {
-         "type": "statusStrip",
-         "variant": "",
-         "source": "opening",
-         "emphasis": "quiet"
-        }
-       ]
-      },
-      {
-       "type": "group",
-       "span": 7,
-       "children": [
-        {
-         "type": "tool",
-         "variant": "",
-         "source": "how-it-works",
-         "emphasis": "lead",
-         "capability": "voice-to-song",
-         "motion": ""
-        }
-       ]
-      }
-     ]
+      "path": "/pricing/",
+      "contentKey": "pricing",
+      "title": "Voicetosong Pricing: Free Daily Song, Creator $9.99, Studio $24.99",
+      "description": "One song a day free, no signup. Creator $9.99 (first month $3.49) for MP3 downloads and commercial use; Studio $24.99, or $96/$240 a year.",
+      "index": true,
+      "canonical": "/pricing/",
+      "navLabel": "Pricing",
+      "role": "pricing",
+      "routeArchetype": "pricing",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/pricing/",
+      "coverageMode": "direct_screen",
+      "representativeScreenId": null,
+      "designIrHash": "ee48463cbfe1d00f11129023bc9d523865f6d8986d132f480f6473215c4a25ba",
+      "requiredStates": [
+        "plans_ready",
+        "checkout_unavailable_or_removed"
+      ],
+      "requiredActions": [
+        "inspect_plan_limits",
+        "select_plan_or_contact"
+      ],
+      "copyContractRef": "copy:49acaee9caadf4ca145c2cc23a69d5567f6595a7b013b97e5d91bc61f14588c5",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-11-30"
     },
     {
-     "type": "row",
-     "children": [
-      {
-       "type": "media",
-       "variant": "",
-       "source": "how-it-works",
-       "emphasis": "quiet",
-       "span": 12
-      }
-     ]
+      "path": "/contact/",
+      "contentKey": "contact",
+      "title": "Contact Voicetosong: Song Help, Billing and Privacy",
+      "description": "Write to Voicetosong about a song that came out wrong, the voice library, billing or deleting your recordings. Here is what to include so we can act on it.",
+      "index": true,
+      "canonical": "/contact/",
+      "navLabel": "Contact",
+      "role": "contact",
+      "routeArchetype": "article_guide",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/contact/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "468508331d98f2e914dbfe55d107caff4e66ad006c263e2c5dadc7759c897955",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_context",
+        "follow_contextual_cta"
+      ],
+      "copyContractRef": "copy:82a35319e701a752cf4ab64e72cbbb383d3889e5c47807550123b8bb24a262bf",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-11-30"
     },
     {
-     "type": "row",
-     "children": [
-      {
-       "type": "group",
-       "span": 7,
-       "children": [
-        {
-         "type": "steps",
-         "variant": "",
-         "source": "how-it-works"
-        }
-       ]
-      }
-     ]
+      "path": "/privacy/",
+      "contentKey": "privacy",
+      "title": "Voicetosong Privacy Policy: Voice Recordings and Your Data",
+      "description": "What Voicetosong keeps when you record your voice or upload a file, why each piece of data is held, and how to get a recording or an account deleted.",
+      "index": true,
+      "canonical": "/privacy/",
+      "navLabel": "Privacy",
+      "role": "legal",
+      "routeArchetype": "legal",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/privacy/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-11-30"
     },
     {
-     "type": "row",
-     "children": [
-      {
-       "type": "cards",
-       "variant": "",
-       "source": "how-it-works",
-       "span": 12
-      }
-     ]
+      "path": "/terms/",
+      "contentKey": "terms",
+      "title": "Voicetosong Terms of Service, Refunds and Cancellation",
+      "description": "The rules for using Voicetosong: what you may upload, who owns the song, how the free allowance and the paid plans work, and how to cancel or get a refund.",
+      "index": true,
+      "canonical": "/terms/",
+      "navLabel": "Terms",
+      "role": "legal",
+      "routeArchetype": "legal",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/terms/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "9a66011f423e892d2fd151a30a6c4253406364d9eb50c71e4b44f413a8d48a2f",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:2447eb30e1a07c2a068576873fbc481f77ab25a5ce5a72113b208b9c2eb4453c",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-11-30"
     },
     {
-     "type": "row",
-     "children": [
-      {
-       "type": "group",
-       "span": 7,
-       "children": [
-        {
-         "type": "cards",
-         "variant": "",
-         "source": "rights-and-limits",
-         "collapse": "stack"
-        }
-       ]
-      },
-      {
-       "type": "group",
-       "span": 5,
-       "children": [
-        {
-         "type": "media",
-         "variant": "",
-         "source": "rights-and-limits",
-         "emphasis": "quiet"
-        }
-       ]
-      }
-     ]
+      "path": "/share/:id/",
+      "contentKey": "share",
+      "title": "A Song Made With Voicetosong",
+      "description": "A shared Voicetosong song: whose voice it was made with, the style, and how it plays for anyone holding the link, with no account or sign-in needed.",
+      "index": false,
+      "canonical": "/share/:id/",
+      "navLabel": "Shared song",
+      "role": "detail",
+      "routeArchetype": "article_guide",
+      "indexPolicy": "noindex",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/share/:id/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "2bbeef26d068c68fdd600ba47248b4bac56234341993342764910dfd67b6d7e0",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_context",
+        "follow_contextual_cta"
+      ],
+      "copyContractRef": "copy:9443d38841896e8dd082bb31d6883b3b9e9f0970a5bb4342cbcd6717ffa6259d",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-11-30"
     },
     {
-     "type": "row",
-     "children": [
-      {
-       "type": "gallery",
-       "variant": "",
-       "source": "how-it-works",
-       "span": 12
-      }
-     ]
+      "path": "/refund-policy/",
+      "contentKey": "refund-policy",
+      "title": "Voicetosong Refund Policy: Cancelling a Paid Plan",
+      "description": "How to cancel or stop a Voicetosong plan, which charges count toward a refund, and how long a request takes. Monthly and yearly plans, plus the first-month price.",
+      "index": true,
+      "canonical": "/refund-policy/",
+      "navLabel": "Voicetosong Refund Policy: Cancelling a Paid Plan",
+      "routeArchetype": "article_guide",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/refund-policy/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "612e7cfec4c2305320b93a7a8b40d25c6bf265b0575394bb5a1fdc3ea234acc9",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_context",
+        "follow_contextual_cta"
+      ],
+      "copyContractRef": "copy:0831ac5e03aa8b23c1ef7b1b6d2076a02410a97c50874c9584e67ceac3e9b41e",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-11-30"
     },
     {
-     "type": "row",
-     "children": [
-      {
-       "type": "group",
-       "span": 8,
-       "children": [
-        {
-         "type": "prose",
-         "variant": "",
-         "source": "faq"
-        },
-        {
-         "type": "faq",
-         "variant": "",
-         "source": "faq"
-        }
-       ]
-      },
-      {
-       "type": "group",
-       "span": 4,
-       "children": [
-        {
-         "type": "actions",
-         "variant": "",
-         "source": "faq",
-         "emphasis": "quiet"
-        }
-       ]
-      }
-     ]
+      "path": "/turn-your-voice-into-a-song/",
+      "contentKey": "turn-your-voice-into-a-song",
+      "title": "Turn Your Voice Into a Song: Record, Pick a Style, Download",
+      "description": "How Voicetosong turns a three-minute voice recording into a finished song: what to record, the three styles, what the mix contains, and when MP3 downloads start.",
+      "index": true,
+      "canonical": "/turn-your-voice-into-a-song/",
+      "navLabel": "Turn your voice into a song",
+      "role": "legal",
+      "routeArchetype": "legal",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/privacy/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-11-30"
     },
     {
-     "type": "footer"
+      "path": "/ai-song-cover-generator/",
+      "contentKey": "ai-song-cover-generator",
+      "title": "AI Song Cover Generator: Make a Cover With Your Own Voice",
+      "description": "What an AI song cover is, how Voicetosong makes one from your own recording, the difference between a cover and an artist impersonation, and the rights that come with it.",
+      "index": true,
+      "canonical": "/ai-song-cover-generator/",
+      "navLabel": "Make a song cover",
+      "role": "legal",
+      "routeArchetype": "legal",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/privacy/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-11-30"
+    },
+    {
+      "path": "/voices/",
+      "contentKey": "voices",
+      "title": "The Voicetosong Voice Library: Licensed Voices and Licences",
+      "description": "Your own voice is the default; the Cartoon, Monster and Parody crooner library voices are licensed one by one, each row naming its source.",
+      "index": true,
+      "canonical": "/voices/",
+      "navLabel": "Voice library",
+      "role": "legal",
+      "routeArchetype": "legal",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/privacy/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-11-30"
+    },
+    {
+      "path": "/usage-rights/",
+      "contentKey": "usage-rights",
+      "title": "Usage Rights: What You Can Do With a Song Made on Voicetosong",
+      "description": "What the free plan allows, what a Creator or Studio commercial licence adds, who owns the voice you recorded, and how share links work.",
+      "index": true,
+      "canonical": "/usage-rights/",
+      "navLabel": "Usage rights",
+      "role": "legal",
+      "routeArchetype": "legal",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/privacy/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-11-30"
+    },
+    {
+      "path": "/about/",
+      "contentKey": "about",
+      "title": "About Voicetosong: The Voice-to-Song Tool and How It Runs",
+      "description": "What Voicetosong is, how a recording becomes a song, where the audio goes, and who to write to when something goes wrong.",
+      "index": true,
+      "canonical": "/about/",
+      "navLabel": "About",
+      "role": "legal",
+      "routeArchetype": "legal",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/privacy/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-11-30"
     }
-   ]
-  }
- },
- "routeCompositions": {
-  "/pricing/": {
-   "root": {
-    "type": "shell",
-    "children": [
-     {
-      "type": "nav"
-     },
-     {
-      "type": "row",
-      "children": [
-       {
-        "type": "group",
-        "span": 7,
-        "children": [
-         {
-          "type": "hero",
-          "variant": "",
-          "source": "opening",
-          "emphasis": "lead"
-         }
-        ]
-       },
-       {
-        "type": "group",
-        "span": 5,
-        "children": [
-         {
-          "type": "media",
-          "variant": "",
-          "source": "plans",
-          "emphasis": "quiet"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "type": "row",
-      "children": [
-       {
-        "type": "cards",
-        "variant": "",
-        "source": "plans",
-        "span": 12
-       }
-      ]
-     },
-     {
-      "type": "row",
-      "children": [
-       {
-        "type": "table",
-        "variant": "",
-        "source": "comparison",
-        "span": 12,
-        "mobilePresentation": "cards"
-       }
-      ]
-     },
-     {
-      "type": "row",
-      "children": [
-       {
-        "type": "group",
-        "span": 6,
-        "children": [
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "faq"
-         }
-        ]
-       },
-       {
-        "type": "group",
-        "span": 6,
-        "children": [
-         {
-          "type": "faq",
-          "variant": "",
-          "source": "faq"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "type": "footer"
-     }
-    ]
-   }
+  ],
+  "nav": [
+    {
+      "label": "Make a song",
+      "href": "/"
+    },
+    {
+      "label": "Pricing",
+      "href": "/pricing/"
+    }
+  ],
+  "navGroups": [],
+  "navMore": [],
+  "design": {
+    "background": "#0c2b26",
+    "surface": "#14382f",
+    "text": "#f3eee2",
+    "accent": "#e9b24c",
+    "font": "system-ui, sans-serif"
   },
-  "/contact/": {
-   "root": {
-    "type": "shell",
-    "children": [
-     {
-      "type": "nav"
-     },
-     {
-      "type": "row",
-      "children": [
-       {
-        "type": "group",
-        "span": 5,
-        "children": [
-         {
-          "type": "hero",
-          "variant": "",
-          "source": "opening",
-          "emphasis": "lead"
-         }
-        ]
-       },
-       {
-        "type": "group",
-        "span": 7,
-        "children": [
-         {
-          "type": "form",
-          "variant": "",
-          "capability": "contact-message",
-          "children": [
-           {
-            "type": "input",
-            "label": "Your name",
-            "name": "full-name",
-            "required": true,
-            "inputType": "text"
-           },
-           {
-            "type": "input",
-            "label": "Your email",
-            "name": "email",
-            "required": true,
-            "inputType": "email"
-           },
-           {
-            "type": "select",
-            "label": "What is this about",
-            "name": "topic",
-            "required": true,
-            "options": [
-             "[object Object]",
-             "[object Object]",
-             "[object Object]",
-             "[object Object]"
-            ]
-           },
-           {
-            "type": "textarea",
-            "label": "What happened",
-            "name": "message",
-            "required": true
-           }
-          ]
-         },
-         {
-          "type": "alert",
-          "variant": "info",
-          "label": "Nothing is sent until the button says so; the reply order is written on this pag"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "type": "row",
-      "children": [
-       {
-        "type": "group",
-        "span": 7,
-        "children": [
-         {
-          "type": "cards",
-          "variant": "",
-          "source": "what-to-write-about"
-         },
-         {
-          "type": "cards",
-          "variant": "",
-          "source": "before-you-send"
-         }
-        ]
-       },
-       {
-        "type": "group",
-        "span": 5,
-        "children": [
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "what-we-cannot-help-with"
-         },
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "response-times"
-         },
-         {
-          "type": "media",
-          "variant": "",
-          "source": "what-to-write-about",
-          "emphasis": "quiet"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "type": "footer"
-     }
-    ]
-   }
-  },
-  "/share/:id/": {
-   "root": {
-    "type": "shell",
-    "children": [
-     {
-      "type": "nav"
-     },
-     {
-      "type": "row",
-      "children": [
-       {
-        "type": "group",
-        "span": 6,
-        "children": [
-         {
-          "type": "hero",
-          "variant": "",
-          "source": "opening",
-          "emphasis": "lead"
-         },
-         {
-          "type": "cards",
-          "variant": "",
-          "source": "this-song"
-         }
-        ]
-       },
-       {
-        "type": "group",
-        "span": 6,
-        "children": [
-         {
-          "type": "actions",
-          "variant": "",
-          "source": "listening",
-          "emphasis": "lead"
-         },
-         {
-          "type": "statusStrip",
-          "variant": "",
-          "source": "voice-consent-and-takedown",
-          "emphasis": "quiet"
-         },
-         {
-          "type": "media",
-          "variant": "",
-          "source": "listening",
-          "emphasis": "quiet"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "type": "row",
-      "children": [
-       {
-        "type": "prose",
-        "variant": "",
-        "source": "listening",
-        "span": 7
-       }
-      ]
-     },
-     {
-      "type": "footer"
-     }
-    ]
-   }
-  },
-  "/privacy/": {
-   "root": {
-    "type": "shell",
-    "children": [
-     {
-      "type": "nav"
-     },
-     {
-      "type": "row",
-      "children": [
-       {
-        "type": "group",
-        "span": 12,
-        "children": [
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "what-we-collect"
-         },
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "why-it-is-held"
-         },
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "your-voice-your-control"
-         },
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "sharing-and-third-parties"
-         },
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "keeping-and-deleting"
-         },
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "children-and-changes"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "type": "footer"
-     }
-    ]
-   }
-  },
-  "/terms/": {
-   "root": {
-    "type": "shell",
-    "children": [
-     {
-      "type": "nav"
-     },
-     {
-      "type": "row",
-      "children": [
-       {
-        "type": "group",
-        "span": 12,
-        "children": [
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "the-service"
-         },
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "your-input-and-consent"
-         },
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "who-owns-the-song"
-         },
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "plans-and-renewals"
-         },
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "accounts-and-ending-use"
-         },
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "liability-and-independence"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "type": "footer"
-     }
-    ]
-   }
-  },
-  "/refund-policy/": {
-   "root": {
-    "type": "shell",
-    "children": [
-     {
-      "type": "nav"
-     },
-     {
-      "type": "row",
-      "children": [
-       {
-        "type": "group",
-        "span": 12,
-        "children": [
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "how-to-cancel"
-         },
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "when-a-refund-applies"
-         },
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "what-is-not-refunded"
-         },
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "how-to-ask"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "type": "footer"
-     }
-    ]
-   }
-  },
-  "/": {
-   "root": {
-    "type": "shell",
-    "children": [
-     {
-      "type": "nav"
-     },
-     {
-      "type": "row",
-      "variant": "",
-      "children": [
-       {
-        "type": "group",
-        "span": 5,
-        "children": [
-         {
-          "type": "hero",
-          "variant": "",
-          "source": "opening",
-          "emphasis": "lead",
-          "motion": ""
-         },
-         {
-          "type": "statusStrip",
-          "variant": "",
-          "source": "opening",
-          "emphasis": "quiet"
-         }
-        ]
-       },
-       {
-        "type": "group",
-        "span": 7,
-        "children": [
-         {
-          "type": "tool",
-          "variant": "",
-          "source": "how-it-works",
-          "emphasis": "lead",
-          "capability": "voice-to-song",
-          "motion": ""
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "type": "row",
-      "children": [
-       {
-        "type": "media",
-        "variant": "",
-        "source": "how-it-works",
-        "emphasis": "quiet",
-        "span": 12
-       }
-      ]
-     },
-     {
-      "type": "row",
-      "children": [
-       {
-        "type": "group",
-        "span": 7,
-        "children": [
-         {
-          "type": "steps",
-          "variant": "",
-          "source": "how-it-works"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "type": "row",
-      "children": [
-       {
-        "type": "cards",
-        "variant": "",
-        "source": "how-it-works",
-        "span": 12
-       }
-      ]
-     },
-     {
-      "type": "row",
-      "children": [
-       {
-        "type": "group",
-        "span": 7,
-        "children": [
-         {
-          "type": "cards",
-          "variant": "",
-          "source": "rights-and-limits",
-          "collapse": "stack"
-         }
-        ]
-       },
-       {
-        "type": "group",
-        "span": 5,
-        "children": [
-         {
-          "type": "media",
-          "variant": "",
-          "source": "rights-and-limits",
-          "emphasis": "quiet"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "type": "row",
-      "children": [
-       {
-        "type": "gallery",
-        "variant": "",
-        "source": "how-it-works",
-        "span": 12
-       }
-      ]
-     },
-     {
-      "type": "row",
-      "children": [
-       {
-        "type": "group",
-        "span": 8,
-        "children": [
-         {
-          "type": "prose",
-          "variant": "",
-          "source": "faq"
-         },
-         {
-          "type": "faq",
-          "variant": "",
-          "source": "faq"
-         }
-        ]
-       },
-       {
-        "type": "group",
-        "span": 4,
-        "children": [
-         {
-          "type": "actions",
-          "variant": "",
-          "source": "faq",
-          "emphasis": "quiet"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "type": "footer"
-     }
-    ]
-   }
-  }
- },
- "capabilities": [
-  {
-   "id": "contact-message",
-   "title": "Message the owner",
-   "summary": "",
-   "operation": "text-transform",
-   "params": {
-    "pipeline": [
-     "trim",
-     "collapse-whitespace",
-     "count"
+  "visual": {
+    "layoutArchetype": "",
+    "navigationModel": "",
+    "heroComposition": "",
+    "radiusFamily": "",
+    "buttonGeometry": "",
+    "surfaceTreatment": "",
+    "backgroundTexture": "",
+    "dataDisplay": "",
+    "iconLanguage": "",
+    "sectionSequence": [
+      "take",
+      "how-it-works",
+      "how-it-works",
+      "rights-and-limits",
+      "faq",
+      "footer"
     ],
-    "sourceInput": "message"
-   },
-   "execution": "client",
-   "privacy": "in-browser",
-   "privacyNote": "",
-   "inputs": [
-    {
-     "id": "full-name",
-     "kind": "text",
-     "label": "Your name",
-     "required": true
+    "density": "comfortable",
+    "motion": "subtle",
+    "motionMotifs": [
+      "",
+      "",
+      ""
+    ],
+    "typeScale": 1.35,
+    "headingWeight": 700,
+    "headingCase": "none",
+    "contentMeasure": 68,
+    "maxWidth": 1200,
+    "colors": {
+      "background": "#0c2b26",
+      "surface": "#14382f",
+      "text": "#f3eee2",
+      "accent": "#e9b24c",
+      "secondary": "#8fd2bc",
+      "gradient": {
+        "angle": 150,
+        "from": "#273b2b",
+        "to": "#4e5431"
+      },
+      "font": "'Public Sans', system-ui, sans-serif",
+      "headingFont": "'Gabarito', 'Trebuchet MS', sans-serif"
     },
-    {
-     "id": "email",
-     "kind": "text",
-     "label": "Your email",
-     "required": true
+    "variantDefaults": {
+      "hero": "",
+      "tool": "",
+      "select": "",
+      "cards": "",
+      "media": "",
+      "table": "",
+      "play": ""
     },
-    {
-     "id": "topic",
-     "kind": "select",
-     "label": "What is this about",
-     "required": true,
-     "options": [
-      {
-       "value": "song",
-       "label": "A song that came out wrong"
+    "aestheticDirection": "",
+    "customDialect": {
+      "space": {
+        "related": 0.9,
+        "group": 1,
+        "section": 1.2
       },
-      {
-       "value": "voice",
-       "label": "A voice that seems mislabeled"
-      },
-      {
-       "value": "billing",
-       "label": "Billing and the paid plans"
-      },
-      {
-       "value": "privacy",
-       "label": "Privacy and deletions"
+      "displayFloorBoost": 1.05,
+      "textureOpacity": 0.06,
+      "motion": {
+        "duration": 0.9,
+        "distance": 0.9
       }
-     ]
     },
-    {
-     "id": "message",
-     "kind": "text",
-     "label": "What happened",
-     "required": true
+    "firstScreenBrief": "",
+    "brandVoice": {
+      "headline": "Turn Your Voice Into a Song",
+      "lede": "Hum a line, choose who sings it, and get a whole song back in minutes."
+    },
+    "signatureObject": "",
+    "subjectInventory": []
+  },
+  "composition": {
+    "root": {
+      "type": "shell",
+      "children": [
+        {
+          "type": "nav"
+        },
+        {
+          "type": "row",
+          "variant": "",
+          "children": [
+            {
+              "type": "group",
+              "span": 5,
+              "children": [
+                {
+                  "type": "hero",
+                  "variant": "",
+                  "source": "opening",
+                  "emphasis": "lead",
+                  "motion": ""
+                },
+                {
+                  "type": "statusStrip",
+                  "variant": "",
+                  "source": "opening",
+                  "emphasis": "quiet"
+                }
+              ]
+            },
+            {
+              "type": "group",
+              "span": 7,
+              "children": [
+                {
+                  "type": "tool",
+                  "variant": "",
+                  "source": "how-it-works",
+                  "emphasis": "lead",
+                  "capability": "voice-to-song",
+                  "motion": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "media",
+              "variant": "",
+              "source": "how-it-works",
+              "emphasis": "quiet",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "group",
+              "span": 7,
+              "children": [
+                {
+                  "type": "steps",
+                  "variant": "",
+                  "source": "how-it-works"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "cards",
+              "variant": "",
+              "source": "how-it-works",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "group",
+              "span": 7,
+              "children": [
+                {
+                  "type": "cards",
+                  "variant": "",
+                  "source": "rights-and-limits",
+                  "collapse": "stack"
+                }
+              ]
+            },
+            {
+              "type": "group",
+              "span": 5,
+              "children": [
+                {
+                  "type": "media",
+                  "variant": "",
+                  "source": "rights-and-limits",
+                  "emphasis": "quiet"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "gallery",
+              "variant": "",
+              "source": "how-it-works",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "group",
+              "span": 8,
+              "children": [
+                {
+                  "type": "prose",
+                  "variant": "",
+                  "source": "faq"
+                },
+                {
+                  "type": "faq",
+                  "variant": "",
+                  "source": "faq"
+                }
+              ]
+            },
+            {
+              "type": "group",
+              "span": 4,
+              "children": [
+                {
+                  "type": "actions",
+                  "variant": "",
+                  "source": "faq",
+                  "emphasis": "quiet"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "footer"
+        }
+      ]
     }
-   ],
-   "outputs": [
-    {
-     "kind": "text",
-     "label": "Your message, tidied and counted before it is sent"
+  },
+  "routeCompositions": {
+    "/pricing/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "group",
+                "span": 7,
+                "children": [
+                  {
+                    "type": "hero",
+                    "variant": "",
+                    "source": "opening",
+                    "emphasis": "lead"
+                  }
+                ]
+              },
+              {
+                "type": "group",
+                "span": 5,
+                "children": [
+                  {
+                    "type": "media",
+                    "variant": "",
+                    "source": "plans",
+                    "emphasis": "quiet"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "cards",
+                "variant": "",
+                "source": "plans",
+                "span": 12
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "table",
+                "variant": "",
+                "source": "comparison",
+                "span": 12,
+                "mobilePresentation": "cards"
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "group",
+                "span": 6,
+                "children": [
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "faq"
+                  }
+                ]
+              },
+              {
+                "type": "group",
+                "span": 6,
+                "children": [
+                  {
+                    "type": "faq",
+                    "variant": "",
+                    "source": "faq"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/contact/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "group",
+                "span": 5,
+                "children": [
+                  {
+                    "type": "hero",
+                    "variant": "",
+                    "source": "opening",
+                    "emphasis": "lead"
+                  }
+                ]
+              },
+              {
+                "type": "group",
+                "span": 7,
+                "children": [
+                  {
+                    "type": "form",
+                    "variant": "",
+                    "capability": "contact-message",
+                    "children": [
+                      {
+                        "type": "input",
+                        "label": "Your name",
+                        "name": "full-name",
+                        "required": true,
+                        "inputType": "text"
+                      },
+                      {
+                        "type": "input",
+                        "label": "Your email",
+                        "name": "email",
+                        "required": true,
+                        "inputType": "email"
+                      },
+                      {
+                        "type": "select",
+                        "label": "What is this about",
+                        "name": "topic",
+                        "required": true,
+                        "options": [
+                          "[object Object]",
+                          "[object Object]",
+                          "[object Object]",
+                          "[object Object]"
+                        ]
+                      },
+                      {
+                        "type": "textarea",
+                        "label": "What happened",
+                        "name": "message",
+                        "required": true
+                      }
+                    ]
+                  },
+                  {
+                    "type": "alert",
+                    "variant": "info",
+                    "label": "Nothing is sent until the button says so; the reply order is written on this pag"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "group",
+                "span": 7,
+                "children": [
+                  {
+                    "type": "cards",
+                    "variant": "",
+                    "source": "what-to-write-about"
+                  },
+                  {
+                    "type": "cards",
+                    "variant": "",
+                    "source": "before-you-send"
+                  }
+                ]
+              },
+              {
+                "type": "group",
+                "span": 5,
+                "children": [
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "what-we-cannot-help-with"
+                  },
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "response-times"
+                  },
+                  {
+                    "type": "media",
+                    "variant": "",
+                    "source": "what-to-write-about",
+                    "emphasis": "quiet"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/share/:id/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "group",
+                "span": 6,
+                "children": [
+                  {
+                    "type": "hero",
+                    "variant": "",
+                    "source": "opening",
+                    "emphasis": "lead"
+                  },
+                  {
+                    "type": "cards",
+                    "variant": "",
+                    "source": "this-song"
+                  }
+                ]
+              },
+              {
+                "type": "group",
+                "span": 6,
+                "children": [
+                  {
+                    "type": "actions",
+                    "variant": "",
+                    "source": "listening",
+                    "emphasis": "lead"
+                  },
+                  {
+                    "type": "statusStrip",
+                    "variant": "",
+                    "source": "voice-consent-and-takedown",
+                    "emphasis": "quiet"
+                  },
+                  {
+                    "type": "media",
+                    "variant": "",
+                    "source": "listening",
+                    "emphasis": "quiet"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "prose",
+                "variant": "",
+                "source": "listening",
+                "span": 7
+              }
+            ]
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/privacy/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "group",
+                "span": 12,
+                "children": [
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "what-we-collect"
+                  },
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "why-it-is-held"
+                  },
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "your-voice-your-control"
+                  },
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "sharing-and-third-parties"
+                  },
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "keeping-and-deleting"
+                  },
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "children-and-changes"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/terms/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "group",
+                "span": 12,
+                "children": [
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "the-service"
+                  },
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "your-input-and-consent"
+                  },
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "who-owns-the-song"
+                  },
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "plans-and-renewals"
+                  },
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "accounts-and-ending-use"
+                  },
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "liability-and-independence"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/refund-policy/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "group",
+                "span": 12,
+                "children": [
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "how-to-cancel"
+                  },
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "when-a-refund-applies"
+                  },
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "what-is-not-refunded"
+                  },
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "how-to-ask"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "row",
+            "variant": "",
+            "children": [
+              {
+                "type": "group",
+                "span": 5,
+                "children": [
+                  {
+                    "type": "hero",
+                    "variant": "",
+                    "source": "opening",
+                    "emphasis": "lead",
+                    "motion": ""
+                  },
+                  {
+                    "type": "statusStrip",
+                    "variant": "",
+                    "source": "opening",
+                    "emphasis": "quiet"
+                  }
+                ]
+              },
+              {
+                "type": "group",
+                "span": 7,
+                "children": [
+                  {
+                    "type": "tool",
+                    "variant": "",
+                    "source": "how-it-works",
+                    "emphasis": "lead",
+                    "capability": "voice-to-song",
+                    "motion": ""
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "media",
+                "variant": "",
+                "source": "how-it-works",
+                "emphasis": "quiet",
+                "span": 12
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "group",
+                "span": 7,
+                "children": [
+                  {
+                    "type": "steps",
+                    "variant": "",
+                    "source": "how-it-works"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "cards",
+                "variant": "",
+                "source": "how-it-works",
+                "span": 12
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "group",
+                "span": 7,
+                "children": [
+                  {
+                    "type": "cards",
+                    "variant": "",
+                    "source": "rights-and-limits",
+                    "collapse": "stack"
+                  }
+                ]
+              },
+              {
+                "type": "group",
+                "span": 5,
+                "children": [
+                  {
+                    "type": "media",
+                    "variant": "",
+                    "source": "rights-and-limits",
+                    "emphasis": "quiet"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "gallery",
+                "variant": "",
+                "source": "how-it-works",
+                "span": 12
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "group",
+                "span": 8,
+                "children": [
+                  {
+                    "type": "prose",
+                    "variant": "",
+                    "source": "faq"
+                  },
+                  {
+                    "type": "faq",
+                    "variant": "",
+                    "source": "faq"
+                  }
+                ]
+              },
+              {
+                "type": "group",
+                "span": 4,
+                "children": [
+                  {
+                    "type": "actions",
+                    "variant": "",
+                    "source": "faq",
+                    "emphasis": "quiet"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
     }
-   ],
-   "states": {
-    "idle": "",
-    "working": "",
-    "success": "",
-    "error": "",
-    "empty": ""
-   },
-   "validation": [
+  },
+  "capabilities": [
     {
-     "id": "message-min",
-     "rule": "",
-     "message": "Add a sentence or two about what happened so the reply can be acted on."
-    },
-    {
-     "id": "email-shape",
-     "rule": "",
-     "message": "That email address is missing something."
+      "id": "contact-message",
+      "title": "Message the owner",
+      "summary": "",
+      "operation": "text-transform",
+      "params": {
+        "pipeline": [
+          "trim",
+          "collapse-whitespace",
+          "count"
+        ],
+        "sourceInput": "message"
+      },
+      "execution": "client",
+      "privacy": "in-browser",
+      "privacyNote": "",
+      "inputs": [
+        {
+          "id": "full-name",
+          "kind": "text",
+          "label": "Your name",
+          "required": true
+        },
+        {
+          "id": "email",
+          "kind": "text",
+          "label": "Your email",
+          "required": true
+        },
+        {
+          "id": "topic",
+          "kind": "select",
+          "label": "What is this about",
+          "required": true,
+          "options": [
+            {
+              "value": "song",
+              "label": "A song that came out wrong"
+            },
+            {
+              "value": "voice",
+              "label": "A voice that seems mislabeled"
+            },
+            {
+              "value": "billing",
+              "label": "Billing and the paid plans"
+            },
+            {
+              "value": "privacy",
+              "label": "Privacy and deletions"
+            }
+          ]
+        },
+        {
+          "id": "message",
+          "kind": "text",
+          "label": "What happened",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "kind": "text",
+          "label": "Your message, tidied and counted before it is sent"
+        }
+      ],
+      "states": {
+        "idle": "",
+        "working": "",
+        "success": "",
+        "error": "",
+        "empty": ""
+      },
+      "validation": [
+        {
+          "id": "message-min",
+          "rule": "",
+          "message": "Add a sentence or two about what happened so the reply can be acted on."
+        },
+        {
+          "id": "email-shape",
+          "rule": "",
+          "message": "That email address is missing something."
+        }
+      ],
+      "limits": {
+        "notes": ""
+      },
+      "telemetry": [
+        "contact-message-sent"
+      ]
     }
-   ],
-   "limits": {
-    "notes": ""
-   },
-   "telemetry": [
-    "contact-message-sent"
-   ]
-  }
- ],
- "toolSpecs": [
-  {
-   "id": "voice-to-song",
-   "title": "Voice to song",
-   "jtbd": "Generate one complete song that sings in the visitor's recorded or uploaded voice (up to 3 minutes), in the style they pick, and return it as a playable preview; MP3 downloads unlock only after the server verifies the plan.",
-   "inputs": [
-    {
-     "id": "take",
-     "kind": "file",
-     "label": "Your take — record here, or choose a voice memo",
-     "required": true,
-     "typical": {
-      "kind": "speech",
-      "profile": "a 20–60 second phone voice memo as MP3, M4A or WAV, under 10 MB, never longer than 3 minutes"
-     }
-    },
-    {
-     "id": "voice",
-     "kind": "select",
-     "label": "Who sings it",
-     "required": true,
-     "options": [
-      {
-       "value": "my-voice",
-       "label": "My voice — your take is the singer"
-      },
-      {
-       "value": "cartoon",
-       "label": "Cartoon — library voice · original synth voice · royalty-fre"
-      },
-      {
-       "value": "monster",
-       "label": "Monster — library voice · original synth voice · royalty-fre"
-      },
-      {
-       "value": "crooner",
-       "label": "Parody crooner — library voice · original synth voice · roya"
-      }
-     ]
-    },
-    {
-     "id": "style",
-     "kind": "select",
-     "label": "Style",
-     "required": true,
-     "options": [
-      {
-       "value": "pop",
-       "label": "Pop"
-      },
-      {
-       "value": "ballad",
-       "label": "Ballad"
-      },
-      {
-       "value": "edm",
-       "label": "EDM"
-      }
-     ]
-    }
-   ],
-   "output": {
-    "label": "One finished song, its share link and a locked MP3",
-    "description": "A playable song with Play/Pause over a honey waveform and its length, a song card naming voice, style, length and date, a read-only share link that copies, and an MP3 download that stays locked until"
-   },
-   "acceptance": [
-    {
-     "id": "my-voice-pop",
-     "given": {
-      "voice": "my-voice",
-      "style": "pop"
-     },
-     "expect": [
-      {
-       "kind": "contains",
-       "value": "Pop"
-      },
-      {
-       "kind": "contains",
-       "value": "My voice"
-      },
-      {
-       "kind": "non-empty"
-      }
-     ],
-     "files": {
-      "take": {
-       "name": "shipsite-test-music.wav",
-       "mimeType": "audio/wav",
-       "base64": "UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA="
-      }
-     }
-    },
-    {
-     "id": "library-voice-edm",
-     "given": {
-      "voice": "cartoon",
-      "style": "edm"
-     },
-     "expect": [
-      {
-       "kind": "contains",
-       "value": "EDM"
-      },
-      {
-       "kind": "contains",
-       "value": "Cartoon"
-      },
-      {
-       "kind": "non-empty"
-      }
-     ],
-     "files": {
-      "take": {
-       "name": "shipsite-test-music.wav",
-       "mimeType": "audio/wav",
-       "base64": "UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA="
-      }
-     }
-    },
-    {
-     "id": "no-take",
-     "given": {
-      "voice": "my-voice",
-      "style": "pop"
-     },
-     "expect": [
-      {
-       "kind": "contains",
-       "value": "Add a take first"
-      }
-     ],
-     "files": {
-      "take": null
-     },
-     "expectedState": "error"
-    },
-    {
-     "id": "not-audio",
-     "given": {
-      "voice": "my-voice",
-      "style": "pop"
-     },
-     "expect": [
-      {
-       "kind": "contains",
-       "value": "not an audio file"
-      }
-     ],
-     "files": {
-      "take": {
-       "name": "notes.txt",
-       "mimeType": "text/plain",
-       "base64": "aGVsbG8="
-      }
-     },
-     "expectedState": "error"
-    }
-   ],
-   "execution": "server",
-   "privacy": "upload-ephemeral",
-   "privacyNote": "The take is uploaded to Voicetosong's own server and sent to its voice-to-song provider to make the song; it is kept in the visitor's history until they delete it or close the account."
-  }
- ],
- "runtimeRequirements": {
-  "requiresCapability": true,
-  "requiredCapabilityOperations": [],
-  "toolPromises": [
-   "Generate one complete song that sings in the visitor's recorded or uploaded voice (up to 3 minutes), in the style they pick, and return it as a playable preview; MP3 downloads unlock only after the server verifies the plan."
   ],
-  "requiresAuth": true,
-  "requiresBilling": false
- },
- "publicSalesAllowed": false,
- "runtimePrivacy": {
-  "analytics": "aggregate",
-  "requiresConsent": false
- },
- "demandSelectionHash": "434630831b8eaf46f7df613c98c5abb9dc36372c2f7afc6c6666cde694434add",
- "assetPlan": [
-  {
-   "path": "/images/how-phone-voice-memo.png",
-   "subject": "",
-   "purpose": "",
-   "alt": "A close view of a phone held at someone's mouth while they record a voice memo.",
-   "source": "https://images.pexels.com/photos/6964149/pexels-photo-6964149.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-   "sourcePage": "https://www.pexels.com/photo/close-up-of-a-woman-speaking-to-the-mobile-phone-microphone-6964149/",
-   "license": "pexels-license",
-   "attribution": "cottonbro studio via Pexels",
-   "kind": "decorative",
-   "role": "hero-subject",
-   "route": "/",
-   "sectionId": null,
-   "recordKey": null,
-   "generatedSvg": null,
-   "generationPrompt": null,
-   "fallbackQuery": null,
-   "treatment": "",
-   "shape": "",
-   "caption": "Most takes arrive like this — a 20 to 60 second memo, recorded on a phone."
-  },
-  {
-   "path": "/images/hero-voice-recording.png",
-   "subject": "",
-   "purpose": "",
-   "alt": "A singer holding a microphone on a dimly lit stage.",
-   "source": "https://images.pexels.com/photos/5657503/pexels-photo-5657503.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-   "sourcePage": "https://www.pexels.com/photo/a-man-holding-a-microphone-5657503/",
-   "license": "pexels-license",
-   "attribution": "behrouz sasani via Pexels",
-   "kind": "decorative",
-   "role": "section-media",
-   "route": "/",
-   "sectionId": "how-it-works",
-   "recordKey": null,
-   "generatedSvg": null,
-   "generationPrompt": null,
-   "fallbackQuery": null,
-   "treatment": "",
-   "shape": "",
-   "caption": "The finished song puts a voice up front, with the band behind it."
-  },
-  {
-   "path": "/images/rights-microphone.png",
-   "subject": "",
-   "purpose": "",
-   "alt": "A single studio microphone with a foam windscreen on a stand, against a dark background.",
-   "source": "https://images.pexels.com/photos/6878175/pexels-photo-6878175.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-   "sourcePage": "https://www.pexels.com/photo/black-and-silver-microphone-with-stand-6878175/",
-   "license": "pexels-license",
-   "attribution": "cottonbro studio via Pexels",
-   "kind": "decorative",
-   "role": "section-media",
-   "route": "/",
-   "sectionId": "rights-and-limits",
-   "recordKey": null,
-   "generatedSvg": null,
-   "generationPrompt": null,
-   "fallbackQuery": null,
-   "treatment": "",
-   "shape": "",
-   "caption": "One microphone, one consent: your take, or a library voice with its licence on the label."
-  },
-  {
-   "path": "/images/how-listening-friends.png",
-   "subject": "",
-   "purpose": "",
-   "alt": "Two people sitting back to back outdoors sharing wired earphones while one writes in a notebook.",
-   "source": "https://images.pexels.com/photos/5965898/pexels-photo-5965898.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-   "sourcePage": "https://www.pexels.com/photo/diverse-young-women-studying-with-smartphone-and-notebooks-5965898/",
-   "license": "pexels-license",
-   "attribution": "Charlotte May via Pexels",
-   "kind": "decorative",
-   "role": "gallery-media",
-   "route": "/",
-   "sectionId": null,
-   "recordKey": null,
-   "generatedSvg": null,
-   "generationPrompt": null,
-   "fallbackQuery": null,
-   "treatment": "",
-   "shape": "",
-   "caption": "A read-only link, opened by someone with no account and no app."
-  },
-  {
-   "path": "/images/pricing-creator-listening.png",
-   "subject": "",
-   "purpose": "",
-   "alt": "A smiling person outdoors holding white over-ear headphones with both hands.",
-   "source": "https://images.pexels.com/photos/3933536/pexels-photo-3933536.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-   "sourcePage": "https://www.pexels.com/photo/woman-in-red-crew-neck-shirt-with-headphones-3933536/",
-   "license": "pexels-license",
-   "attribution": "Andrea Piacquadio via Pexels",
-   "kind": "decorative",
-   "role": "section-media",
-   "route": "/pricing/",
-   "sectionId": "plans",
-   "recordKey": null,
-   "generatedSvg": null,
-   "generationPrompt": null,
-   "fallbackQuery": null,
-   "treatment": "",
-   "shape": "",
-   "caption": "The plan buys the file you post with, not a longer listen."
-  },
-  {
-   "path": "/images/contact-note-writing.png",
-   "subject": "",
-   "purpose": "",
-   "alt": "A close-up of a hand writing on a sheet of paper with a fountain pen.",
-   "source": "https://images.pexels.com/photos/5425602/pexels-photo-5425602.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-   "sourcePage": "https://www.pexels.com/photo/close-up-shot-of-a-person-writing-on-a-paper-5425602/",
-   "license": "pexels-license",
-   "attribution": "Anna Tarazevich via Pexels",
-   "kind": "decorative",
-   "role": "section-media",
-   "route": "/contact/",
-   "sectionId": "what-to-write-about",
-   "recordKey": null,
-   "generatedSvg": null,
-   "generationPrompt": null,
-   "fallbackQuery": null,
-   "treatment": "",
-   "shape": "",
-   "caption": "Say which take, which style and which plan — that is what makes the reply usable."
-  },
-  {
-   "path": "/images/share-listeners.png",
-   "subject": "",
-   "purpose": "",
-   "alt": "Two friends leaning together on a sofa to listen to one shared pair of earbuds.",
-   "source": "https://images.pexels.com/photos/5158207/pexels-photo-5158207.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-   "sourcePage": "https://www.pexels.com/photo/confident-youthful-multiracial-guys-listening-to-old-songs-on-retro-record-player-5158207/",
-   "license": "pexels-license",
-   "attribution": "Budgeron Bach via Pexels",
-   "kind": "decorative",
-   "role": "section-media",
-   "route": "/share/:id/",
-   "sectionId": "listening",
-   "recordKey": null,
-   "generatedSvg": null,
-   "generationPrompt": null,
-   "fallbackQuery": null,
-   "treatment": "",
-   "shape": "",
-   "caption": "One link, opened by whoever it was sent to, no sign-in needed."
-  },
-  {
-   "path": "/images/entities/row-price.svg",
-   "subject": "Price",
-   "purpose": "",
-   "alt": "Price",
-   "source": "ai-generated-original",
-   "sourcePage": null,
-   "license": "ai-generated-original",
-   "attribution": "",
-   "kind": "decorative",
-   "role": "entity-icon",
-   "route": null,
-   "sectionId": null,
-   "recordKey": "row-price",
-   "generatedSvg": null,
-   "generationPrompt": null,
-   "fallbackQuery": null
-  },
-  {
-   "path": "/images/entities/row-yearly.svg",
-   "subject": "Yearly price",
-   "purpose": "",
-   "alt": "Yearly price",
-   "source": "ai-generated-original",
-   "sourcePage": null,
-   "license": "ai-generated-original",
-   "attribution": "",
-   "kind": "decorative",
-   "role": "entity-icon",
-   "route": null,
-   "sectionId": null,
-   "recordKey": "row-yearly",
-   "generatedSvg": null,
-   "generationPrompt": null,
-   "fallbackQuery": null
-  },
-  {
-   "path": "/images/entities/row-songs.svg",
-   "subject": "Songs a month",
-   "purpose": "",
-   "alt": "Songs a month",
-   "source": "ai-generated-original",
-   "sourcePage": null,
-   "license": "ai-generated-original",
-   "attribution": "",
-   "kind": "decorative",
-   "role": "entity-icon",
-   "route": null,
-   "sectionId": null,
-   "recordKey": "row-songs",
-   "generatedSvg": null,
-   "generationPrompt": null,
-   "fallbackQuery": null
-  },
-  {
-   "path": "/images/entities/row-upload.svg",
-   "subject": "Voice upload length",
-   "purpose": "",
-   "alt": "Voice upload length",
-   "source": "ai-generated-original",
-   "sourcePage": null,
-   "license": "ai-generated-original",
-   "attribution": "",
-   "kind": "decorative",
-   "role": "entity-icon",
-   "route": null,
-   "sectionId": null,
-   "recordKey": "row-upload",
-   "generatedSvg": null,
-   "generationPrompt": null,
-   "fallbackQuery": null
-  },
-  {
-   "path": "/images/entities/row-share.svg",
-   "subject": "Share link",
-   "purpose": "",
-   "alt": "Share link",
-   "source": "ai-generated-original",
-   "sourcePage": null,
-   "license": "ai-generated-original",
-   "attribution": "",
-   "kind": "decorative",
-   "role": "entity-icon",
-   "route": null,
-   "sectionId": null,
-   "recordKey": "row-share",
-   "generatedSvg": null,
-   "generationPrompt": null,
-   "fallbackQuery": null
-  },
-  {
-   "path": "/images/entities/row-download.svg",
-   "subject": "MP3 download",
-   "purpose": "",
-   "alt": "MP3 download",
-   "source": "ai-generated-original",
-   "sourcePage": null,
-   "license": "ai-generated-original",
-   "attribution": "",
-   "kind": "decorative",
-   "role": "entity-icon",
-   "route": null,
-   "sectionId": null,
-   "recordKey": "row-download",
-   "generatedSvg": null,
-   "generationPrompt": null,
-   "fallbackQuery": null
-  },
-  {
-   "path": "/images/entities/row-commercial.svg",
-   "subject": "Commercial use",
-   "purpose": "",
-   "alt": "Commercial use",
-   "source": "ai-generated-original",
-   "sourcePage": null,
-   "license": "ai-generated-original",
-   "attribution": "",
-   "kind": "decorative",
-   "role": "entity-icon",
-   "route": null,
-   "sectionId": null,
-   "recordKey": "row-commercial",
-   "generatedSvg": null,
-   "generationPrompt": null,
-   "fallbackQuery": null
-  },
-  {
-   "path": "/images/entities/row-queue.svg",
-   "subject": "Priority queue",
-   "purpose": "",
-   "alt": "Priority queue",
-   "source": "ai-generated-original",
-   "sourcePage": null,
-   "license": "ai-generated-original",
-   "attribution": "",
-   "kind": "decorative",
-   "role": "entity-icon",
-   "route": null,
-   "sectionId": null,
-   "recordKey": "row-queue",
-   "generatedSvg": null,
-   "generationPrompt": null,
-   "fallbackQuery": null
-  }
- ],
- "recipeCss": ":root{--background:#0C2B26;--surface:#14382F;--surface-2:#1B463B;--text:#F3EEE2;--text-quiet:#C9D6CC;--accent:#E9B24C;--secondary:#8FD2BC;--radius-card:20px;--radius-control:12px;--space-related:8px;--space-group:24px;--space-section:64px;--measure:68ch;--container:1200px;--step-1:17px;--step-2:20px;--step-3:26px;--step-4:34px;--step-5:clamp(34px,4.6vw,60px);--ease:cubic-bezier(.2,.7,.2,1)}*{box-sizing:border-box}html{background:var(--background)}body{margin:0;background:var(--background);color:var(--text);font:var(--step-1)/1.6 'Public Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}h1,h2,h3{font-family:'Gabarito','Trebuchet MS',sans-serif;font-weight:700;letter-spacing:-0.015em;text-wrap:balance;margin:0 0 var(--space-related)}h1{font-size:var(--step-5);line-height:1.02}h2{font-size:var(--step-4);line-height:1.1}h3{font-size:var(--step-2)}p,li{text-wrap:pretty;max-width:var(--measure)}a{color:var(--secondary);text-underline-offset:3px}a:hover{color:var(--accent)}:focus-visible{outline:2px solid var(--secondary);outline-offset:2px;border-radius:4px}.container{max-width:var(--container);margin-inline:auto;padding-inline:clamp(16px,4vw,32px)}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:var(--radius-control);border:0;font:600 17px/1 'Public Sans',sans-serif;cursor:pointer;transition:background-color .2s var(--ease),transform .12s var(--ease)}.btn-primary{background:var(--accent);color:#0C2B26}.btn-primary:hover{background:#F2C469}.btn-primary:active{background:#D19E3B;transform:translateY(1px)}.btn-primary[aria-disabled=true]{background:#4A5F4F;color:#C9D6CC;cursor:not-allowed}.btn-ghost{background:transparent;color:var(--text);border:1.5px solid var(--secondary)}.btn-ghost:hover{background:var(--surface-2);border-color:var(--accent)}.card{background:var(--surface);border-radius:var(--radius-card);padding:28px}figure{margin:0}figure img{display:block;width:100%;height:100%;object-fit:cover;border-radius:16px;filter:saturate(.72) contrast(1.02)}figcaption{color:var(--text-quiet);font-size:15px;line-height:1.5;margin-top:10px;max-width:70ch}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:14px 16px;border-bottom:1px solid #27544A}thead th{color:var(--text-quiet);font-weight:600}@media (max-width:900px){h1{font-size:clamp(30px,9vw,40px)}.card{padding:20px}}@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}",
- "qualityContractVersion": "site-factory-v2.1@2.1.0",
- "runtimeCapabilityTruth": {
-  "executableCapabilityIds": [
-   "contact-message",
-   "voice-to-song"
+  "toolSpecs": [
+    {
+      "id": "voice-to-song",
+      "title": "Voice to song",
+      "jtbd": "Generate one complete song that sings in the visitor's recorded or uploaded voice (up to 3 minutes), in the style they pick, and return it as a playable preview; MP3 downloads unlock only after the server verifies the plan.",
+      "inputs": [
+        {
+          "id": "take",
+          "kind": "file",
+          "label": "Your take — record here, or choose a voice memo",
+          "required": true,
+          "typical": {
+            "kind": "speech",
+            "profile": "a 20–60 second phone voice memo as MP3, M4A or WAV, under 10 MB, never longer than 3 minutes"
+          }
+        },
+        {
+          "id": "voice",
+          "kind": "select",
+          "label": "Who sings it",
+          "required": true,
+          "options": [
+            {
+              "value": "my-voice",
+              "label": "My voice — your take is the singer"
+            },
+            {
+              "value": "cartoon",
+              "label": "Cartoon — library voice · original synth voice · royalty-fre"
+            },
+            {
+              "value": "monster",
+              "label": "Monster — library voice · original synth voice · royalty-fre"
+            },
+            {
+              "value": "crooner",
+              "label": "Parody crooner — library voice · original synth voice · roya"
+            }
+          ]
+        },
+        {
+          "id": "style",
+          "kind": "select",
+          "label": "Style",
+          "required": true,
+          "options": [
+            {
+              "value": "pop",
+              "label": "Pop"
+            },
+            {
+              "value": "ballad",
+              "label": "Ballad"
+            },
+            {
+              "value": "edm",
+              "label": "EDM"
+            }
+          ]
+        }
+      ],
+      "output": {
+        "label": "One finished song, its share link and a locked MP3",
+        "description": "A playable song with Play/Pause over a honey waveform and its length, a song card naming voice, style, length and date, a read-only share link that copies, and an MP3 download that stays locked until"
+      },
+      "acceptance": [
+        {
+          "id": "my-voice-pop",
+          "given": {
+            "voice": "my-voice",
+            "style": "pop"
+          },
+          "expect": [
+            {
+              "kind": "contains",
+              "value": "Pop"
+            },
+            {
+              "kind": "contains",
+              "value": "My voice"
+            },
+            {
+              "kind": "non-empty"
+            }
+          ],
+          "files": {
+            "take": {
+              "name": "shipsite-test-music.wav",
+              "mimeType": "audio/wav",
+              "base64": "UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA="
+            }
+          }
+        },
+        {
+          "id": "library-voice-edm",
+          "given": {
+            "voice": "cartoon",
+            "style": "edm"
+          },
+          "expect": [
+            {
+              "kind": "contains",
+              "value": "EDM"
+            },
+            {
+              "kind": "contains",
+              "value": "Cartoon"
+            },
+            {
+              "kind": "non-empty"
+            }
+          ],
+          "files": {
+            "take": {
+              "name": "shipsite-test-music.wav",
+              "mimeType": "audio/wav",
+              "base64": "UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA="
+            }
+          }
+        },
+        {
+          "id": "no-take",
+          "given": {
+            "voice": "my-voice",
+            "style": "pop"
+          },
+          "expect": [
+            {
+              "kind": "contains",
+              "value": "Add a take first"
+            }
+          ],
+          "files": {
+            "take": null
+          },
+          "expectedState": "error"
+        },
+        {
+          "id": "not-audio",
+          "given": {
+            "voice": "my-voice",
+            "style": "pop"
+          },
+          "expect": [
+            {
+              "kind": "contains",
+              "value": "not an audio file"
+            }
+          ],
+          "files": {
+            "take": {
+              "name": "notes.txt",
+              "mimeType": "text/plain",
+              "base64": "aGVsbG8="
+            }
+          },
+          "expectedState": "error"
+        }
+      ],
+      "execution": "server",
+      "privacy": "upload-ephemeral",
+      "privacyNote": "The take is uploaded to Voicetosong's own server and sent to its voice-to-song provider to make the song; it is kept in the visitor's history until they delete it or close the account."
+    }
   ],
-  "authE2E": false,
-  "billingE2E": false,
-  "backendMode": "WORKER_REQUIRED"
- },
- "fontLinks": [
-  "https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;700&display=swap",
-  "https://fonts.googleapis.com/css2?family=Gabarito:wght@400;700&display=swap"
- ],
- "ogImage": "/images/how-phone-voice-memo.png",
- "brandLogo": "/brand/logo.svg",
- "footerGroups": [
-  {
-   "title": "Make",
-   "links": [
-    {
-     "label": "Make a song",
-     "href": "/"
-    },
-    {
-     "label": "Pricing",
-     "href": "/pricing/"
-    }
-   ]
+  "runtimeRequirements": {
+    "requiresCapability": true,
+    "requiredCapabilityOperations": [],
+    "toolPromises": [
+      "Generate one complete song that sings in the visitor's recorded or uploaded voice (up to 3 minutes), in the style they pick, and return it as a playable preview; MP3 downloads unlock only after the server verifies the plan."
+    ],
+    "requiresAuth": true,
+    "requiresBilling": false
   },
-  {
-   "title": "Help",
-   "links": [
-    {
-     "label": "Contact",
-     "href": "/contact/"
-    },
-    {
-     "label": "Refund policy",
-     "href": "/refund-policy/"
-    }
-   ]
+  "publicSalesAllowed": false,
+  "runtimePrivacy": {
+    "analytics": "aggregate",
+    "requiresConsent": false
   },
-  {
-   "title": "Legal",
-   "links": [
+  "demandSelectionHash": "434630831b8eaf46f7df613c98c5abb9dc36372c2f7afc6c6666cde694434add",
+  "assetPlan": [
     {
-     "label": "Privacy",
-     "href": "/privacy/"
+      "path": "/images/how-phone-voice-memo.png",
+      "subject": "",
+      "purpose": "",
+      "alt": "A close view of a phone held at someone's mouth while they record a voice memo.",
+      "source": "https://images.pexels.com/photos/6964149/pexels-photo-6964149.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "sourcePage": "https://www.pexels.com/photo/close-up-of-a-woman-speaking-to-the-mobile-phone-microphone-6964149/",
+      "license": "pexels-license",
+      "attribution": "cottonbro studio via Pexels",
+      "kind": "decorative",
+      "role": "hero-subject",
+      "route": "/",
+      "sectionId": null,
+      "recordKey": null,
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null,
+      "treatment": "",
+      "shape": "",
+      "caption": "Most takes arrive like this — a 20 to 60 second memo, recorded on a phone."
     },
     {
-     "label": "Terms",
-     "href": "/terms/"
+      "path": "/images/hero-voice-recording.png",
+      "subject": "",
+      "purpose": "",
+      "alt": "A singer holding a microphone on a dimly lit stage.",
+      "source": "https://images.pexels.com/photos/5657503/pexels-photo-5657503.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "sourcePage": "https://www.pexels.com/photo/a-man-holding-a-microphone-5657503/",
+      "license": "pexels-license",
+      "attribution": "behrouz sasani via Pexels",
+      "kind": "decorative",
+      "role": "section-media",
+      "route": "/",
+      "sectionId": "how-it-works",
+      "recordKey": null,
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null,
+      "treatment": "",
+      "shape": "",
+      "caption": "The finished song puts a voice up front, with the band behind it."
+    },
+    {
+      "path": "/images/rights-microphone.png",
+      "subject": "",
+      "purpose": "",
+      "alt": "A single studio microphone with a foam windscreen on a stand, against a dark background.",
+      "source": "https://images.pexels.com/photos/6878175/pexels-photo-6878175.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "sourcePage": "https://www.pexels.com/photo/black-and-silver-microphone-with-stand-6878175/",
+      "license": "pexels-license",
+      "attribution": "cottonbro studio via Pexels",
+      "kind": "decorative",
+      "role": "section-media",
+      "route": "/",
+      "sectionId": "rights-and-limits",
+      "recordKey": null,
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null,
+      "treatment": "",
+      "shape": "",
+      "caption": "One microphone, one consent: your take, or a library voice with its licence on the label."
+    },
+    {
+      "path": "/images/how-listening-friends.png",
+      "subject": "",
+      "purpose": "",
+      "alt": "Two people sitting back to back outdoors sharing wired earphones while one writes in a notebook.",
+      "source": "https://images.pexels.com/photos/5965898/pexels-photo-5965898.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "sourcePage": "https://www.pexels.com/photo/diverse-young-women-studying-with-smartphone-and-notebooks-5965898/",
+      "license": "pexels-license",
+      "attribution": "Charlotte May via Pexels",
+      "kind": "decorative",
+      "role": "gallery-media",
+      "route": "/",
+      "sectionId": null,
+      "recordKey": null,
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null,
+      "treatment": "",
+      "shape": "",
+      "caption": "A read-only link, opened by someone with no account and no app."
+    },
+    {
+      "path": "/images/pricing-creator-listening.png",
+      "subject": "",
+      "purpose": "",
+      "alt": "A smiling person outdoors holding white over-ear headphones with both hands.",
+      "source": "https://images.pexels.com/photos/3933536/pexels-photo-3933536.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "sourcePage": "https://www.pexels.com/photo/woman-in-red-crew-neck-shirt-with-headphones-3933536/",
+      "license": "pexels-license",
+      "attribution": "Andrea Piacquadio via Pexels",
+      "kind": "decorative",
+      "role": "section-media",
+      "route": "/pricing/",
+      "sectionId": "plans",
+      "recordKey": null,
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null,
+      "treatment": "",
+      "shape": "",
+      "caption": "The plan buys the file you post with, not a longer listen."
+    },
+    {
+      "path": "/images/contact-note-writing.png",
+      "subject": "",
+      "purpose": "",
+      "alt": "A close-up of a hand writing on a sheet of paper with a fountain pen.",
+      "source": "https://images.pexels.com/photos/5425602/pexels-photo-5425602.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "sourcePage": "https://www.pexels.com/photo/close-up-shot-of-a-person-writing-on-a-paper-5425602/",
+      "license": "pexels-license",
+      "attribution": "Anna Tarazevich via Pexels",
+      "kind": "decorative",
+      "role": "section-media",
+      "route": "/contact/",
+      "sectionId": "what-to-write-about",
+      "recordKey": null,
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null,
+      "treatment": "",
+      "shape": "",
+      "caption": "Say which take, which style and which plan — that is what makes the reply usable."
+    },
+    {
+      "path": "/images/share-listeners.png",
+      "subject": "",
+      "purpose": "",
+      "alt": "Two friends leaning together on a sofa to listen to one shared pair of earbuds.",
+      "source": "https://images.pexels.com/photos/5158207/pexels-photo-5158207.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "sourcePage": "https://www.pexels.com/photo/confident-youthful-multiracial-guys-listening-to-old-songs-on-retro-record-player-5158207/",
+      "license": "pexels-license",
+      "attribution": "Budgeron Bach via Pexels",
+      "kind": "decorative",
+      "role": "section-media",
+      "route": "/share/:id/",
+      "sectionId": "listening",
+      "recordKey": null,
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null,
+      "treatment": "",
+      "shape": "",
+      "caption": "One link, opened by whoever it was sent to, no sign-in needed."
+    },
+    {
+      "path": "/images/entities/row-price.svg",
+      "subject": "Price",
+      "purpose": "",
+      "alt": "Price",
+      "source": "ai-generated-original",
+      "sourcePage": null,
+      "license": "ai-generated-original",
+      "attribution": "",
+      "kind": "decorative",
+      "role": "entity-icon",
+      "route": null,
+      "sectionId": null,
+      "recordKey": "row-price",
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null
+    },
+    {
+      "path": "/images/entities/row-yearly.svg",
+      "subject": "Yearly price",
+      "purpose": "",
+      "alt": "Yearly price",
+      "source": "ai-generated-original",
+      "sourcePage": null,
+      "license": "ai-generated-original",
+      "attribution": "",
+      "kind": "decorative",
+      "role": "entity-icon",
+      "route": null,
+      "sectionId": null,
+      "recordKey": "row-yearly",
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null
+    },
+    {
+      "path": "/images/entities/row-songs.svg",
+      "subject": "Songs a month",
+      "purpose": "",
+      "alt": "Songs a month",
+      "source": "ai-generated-original",
+      "sourcePage": null,
+      "license": "ai-generated-original",
+      "attribution": "",
+      "kind": "decorative",
+      "role": "entity-icon",
+      "route": null,
+      "sectionId": null,
+      "recordKey": "row-songs",
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null
+    },
+    {
+      "path": "/images/entities/row-upload.svg",
+      "subject": "Voice upload length",
+      "purpose": "",
+      "alt": "Voice upload length",
+      "source": "ai-generated-original",
+      "sourcePage": null,
+      "license": "ai-generated-original",
+      "attribution": "",
+      "kind": "decorative",
+      "role": "entity-icon",
+      "route": null,
+      "sectionId": null,
+      "recordKey": "row-upload",
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null
+    },
+    {
+      "path": "/images/entities/row-share.svg",
+      "subject": "Share link",
+      "purpose": "",
+      "alt": "Share link",
+      "source": "ai-generated-original",
+      "sourcePage": null,
+      "license": "ai-generated-original",
+      "attribution": "",
+      "kind": "decorative",
+      "role": "entity-icon",
+      "route": null,
+      "sectionId": null,
+      "recordKey": "row-share",
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null
+    },
+    {
+      "path": "/images/entities/row-download.svg",
+      "subject": "MP3 download",
+      "purpose": "",
+      "alt": "MP3 download",
+      "source": "ai-generated-original",
+      "sourcePage": null,
+      "license": "ai-generated-original",
+      "attribution": "",
+      "kind": "decorative",
+      "role": "entity-icon",
+      "route": null,
+      "sectionId": null,
+      "recordKey": "row-download",
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null
+    },
+    {
+      "path": "/images/entities/row-commercial.svg",
+      "subject": "Commercial use",
+      "purpose": "",
+      "alt": "Commercial use",
+      "source": "ai-generated-original",
+      "sourcePage": null,
+      "license": "ai-generated-original",
+      "attribution": "",
+      "kind": "decorative",
+      "role": "entity-icon",
+      "route": null,
+      "sectionId": null,
+      "recordKey": "row-commercial",
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null
+    },
+    {
+      "path": "/images/entities/row-queue.svg",
+      "subject": "Priority queue",
+      "purpose": "",
+      "alt": "Priority queue",
+      "source": "ai-generated-original",
+      "sourcePage": null,
+      "license": "ai-generated-original",
+      "attribution": "",
+      "kind": "decorative",
+      "role": "entity-icon",
+      "route": null,
+      "sectionId": null,
+      "recordKey": "row-queue",
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null
     }
-   ]
+  ],
+  "recipeCss": ":root{--background:#0C2B26;--surface:#14382F;--surface-2:#1B463B;--text:#F3EEE2;--text-quiet:#C9D6CC;--accent:#E9B24C;--secondary:#8FD2BC;--radius-card:20px;--radius-control:12px;--space-related:8px;--space-group:24px;--space-section:64px;--measure:68ch;--container:1200px;--step-1:17px;--step-2:20px;--step-3:26px;--step-4:34px;--step-5:clamp(34px,4.6vw,60px);--ease:cubic-bezier(.2,.7,.2,1)}*{box-sizing:border-box}html{background:var(--background)}body{margin:0;background:var(--background);color:var(--text);font:var(--step-1)/1.6 'Public Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}h1,h2,h3{font-family:'Gabarito','Trebuchet MS',sans-serif;font-weight:700;letter-spacing:-0.015em;text-wrap:balance;margin:0 0 var(--space-related)}h1{font-size:var(--step-5);line-height:1.02}h2{font-size:var(--step-4);line-height:1.1}h3{font-size:var(--step-2)}p,li{text-wrap:pretty;max-width:var(--measure)}a{color:var(--secondary);text-underline-offset:3px}a:hover{color:var(--accent)}:focus-visible{outline:2px solid var(--secondary);outline-offset:2px;border-radius:4px}.container{max-width:var(--container);margin-inline:auto;padding-inline:clamp(16px,4vw,32px)}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:var(--radius-control);border:0;font:600 17px/1 'Public Sans',sans-serif;cursor:pointer;transition:background-color .2s var(--ease),transform .12s var(--ease)}.btn-primary{background:var(--accent);color:#0C2B26}.btn-primary:hover{background:#F2C469}.btn-primary:active{background:#D19E3B;transform:translateY(1px)}.btn-primary[aria-disabled=true]{background:#4A5F4F;color:#C9D6CC;cursor:not-allowed}.btn-ghost{background:transparent;color:var(--text);border:1.5px solid var(--secondary)}.btn-ghost:hover{background:var(--surface-2);border-color:var(--accent)}.card{background:var(--surface);border-radius:var(--radius-card);padding:28px}figure{margin:0}figure img{display:block;width:100%;height:100%;object-fit:cover;border-radius:16px;filter:saturate(.72) contrast(1.02)}figcaption{color:var(--text-quiet);font-size:15px;line-height:1.5;margin-top:10px;max-width:70ch}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:14px 16px;border-bottom:1px solid #27544A}thead th{color:var(--text-quiet);font-weight:600}@media (max-width:900px){h1{font-size:clamp(30px,9vw,40px)}.card{padding:20px}}@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}",
+  "qualityContractVersion": "site-factory-v2.1@2.1.0",
+  "runtimeCapabilityTruth": {
+    "executableCapabilityIds": [
+      "contact-message",
+      "voice-to-song"
+    ],
+    "authE2E": false,
+    "billingE2E": false,
+    "backendMode": "WORKER_REQUIRED"
   },
-  {
-   "title": "Guides",
-   "links": [
+  "fontLinks": [
+    "https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;700&display=swap",
+    "https://fonts.googleapis.com/css2?family=Gabarito:wght@400;700&display=swap"
+  ],
+  "ogImage": "/images/how-phone-voice-memo.png",
+  "brandLogo": "/brand/logo.svg",
+  "footerGroups": [
     {
-     "label": "How it works",
-     "href": "/turn-your-voice-into-a-song/"
+      "title": "Make",
+      "links": [
+        {
+          "label": "Make a song",
+          "href": "/"
+        },
+        {
+          "label": "Pricing",
+          "href": "/pricing/"
+        }
+      ]
     },
     {
-     "label": "Song covers",
-     "href": "/ai-song-cover-generator/"
+      "title": "Help",
+      "links": [
+        {
+          "label": "Contact",
+          "href": "/contact/"
+        },
+        {
+          "label": "Refund policy",
+          "href": "/refund-policy/"
+        }
+      ]
     },
     {
-     "label": "Voice library",
-     "href": "/voices/"
+      "title": "Legal",
+      "links": [
+        {
+          "label": "Privacy",
+          "href": "/privacy/"
+        },
+        {
+          "label": "Terms",
+          "href": "/terms/"
+        }
+      ]
     },
     {
-     "label": "Usage rights",
-     "href": "/usage-rights/"
-    },
-    {
-     "label": "About",
-     "href": "/about/"
+      "title": "Guides",
+      "links": [
+        {
+          "label": "How it works",
+          "href": "/turn-your-voice-into-a-song/"
+        },
+        {
+          "label": "Song covers",
+          "href": "/ai-song-cover-generator/"
+        },
+        {
+          "label": "Voice library",
+          "href": "/voices/"
+        },
+        {
+          "label": "Usage rights",
+          "href": "/usage-rights/"
+        },
+        {
+          "label": "About",
+          "href": "/about/"
+        }
+      ]
     }
-   ]
+  ],
+  "footerNote": "Voicetosong is an independent site, not affiliated with any artist, label or record company; songs use your own take or a library voice with its licence shown. On a phone, open voicetosong.org in your browser and choose Add to Home Screen to run it full screen.",
+  "freeFirstLaunch": {
+    "reason": "no_domain",
+    "deferred": [
+      "own_domain",
+      "google_sign_in"
+    ]
+  },
+  "analyticsTags": {
+    "cloudflare": "e464fbb6cc98420197ee7073306f40c8",
+    "plausible": {
+      "src": "https://plausible.shipsolo.io/js/script.js",
+      "domain": "voicetosong.org"
+    }
   }
- ],
- "footerNote": "Voicetosong is an independent site, not affiliated with any artist, label or record company; songs use your own take or a library voice with its licence shown. On a phone, open voicetosong.org in your browser and choose Add to Home Screen to run it full screen.",
- "freeFirstLaunch": {
-  "reason": "no_domain",
-  "deferred": [
-   "own_domain",
-   "google_sign_in"
-  ]
- }
 }

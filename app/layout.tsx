@@ -7,11 +7,20 @@ import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/instrument-sans";
 import "./globals.css";
 
+import { SiteAnalytics } from "@/components/site/SiteAnalytics";
+
 export const metadata = {
   title: "Voicetosong",
   description: "Turn your voice into a song.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <>
+      {children}
+      {/* The owner's measurement tags: one client component for every page,
+          production build only (it renders nothing by itself). */}
+      <SiteAnalytics />
+    </>
+  );
 }
