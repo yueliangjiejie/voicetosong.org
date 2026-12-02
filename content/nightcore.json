@@ -1,0 +1,24 @@
+{
+  "title": "Nightcore Audio Maker | Voicetosong",
+  "description": "Make a Nightcore-style version of your audio: 1.25× speed, higher pitch and a light brightness boost.",
+  "h1": "Turn up the energy.",
+  "heroText": "Make a Nightcore-style version of your audio: 1.25× speed, higher pitch and a light brightness boost.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "how-it-works",
+      "title": "What Nightcore does",
+      "body": "This tool increases speed and pitch together and adds a small high-frequency boost. It does not remix or separate the track."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Is my audio uploaded?",
+      "answer": "No. The file is decoded, processed, previewed and encoded locally in your browser."
+    },
+    {
+      "question": "What files can I use?",
+      "answer": "Use audio you made or have permission to edit. MP3 and WAV are the most reliable formats. Keep the file under 3 minutes and 30 MB."
+    }
+  ]
+}

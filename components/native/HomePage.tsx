@@ -103,6 +103,21 @@ export default function HomePage({ content }: { content: PageContent }) {
           </div>
           </section>
 
+        <section className="shell effects-home" aria-labelledby="effects-home-title">
+          <div>
+            <p className="effects-eyebrow">A QUICKER WAY TO PLAY WITH SOUND</p>
+            <h2 id="effects-home-title">New mood, same track.</h2>
+            <p>Speed up and lift the pitch, or slow it down with reverb. Edit your own audio in the browser and take an MP3 with you.</p>
+          </div>
+          <div className="effects-home-links">
+            <Link href="/sped-up/">Sped Up <span aria-hidden="true">↗</span></Link>
+            <Link href="/nightcore/">Nightcore <span aria-hidden="true">↗</span></Link>
+            <Link href="/slowed-reverb/">Slowed + Reverb <span aria-hidden="true">↗</span></Link>
+            <Link href="/change-audio-speed/">Change Audio Speed <span aria-hidden="true">↗</span></Link>
+            <Link href="/change-audio-pitch/">Change Audio Pitch <span aria-hidden="true">↗</span></Link>
+          </div>
+        </section>
+
         {content.sections.map((section) => {
           if (section.id === "how-it-works") {
             return (

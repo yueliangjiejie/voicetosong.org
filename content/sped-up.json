@@ -1,0 +1,24 @@
+{
+  "title": "Sped Up Audio Maker | Voicetosong",
+  "description": "Speed up your own audio to 1.25×. Preview and download the result directly in your browser.",
+  "h1": "Make your audio move faster.",
+  "heroText": "Speed up your own audio to 1.25×. Preview and download the result directly in your browser.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "how-it-works",
+      "title": "What Sped Up does",
+      "body": "This tool plays your audio faster. Its pitch rises at the same time; the original pitch is not preserved."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Is my audio uploaded?",
+      "answer": "No. The file is decoded, processed, previewed and encoded locally in your browser."
+    },
+    {
+      "question": "What files can I use?",
+      "answer": "Use audio you made or have permission to edit. MP3 and WAV are the most reliable formats. Keep the file under 3 minutes and 30 MB."
+    }
+  ]
+}

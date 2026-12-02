@@ -1,0 +1,19 @@
+{
+  "title": "Slowed + Reverb Audio Editor, Vaporwave Style | Voicetosong",
+  "description": "Slow an audio file, lower its pitch and add soft reverb for a Vaporwave-style mood. Preview and download an MP3 locally in your browser.",
+  "h1": "Let the sound linger a little longer.",
+  "heroText": "Make a slowed and reverbed version of your own audio at 0.80× speed. The pitch falls with it. Preview and download the MP3.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "how-slowed-reverb-works",
+      "title": "Slowed + Reverb, with room to breathe",
+      "body": "This tool plays audio at 0.80× speed, so the pitch falls with it. A gentle low-pass filter and convolution reverb add a hazy, Vaporwave-inspired feel. It is an audio effect, not an automatic remix or a full Vaporwave production."
+    }
+  ],
+  "faq": [
+    { "question": "Does slowing down lower the pitch?", "answer": "Yes. Speed and pitch move together in this editor. The displayed semitone shift is an estimate." },
+    { "question": "Is the reverb really applied to the audio?", "answer": "Yes. The browser renders a new audio file with a soft convolution reverb and a short tail after the original sound ends." },
+    { "question": "Is my audio uploaded?", "answer": "No. Processing and MP3 export happen locally in your browser. Use audio you made or have permission to edit." }
+  ]
+}
