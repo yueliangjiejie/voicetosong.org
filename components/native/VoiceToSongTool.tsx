@@ -46,6 +46,17 @@ function fmtTime(seconds: number): string {
 
 const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
+// 16 lowercase hex characters, made in the page's memory for this visit only.
+function newAttemptId(): string {
+  const bytes = new Uint8Array(8);
+  try {
+    crypto.getRandomValues(bytes);
+  } catch {
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 async function decodeAudio(file: Blob): Promise<AudioBuffer> {
   const Ctx =
     window.AudioContext ||
@@ -177,6 +188,15 @@ export default function VoiceToSongTool({
   const voiceUrlRef = useRef<string | null>(null);
   const resultRef = useRef<HTMLDivElement | null>(null);
   const phaseRef = useRef<Phase>("idle");
+  // The plan's task events group by attempt, not by press (owner-accounts.md,
+  // "Events"): one in-memory id for this page load, never stored anywhere.
+  const attemptRef = useRef<string>("");
+  const startedRef = useRef(false);
+  const completedRef = useRef(false);
+  const attemptId = () => {
+    if (!attemptRef.current) attemptRef.current = newAttemptId();
+    return attemptRef.current;
+  };
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -443,6 +463,42 @@ export default function VoiceToSongTool({
     return encodeMp3(mixed, onPct);
   };
 
+  // The plan's tool_job event (plan/owner-accounts.md, "Events"): one record
+  // per attempt, sent at the first thing the visitor does after the result or
+  // the failure — or on pagehide as "leave" — and never twice.
+  const jobRef = useRef<{
+    startedAt: number;
+    lane: string;
+    outcome: string;
+    reason: string;
+    durS: number;
+    fmt: string;
+    kbps: number;
+  } | null>(null);
+  const jobSentRef = useRef(false);
+  const trackJob = (next: string) => {
+    const j = jobRef.current;
+    if (!j || jobSentRef.current) return;
+    jobSentRef.current = true;
+    reportEvent("tool_job", {
+      outcome: j.outcome,
+      reason: j.reason,
+      ms: Date.now() - j.startedAt,
+      lane: j.lane,
+      next,
+      dur_s: Math.round(j.durS * 10) / 10,
+      fmt: j.fmt,
+      kbps: j.kbps,
+    });
+  };
+  const trackJobRef = useRef(trackJob);
+  trackJobRef.current = trackJob;
+  useEffect(() => {
+    const onHide = () => trackJobRef.current("leave");
+    window.addEventListener("pagehide", onHide);
+    return () => window.removeEventListener("pagehide", onHide);
+  }, []);
+
   const finish = (r: { audio_url: string; duration_seconds: number }) => {
     setResult({ url: r.audio_url, seconds: r.duration_seconds });
     setSongDur(r.duration_seconds);
@@ -450,7 +506,16 @@ export default function VoiceToSongTool({
     setSongPlaying(false);
     setMsg(null);
     setPhase("success");
-    reportEvent("task_complete", { style, voice: voiceChoice });
+    if (jobRef.current) {
+      jobRef.current.outcome = "success";
+      jobRef.current.reason = "none";
+      jobRef.current.durS = r.duration_seconds;
+    }
+    // Exactly once per page-load attempt: the result is there.
+    if (!completedRef.current) {
+      completedRef.current = true;
+      reportEvent("task_complete", { style, voice: voiceChoice, attempt_id: attemptId() });
+    }
     setDl({ state: "locked" });
     const mixedBuf = mixBufferRef.current;
     if (mixedBuf) {
@@ -495,7 +560,26 @@ export default function VoiceToSongTool({
       fd.append("voice", voiceChoice);
       fd.append("duration", String(songSeconds));
       if (planCode.trim()) fd.append("plan_code", planCode.trim());
-      reportEvent("task_start", { style, voice: voiceChoice });
+      // The attempt's first start; a later start in the same page load is a retry.
+      const retry = startedRef.current;
+      startedRef.current = true;
+      trackJob(jobRef.current?.outcome === "failure" ? "retry" : "another");
+      jobSentRef.current = false;
+      jobRef.current = {
+        startedAt: Date.now(),
+        lane: "server",
+        outcome: "failure",
+        reason: "incomplete",
+        durS: 0,
+        fmt: "mp3",
+        kbps: 192,
+      };
+      reportEvent("task_start", {
+        style,
+        voice: voiceChoice,
+        attempt_id: attemptId(),
+        ...(retry ? { retry: true } : {}),
+      });
       const res = await fetch("/api/generate", { method: "POST", body: fd });
       const body = (await res.json().catch(() => ({}))) as ApiErr & { job?: { id?: string } };
       readAllowance(res);
@@ -544,6 +628,11 @@ export default function VoiceToSongTool({
         reportEvent("task_error", {
           reason: error instanceof Error && error.message === "timeout" ? "timeout" : "provider_error",
         });
+        if (jobRef.current) {
+          jobRef.current.outcome = "failure";
+          jobRef.current.reason =
+            error instanceof Error && error.message === "timeout" ? "timeout" : "provider_error";
+        }
         setPhase("error");
         setMsg({ kind: "error", title: strings.providerErrorTitle, body: strings.providerErrorBody });
       }
@@ -587,7 +676,8 @@ export default function VoiceToSongTool({
         document.body.appendChild(a);
         a.click();
         a.remove();
-        reportEvent("export", { style });
+        reportEvent("export", { style, via: "download", attempt_id: attemptId() });
+        trackJob("download");
         window.setTimeout(() => URL.revokeObjectURL(href), 4000);
         setDl({ state: "ready" });
         return;
@@ -609,6 +699,10 @@ export default function VoiceToSongTool({
       setShareLink(url);
       await navigator.clipboard.writeText(url);
       setShared(true);
+      // Copying the song's share link is the tool's other way of taking the
+      // result away, so it is an export like the download button.
+      reportEvent("export", { style, via: "share", attempt_id: attemptId() });
+      trackJob("download");
       window.setTimeout(() => setShared(false), 2500);
     } catch {
       setShared(false);
@@ -669,6 +763,7 @@ export default function VoiceToSongTool({
     const el = songAudioRef.current;
     if (!el) return;
     if (el.paused) {
+      trackJob("play");
       setSongPlaying(true);
       void el.play().catch(() => setSongPlaying(false));
     } else {
