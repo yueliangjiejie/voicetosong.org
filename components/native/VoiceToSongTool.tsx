@@ -450,6 +450,7 @@ export default function VoiceToSongTool({
     setSongPlaying(false);
     setMsg(null);
     setPhase("success");
+    reportEvent("task_complete", { style, voice: voiceChoice });
     setDl({ state: "locked" });
     const mixedBuf = mixBufferRef.current;
     if (mixedBuf) {
@@ -494,6 +495,7 @@ export default function VoiceToSongTool({
       fd.append("voice", voiceChoice);
       fd.append("duration", String(songSeconds));
       if (planCode.trim()) fd.append("plan_code", planCode.trim());
+      reportEvent("task_start", { style, voice: voiceChoice });
       const res = await fetch("/api/generate", { method: "POST", body: fd });
       const body = (await res.json().catch(() => ({}))) as ApiErr & { job?: { id?: string } };
       readAllowance(res);
@@ -585,6 +587,7 @@ export default function VoiceToSongTool({
         document.body.appendChild(a);
         a.click();
         a.remove();
+        reportEvent("export", { style });
         window.setTimeout(() => URL.revokeObjectURL(href), 4000);
         setDl({ state: "ready" });
         return;

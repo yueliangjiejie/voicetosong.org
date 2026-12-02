@@ -469,21 +469,21 @@ const BUILTIN_VOICES = [
     name: "Cartoon",
     source: "Voicetosong built-in synth voice",
     licence: "royalty-free",
-    note: "An original synth voice, free to use in any song the tool makes.",
+    note: "A squeaky cartoon-character synth: high, rubbery and comic.",
   },
   {
     id: "monster",
     name: "Monster",
     source: "Voicetosong built-in synth voice",
     licence: "royalty-free",
-    note: "An original synth voice, free to use in any song the tool makes.",
+    note: "A growling monster synth: low, gravelly and slow.",
   },
   {
     id: "crooner",
     name: "Crooner",
     source: "Voicetosong built-in synth voice",
     licence: "royalty-free",
-    note: "An original synth style, not an imitation of any named singer.",
+    note: "A crooning synth in the old lounge style: smooth, wide vibrato and a wink.",
   },
 ];
 

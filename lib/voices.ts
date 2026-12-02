@@ -4,8 +4,11 @@
 //
 // These three synth voices are the site's own built-in styles: they are
 // original synth voices, not imitations of a named person, and they are
-// royalty-free for any song the tool makes. Voices read from the connected
-// engine catalogue are appended to this list at run time by the tool.
+// royalty-free for any song the tool makes (the licence class below says so
+// once, in the licence row). Each note describes what that voice actually
+// sounds like, so no two cards tell a visitor the same thing twice.
+// Voices read from the connected engine catalogue are appended to this list at
+// run time by the tool.
 export type VoiceLicenceClass = "own-recording" | "royalty-free-commercial";
 
 export type VoiceEntry = {
@@ -18,7 +21,7 @@ export type VoiceEntry = {
   licenceClass: VoiceLicenceClass;
   /** the licence class in the words a visitor reads */
   licenceLabel: string;
-  /** one line on what the licence allows */
+  /** one line on what the voice sounds like */
   note: string;
   /** the date the source and licence were last checked (PRD 2.3) */
   verifiedAt: string;
@@ -43,7 +46,7 @@ export const BUILTIN_VOICES: VoiceEntry[] = [
     source: "Voicetosong original synth voice",
     licenceClass: "royalty-free-commercial",
     licenceLabel: "Royalty-free, commercial use",
-    note: "An original synth voice, free to use in any song the tool makes, including a monetised one.",
+    note: "A squeaky cartoon-character synth: high, rubbery and comic, the voice of a Saturday-morning sidekick.",
     verifiedAt: VERIFIED_AT,
   },
   {
@@ -52,7 +55,7 @@ export const BUILTIN_VOICES: VoiceEntry[] = [
     source: "Voicetosong original synth voice",
     licenceClass: "royalty-free-commercial",
     licenceLabel: "Royalty-free, commercial use",
-    note: "An original synth voice, free to use in any song the tool makes, including a monetised one.",
+    note: "A growling monster synth: low, gravelly and slow, made for a heavy hook or a joke villain's line.",
     verifiedAt: VERIFIED_AT,
   },
   {
@@ -61,7 +64,7 @@ export const BUILTIN_VOICES: VoiceEntry[] = [
     source: "Voicetosong original synth voice",
     licenceClass: "royalty-free-commercial",
     licenceLabel: "Royalty-free, commercial use",
-    note: "An original synth style, not an imitation of any named singer.",
+    note: "A crooning synth in the old lounge style: smooth, wide vibrato and a wink — a send-up, never an imitation of a named singer.",
     verifiedAt: VERIFIED_AT,
   },
 ];

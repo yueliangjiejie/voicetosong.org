@@ -176,8 +176,10 @@ export function getAudio(env, key, range) {
 export async function recordEvent(env, name, path, props) {
   try {
     const id = `evt_${randomToken(8)}`;
-    await env.DB.prepare("INSERT INTO shipsite_events (id, name, path, props, at) VALUES (?, ?, ?, ?, ?)")
-      .bind(id, name, path ?? null, props ? JSON.stringify(props).slice(0, 2000) : null, new Date().toISOString())
+    // occurred_at mirrors at (the row's creation time) for the platform's reader.
+    const at = new Date().toISOString();
+    await env.DB.prepare("INSERT INTO shipsite_events (id, name, path, props, at, occurred_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(id, name, path ?? null, props ? JSON.stringify(props).slice(0, 2000) : null, at, at)
       .run();
     return id;
   } catch (err) {
