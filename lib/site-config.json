@@ -428,7 +428,33 @@
    "href": "/pricing/"
   }
  ],
- "navGroups": [],
+ "navGroups": [
+  {
+   "label": "Audio effects",
+   "items": [
+    {
+     "label": "Sped Up",
+     "href": "/sped-up/"
+    },
+    {
+     "label": "Nightcore",
+     "href": "/nightcore/"
+    },
+    {
+     "label": "Slowed + Reverb",
+     "href": "/slowed-reverb/"
+    },
+    {
+     "label": "Change Audio Speed",
+     "href": "/change-audio-speed/"
+    },
+    {
+     "label": "Change Audio Pitch",
+     "href": "/change-audio-pitch/"
+    }
+   ]
+  }
+ ],
  "navMore": [],
  "design": {
   "background": "#0c2b26",
