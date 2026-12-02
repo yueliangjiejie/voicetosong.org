@@ -948,7 +948,7 @@ export default function VoiceToSongTool({
             className="btn btn--primary btn--big primary"
             data-tool-primary
             data-jtbd-action="generate-song"
-            aria-disabled={!voice || phase === "working" ? true : undefined}
+            aria-disabled={phase === "working" ? true : undefined}
             onClick={onPrimary}
           >
             {primaryLabel}
