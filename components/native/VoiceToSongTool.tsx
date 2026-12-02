@@ -150,6 +150,8 @@ export default function VoiceToSongTool({
 }) {
   const strings = uiStringsFor("en");
   const [phase, setPhase] = useState<Phase>("idle");
+  const [checking, setChecking] = useState(false);
+  const busyRef = useRef(false);
   const [style, setStyle] = useState("pop");
   const [planCode, setPlanCode] = useState("");
   const [voiceChoice, setVoiceChoice] = useState("own");
@@ -642,15 +644,21 @@ export default function VoiceToSongTool({
   }, [voice, style, voiceChoice, planCode, songLimit, strings, connected]);
 
   const onPrimary = () => {
-    if (phaseRef.current === "working") return;
+    if (phaseRef.current === "working" || busyRef.current) return;
+    busyRef.current = true;
+    setChecking(true);
+    window.setTimeout(() => {
+      busyRef.current = false;
+      setChecking(false);
+    }, 700);
+    if (!voice) {
+      setPhase("error");
+      setMsg({ kind: "error", title: strings.needVoice, body: strings.needVoiceBody });
+      return;
+    }
     if (connected === false) {
       setPhase("idle");
       setMsg({ kind: "notice", title: strings.notConnectedTitle, body: strings.notConnectedBody });
-      return;
-    }
-    if (!voice) {
-      setPhase("error");
-      setMsg({ kind: "error", title: strings.needVoice });
       return;
     }
     void run();
@@ -791,8 +799,13 @@ export default function VoiceToSongTool({
           ? strings.stageLineConverting
           : "";
 
-  const primaryLabel =
-    phase === "working" ? strings.primaryWorking : voice ? strings.primaryReady : strings.primaryNotReady;
+  const primaryLabel = checking
+    ? strings.primaryChecking
+    : phase === "working"
+      ? strings.primaryWorking
+      : voice
+        ? strings.primaryReady
+        : strings.primaryNotReady;
 
   return (
     <div className="tool-zone">
@@ -801,7 +814,8 @@ export default function VoiceToSongTool({
         data-capability="voice-to-song"
         data-operation="tool-spec"
         data-state={phase}
-        aria-busy={phase === "working" ? true : undefined}
+        aria-busy={phase === "working" || checking ? true : undefined}
+        data-tool-busy={checking || phase === "working" ? "true" : undefined}
         data-tool-blocker={blocker ?? undefined}
         data-tool-implementation={blocker ? "unsupported" : undefined}
       >
@@ -948,7 +962,9 @@ export default function VoiceToSongTool({
             className="btn btn--primary btn--big primary"
             data-tool-primary
             data-jtbd-action="generate-song"
-            aria-disabled={phase === "working" ? true : undefined}
+            aria-disabled={phase === "working" || checking ? true : undefined}
+            aria-busy={checking ? true : undefined}
+            data-tool-busy={checking ? "true" : undefined}
             onClick={onPrimary}
           >
             {primaryLabel}

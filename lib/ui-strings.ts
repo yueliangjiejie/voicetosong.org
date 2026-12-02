@@ -46,6 +46,7 @@ export type UiStrings = {
   primaryNotReady: string;
   primaryReady: string;
   primaryWorking: string;
+  primaryChecking: string;
   progressLabel: string;
   stageUploaded: string;
   stageBacking: string;
@@ -74,6 +75,7 @@ export type UiStrings = {
   // tool: states and errors
   idleHint: string;
   needVoice: string;
+  needVoiceBody: string;
   notConnectedTitle: string;
   notConnectedShort: string;
   notConnectedBody: string;
@@ -195,6 +197,7 @@ const en: UiStrings = {
   primaryNotReady: "Make my song",
   primaryReady: "Make my song",
   primaryWorking: "Making your song…",
+  primaryChecking: "Checking your take…",
   progressLabel: "Making your song",
   stageUploaded: "Voice uploaded",
   stageBacking: "Backing track",
@@ -220,7 +223,9 @@ const en: UiStrings = {
   songOf: (style: string) => `${style} song, sung in your voice`,
 
   idleHint: "Your finished song plays here.",
-  needVoice: "No voice yet. Record or upload yours to start.",
+  needVoice: "No voice yet — add your take first.",
+  needVoiceBody:
+    "Record a line, drop a voice file or try the sample voice, then press Make my song. Your style and voice choices are kept.",
   notConnectedTitle: "Not connected yet",
   notConnectedShort: "the site owner still needs to add the music engine key, so no song can be made until it is added. Your take is kept on this device.",
   notConnectedBody:

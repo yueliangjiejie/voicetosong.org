@@ -322,7 +322,7 @@ textarea.input{min-height:140px;padding:12px;resize:vertical;line-height:1.5}
   .tier-grid{grid-template-columns:minmax(0,1fr)}
   .footer-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
-@media (max-width:760px){
+@media (max-width:900px){
   .site-nav{position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;gap:2px;margin:0;padding:8px var(--gutter) 14px;background:var(--bg-deep);display:none}
   .site-nav[data-open="true"]{display:flex}
   .nav-link{padding:12px;min-height:46px}
@@ -392,7 +392,7 @@ html,body{background:var(--bg);color:var(--text)}
 .site-footer{background:var(--bg-deep)}
 .tool-card,.item-card,.aside-note,.tier,.contact-form,.share-card,.share-stage,.share-cta,.sale-paused,.tool-progress,.tool-message,.tool-result,.tool-more-body{background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 30px rgba(32,57,44,.045)}
 .section--panel{background:#F0F4EF}
-.tool-zone,.dropzone,.input,.select,.contact-form input,.contact-form textarea,.billing-toggle{background:#FBFCFA;color:var(--text);border-color:var(--line)}
+.tool-zone,.dropzone,.input,.select,.contact-form input,.contact-form textarea,.billing-toggle{background-color:#FBFCFA;color:var(--text);border-color:var(--line)}
 /* A field's own edge has to be seen against the white card it sits on
    (WCAG 1.4.11, 3:1): the divider line used for cards is too faint for it. */
 select,.input,.select,.field select,.field .select,.contact-form input,.contact-form textarea{border:2px solid #3E6A55}
@@ -412,7 +412,7 @@ select,.input,.select,.field select,.field .select,.contact-form input,.contact-
 .quiet-link:hover{color:#26523D}
 .dz-hint,.tool-allowance,.tool-note,.demo-row,.demo-credit,.faq-item dd,.hero-note,.footer-note,.footer-small,.section-lead,.aside-note p{color:var(--muted)}
 .input::placeholder,.contact-form input::placeholder,.contact-form textarea::placeholder{color:#84928A}
-.select{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23718178' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")}
+.select{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23718178' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:15px 10px}
 .tool-message--error h3{color:#A64032}
 .stage-chip,.stage-track{background:#EEF3EF}
 .stage-dot{fill:#E5EEE7;stroke:#B8CABE}
