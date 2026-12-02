@@ -222,7 +222,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
           <span className="effects-file-name">{file ? file.name : "MP3, WAV, M4A or OGG · up to 3 minutes / 30 MB"}</span>
         </div>
         <div className="effects-settings">
-          <span className="effects-step">02 / THE FEEL</span>
+          <span className="effects-step">02 / SETTINGS</span>
           <h2>{presets[mode].heading}</h2>
           {mode === "speed" ? <>
             <label htmlFor="effects-rate">Speed <strong>{rate.toFixed(2)}×</strong></label>

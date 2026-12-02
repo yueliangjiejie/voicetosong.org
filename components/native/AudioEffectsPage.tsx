@@ -10,16 +10,12 @@ export default function AudioEffectsPage({ content, mode }: { content: PageConte
       <main id="main" className="effects-page">
         <section className="effects-hero">
           <div className="shell effects-hero-inner">
-            <div>
-              <p className="effects-eyebrow">AUDIO EFFECTS · FREE IN YOUR BROWSER</p>
-              <h1>{content.h1}</h1>
-              <p className="effects-lead">{content.heroText}</p>
-              <a className="effects-hero-link" href="#editor">Start editing <span aria-hidden="true">↘</span></a>
-            </div>
-            <div className="effects-orbit" aria-hidden="true"><span>♪</span><span>♫</span><span>♪</span></div>
+            <p className="effects-eyebrow">AUDIO EFFECTS · FREE IN YOUR BROWSER</p>
+            <h1>{content.h1}</h1>
+            <p className="effects-lead">{content.heroText}</p>
+            <div id="editor"><AudioEffectsTool mode={mode} /></div>
           </div>
         </section>
-        <div className="shell" id="editor"><AudioEffectsTool mode={mode} /></div>
         <section className="shell effects-info" aria-label="About these effects">
           <div>
             <p className="effects-step">HOW IT WORKS</p>
