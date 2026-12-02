@@ -421,24 +421,70 @@ async function share(request, env, url, id) {
 
 // --- contact and events -------------------------------------------------------
 
-async function contact(request, env) {
+// Contact submissions land in shipsite_contact_messages, the table the owner's
+// Studio inbox reads (owner-accounts.md): id "msg_" + 16 lowercase hex, path
+// the page it was sent from, payload JSON with name/email/message, created_at
+// ISO. The answer is ok only once the row is read back from D1; any failure is
+// a 502 the form shows as a real error, never a false "thanks".
+async function contact(request, env, url) {
   let body;
   try {
     body = await request.json();
   } catch {
     return json({ error: "bad_request" }, 400);
   }
-  const email = String(body?.email ?? "").trim();
-  const message = String(body?.message ?? "").trim();
+  const email = String(body?.email ?? "").trim().slice(0, 320);
+  const message = String(body?.message ?? "").trim().slice(0, 4000);
+  const name = String(body?.name ?? "").trim().slice(0, 120);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "invalid_email" }, 400);
-  if (message.length < 2 || message.length > 4000) return json({ error: "invalid_message" }, 400);
-  const ip = request.headers.get("cf-connecting-ip") ?? "";
-  const ipHash = ip ? (await sha256Hex(ip)).slice(0, 16) : null;
-  const id = randomToken(12);
-  await env.DB.prepare("INSERT INTO contact_messages (id, email, message, ip_hash) VALUES (?, ?, ?, ?)")
-    .bind(id, email, message.slice(0, 4000), ipHash)
-    .run();
+  if (message.length < 2) return json({ error: "invalid_message" }, 400);
+
+  let path = "/contact/";
+  if (typeof body?.path === "string" && body.path.startsWith("/")) path = body.path.slice(0, 200);
+  else if (url?.pathname) path = url.pathname;
+
+  // A light guard so one address cannot flood the inbox: ten messages an hour.
+  const recent = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM shipsite_contact_messages WHERE created_at >= ? AND json_extract(payload, '$.email') = ?",
+  )
+    .bind(new Date(Date.now() - 3600_000).toISOString(), email)
+    .first()
+    .catch(() => null);
+  if (recent && Number(recent.n) >= 10) return json({ error: "too_many_messages" }, 429);
+
+  const payload = { email, message };
+  if (name) payload.name = name;
+  const id = `msg_${randomToken(8)}`;
+  const createdAt = new Date().toISOString();
+  try {
+    await env.DB.prepare(
+      "INSERT INTO shipsite_contact_messages (id, path, payload, created_at) VALUES (?, ?, ?, ?)",
+    )
+      .bind(id, path, JSON.stringify(payload), createdAt)
+      .run();
+    const stored = await env.DB.prepare("SELECT id FROM shipsite_contact_messages WHERE id = ?")
+      .bind(id)
+      .first();
+    if (!stored) throw new Error("row_missing_after_insert");
+  } catch (err) {
+    console.error("contact_store_failed", err?.message ?? err);
+    return json({ error: "store_failed" }, 502);
+  }
   return json({ ok: true, id });
+}
+
+// The owner reads what visitors sent without a new secret: the same Worker
+// secret that signs downloads authorises the read.
+async function contactInbox(request, env) {
+  const key = env.DOWNLOAD_SIGNING_KEY;
+  if (!key) return json({ error: "inbox_not_configured" }, 503);
+  const header = request.headers.get("authorization") ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  if (!token || token !== key) return json({ error: "unauthorized" }, 401);
+  const rows = await env.DB.prepare(
+    "SELECT id, path, payload, created_at FROM shipsite_contact_messages ORDER BY created_at DESC LIMIT 100",
+  ).all();
+  return json({ messages: rows.results ?? [] });
 }
 
 async function events(request, env) {
@@ -560,7 +606,8 @@ export async function handleApi(request, env, url) {
       if (seg[1] === "portal") return pay.portal(request, env);
     }
     if (seg[0] === "_site") {
-      if (seg[1] === "contact" && request.method === "POST") return contact(request, env);
+      if (seg[1] === "contact" && request.method === "POST") return contact(request, env, url);
+      if (seg[1] === "contact" && request.method === "GET") return contactInbox(request, env);
       if (seg[1] === "events" && request.method === "POST") return events(request, env);
     }
     return json({ error: "not_found" }, 404);

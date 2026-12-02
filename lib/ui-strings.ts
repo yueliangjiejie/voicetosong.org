@@ -74,6 +74,7 @@ export type UiStrings = {
   // tool: states and errors
   idleHint: string;
   needVoice: string;
+  needVoiceBody: string;
   notConnectedTitle: string;
   notConnectedShort: string;
   notConnectedBody: string;
@@ -221,6 +222,7 @@ const en: UiStrings = {
 
   idleHint: "Your finished song plays here.",
   needVoice: "No voice yet. Record or upload yours to start.",
+  needVoiceBody: "Record a line below, or drop a voice file, then press Make my song.",
   notConnectedTitle: "Not connected yet",
   notConnectedShort: "the site owner still needs to add the music engine key, so no song can be made until it is added. Your take is kept on this device.",
   notConnectedBody:

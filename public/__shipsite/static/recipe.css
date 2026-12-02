@@ -387,7 +387,7 @@ html,body{background:var(--bg);color:var(--text)}
 .site-footer{background:var(--bg-deep)}
 .tool-card,.item-card,.aside-note,.tier,.contact-form,.share-card,.share-stage,.share-cta,.sale-paused,.tool-progress,.tool-message,.tool-result,.tool-more-body{background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 30px rgba(32,57,44,.045)}
 .section--panel{background:#F0F4EF}
-.tool-zone,.dropzone,.input,.select,.contact-form input,.contact-form textarea,.billing-toggle{background:#FBFCFA;color:var(--text);border-color:var(--line)}
+.tool-zone,.dropzone,.input,.select,.contact-form input,.contact-form textarea,.billing-toggle{background-color:#FBFCFA;color:var(--text);border-color:var(--line)}
 /* A field's own edge has to be seen against the white card it sits on
    (WCAG 1.4.11, 3:1): the divider line used for cards is too faint for it. */
 select,.input,.select,.field select,.field .select,.contact-form input,.contact-form textarea{border:2px solid #3E6A55}

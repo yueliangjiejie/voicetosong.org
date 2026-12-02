@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { uiStringsFor } from "@/lib/ui-strings";
+import { siteConfig } from "@/lib/site-config";
 
 /**
  * The contact form contract: a form marked data-shipsite-contact with a
@@ -40,18 +41,24 @@ export default function ContactForm() {
       const res = await fetch("/api/_site/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, message }),
+        body: JSON.stringify({ name, email, message, path: window.location.pathname }),
       });
-      const out = (await res.json().catch(() => null)) as { ok?: boolean } | null;
+      const out = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (res.ok && out && out.ok === true) {
         setOk(true);
         setStatus(strings.contactStatusOk);
         form.reset();
       } else {
-        setStatus(strings.contactStatusFail);
+        setOk(false);
+        setStatus(
+          out?.error === "invalid_email"
+            ? strings.contactStatusBadEmail
+            : `${strings.contactStatusFail} You can also write to ${siteConfig.contactEmail}.`,
+        );
       }
     } catch {
-      setStatus(strings.contactStatusFail);
+      setOk(false);
+      setStatus(`${strings.contactStatusFail} You can also write to ${siteConfig.contactEmail}.`);
     }
     setBusy(false);
   }

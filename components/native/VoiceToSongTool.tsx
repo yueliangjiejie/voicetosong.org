@@ -9,6 +9,18 @@ import type { UiStrings } from "@/lib/ui-strings";
 import { renderCopy } from "./PageSections";
 
 type Phase = "idle" | "working" | "success" | "error";
+
+// A press always answers visibly: the primary button keeps its working state
+// (disabled, aria-busy, its working label) for at least this long, so a press
+// whose request fails within a few milliseconds never flashes past and then
+// reads exactly like a press that did nothing at all.
+const MIN_BUSY_MS = 600;
+const holdBusy = (since: number) =>
+  new Promise<void>((resolve) => {
+    const left = MIN_BUSY_MS - (Date.now() - since);
+    if (left > 0) setTimeout(resolve, left);
+    else resolve();
+  });
 type Ticket = { cancelled: boolean };
 type JobView = {
   status: string;
@@ -25,7 +37,13 @@ type Me = {
   limits?: { upload_length_seconds?: number } | null;
 };
 type LibraryVoice = { id: string; name: string; licence?: string };
-type Msg = { kind: "error" | "info" | "notice"; title: string; body?: string; actions?: "upgrade" } | null;
+type Msg = {
+  kind: "error" | "info" | "notice";
+  variant?: "empty" | "not_connected" | "provider" | "quota";
+  title: string;
+  body?: string;
+  actions?: "upgrade";
+} | null;
 type VoiceFile = { file: File; name: string; seconds: number; sizeMB: string; url: string };
 type Result = { url: string; seconds: number };
 type Dl = { state: "locked" | "busy" | "ready"; note?: string };
@@ -464,15 +482,10 @@ export default function VoiceToSongTool({
     if (!voice) {
       setPhase("error");
       setBlocker(null);
-      setMsg({ kind: "error", title: strings.needVoice });
+      setMsg({ kind: "error", variant: "empty", title: strings.needVoice, body: strings.needVoiceBody });
       return;
     }
-    if (connected === false) {
-      setBlocker("api_key_missing");
-      setPhase("idle");
-      setMsg({ kind: "notice", title: strings.notConnectedTitle, body: strings.notConnectedBody });
-      return;
-    }
+    const pressedAt = Date.now();
     const ticket: Ticket = { cancelled: false };
     cancelRef.current = ticket;
     setBlocker(null);
@@ -489,6 +502,28 @@ export default function VoiceToSongTool({
     const tick = window.setInterval(() => setElapsed(Math.round((Date.now() - startedAt) / 1000)), 1000);
     const songSeconds = Math.min(Math.round(voice.seconds), songLimit);
     try {
+      // The engine may have been connected after this page loaded, so a press
+      // asks it once more before spending the visitor's take on an upload. If it
+      // is still away, the visitor gets the same honest notice — shown after the
+      // working state has been visible for a beat.
+      if (connected === false) {
+        const again = await fetch("/api/me", { cache: "no-store" })
+          .then((res) => (res.ok ? (res.json() as Promise<{ connected?: boolean }>) : null))
+          .catch(() => null);
+        if (!again || again.connected === false) {
+          await holdBusy(pressedAt);
+          setBlocker("api_key_missing");
+          setPhase("idle");
+          setMsg({
+            kind: "notice",
+            variant: "not_connected",
+            title: strings.notConnectedTitle,
+            body: strings.notConnectedBody,
+          });
+          return;
+        }
+        setConnected(true);
+      }
       const fd = new FormData();
       fd.append("source", voice.file);
       fd.append("style", style);
@@ -500,6 +535,7 @@ export default function VoiceToSongTool({
       const body = (await res.json().catch(() => ({}))) as ApiErr & { job?: { id?: string } };
       readAllowance(res);
       if (!res.ok) {
+        await holdBusy(pressedAt);
         failFrom(res.status, body);
         return;
       }
@@ -544,6 +580,7 @@ export default function VoiceToSongTool({
         reportEvent("task_error", {
           reason: error instanceof Error && error.message === "timeout" ? "timeout" : "provider_error",
         });
+        await holdBusy(pressedAt);
         setPhase("error");
         setMsg({ kind: "error", title: strings.providerErrorTitle, body: strings.providerErrorBody });
       }
@@ -554,14 +591,9 @@ export default function VoiceToSongTool({
 
   const onPrimary = () => {
     if (phaseRef.current === "working") return;
-    if (connected === false) {
-      setPhase("idle");
-      setMsg({ kind: "notice", title: strings.notConnectedTitle, body: strings.notConnectedBody });
-      return;
-    }
     if (!voice) {
       setPhase("error");
-      setMsg({ kind: "error", title: strings.needVoice });
+      setMsg({ kind: "error", variant: "empty", title: strings.needVoice, body: strings.needVoiceBody });
       return;
     }
     void run();
@@ -853,10 +885,13 @@ export default function VoiceToSongTool({
             className="btn btn--primary btn--big primary"
             data-tool-primary
             data-jtbd-action="generate-song"
-            aria-disabled={!voice || phase === "working" ? true : undefined}
+            data-tool-state={phase === "working" ? "working" : "ready"}
+            disabled={phase === "working"}
+            aria-busy={phase === "working" ? true : undefined}
             onClick={onPrimary}
           >
-            {primaryLabel}
+            {phase === "working" ? <span className="btn-spinner" aria-hidden="true" /> : null}
+            <span>{primaryLabel}</span>
           </button>
           {allowance ? (
             <p className="tool-allowance">{strings.allowanceLine(allowance.used, allowance.limit, allowance.period)}</p>
@@ -924,7 +959,11 @@ export default function VoiceToSongTool({
             </div>
           ) : null}
           {msg ? (
-            <div className={`tool-message tool-message--${msg.kind}`} role={msg.kind === "error" ? "alert" : "status"}>
+            <div
+              className={`tool-message tool-message--${msg.kind}`}
+              data-tool-message={msg.variant ?? msg.kind}
+              role={msg.kind === "error" ? "alert" : "status"}
+            >
               <h3>{msg.title}</h3>
               {msg.body ? <p>{renderCopy(msg.body)}</p> : null}
               {msg.actions ? (
