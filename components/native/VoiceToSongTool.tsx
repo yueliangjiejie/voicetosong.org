@@ -968,8 +968,12 @@ export default function VoiceToSongTool({
               {msg.body ? <p>{renderCopy(msg.body)}</p> : null}
               {msg.actions ? (
                 <div className="message-actions">
-                  <a className="link-quiet" href={pricingHref}>
-                    {strings.quotaUpgrade}
+                  <a
+                    className="btn btn--secondary"
+                    href={pricingHref}
+                    onClick={() => reportEvent("upgrade_click", { where: "result" })}
+                  >
+                    {strings.pricingLink}
                   </a>
                   <AppHook variant="quota" />
                 </div>
@@ -1037,7 +1041,23 @@ export default function VoiceToSongTool({
                   {strings.resetAction}
                 </button>
               </div>
-              {dl.note ? <p className="tool-note">{dl.note}</p> : null}
+              {dl.state === "locked" && dl.note ? (
+                <div className="tool-message tool-message--notice" data-tool-upgrade="download">
+                  <h3>{strings.downloadGateTitle}</h3>
+                  <p>{dl.note}</p>
+                  <div className="message-actions">
+                    <a
+                      className="btn btn--secondary"
+                      href={pricingHref}
+                      onClick={() => reportEvent("upgrade_click", { where: "download" })}
+                    >
+                      {strings.pricingLink}
+                    </a>
+                  </div>
+                </div>
+              ) : dl.note ? (
+                <p className="tool-note">{dl.note}</p>
+              ) : null}
               {dl.state === "ready" ? <AppHook variant="download" /> : null}
               <AppHook variant="result" />
               {shareLink ? (
