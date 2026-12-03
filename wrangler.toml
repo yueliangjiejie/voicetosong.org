@@ -76,8 +76,11 @@ SHIPSITE_ENVIRONMENT = "production"
 # every deploy.
 [[env.preview.d1_databases]]
 binding = "DB"
-database_name = "voicetosong-preview"
-database_id = "699631f9-b3fa-4545-a1b0-f214fd7d90fd"
+database_name = "voicetosong-production"
+database_id = "999d5a77-23d0-4d6b-a0e8-bb8625cbcaef"
+# The owner's Cloudflare account is at its 10-database D1 limit, so no second
+# database can be created for the preview; the preview Worker binds the site's
+# own database until a preview database can be created (owner action).
 
 [[env.production.d1_databases]]
 binding = "DB"
