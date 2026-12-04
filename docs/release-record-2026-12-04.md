@@ -58,3 +58,35 @@ to verify on the preview.
 - Experimental only; copy does not claim professional quality and the live
   preview is honest (does not restore duration) per the owner's constraint
   (orq_rbi1soz1qm).
+
+## Second merge — `a4a4e51` (Change Audio Speed) + `0130bf4` (Change Audio Pitch)
+- Source SHA recorded: `origin/codex/audio-workbench-pro` tip **`0130bf4`**
+  ("Change Audio Pitch — Signalsmith 1.3.2 independent pitch shift replacing the
+  old overlap-add implementation"), which contains **`a4a4e51`** ("Change Audio
+  Speed": 0.5–2× with keep-pitch / tape mode, left-right workbench, original
+  audio for comparison, drag-and-drop, shared MP3/WAV export, `keepPitch` preset
+  field kept backward compatible).
+- Method: Git merge of the branch's own files (reused, never regenerated, no
+  whole-tree overwrite). Byte-identical to `0130bf4`: `AudioEffectsTool.tsx`,
+  `lib/audio/speed-engine.ts`, `lib/audio/local-store.ts`,
+  `SpeedLivePreview.tsx`, `scripts/prepare-speed-runtime.mjs`,
+  `checks/audio-pitch-browser.cjs`, `checks/audio-speed-browser.cjs`,
+  `content/change-audio-pitch.json`, `content/change-audio-speed.json`,
+  `docs/audio-pro-delivery.md`,
+  `public/vendor/signalsmith-stretch-1.3.2/SignalsmithStretch.mjs`.
+  `AudioEffectsPage.tsx` keeps ShipSite's approved copy wrapper (JSX formatting
+  only differs); no page or tool was regenerated from a description.
+- `signalsmith-stretch` pinned to exactly `1.3.2` (MIT) and self-hosted at
+  `public/vendor/signalsmith-stretch-1.3.2/` with `LICENSE.txt` and
+  `SOURCE.txt`; `scripts/prepare-speed-runtime.mjs` runs on `prebuild`/`predev`.
+- ShipSite's preview-environment build fix kept (`lib/site-config.ts` returns
+  the preview config unless `NEXT_PUBLIC_BUILD_ENV === "production"`), so this
+  merges and compiles as a preview build.
+- Preview version: the commit judged by this round's passing build checks
+  (`101cde7`, then `4e47fd8`, run_0e424684-17d-bc25). **Still HELD AT PREVIEW.**
+  Production Worker code untouched (last production deployment 2026-12-02);
+  go-live needs the owner's explicit approval (orq_r14xax5w1c). QA retries
+  continue on this preview; no separate parallel build or task was started
+  (orq_rr9hcxe1xk, orq_rjvafor146).
+- `docs/audio-pro-delivery.md` records the delivery; `checks/audio-pitch-browser.cjs`
+  was run against the built site (orq_ro04akniv5).

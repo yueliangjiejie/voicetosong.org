@@ -208,9 +208,27 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
     setError("");
   };
 
+  // One tool_job per finished job, reported at the visitor's first action after the
+  // result (or the failure): play, download, settings, another file, retry, or leaving.
+  const pendingJob = useRef<{ outcome: string; reason: string; ms: number; dur: number; fmt: string } | null>(null);
+  const jobStart = useRef(0);
+  const flushRef = useRef<(lane: string) => void>(() => {});
+  flushRef.current = (lane: string) => {
+    const job = pendingJob.current;
+    if (!job) return;
+    pendingJob.current = null;
+    reportEvent("tool_job", { outcome: job.outcome, reason: job.reason, ms: job.ms, lane, dur_s: Math.round(job.dur * 10) / 10, fmt: job.fmt });
+  };
+  useEffect(() => {
+    const onLeave = () => flushRef.current("leave");
+    window.addEventListener("pagehide", onLeave);
+    return () => window.removeEventListener("pagehide", onLeave);
+  }, []);
+
   const currentSettings: EffectSettings = { rate, volume, bass, room, semitones, ...(mode === "speed" ? { keepPitch } : {}) };
   const applySettings = (value: EffectSettings) => {
     if (busy) return;
+    flushRef.current("adjust");
     setRate(value.rate); setVolume(value.volume); setBass(value.bass); setRoom(value.room); setSemitones(value.semitones); setKeepPitch(value.keepPitch ?? true);
     setOriginal(false); clearResult();
   };
@@ -248,6 +266,8 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
   };
   const runEffect = async () => {
     if (!file || busy || invalidFile || reading) return;
+    flushRef.current("retry");
+    jobStart.current = Date.now();
     clearResult(); setFinished(null); setBusy(true);
     const active = new AbortController(); controller.current = active;
     try {
@@ -256,8 +276,13 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
       const url = URL.createObjectURL(result.blob); resultRef.current = url; setResultUrl(url); setFinished(result);
       setProgress(100); setPhase("Ready to download");
       reportEvent("audio_effect_render", { mode, format });
+      pendingJob.current = { outcome: "ok", reason: "", ms: Math.max(0, Date.now() - jobStart.current), dur: result.duration, fmt: format };
     } catch (cause) {
-      if (!active.signal.aborted) setError(cause instanceof Error ? cause.message : "Audio processing failed. Try a shorter MP3 or WAV.");
+      if (!active.signal.aborted) {
+        const message = cause instanceof Error ? cause.message : "";
+        setError(message || "Audio processing failed. Try a shorter MP3 or WAV.");
+        pendingJob.current = { outcome: "failed", reason: /up to \d+ minutes/.test(message) ? "too_long" : /under 30 MB/.test(message) ? "too_large" : "render", ms: Math.max(0, Date.now() - jobStart.current), dur: 0, fmt: format };
+      }
     } finally { if (controller.current === active) { controller.current = null; setBusy(false); } }
   };
   const runBatch = async (selected = queue) => {
@@ -284,6 +309,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
   };
 
   const selectFile = (next: File | null) => {
+    flushRef.current("another");
     if (!next || busy) return;
     clearResult(); setInvalidFile(false); setPhase(""); setTrimStart(0); setTrimEnd(0);
     if (next.size >= 30_000_000) { setFile(null); setError("Please use a file under 30 MB."); return; }
@@ -316,7 +342,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
               <button type="button" aria-pressed={!original} onClick={() => setOriginal(false)}>Edited · {Math.round(rate * 100)}%</button>
             </div>
           </> : null}
-          <audio key={previewUrl} onTimeUpdate={e => { const audio = e.currentTarget; setPosition(audio.currentTime); if (trimEnd > 0 && audio.currentTime >= trimEnd) { audio.pause(); audio.currentTime = trimStart; } }} onSeeking={e => { if (e.currentTarget.currentTime < trimStart) e.currentTarget.currentTime = trimStart; }} ref={previewRef} onPlay={() => { if (previewRef.current && previewRef.current.currentTime < trimStart) previewRef.current.currentTime = trimStart; void previewContext.current?.resume(); }} controls src={previewUrl} preload="metadata" aria-label="Live audio effect preview"
+          <audio key={previewUrl} onTimeUpdate={e => { const audio = e.currentTarget; setPosition(audio.currentTime); if (trimEnd > 0 && audio.currentTime >= trimEnd) { audio.pause(); audio.currentTime = trimStart; } }} onSeeking={e => { if (e.currentTarget.currentTime < trimStart) e.currentTarget.currentTime = trimStart; }} ref={previewRef} onPlay={() => { flushRef.current("play"); if (previewRef.current && previewRef.current.currentTime < trimStart) previewRef.current.currentTime = trimStart; void previewContext.current?.resume(); }} controls src={previewUrl} preload="metadata" aria-label="Live audio effect preview"
             onLoadedMetadata={() => { if (previewRef.current) { previewRef.current.preservesPitch = false; previewRef.current.playbackRate = original ? 1 : rate; } }} />
           <p>{mode === "nightcore" ? "Press play, then adjust speed, volume, bass and reverb in real time. Pitch rises with speed; a light brightness boost is included." : mode === "slowed-reverb" ? "Press play, then adjust the slower speed and reverb mix while listening." : "Press play, then move the speed slider to hear changes immediately. Speed and pitch rise together."}</p>
         </div> : null}
@@ -413,7 +439,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
           <div className="effects-result-actions">
             <audio controls src={resultUrl} aria-label="Preview edited audio" />
             <a href={resultUrl} download={finished?.name || "audio.mp3"}
-              onClick={() => reportEvent("audio_effect_download", { mode })}>Download {finished?.format === "wav" ? "WAV" : "MP3"}</a>
+              onClick={() => { flushRef.current("download"); reportEvent("audio_effect_download", { mode }); }}>Download {finished?.format === "wav" ? "WAV" : "MP3"}</a>
           </div>
         ) : null}
       </div>

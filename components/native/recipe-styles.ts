@@ -672,7 +672,7 @@ body{letter-spacing:0;line-height:1.65}
 .effects-result-actions{display:grid;gap:14px;min-width:min(360px,100%)}
 .effects-result-actions audio{width:100%;min-width:260px}
 .effects-info{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding-bottom:clamp(50px,6vw,82px)}
-.effects-info>div{padding:28px;border:1px solid #D9E1F3;border-radius:20px;background:#fff}
+.effects-info>div{padding:24px 0 0;border:0;border-top:1px solid #D9E1F3;border-radius:0;background:transparent}
 .effects-info h2,.effects-faq h2{margin:12px 0;font-size:clamp(25px,2.5vw,34px)}
 .effects-info a{display:inline-block;margin-top:18px;color:#245BFF;font-weight:700}
 .effects-faq{padding-bottom:clamp(70px,8vw,110px)}
@@ -712,7 +712,7 @@ body{letter-spacing:0;line-height:1.65}
 .effects-live-preview p{font-size:14px;margin:12px 0 0;line-height:1.5}
 
 .effects-guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;padding-bottom:56px}
-.effects-guide article{padding:28px;background:white;border:1px solid #d7e0f4;border-radius:20px}
+.effects-guide article{padding:24px 0 0;background:transparent;border:0;border-top:1px solid #d7e0f4;border-radius:0}
 .effects-guide h2,.effects-related h2{font-size:28px;line-height:1.2;margin:0 0 16px;color:#172b55}
 .effects-guide p,.effects-related p{color:#425674;line-height:1.75}
 .effects-related{padding-bottom:72px}
@@ -723,7 +723,7 @@ body{letter-spacing:0;line-height:1.65}
 .effects-related h3{font-size:22px;color:#172b55;margin:0 0 10px}
 .effects-related h3 span{color:#245bff}
 .effects-related-grid p{margin:0}
-@media(max-width:600px){.effects-guide,.effects-related-grid{grid-template-columns:1fr}.effects-guide{gap:16px}.effects-guide article,.effects-related-grid>a{padding:24px}}
+@media(max-width:600px){.effects-guide,.effects-related-grid{grid-template-columns:1fr}.effects-guide{gap:16px}.effects-guide article{padding:20px 0 0}.effects-related-grid>a{padding:24px}}
 
 .nightcore-controls{padding:20px;margin-top:24px;border:1px solid #d5dfff;border-radius:18px;background:linear-gradient(130deg,#f4f7ff,#f8f2ff)}
 .nightcore-controls label:first-child{margin-top:0}
@@ -757,7 +757,7 @@ body{letter-spacing:0;line-height:1.65}
 .audio-export-options select,.audio-trim input,.audio-local-panel input{width:100%;min-height:44px;padding:10px;border:1px solid #b9c9ff;border-radius:10px;background:white;color:#172b55}
 .audio-export-options p,.audio-local-panel p,.audio-batch p{line-height:1.6;color:#425674;font-size:15px}
 .audio-batch input[type=file]{max-width:100%;display:block}
-.audio-local-panel button,.audio-batch button,.audio-export-options button{min-height:44px;margin:6px 8px 6px 0;padding:10px 14px;border:1px solid #b9c9ff;border-radius:10px;background:#eef3ff;color:#214fae;cursor:pointer}
+.audio-local-panel button,.audio-batch button,.audio-export-options button{min-height:44px;margin:6px 8px 6px 0;padding:10px 14px;border:1px solid #b9c9ff;border-radius:12px;background:#fff;color:#214fae;cursor:pointer}
 .audio-local-panel button:disabled,.audio-batch button:disabled{opacity:.5;cursor:not-allowed}
 .audio-local-panel ul,.audio-batch ul{list-style:none;padding:0}
 .audio-local-panel li,.audio-batch li{padding:16px 0;border-bottom:1px solid #d7e0f4;overflow-wrap:anywhere}
@@ -842,7 +842,6 @@ body{letter-spacing:0;line-height:1.65}
 
 .speed-tool-page .effects-tool{margin-top:18px}
 .effects-speed-studio .effects-input{padding-bottom:12px}
-.effects-speed-studio .audio-export-options label[for=audio-format]{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 .effects-speed-studio .audio-export-options select{margin-top:10px}
 .effects-speed-studio .audio-trim[hidden]{display:none}
 @media(min-width:761px){.speed-tool-page .effects-hero-inner{padding-top:16px}.speed-tool-page .effects-hero h1{margin:8px 0;font-size:40px}.speed-tool-page .effects-lead{font-size:16px}}
