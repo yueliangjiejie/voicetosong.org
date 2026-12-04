@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F8FAFD"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <linearGradient id="disc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#DCEBFF"/>
+      <stop offset="1" stop-color="#C9DFFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" rx="0" fill="url(#bg)"/>
+  <circle cx="930" cy="300" r="214" fill="url(#disc)"/>
+  <g fill="none" stroke="#2878E8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="866" y="166" width="128" height="208" rx="64" stroke-width="16"/>
+    <path d="M817 288v15a113 113 0 0 0 226 0v-15M930 416v52M881 468h98" stroke-width="16"/>
+    <path d="M895 211v35m35-59v83m35-59v35" stroke="#1769D6" stroke-width="12"/>
+    <path d="M786 250q-31 38 0 76M1074 250q31 38 0 76" stroke-width="12" opacity=".72"/>
+  </g>
+  <g fill="#17283D">
+    <text x="76" y="144" font-family="Arial,Helvetica,sans-serif" font-size="34" font-weight="700" letter-spacing="-.5">Voicetosong</text>
+    <text x="76" y="297" font-family="Arial,Helvetica,sans-serif" font-size="72" font-weight="700" letter-spacing="-2.5">Turn Your Voice</text>
+    <text x="76" y="383" font-family="Arial,Helvetica,sans-serif" font-size="72" font-weight="700" letter-spacing="-2.5">Into a Song</text>
+  </g>
+  <path d="M76 450h132" stroke="#2878E8" stroke-width="7" stroke-linecap="round"/>
+  <path d="M0 570c105-49 160 45 270 0s171-37 260 0 166 26 248-1 159-32 248 4 135 25 174-1v58H0z" fill="#2878E8" opacity=".08"/>
+</svg>

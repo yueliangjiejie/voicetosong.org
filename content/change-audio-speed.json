@@ -1,0 +1,24 @@
+{
+  "title": "Change Audio Speed Online | Voicetosong",
+  "description": "Adjust your audio from 0.5\u00d7 to 2\u00d7 speed, then preview and download the MP3.",
+  "h1": "Find your own tempo.",
+  "heroText": "Adjust your audio from 0.5\u00d7 to 2\u00d7 speed, then preview and download the MP3.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "how-it-works",
+      "title": "How speed changes sound",
+      "body": "Changing playback speed also changes pitch in this tool: faster sounds higher and slower sounds lower."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Is my audio uploaded?",
+      "answer": "No. The file is decoded, processed, previewed and encoded locally in your browser."
+    },
+    {
+      "question": "What files can I use?",
+      "answer": "Use audio you own or have permission to edit, up to 10 minutes and under 30 MB. MP3 and WAV are the most reliable formats. These are provisional limits; processing time and memory use depend on your device."
+    }
+  ]
+}

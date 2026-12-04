@@ -1,0 +1,32 @@
+// Run against a local production export served on port 3000 and an isolated Chrome CDP instance on port 9236.
+const fs=require('node:fs'),assert=require('node:assert/strict'),os=require('node:os'),path=require('node:path');
+const work=fs.mkdtempSync(path.join(os.tmpdir(),'voicetosong-audio-check-'));
+const fixture=path.join(work,'tone.wav');
+const frames=44100*3, wav=Buffer.alloc(44+frames*4);
+wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(2,22);wav.writeUInt32LE(44100,24);wav.writeUInt32LE(176400,28);wav.writeUInt16LE(4,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(frames*4,40);
+for(let i=0;i<frames;i++){const v=Math.round(Math.sin(i/44100*2*Math.PI*440)*4096);wav.writeInt16LE(v,44+i*4);wav.writeInt16LE(v,46+i*4);}fs.writeFileSync(fixture,wav);
+console.log('Evidence directory:',work);
+(async()=>{
+ const tab=await(await fetch('http://127.0.0.1:9236/json/new?about:blank',{method:'PUT'})).json();
+ const ws=new WebSocket(tab.webSocketDebuggerUrl); await new Promise(r=>ws.addEventListener('open',r));
+ let id=0; const pending=new Map(),errors=[];ws.addEventListener('message',event=>{const m=JSON.parse(event.data);if(m.id){pending.get(m.id)?.(m);pending.delete(m.id)}if(m.method==='Runtime.consoleAPICalled'&&m.params.type==='error')errors.push(JSON.stringify(m.params.args));if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.text+JSON.stringify(m.params.exceptionDetails.exception))});
+ const send=(method,params={})=>new Promise(resolve=>{const n=++id;pending.set(n,resolve);ws.send(JSON.stringify({id:n,method,params}))});
+ const ev=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.result?.exceptionDetails)throw Error(JSON.stringify(r.result.exceptionDetails));return r.result?.result?.value};
+ const wait=async expression=>{for(let i=0;i<120;i++){if(await ev(expression))return;await new Promise(r=>setTimeout(r,250))}throw Error('timeout '+expression+' '+await ev('document.body.innerText.slice(-2500)'))};
+ const set=async(sel,value)=>ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});Object.getOwnPropertyDescriptor(e.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ const click=selector=>ev(`document.querySelector(${JSON.stringify(selector)}).click()`);
+ const upload=async(selector,name='tone.wav')=>ev(`(()=>{const bytes=Uint8Array.from(atob('${fs.readFileSync(fixture).toString('base64')}'),c=>c.charCodeAt(0));const d=new DataTransfer();d.items.add(new File([bytes],${JSON.stringify(name)},{type:'audio/wav'}));const e=document.querySelector(${JSON.stringify(selector)});e.files=d.files;e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ const save=async(path)=>{const arr=await ev(`(async()=>Array.from(new Uint8Array(await(await fetch(document.querySelector('.effects-result audio').src)).arrayBuffer())))()`);fs.writeFileSync(path,Buffer.from(arr))};
+ await send('Runtime.enable');await send('Page.enable');await send('Page.navigate',{url:'http://127.0.0.1:3000/sped-up/'});
+ await wait("!!document.querySelector('#audio-format')"); await new Promise(r=>setTimeout(r,1000));
+ await upload('#effects-file');await wait("!document.querySelector('.effects-render').disabled");
+ await set('#trim-start','0.5');await set('#trim-end','2.5');await set('#audio-format','wav');await click('.effects-render');
+ await wait("!!document.querySelector('.effects-result audio')");await save(path.join(work,'trimmed.wav'));console.log('PASS WAV export trim');
+ await set('#audio-format','mp3-320');await click('.effects-render');await wait("!!document.querySelector('.effects-result audio')");await save(path.join(work,'trimmed-320.mp3'));console.log('PASS Worker MP3 320');
+ await set('#preset-name','Test preset');await ev("Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Save current settings').click()");await wait("document.querySelector('.audio-local-panel').innerText.includes('Test preset')");
+ await ev("Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Save finished audio').click()");await wait("document.querySelector('.audio-local-panel').innerText.includes('tone-sped-up-125pct.mp3')");console.log('PASS preset and library save');
+ await send('Page.reload');await wait("document.querySelector('.audio-local-panel')?.innerText.includes('tone-sped-up-125pct.mp3')");console.log('PASS library survives reload');
+ await upload('.audio-batch input');await ev("Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Process batch').click()");await wait("document.querySelector('.audio-batch li')?.innerText.includes('done')");console.log('PASS sequential batch');
+ await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await new Promise(r=>setTimeout(r,300));assert.ok(await ev('document.documentElement.scrollWidth <= innerWidth'));const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(work,'mobile.png'),Buffer.from(shot.result.data,'base64'));console.log('PASS mobile no overflow');
+ assert.deepEqual(errors,[]);console.log('PASS no browser exceptions');ws.close();
+})().catch(e=>{console.error(e);process.exit(1)});

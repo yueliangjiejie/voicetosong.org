@@ -1,0 +1,80 @@
+{
+  "title": "Sped Up Audio Maker | Voicetosong",
+  "description": "Create sped up audio in your browser. Upload a song, choose a faster speed, then preview and download your MP3. Speed and pitch rise together.",
+  "h1": "Sped Up Song Maker",
+  "heroText": "Create sped up audio in your browser. Upload a song, choose a faster speed, then preview and download your MP3. Speed and pitch rise together.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "how-it-works",
+      "title": "What Sped Up does",
+      "body": "Choose a speed from 105% to 150%. The default 125% makes a 3-minute recording about 2 minutes 24 seconds long. Pitch rises with speed; this tool does not preserve the original pitch."
+    },
+    {
+      "id": "choose-speed",
+      "title": "Find the right speed for your song",
+      "body": "Start at 110% for a small lift, try 125% for a stronger change, and compare 140% for a more exaggerated effect. Listen to a vocal phrase and a drum section before choosing. There is no single best speed for every recording."
+    },
+    {
+      "id": "steps",
+      "title": "How to make a sped up song",
+      "body": "Choose your audio file and press play in the live preview. Move the speed slider while listening. When the pace feels right, select Create sped up audio, then listen to the rendered version and download the MP3."
+    },
+    {
+      "id": "duration",
+      "title": "How speed changes the length",
+      "body": "Divide the original duration by the speed multiplier. At 125%, a 3-minute recording becomes about 2 minutes 24 seconds. At 150%, it becomes 2 minutes. The whole recording is accelerated; this tool does not trim a section or loop it."
+    },
+    {
+      "id": "nightcore",
+      "title": "Sped Up or Nightcore?",
+      "body": "Both tools here increase speed and pitch. Sped Up lets you choose a speed between 105% and 150%. Our Nightcore tool uses a 125% preset with a light high-frequency boost for a brighter sound. Choose by listening rather than expecting either tool to preserve pitch."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Is my audio uploaded?",
+      "answer": "No. The file is decoded, processed, previewed and encoded locally in your browser."
+    },
+    {
+      "question": "What files can I use?",
+      "answer": "Use audio you own or have permission to edit, up to 10 minutes and under 30 MB. MP3 and WAV are the most reliable formats. These are provisional limits; processing time and memory use depend on your device."
+    },
+    {
+      "question": "Can I choose the speed?",
+      "answer": "Yes. Move the speed slider between 105% and 150%. The default is 125%. Press play in the live preview and move the slider to hear changes immediately. Changing the setting clears any previous export; create a new MP3 when you are ready."
+    },
+    {
+      "question": "Does this sped up tool keep the original pitch?",
+      "answer": "No. Speed and pitch rise together. Preview your processed audio before downloading to check that the effect suits your recording."
+    },
+    {
+      "question": "What do I download?",
+      "answer": "Choose MP3 at 128 or 320 kbps, or PCM 16-bit WAV. Listen to the rendered result before downloading. Higher bitrate or WAV does not recover quality missing from the original."
+    },
+    {
+      "question": "Why does my voice sound higher?",
+      "answer": "This tool changes playback speed and pitch together. At 125%, pitch rises by about 3.9 semitones. That brighter sound is expected, not an upload error. Original-pitch time stretching is not currently offered on this page."
+    },
+    {
+      "question": "Why does my audio not play automatically?",
+      "answer": "Browsers often require a click before audio can play. After choosing a file, press play in Live audio preview. The speed slider then updates playback without starting the song over."
+    },
+    {
+      "question": "Why was my file rejected?",
+      "answer": "This page currently accepts files up to 10 minutes and under 30 MB. An unsupported or damaged audio file can also fail to decode. Try a shorter file or an MP3 or WAV exported from your audio editor. These are our current limits, not a claim of unlimited processing."
+    },
+    {
+      "question": "Will the preview and downloaded MP3 use the same speed?",
+      "answer": "Yes. Export uses your selected speed even while comparing the original. MP3 compression can cause small differences from preview; WAV stores the processed PCM samples. Changing settings removes the previous single-file export."
+    },
+    {
+      "question": "Can I use it on my phone?",
+      "answer": "The tool runs in a browser with audio decoding support. Larger files can take longer or use more memory on phones. Keep the page open while exporting; if processing fails, try a shorter MP3 or WAV."
+    },
+    {
+      "question": "Can I use my edited song in a video?",
+      "answer": "Editing audio does not grant rights to the original recording or composition. Use your own recordings or material you have permission to use, and check the terms of the platform where you publish."
+    }
+  ]
+}
