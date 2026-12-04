@@ -354,7 +354,7 @@ textarea.input{min-height:140px;padding:12px;resize:vertical;line-height:1.5}
 .guide-body h2{font-size:1.375rem;line-height:1.25;margin:0 0 10px}
 .guide-body p{margin:0 0 14px;line-height:1.7;max-width:72ch}
 .guide-aside{background:var(--panel);border-radius:16px;padding:20px 22px}
-.guide-aside h2{font-size:.9375rem;margin:0 0 8px;color:var(--ink-soft,#C9D8D1)}
+.guide-aside h2{font-size:.9375rem;margin:0 0 8px;color:var(--text)}
 .guide-aside ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .guide-aside a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink)}
 @media (max-width:900px){.guide-grid{grid-template-columns:minmax(0,1fr)}}
@@ -389,9 +389,12 @@ html,body{background:var(--bg);color:var(--text)}
 .site-footer{background:var(--bg-deep)}
 .tool-card,.item-card,.aside-note,.tier,.contact-form,.share-card,.share-stage,.share-cta,.sale-paused,.tool-progress,.tool-message,.tool-result,.tool-more-body{background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 30px rgba(32,57,44,.045)}
 .section--panel{background:#F0F4EF}
-.tool-zone,.dropzone,.input,.select,.contact-form input,.contact-form textarea,.billing-toggle{background:#FBFCFA;color:var(--text);border-color:var(--line)}
-.tool-zone:hover,.tool-zone.is-over,.tool-zone.drag-over,.tool-zone[data-drag="true"],.dropzone:hover,.dropzone.is-over,.dropzone:focus-within{background:#EDF2FF;border-color:#A9BFFF}
-.tool-zone.is-ready{background:#F3F6FF;border-color:#CCD8EF}
+.tool-zone,.dropzone,.input,.select,.contact-form input,.contact-form textarea,.billing-toggle{background-color:#FBFCFA;color:var(--text);border-color:var(--line)}
+/* A field's own edge has to be seen against the white card it sits on
+   (WCAG 1.4.11, 3:1): the divider line used for cards is too faint for it. */
+select,.input,.select,.field select,.field .select,.contact-form input,.contact-form textarea{border:2px solid #3E6A55}
+.tool-zone:hover,.tool-zone.is-over,.tool-zone.drag-over,.tool-zone[data-drag="true"],.dropzone:hover,.dropzone.is-over,.dropzone:focus-within{background:#F1F6F1;border-color:#A8C7B5}
+.tool-zone.is-ready{background:#F7FAF7;border-color:#B9D0C2}
 .input:focus,.select:focus,.contact-form input:focus-visible,.contact-form textarea:focus-visible{outline-color:#91B8A2;border-color:#91B8A2}
 .record-btn{background:#EAF3EE;color:#24543F;border-color:#C9DDD1}
 .record-btn:hover{background:#DDECE2;border-color:#A9CBB5}
@@ -531,7 +534,7 @@ a{color:#245EAA}
 .tier-badge{color:#1769D6}
 .billing-toggle{border:1px solid #D7E1ED;background:#EAF0F8;border-radius:10px;padding:5px}
 .billing-toggle label{border-radius:7px;color:#425A74}
-.billing-toggle input:checked+label,.billing-toggle button[aria-pressed="true"]{background:#2878E8;color:#fff}
+.billing-toggle input:checked+label,.billing-toggle button[aria-pressed="true"]{background:#1B5FC8;color:#fff}
 .faq-item{border-bottom:1px solid #D7E1ED;padding-block:20px}
 .faq-item dt{color:#203751}
 .data-table-wrap,.table-wrap{border:1px solid #D7E1ED;border-radius:14px;overflow:auto;background:#fff}
@@ -683,4 +686,97 @@ body{letter-spacing:0;line-height:1.65}
 @media(max-width:760px){.effects-workspace,.effects-info{grid-template-columns:1fr}.effects-hero-inner{padding-block:28px 40px}.effects-hero h1{font-size:clamp(36px,9vw,48px)}.effects-input,.effects-settings{min-height:0}.effects-result,.effects-home{display:grid}.effects-result-actions{min-width:0}.effects-result-actions audio{min-width:0}.effects-home-links{min-width:0}}
 @media(max-width:760px){.effects-hero-inner{padding-block:22px 32px}.effects-hero h1{margin:8px 0;font-size:clamp(34px,8vw,42px)}.effects-lead{font-size:15px;line-height:1.45}.effects-tool{margin-top:18px}.effects-workspace{gap:10px}.effects-input,.effects-settings{padding:18px 20px;border-radius:20px}.effects-input{display:flex;flex-direction:column}.effects-input h2,.effects-settings h2{display:none}.effects-input p{order:4;margin:8px 0 0;font-size:13px}.effects-file-button{order:2;align-self:flex-start;margin-top:14px}.effects-file-name{order:3;margin-top:8px;font-size:12px}.effects-settings label{margin:14px 0 6px}.effects-settings>p{min-height:0;margin:8px 0 14px;font-size:13px}.effects-render{width:100%}}
 
+
+.effects-sped-up .effects-workspace{grid-template-columns:1fr;gap:0;background:#fff;border:1px solid #d5dfff;border-radius:24px;padding:clamp(20px,4vw,40px)}
+.effects-sped-up .effects-input,.effects-sped-up .effects-settings{border:0;box-shadow:none;background:transparent;padding:0;min-height:0}
+.effects-sped-up .effects-input h2{display:block;font-size:24px;margin:8px 0}
+.effects-sped-up .effects-settings h2,.effects-sped-up .effects-settings .effects-step{display:none}
+.effects-sped-up .effects-file-button{background:#245bff;color:white;min-height:56px;padding:14px 28px;font-size:17px;margin-top:14px}
+.effects-sped-up .effects-file-name{font-size:14px}
+.effects-sped-up .effects-settings{margin-top:28px}
+.effects-sped-up .effects-settings label{font-size:18px;display:flex;justify-content:space-between}
+.effects-sped-up input[type=range]{width:100%;height:32px;accent-color:#245bff}
+.effects-sped-up .effects-render{width:100%;min-height:56px;font-size:18px;margin-top:16px}
+.effects-sped-up .effects-result[hidden]{display:none}
+
+.effects-sped-up .effects-speed-scale{display:flex;justify-content:space-between;color:#425674;font-size:14px;margin:4px 0 12px}
+.effects-sped-up .effects-settings>p{min-height:0;margin:12px 0;font-size:16px}
+.effects-sped-up .effects-file-button:hover{background:#1647df;color:#fff}
+
+.effects-live-preview{margin-top:24px;padding:20px;border:1px solid #9aafff;border-radius:16px;background:#f7f9ff;min-width:0}
+.effects-preview-heading{display:flex;justify-content:space-between;gap:12px;color:#245bff;font-size:15px}
+.effects-live-preview svg{display:block;width:100%;height:96px;margin:12px 0;stroke:#245bff;stroke-width:2}
+.effects-live-preview audio{display:block;width:100%;margin-top:16px}
+.effects-live-preview p{font-size:14px;margin:12px 0 0;line-height:1.5}
+
+.effects-guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;padding-bottom:56px}
+.effects-guide article{padding:28px;background:white;border:1px solid #d7e0f4;border-radius:20px}
+.effects-guide h2,.effects-related h2{font-size:28px;line-height:1.2;margin:0 0 16px;color:#172b55}
+.effects-guide p,.effects-related p{color:#425674;line-height:1.75}
+.effects-related{padding-bottom:72px}
+.effects-related-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:24px}
+.effects-related-grid>a{display:block;padding:28px;border:1px solid #d7e0f4;border-radius:20px;background:white;text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.effects-related-grid>a:hover{border-color:#245bff;box-shadow:0 8px 24px #245bff12}
+.effects-related-grid>a:focus-visible{outline:3px solid #245bff;outline-offset:4px}
+.effects-related h3{font-size:22px;color:#172b55;margin:0 0 10px}
+.effects-related h3 span{color:#245bff}
+.effects-related-grid p{margin:0}
+@media(max-width:600px){.effects-guide,.effects-related-grid{grid-template-columns:1fr}.effects-guide{gap:16px}.effects-guide article,.effects-related-grid>a{padding:24px}}
+
+.nightcore-controls{padding:20px;margin-top:24px;border:1px solid #d5dfff;border-radius:18px;background:linear-gradient(130deg,#f4f7ff,#f8f2ff)}
+.nightcore-controls label:first-child{margin-top:0}
+.nightcore-controls p{font-size:14px;line-height:1.6}
+
+.effects-quick-controls{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.effects-quick-controls button{min-height:44px;padding:10px 16px;border:1px solid #b9c9ff;border-radius:12px;color:#214fae;background:white;font-weight:650;cursor:pointer}
+.effects-quick-controls button[aria-pressed=true]{background:#245bff;color:white;border-color:#245bff}
+.effects-quick-controls button:focus-visible{outline:3px solid #819bff;outline-offset:3px}
+.effects-seek-label{display:flex;justify-content:space-between;gap:12px;color:#425674;font-size:14px}
+
+/* Slowed + Reverb keeps the player and mixing controls side by side. */
+.effects-slowed-studio .effects-input h2{font-size:22px}
+.effects-slowed-studio .effects-input>p{font-size:14px;margin:8px 0}
+.effects-slowed-studio .effects-file-button{min-height:46px;font-size:16px;padding:10px 20px}
+.effects-slowed-studio .effects-live-preview svg{cursor:crosshair}
+@media(min-width:960px){
+.effects-slowed-studio .effects-workspace{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:32px;padding:28px}
+.effects-slowed-studio .effects-input{grid-column:1/-1;padding-bottom:20px;border-bottom:1px solid #d7e0f4;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.effects-slowed-studio .effects-input>.effects-step,.effects-slowed-studio .effects-input>h2,.effects-slowed-studio .effects-input>p{display:none}
+.effects-slowed-studio .effects-file-button,.effects-slowed-studio .effects-file-name{margin:0}
+.effects-slowed-studio .effects-live-preview{align-self:start;margin-top:24px;padding:24px}
+.effects-slowed-studio .effects-live-preview svg{height:160px}
+.effects-slowed-studio .effects-settings{margin-top:24px}
+.effects-slowed-studio .effects-settings>label:first-of-type{margin-top:0}
+.effects-slowed-studio .nightcore-controls{margin-top:16px;padding:18px}
+}
+
+.audio-settings-fields{border:0;padding:0;margin:0;min-width:0}
+.audio-export-options,.audio-local-panel,.audio-batch{margin-top:24px;padding:24px;border:1px solid #d7e0f4;border-radius:18px;background:#fff;color:#172b55}
+.audio-export-options select,.audio-trim input,.audio-local-panel input{width:100%;min-height:44px;padding:10px;border:1px solid #b9c9ff;border-radius:10px;background:white;color:#172b55}
+.audio-export-options p,.audio-local-panel p,.audio-batch p{line-height:1.6;color:#425674;font-size:15px}
+.audio-batch input[type=file]{max-width:100%;display:block}
+.audio-local-panel button,.audio-batch button,.audio-export-options button{min-height:44px;margin:6px 8px 6px 0;padding:10px 14px;border:1px solid #b9c9ff;border-radius:10px;background:#eef3ff;color:#214fae;cursor:pointer}
+.audio-local-panel button:disabled,.audio-batch button:disabled{opacity:.5;cursor:not-allowed}
+.audio-local-panel ul,.audio-batch ul{list-style:none;padding:0}
+.audio-local-panel li,.audio-batch li{padding:16px 0;border-bottom:1px solid #d7e0f4;overflow-wrap:anywhere}
+.audio-local-panel li strong,.audio-local-panel li span,.audio-batch li strong,.audio-batch li span{display:block}
+.audio-local-panel audio{width:100%;margin:16px 0}
+.audio-trim{display:grid;gap:8px}
+.audio-local-panel input{max-width:400px}
+.effects-settings>button:not(.effects-render){min-height:44px;padding:10px 16px;margin-top:10px;border:1px solid #b9c9ff;border-radius:10px;background:#fff;color:#214fae}
+.effects-page button:focus-visible,.effects-page select:focus-visible,.effects-page input:focus-visible{outline:3px solid #819bff;outline-offset:3px}
+@media(max-width:600px){.audio-local-panel,.audio-batch,.audio-export-options{padding:18px}.audio-local-panel button,.audio-batch button{max-width:100%}}
+
+@media(max-width:600px){
+.effects-hero-inner{padding-block:18px 28px}.effects-hero h1{font-size:32px}.effects-lead{font-size:14px;line-height:1.4}
+.effects-sped-up .effects-workspace{padding:18px}.effects-sped-up .effects-input h2{font-size:21px;margin:4px 0}
+.effects-sped-up .effects-input>p{font-size:12px;line-height:1.4;margin:6px 0}
+.effects-sped-up .effects-file-button{min-height:44px;padding:10px 18px;font-size:16px;margin-top:8px}
+.effects-sped-up .effects-file-name{font-size:12px;margin-top:6px}
+.effects-sped-up .effects-settings{margin-top:16px}.effects-sped-up .effects-settings>label{margin:0 0 6px}
+.effects-sped-up .effects-settings>p{font-size:13px;margin:6px 0}.effects-sped-up .effects-speed-scale{font-size:12px;margin:0}
+.effects-quick-controls{gap:6px;margin:8px 0}.effects-quick-controls button{min-height:40px;padding:8px 10px;font-size:13px}
+.audio-export-options{padding:12px;margin-top:12px}.audio-export-options summary{font-size:14px;cursor:pointer}
+.effects-sped-up .effects-render{min-height:48px;margin-top:12px;font-size:16px}
+}
 `;

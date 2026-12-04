@@ -1,8 +1,8 @@
 {
   "title": "Nightcore Audio Maker | Voicetosong",
-  "description": "Make a Nightcore-style version of your audio: 1.25× speed, higher pitch and a light brightness boost.",
-  "h1": "Turn up the energy.",
-  "heroText": "Make a Nightcore-style version of your audio: 1.25× speed, higher pitch and a light brightness boost.",
+  "description": "Your track. Your Nightcore mix. Preview live as you adjust speed, volume, bass and reverb, then export an MP3 in your browser.",
+  "h1": "Nightcore Song Maker",
+  "heroText": "Your track. Your Nightcore mix. Preview live as you adjust speed, volume, bass and reverb, then export an MP3 in your browser.",
   "ctas": [],
   "sections": [
     {
@@ -13,12 +13,36 @@
   ],
   "faq": [
     {
-      "question": "Is my audio uploaded?",
-      "answer": "No. The file is decoded, processed, previewed and encoded locally in your browser."
+      "question": "What does this Nightcore preset change?",
+      "answer": "Start at 125% speed with a light brightness boost, then adjust speed from 105% to 150%, volume, bass boost and reverb mix. Pitch rises with speed. This tool does not separate vocals or add new instruments."
+    },
+    {
+      "question": "Can I hear the effect before exporting?",
+      "answer": "Yes. Choose an audio file, then press play in Live audio preview. The preview applies the same speed and brightness settings used for the export."
+    },
+    {
+      "question": "Is this different from Sped Up?",
+      "answer": "Sped Up focuses on a faster playback speed. Nightcore adds a brightness boost, adjustable bass, volume and reverb, so you can shape a more personal mix. Both raise pitch with speed."
     },
     {
       "question": "What files can I use?",
-      "answer": "Use audio you made or have permission to edit. MP3 and WAV are the most reliable formats. Keep the file under 3 minutes and 30 MB."
+      "answer": "Use audio you own or have permission to edit, up to 10 minutes and under 30 MB. MP3 and WAV are the most reliable formats. These are provisional limits; processing time and memory use depend on your device."
+    },
+    {
+      "question": "Is my file uploaded?",
+      "answer": "Audio processing takes place in your browser. You do not need to create an account to preview or export your recording."
+    },
+    {
+      "question": "What file do I download?",
+      "answer": "Choose MP3 at 128 or 320 kbps, or PCM 16-bit WAV. Listen to the rendered result before downloading. Higher bitrate or WAV does not recover quality missing from the original."
+    },
+    {
+      "question": "Why does my recording sound shorter and higher?",
+      "answer": "Speeding up makes a recording shorter and raises its pitch. At 125%, a 3-minute recording becomes about 2 minutes 24 seconds before any reverb tail. This page keeps faster-than-original speeds; use Slowed + Reverb for a slower effect."
+    },
+    {
+      "question": "Why will my file not play?",
+      "answer": "Press play once after choosing the file; browsers can block automatic playback. If decoding fails, try a fresh MP3 or WAV export. Large files may be slower on phones."
     }
   ]
 }

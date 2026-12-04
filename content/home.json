@@ -19,7 +19,7 @@
   {
    "id": "how-it-works",
    "title": "How the voice to song tool works",
-   "body": "Six steps from a recording to a song you can send, on a take of up to 3 minutes. Who runs the site and why is on [the about page](/about/).",
+   "body": "Six steps from a recording to a song you can send, on a take of up to 3 minutes.",
    "items": [
     {
      "title": "One song, not a credit",
@@ -49,7 +49,7 @@
     },
     {
      "title": "Listen, then share or download",
-     "body": "The finished song plays in full on the result page, free on any plan — no account, no app, no download. Press share and you get a read-only link to [the song page](/share/:id/), so you can send your song to whoever should hear it."
+     "body": "The finished song plays in full on the result page, free on any plan — no account, no app, no download. Press share and you get a read-only link to the song's own page, so you can send your song to whoever should hear it."
     },
     {
      "title": "Take the MP3 after checkout",
@@ -76,7 +76,7 @@
     },
     {
      "title": "Every plan has a ceiling",
-     "body": "A song is one completed generation, and Free, Creator and Studio each cap how many you make in a month. Nothing here runs without a count."
+     "body": "A song is one completed generation, and [Free, Creator and Studio](/pricing/) each cap how many you make in a month. Nothing here runs without a count."
     }
    ]
   },
