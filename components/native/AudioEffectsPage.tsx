@@ -12,7 +12,7 @@ export default function AudioEffectsPage({ content, mode }: { content: PageConte
           <div className="shell effects-hero-inner">
             <p className="effects-eyebrow">AUDIO EFFECTS · FREE IN YOUR BROWSER</p>
             <h1>{content.h1}</h1>
-            <p className="effects-lead">{content.heroText}</p>
+            <p className="effects-lead">{renderCopy(content.heroText)}</p>
             <div id="editor"><AudioEffectsTool mode={mode} /></div>
           </div>
         </section>
@@ -34,7 +34,7 @@ export default function AudioEffectsPage({ content, mode }: { content: PageConte
             {(content.faq ?? []).map((item) => (
               <details key={item.question}>
                 <summary>{item.question}</summary>
-                <p>{item.answer}</p>
+                <p>{renderCopy(item.answer)}</p>
               </details>
             ))}
           </div>
@@ -43,4 +43,22 @@ export default function AudioEffectsPage({ content, mode }: { content: PageConte
       <SiteFooter config={siteConfig} />
     </>
   );
+}
+
+
+function renderCopy(value: string) {
+  const text = String(value ?? "");
+  const chunks = text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g);
+  return chunks.map((chunk, index) => {
+    const bold = /^\*\*([^*]+)\*\*$/.exec(chunk);
+    if (bold) return <strong key={index}>{bold[1]}</strong>;
+    const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(chunk);
+    if (!link) return chunk;
+    const label = link[1];
+    const href = link[2];
+    if (href.startsWith("https://")) {
+      return <a key={index} href={href} data-prose-link="" rel="nofollow noopener" target="_blank">{label}</a>;
+    }
+    return <a key={index} href={href} data-prose-link="">{label}</a>;
+  });
 }
