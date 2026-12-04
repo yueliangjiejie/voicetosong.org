@@ -1,24 +1,71 @@
 {
-  "title": "Change Audio Speed Online | Voicetosong",
-  "description": "Adjust your audio from 0.5× to 2× speed, then preview and download the MP3.",
-  "h1": "Find your own tempo.",
-  "heroText": "Adjust your audio from 0.5× to 2× speed, then preview and download the MP3.",
+  "title": "Change Audio Speed Online — Keep Pitch or Tape Mode | Voicetosong",
+  "description": "Slow down or speed up audio from 0.5× to 2×. Keep the original pitch or choose tape mode, preview live, and export MP3 or WAV on your device.",
+  "h1": "Change Audio Speed",
+  "heroText": "Slow down or speed up audio from 0.5× to 2×. Keep the pitch, preview live, then export MP3 or WAV.",
   "ctas": [],
   "sections": [
     {
       "id": "how-it-works",
-      "title": "How speed changes sound",
-      "body": "Changing playback speed also changes pitch in this tool: faster sounds higher and slower sounds lower."
+      "title": "Change tempo. Choose what happens to pitch.",
+      "body": "Keep the pitch is on by default: time stretching changes duration while aiming to retain the original musical key. Turn it off for tape mode, where pitch follows speed. Both the live preview and exported audio use the same local engine."
+    },
+    {
+      "id": "practice",
+      "title": "Slow down a passage for practice",
+      "body": "Try 0.75× with Keep the pitch enabled to hear a guitar phrase, lyric or spoken sentence more slowly. Trim to the section you want to study before exporting. At 0.75×, a 60-second section becomes about 80 seconds."
+    },
+    {
+      "id": "listen",
+      "title": "Listen to speech at your pace",
+      "body": "Start at 1.25× for a lecture, voice memo or podcast. Compare the original player with the live preview before choosing a faster speed. At 1.5×, a 3-minute recording becomes 2 minutes. Your browser's memory and our current file limits still apply."
+    },
+    {
+      "id": "quality",
+      "title": "Listen before keeping the result",
+      "body": "Time stretching can soften transients or add a wavering texture, especially at the ends of the speed range. Try 0.75×–1.5× for gentler changes. WAV avoids another lossy encoding step but cannot restore detail missing from your source."
     }
   ],
   "faq": [
     {
-      "question": "Is my audio uploaded?",
-      "answer": "No. The file is decoded, processed, previewed and encoded locally in your browser."
+      "question": "Does changing speed change the pitch?",
+      "answer": "Keep the pitch is enabled by default and uses a local time-stretching engine. Switch it off to link speed and pitch, like a tape player. Slower becomes lower; faster becomes higher."
+    },
+    {
+      "question": "Can I hear speed changes while playing?",
+      "answer": "Yes. Choose a file and press Play preview. Move the speed slider or toggle Keep the pitch while listening. The original player stays at 1× so you can compare; starting one player pauses the other."
+    },
+    {
+      "question": "What speed range can I choose?",
+      "answer": "From 0.5× to 2×, with 1× as the default. Quick buttons include 0.75×, 1×, 1.25× and 1.5×. Reset restores 1× and Keep the pitch enabled."
     },
     {
       "question": "What files can I use?",
-      "answer": "Use audio you made or have permission to edit. MP3 and WAV are the most reliable formats. Keep the file under 3 minutes and 30 MB."
+      "answer": "Choose audio you own or have permission to edit, up to 10 minutes and under 30 MB. MP3 and WAV are the most reliable formats; M4A and OGG decoding depends on your browser. These are provisional limits, not a guarantee for every device."
+    },
+    {
+      "question": "Is my audio uploaded?",
+      "answer": "Audio is decoded, previewed and exported on this device using Web Audio and a locally served processing engine. No account is needed. The optional local library stores only finished audio you explicitly choose to save in this browser."
+    },
+    {
+      "question": "What can I download?",
+      "answer": "MP3 at 128 or 320 kbps, or PCM 16-bit WAV. The export uses your speed, pitch behavior and trim range. Higher bitrate or WAV does not improve a poor original recording."
+    },
+    {
+      "question": "Can I process several recordings?",
+      "answer": "Yes. Batch exports below accepts up to 10 uniquely named files and processes them one at a time with the current effect and format. Batch uses each whole recording rather than the single-track trim range."
+    },
+    {
+      "question": "How is this different from Sped Up or Nightcore?",
+      "answer": "This tool supports both slower and faster playback and a choice to retain pitch. Sped Up focuses on faster, higher music effects. Nightcore adds brightness, bass and reverb controls. Each has its own page."
+    },
+    {
+      "question": "Why can I not start the preview?",
+      "answer": "Press Play preview once to allow audio playback. A current browser with Web Audio Worklet support is required over HTTPS or localhost. If the engine cannot load, the tool reports an error instead of silently exporting with the wrong pitch behavior."
+    },
+    {
+      "question": "Does it change the song key independently?",
+      "answer": "No. This page changes speed and lets you retain pitch or link it to speed. Use the separate Change Audio Pitch tool to shift musical key; its current duration restoration remains experimental."
     }
   ]
 }

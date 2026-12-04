@@ -1,19 +1,52 @@
 {
   "title": "Slowed + Reverb Audio Editor, Vaporwave Style | Voicetosong",
   "description": "Slow an audio file, lower its pitch and add soft reverb for a Vaporwave-style mood. Preview and download an MP3 locally in your browser.",
-  "h1": "Let the sound linger a little longer.",
-  "heroText": "Make a slowed and reverbed version of your own audio at 0.80× speed. The pitch falls with it. Preview and download the MP3.",
+  "h1": "Slowed + Reverb Song Maker",
+  "heroText": "Slow the pace. Give your track more space. Upload audio, preview live, adjust speed and reverb, then export an MP3 in your browser.",
   "ctas": [],
   "sections": [
     {
       "id": "how-slowed-reverb-works",
       "title": "Slowed + Reverb, with room to breathe",
-      "body": "This tool plays audio at 0.80× speed, so the pitch falls with it. A gentle low-pass filter and convolution reverb add a hazy, Vaporwave-inspired feel. It is an audio effect, not an automatic remix or a full Vaporwave production."
+      "body": "Choose a speed from 50% to 95%, starting at 80%. Pitch falls with speed. A soft low-pass filter and adjustable convolution reverb add a spacious feel. This is an audio effect, not a full Vaporwave production."
     }
   ],
   "faq": [
-    { "question": "Does slowing down lower the pitch?", "answer": "Yes. Speed and pitch move together in this editor. The displayed semitone shift is an estimate." },
-    { "question": "Is the reverb really applied to the audio?", "answer": "Yes. The browser renders a new audio file with a soft convolution reverb and a short tail after the original sound ends." },
-    { "question": "Is my audio uploaded?", "answer": "No. Processing and MP3 export happen locally in your browser. Use audio you made or have permission to edit." }
+    {
+      "question": "Does slowing down lower the pitch?",
+      "answer": "Yes. Speed and pitch move together in this editor. The displayed semitone shift is an estimate."
+    },
+    {
+      "question": "Is the reverb really applied to the audio?",
+      "answer": "Yes. The browser renders a new audio file with a soft convolution reverb and a short tail after the original sound ends."
+    },
+    {
+      "question": "Is my audio uploaded?",
+      "answer": "No. Processing and MP3 export happen locally in your browser. Use audio you made or have permission to edit."
+    },
+    {
+      "question": "Can I adjust the effect while listening?",
+      "answer": "Yes. Choose a file, press play, then move the speed and reverb sliders. The MP3 export uses the same settings."
+    },
+    {
+      "question": "What files can I use?",
+      "answer": "Use audio you own or have permission to edit, up to 10 minutes and under 30 MB. MP3 and WAV are the most reliable formats. These are provisional limits; processing time and memory use depend on your device."
+    },
+    {
+      "question": "Why is the download longer?",
+      "answer": "Slowing playback increases duration. At 80%, a 3-minute recording becomes 3 minutes 45 seconds, plus the 2.2-second reverb tail."
+    },
+    {
+      "question": "What format is exported?",
+      "answer": "Choose MP3 at 128 or 320 kbps, or PCM 16-bit WAV. Listen to the rendered result before downloading. Higher bitrate or WAV does not recover quality missing from the original."
+    },
+    {
+      "question": "Can I adjust the volume?",
+      "answer": "Yes. Output volume changes the live effect and the exported file. The Reset effect button restores 80% speed, 28% reverb and 100% output volume."
+    },
+    {
+      "question": "Can I jump to a different part of the song?",
+      "answer": "Click the waveform or seek with the audio player controls. Adjust the speed and reverb while listening to compare different parts of your recording."
+    }
   ]
 }
