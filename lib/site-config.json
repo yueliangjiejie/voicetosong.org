@@ -380,8 +380,8 @@
     {
       "path": "/change-audio-speed/",
       "contentKey": "change-audio-speed",
-      "title": "Change Audio Speed Online | Voicetosong",
-      "description": "Set audio speed from 0.5× to 2×. Pitch changes with speed. Preview and download an MP3 in your browser.",
+      "title": "Change Audio Speed Online — Keep Pitch or Tape Mode | Voicetosong",
+      "description": "Slow down or speed up audio from 0.5× to 2×. Keep the original pitch or choose tape mode, preview live, and export MP3 or WAV on your device.",
       "index": true,
       "canonical": "/change-audio-speed/",
       "navLabel": "Change Audio Speed Online",
@@ -392,8 +392,8 @@
     {
       "path": "/change-audio-pitch/",
       "contentKey": "change-audio-pitch",
-      "title": "Change Audio Pitch Online | Voicetosong",
-      "description": "Shift pitch up or down by six semitones while keeping approximately the original duration. Preview and download an MP3 in your browser.",
+      "title": "Change Audio Pitch Online — Pitch Shifter | Voicetosong",
+      "description": "Raise or lower audio pitch without changing speed. Preview live, adjust up to 12 semitones and download MP3 or WAV locally in your browser.",
       "index": true,
       "canonical": "/change-audio-pitch/",
       "navLabel": "Change Audio Pitch Online",
