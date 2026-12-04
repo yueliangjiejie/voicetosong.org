@@ -166,7 +166,8 @@ export function SiteFooter({ config }: { config?: SiteConfig }) {
             <time dateTime="2026-11-30">30 November 2026</time>
           </p>
           <p>
-            Built by <a href="https://tanlulu.com/">Tanlulu</a>
+            Built by <a href="https://tanlulu.com/">Tanlulu</a> · Made with{" "}
+            <a href="https://shipsite.ai" rel="noopener">ShipSite.ai</a>
           </p>
         </div>
         <div className="footer-apphook">

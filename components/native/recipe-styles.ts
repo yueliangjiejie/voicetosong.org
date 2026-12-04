@@ -349,14 +349,16 @@ textarea.input{min-height:140px;padding:12px;resize:vertical;line-height:1.5}
 .guide-hero h1{font-size:clamp(2rem,4vw,3rem);line-height:1.08;margin:0 0 12px;max-width:22ch}
 .guide-lead{margin:0;max-width:60ch;color:var(--ink-soft,#C9D8D1);font-size:1.0625rem;line-height:1.6}
 .guide-cta{margin:18px 0 0}
-.guide-grid{display:grid;grid-template-columns:minmax(0,72ch) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:start;padding-bottom:clamp(40px,6vw,72px)}
+.guide-grid{display:grid;grid-template-columns:minmax(0,72ch) minmax(190px,1fr);gap:clamp(32px,5vw,72px);align-items:start;padding-bottom:clamp(40px,6vw,72px)}
+.guide-grid>*{min-width:0}
 .guide-body section + section{margin-top:clamp(28px,4vw,44px)}
 .guide-body h2{font-size:1.375rem;line-height:1.25;margin:0 0 10px}
 .guide-body p{margin:0 0 14px;line-height:1.7;max-width:72ch}
 .guide-aside{background:var(--panel);border-radius:16px;padding:20px 22px}
 .guide-aside h2{font-size:.9375rem;margin:0 0 8px;color:var(--text)}
-.guide-aside ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.guide-aside a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink)}
+.guide-aside ul{list-style:none;margin:0;padding:0;display:grid;gap:2px;min-width:0}
+.guide-aside li{min-width:0}
+.guide-aside a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere;color:var(--ink)}
 @media (max-width:900px){.guide-grid{grid-template-columns:minmax(0,1fr)}}
 
 /* --- page fixes: form fields, billing toggle, share + not-found --- */
@@ -503,7 +505,7 @@ a{color:#245EAA}
 .btn{border-radius:10px;font-weight:650;transition:background-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease}
 .btn--primary,.tier-cta--free,.play-btn{background:#2878E8;color:#fff;box-shadow:0 4px 14px rgba(40,120,232,.2)}
 .btn--primary:hover,.tier-cta--free:hover,.play-btn:hover{background:#1769D6;color:#fff;box-shadow:0 7px 18px rgba(40,120,232,.25);transform:translateY(-1px)}
-.btn--primary[aria-disabled="true"],.btn--primary:disabled{background:#B7CBE3;color:#263F5D;box-shadow:none;opacity:1}
+.btn--primary[aria-disabled="true"],.btn--primary:disabled{background:#245BFF;color:#fff;box-shadow:none;opacity:.62}
 .btn--secondary,.btn--quiet{background:#EAF1F9;color:#2F4B6C;border:1px solid #D8E3EF}
 .btn--secondary:hover,.btn--quiet:hover{background:#DEEAF7;color:#193D68}
 .tool-primary-zone .btn--primary{min-height:54px;border-radius:12px;font-size:16px}
