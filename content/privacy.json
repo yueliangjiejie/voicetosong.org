@@ -22,7 +22,7 @@
         },
         {
           "title": "The songs it makes",
-          "body": "Each finished track is saved with its share link and play count so the link keeps working. That is what /share/:id/ shows to whoever you send it to."
+          "body": "Each finished track is saved with its share link and play count so the link keeps working. That is the read-only song page a shared link opens for whoever you send it to."
         },
         {
           "title": "The account and the plan",

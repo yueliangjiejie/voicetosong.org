@@ -33,7 +33,7 @@
     {
       "id": "listening",
       "title": "Listening and sharing",
-      "body": "The player is the same one the maker heard on the result screen, so the shared file is the finished track rather than a preview of it.",
+      "body": "The player is the same one the maker heard on the result screen, so the shared link plays the finished song in full, as a playable preview; the MP3 file of it is what a plan unlocks.",
       "items": [
         {
           "title": "Phone or desktop",
