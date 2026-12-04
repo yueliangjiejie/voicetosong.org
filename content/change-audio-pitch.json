@@ -1,28 +1,66 @@
 {
-  "title": "Change Audio Pitch Online | Voicetosong",
-  "description": "Shift your audio up or down by up to six semitones while keeping approximately the original length.",
-  "h1": "Change the key, keep the time.",
-  "heroText": "Experimental pitch shifting in your browser. Preview changes, then render a version with approximately restored duration. Listen for artifacts before downloading.",
+  "title": "Change Audio Pitch Online \u2014 Pitch Shifter | Voicetosong",
+  "description": "Raise or lower audio pitch without changing speed. Preview live, adjust up to 12 semitones and download MP3 or WAV locally in your browser.",
+  "h1": "Change Audio Pitch",
+  "heroText": "Find a comfortable key. Raise or lower your song or voice without changing its speed. Hear adjustments live, then download MP3 or WAV.",
   "ctas": [],
   "sections": [
     {
       "id": "how-it-works",
-      "title": "How pitch shifting works",
-      "body": "The browser resamples the audio to change pitch, then restores approximately the original duration. Processing may add audible artifacts, especially on complex music."
+      "title": "Change pitch in three steps",
+      "body": "Choose or drop your audio, press Play preview and move the pitch slider. Export when it sounds right. Your file stays in this browser."
+    },
+    {
+      "id": "semitones",
+      "title": "Find the right range for your voice",
+      "body": "Try one or two semitones down for a high backing track, or up for a lower one. Twelve semitones make an octave. The slider supports 0.1-semitone adjustments; the buttons move one semitone at a time."
+    },
+    {
+      "id": "practice",
+      "title": "Transpose without changing the pace",
+      "body": "Keep the original tempo for singing practice, instrumental play-along or voice experiments. Need a different tempo instead? Use our separate Change Audio Speed tool."
     }
   ],
   "faq": [
     {
+      "question": "Does changing pitch change the speed?",
+      "answer": "No. This tool shifts pitch at the original speed in both preview and export. WAV output keeps the selected source duration; MP3 encoding can add a small amount of padding."
+    },
+    {
+      "question": "How far can I shift the pitch?",
+      "answer": "From \u221212 to +12 semitones: one octave down or up. Start with small shifts, especially for vocals and complex mixes."
+    },
+    {
+      "question": "Can I fine-tune the pitch?",
+      "answer": "Yes. Drag the slider in 0.1-semitone steps. Use \u22121 and +1 for whole semitones, and Reset to return to the original pitch."
+    },
+    {
+      "question": "Can I hear changes before exporting?",
+      "answer": "Yes. Choose a file and press Play preview. Move the pitch slider while it plays. The waveform and position slider let you find a section; the original player provides a comparison."
+    },
+    {
+      "question": "Does it detect the musical key or BPM?",
+      "answer": "No. The number is the pitch shift you choose, not a detected musical key. If you know the original key, count semitones to the key you want."
+    },
+    {
+      "question": "Which files can I use?",
+      "answer": "Use audio you own or have permission to edit, up to 10 minutes and under 30 MB. MP3 and WAV are the most reliable; M4A and OGG depend on browser decoding support. Processing capacity depends on your device."
+    },
+    {
       "question": "Is my audio uploaded?",
-      "answer": "No. The file is decoded, processed, previewed and encoded locally in your browser."
+      "answer": "No. Decoding, preview, pitch shifting and encoding happen locally in your browser. Saved presets and library files stay in this browser and do not sync across devices."
     },
     {
-      "question": "What files can I use?",
-      "answer": "Use audio you own or have permission to edit, up to 10 minutes and under 30 MB. MP3 and WAV are the most reliable formats. These are provisional limits; processing time and memory use depend on your device."
+      "question": "What can I download?",
+      "answer": "MP3 at 128 or 320 kbps, or uncompressed 16-bit stereo WAV. A higher bitrate or WAV cannot restore detail missing from the source."
     },
     {
-      "question": "Does the live preview preserve speed?",
-      "answer": "No. The live preview uses playback-rate pitch shifting and changes speed. The export applies experimental duration restoration. Listen to the rendered result; this is not yet a professional time-stretching engine."
+      "question": "Will the audio sound exactly like the original?",
+      "answer": "Pitch shifting processes the sound. Large shifts can introduce artifacts and change vocal character; this is not a voice-cloning or formant-preserving tool. Listen before downloading."
+    },
+    {
+      "question": "Is an account required?",
+      "answer": "No. These local audio features are currently free to use. A current browser with AudioWorklet support is needed over HTTPS or localhost."
     }
   ]
 }

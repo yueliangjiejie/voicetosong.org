@@ -30,7 +30,13 @@ export async function createSpeedNode(context: BaseAudioContext): Promise<Stretc
 export function speedSemitones(rate: number, keepPitch: boolean): number {
   return keepPitch ? 0 : 12 * Math.log2(rate);
 }
-export async function renderSpeed(input: AudioBuffer, rate: number, keepPitch: boolean, signal: AbortSignal): Promise<AudioBuffer> {
+export function renderSpeed(input: AudioBuffer, rate: number, keepPitch: boolean, signal: AbortSignal): Promise<AudioBuffer> {
+  return renderStretch(input, rate, speedSemitones(rate, keepPitch), signal);
+}
+export function renderPitch(input: AudioBuffer, semitones: number, signal: AbortSignal): Promise<AudioBuffer> {
+  return renderStretch(input, 1, semitones, signal);
+}
+async function renderStretch(input: AudioBuffer, rate: number, semitones: number, signal: AbortSignal): Promise<AudioBuffer> {
   signal.throwIfAborted();
   const context = new OfflineAudioContext(2, Math.max(1, Math.round(input.length / rate)), input.sampleRate);
   const node = await createSpeedNode(context);
@@ -41,7 +47,7 @@ export async function renderSpeed(input: AudioBuffer, rate: number, keepPitch: b
     await node.addBuffers([left, right]);
     signal.throwIfAborted();
     node.connect(context.destination);
-    await node.schedule({ output: 0, input: 0, active: true, rate, semitones: speedSemitones(rate, keepPitch) });
+    await node.schedule({ output: 0, input: 0, active: true, rate, semitones });
     const rendered = await context.startRendering();
     signal.throwIfAborted();
     return rendered;

@@ -9,7 +9,7 @@ ShipSite is the sole production publisher. Merge existing source commits; do not
 ## Implemented
 
 - Five separate tools, navigation and related-tool links. Sped Up has a live waveform, seek, original comparison, quick speeds and estimated duration; Nightcore and Slowed + Reverb have live effect controls.
-- Deterministic convolution impulse; matching preview/export filter and gain settings. Pitch duration-restoration remains explicitly experimental; its live preview does not restore duration.
+- Deterministic convolution impulse; matching preview/export filter and gain settings. Pitch preview and export now use the same Signalsmith engine at rate 1 (see pitch acceptance below).
 - Real stage labels for decode/render; sample-based progress only for MP3 encoding. Worker encoding is terminated on cancel. Non-interruptible browser decode/render is allowed to finish but aborted output is discarded; no immediate resource-release promise.
 - MP3 128/320 kbps and PCM 16-bit WAV; WAV uses the decoded processing sample rate, which can differ from the input sample rate because of browser decoding. No source-quality restoration claims.
 - Single-track trim uses original-source seconds before applying effects. Zero end means full track. Preview respects the range via media controls; export cuts at sample boundaries. HTML media preview boundary stopping is not sample accurate.
@@ -46,7 +46,7 @@ Reproducible browser smoke: serve built `dist` on 127.0.0.1:3000, start isolated
 
 ## Later phases
 
-Change Audio Speed now uses the pinned official signalsmith-stretch 1.3.2 Web Audio runtime (MIT) for both preview and export, with an optional keepPitch field in per-tool presets. Original pitch is retained by default; tape mode uses a semitone shift of 12 × log2(rate). Runtime is self-hosted with its complete LICENSE.txt and SOURCE.txt under public/vendor/signalsmith-stretch-1.3.2. No model weights or remote processing API are involved. Older saved speed presets without keepPitch default to true. Change Audio Pitch still uses experimental overlap-add restoration; this change does not replace or certify that separate tool.
+Change Audio Speed now uses the pinned official signalsmith-stretch 1.3.2 Web Audio runtime (MIT) for both preview and export, with an optional keepPitch field in per-tool presets. Original pitch is retained by default; tape mode uses a semitone shift of 12 × log2(rate). Runtime is self-hosted with its complete LICENSE.txt and SOURCE.txt under public/vendor/signalsmith-stretch-1.3.2. No model weights or remote processing API are involved. Older saved speed presets without keepPitch default to true. Change Audio Pitch was subsequently migrated to this engine; see pitch acceptance below.
 
 Existing MP3 encoder @breezystack/lamejs 1.2.7 declares LGPL-3.0 (repository https://github.com/shijinyu/lamejs); package code is unmodified. Record and fulfill distribution/source/notice requirements before production acceptance. Do not confuse it with a CC BY-NC model. No model weights are used.
 
@@ -72,3 +72,10 @@ After repeated-use data: decide whether a subscription, one-time purchase or ano
 - Initial view measured at 1365×768: upload bottom ~283px, speed slider ~409px, primary export button ~762px. At 390×844: ~292px / ~436px / ~773px. These are browser emulation measurements, not physical device acceptance.
 - The runtime-request failure test reported explicit errors for both preview and export, leaving no playable result. No silent tape fallback is allowed.
 - Remaining: real music listening, physical iOS/Android and Safari, larger-file performance, and ShipSite merged-preview review. No production approval is implied.
+
+## Change Audio Pitch acceptance — 2026-12-04
+
+- Dedicated pitch page, visible ±12-semitone slider at 0.1 increments, whole-semitone buttons and reset. Same-speed waveform preview, original comparison, file information and drag/drop. Existing WAV/MP3 exports, trim, local presets/library and batch use the new engine. No key/BPM detection claims.
+- Removed the older overlap-add duration restoration. Both live and offline processing use Signalsmith Stretch 1.3.2 at rate 1 with the chosen semitone shift.
+- `npm run build` passed. `checks/audio-pitch-browser.cjs` passed on the production export: stereo 440/660 Hz input shifted by −12, −2, 0, +2.1 and +12 semitones, output frequency within 3 Hz and WAV duration within one sample of 3 seconds; non-silent stereo PCM. Live updates while playing, original comparison and 390px no-overflow also passed with no browser errors.
+- Evidence: system temporary directory `voicetosong-audio-check-u0puI3` (WAVs and screenshots). This is synthetic signal verification, not a real-song listening or physical mobile/Safari acceptance. Real music quality, long-track resource use and physical-device checks remain pending. Production has not been published.

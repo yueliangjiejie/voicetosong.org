@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createSpeedNode, speedSemitones, type StretchNode } from '@/lib/audio/speed-engine';
 
 const clock = (t: number) => `${Math.floor(Math.max(0, t) / 60)}:${String(Math.floor(Math.max(0, t) % 60)).padStart(2, '0')}`;
-export default function SpeedLivePreview({ buffer, sourceUrl, rate, keepPitch, start, end, peaks, busy }: {
-  buffer: AudioBuffer; sourceUrl: string; rate: number; keepPitch: boolean; start: number; end: number; peaks: number[]; busy: boolean;
+export default function SpeedLivePreview({ buffer, sourceUrl, rate, keepPitch, start, end, peaks, busy, pitch }: {
+  buffer: AudioBuffer; sourceUrl: string; rate: number; keepPitch: boolean; start: number; end: number; peaks: number[]; busy: boolean; pitch?: number;
 }) {
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -14,8 +14,9 @@ export default function SpeedLivePreview({ buffer, sourceUrl, rate, keepPitch, s
   const original = useRef<HTMLAudioElement | null>(null);
   const playingRef = useRef(false);
   const positionRef = useRef(0);
-  const latest = useRef({ rate, keepPitch, start, end });
-  latest.current = { rate, keepPitch, start, end };
+  const shift = pitch ?? speedSemitones(rate, keepPitch);
+  const latest = useRef({ rate, keepPitch, start, end, shift });
+  latest.current = { rate, keepPitch, start, end, shift };
   const active = useRef(true);
   const playRequest = useRef(0);
   useEffect(() => {
@@ -33,12 +34,12 @@ export default function SpeedLivePreview({ buffer, sourceUrl, rate, keepPitch, s
     const next = Math.max(bounds.start, Math.min(limit, at));
     positionRef.current = next; setPosition(next);
     const p = player.current;
-    if (p) void p.node.schedule({ input: next, output: p.context.currentTime, active: playingRef.current, rate: bounds.rate, semitones: speedSemitones(bounds.rate, bounds.keepPitch) });
+    if (p) void p.node.schedule({ input: next, output: p.context.currentTime, active: playingRef.current, rate: bounds.rate, semitones: bounds.shift });
   };
   useEffect(() => {
     const p = player.current;
-    if (p) void p.node.schedule({ output: p.context.currentTime, rate, semitones: speedSemitones(rate, keepPitch), active: playingRef.current });
-  }, [rate, keepPitch]);
+    if (p) void p.node.schedule({ output: p.context.currentTime, rate, semitones: shift, active: playingRef.current });
+  }, [rate, keepPitch, shift]);
   useEffect(() => { stop(); seek(start); }, [start, end]);
   useEffect(() => { if (busy) { stop(); original.current?.pause(); } }, [busy]);
   const toggle = async () => {
@@ -75,7 +76,7 @@ export default function SpeedLivePreview({ buffer, sourceUrl, rate, keepPitch, s
       const at = positionRef.current >= limit ? bounds.start : Math.max(bounds.start, positionRef.current);
       // Ignore old time notifications until the worklet acknowledges the new position.
       playingRef.current = false;
-      await p.node.schedule({ output: p.context.currentTime, input: at, active: true, rate: bounds.rate, semitones: speedSemitones(bounds.rate, bounds.keepPitch) });
+      await p.node.schedule({ output: p.context.currentTime, input: at, active: true, rate: bounds.rate, semitones: bounds.shift });
       if (!active.current || request !== playRequest.current) {
         if (active.current) void p.node.schedule({ active: false, output: p.context.currentTime });
         return;
@@ -85,14 +86,14 @@ export default function SpeedLivePreview({ buffer, sourceUrl, rate, keepPitch, s
     finally { if (active.current) setLoading(false); }
   };
   return <div className="speed-preview">
-    <div className="effects-preview-heading"><strong>Live preview</strong><span>{rate.toFixed(2)}× · {keepPitch ? 'Keep pitch' : 'Tape mode'}</span></div>
+    <div className="effects-preview-heading"><strong>Live preview</strong><span>{pitch !== undefined ? `${pitch > 0 ? '+' : ''}${pitch} semitones · Same speed` : `${rate.toFixed(2)}× · ${keepPitch ? 'Keep pitch' : 'Tape mode'}`}</span></div>
     <svg viewBox="0 0 720 96" aria-label="Audio waveform; seek with the playback position slider" role="img" onClick={e => { const r = e.currentTarget.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * buffer.duration); }}>
       {peaks.map((v, i) => <line key={i} x1={i * 4 + 2} x2={i * 4 + 2} y1={48 - Math.max(1, v * 44)} y2={48 + Math.max(1, v * 44)} style={{ stroke: i / peaks.length <= position / buffer.duration ? '#245bff' : '#b7c9ff' }} />)}
     </svg>
     <button className="speed-play" type="button" onClick={() => void toggle()} disabled={busy || loading}>{loading ? 'Loading local engine…' : playing ? 'Pause preview' : 'Play preview'}</button>
     <label htmlFor="speed-seek">Source position <span>{clock(position)} / {clock(buffer.duration)}</span></label>
     <input id="speed-seek" type="range" min={start} max={end || buffer.duration} step="0.05" value={position} onChange={e => seek(Number(e.target.value))} disabled={busy} />
-    <p>Move the speed slider or pitch switch while listening. Changes use the same engine as the export. Extreme speeds can introduce artifacts.</p>
+    <p>{pitch !== undefined ? 'Move the pitch slider while listening. Preview and export use the same engine at the original speed. Large shifts can introduce artifacts.' : 'Move the speed slider or pitch switch while listening. Changes use the same engine as the export. Extreme speeds can introduce artifacts.'}</p>
     {error ? <p role="alert" className="effects-error">{error}</p> : null}
     <details className="speed-original"><summary>Compare original audio · 1×</summary>
     <audio ref={original} controls src={sourceUrl} onPlay={() => { stop(); if (busy) original.current?.pause(); }} aria-label="Original audio at normal speed" />
