@@ -8,7 +8,7 @@ One line per entry: `- date · what — why: reason (from where)`.
 An owner decision that relays your words reads `- date · intent — owner's words: "…" — examples, not rules: … — why: …`: your words kept verbatim, the intent in one sentence, and what you named only as an example.
 
 ## Owner decisions
-_(none yet)_
+- 2026-12-04 · GitHub yueliangjiejie/voicetosong.org 是唯一源码；Codex 已提交的功能（音效工具等）必须经 Git 合并进 ShipSite 工作树，保留双方有效修改，禁止凭描述重新生成同功能；同一批文件一次只有一方写；每次发布前记录源 SHA、预览版本、QA 与生产版本，等站长确认后才发布。 — owner's words: "分工：Codex 负责定点代码修复、工具实现与审阅；ShipSite 负责同步同一 Git 提交、预览构建、质检和唯一生产发布；同一批文件一次只有一方写。保留 ShipSite 后续有效修改，采用 Git 合并已有代码，禁止凭描述重新生成同功能。发布前记录源 SHA、预览版本、QA 和生产版本，待站长确认。" — why: 站长要求 Codex 与 ShipSite 协调，避免重复耗费模型额度和旧版覆盖新版（2026-12-04 站长原话）。 (from dijiang:turn_e074512cc7be4f2ab503)
 
 ## Never do
 - 2026-12-02 · Never link site copy to the template route /share/:id/ (or any /share/ path that has no song): the share page is a dynamic read-only route a visitor's share action creates. Describe it in words until a real song exists. — why: run_2aec5dca-cb1 QA: home step 5 linked /share/:id/ as an example, and every click landed on the SharePlayer "That link doesn't point to a shared song" state; /share/ alone is 404. (from run_2aec5dca-cb1-infra-qa)

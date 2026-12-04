@@ -540,7 +540,7 @@ export default function VoiceToSongTool({
       // is still away, the visitor gets the same honest notice — shown after the
       // working state has been visible for a beat.
       if (connected === false) {
-        const again = await fetch("/api/me", { cache: "no-store" })
+        const again = await fetch("/api/generate/status", { cache: "no-store" })
           .then((res) => (res.ok ? (res.json() as Promise<{ connected?: boolean }>) : null))
           .catch(() => null);
         if (!again || again.connected === false) {
