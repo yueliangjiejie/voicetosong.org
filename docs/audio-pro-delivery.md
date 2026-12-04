@@ -46,8 +46,29 @@ Reproducible browser smoke: serve built `dist` on 127.0.0.1:3000, start isolated
 
 ## Later phases
 
-No new pitch/time-stretch dependency has been added. Research candidate SoundTouchJS has materially different APIs/licenses across versions; pin and inspect the actual package before adoption. A search result or upstream landing page is not a completed license audit. Existing overlap-add pitch restoration remains experimental. Algorithm replacement requires commercial-use-compatible licensing, source/notice obligations review, CPU/memory tests, and music listening tests before professional claims.
+Change Audio Speed now uses the pinned official signalsmith-stretch 1.3.2 Web Audio runtime (MIT) for both preview and export, with an optional keepPitch field in per-tool presets. Original pitch is retained by default; tape mode uses a semitone shift of 12 × log2(rate). Runtime is self-hosted with its complete LICENSE.txt and SOURCE.txt under public/vendor/signalsmith-stretch-1.3.2. No model weights or remote processing API are involved. Older saved speed presets without keepPitch default to true. Change Audio Pitch still uses experimental overlap-add restoration; this change does not replace or certify that separate tool.
 
 Existing MP3 encoder @breezystack/lamejs 1.2.7 declares LGPL-3.0 (repository https://github.com/shijinyu/lamejs); package code is unmodified. Record and fulfill distribution/source/notice requirements before production acceptance. Do not confuse it with a CC BY-NC model. No model weights are used.
 
 After repeated-use data: decide whether a subscription, one-time purchase or another model is justified. Competitor $6/month is a reference only. Future payment work requires server-validated entitlements, recovery, idempotent webhooks, expiry/refund rules; downloaded files and local audio are not deleted on expiry. Accounts, cloud library, playlists, sharing and extensions require a separate approved design.
+
+
+## Change Audio Speed — implementation update
+
+- Explicit title, independent file toolbar (name/duration/size/change), single-file drag/drop, settings left and live preview right on desktop, stacked touch layout on mobile. Slower/faster range remains 0.5×–2×.
+- Default Keep the pitch switch; tape mode when off. Same pinned Signalsmith engine in real-time AudioWorklet and OfflineAudioContext export. Original at 1× uses a separate player; starting it stops the effect and vice versa.
+- Live seeking, quick speeds, reset, explicit MP3/WAV output, existing trim/presets/library/batch retained. Content covers practice, speech, quality boundaries and 10-minute/30MB provisional limit. No M4A export or 200MB claim.
+- `node checks/audio-speed-browser.cjs` provides production-browser PCM verification: stereo input 440/660 Hz; preserve 0.5× → 6 s near 440/660 Hz; preserve 2× → 1.5 s near 440/660 Hz; tape 0.5× → 6 s near 220/330 Hz; tape 1.5× → 2 s near 660/990 Hz. It also checks real-time position updates, original/effect mutual pause and mobile overflow.
+- Blocking the runtime request was explicitly tested: preview and export show errors and no output becomes playable. Browser initialization has a 15-second timeout; there is no silent change to tape mode on failure.
+- Production static build and desktop Chromium are verified; music listening, Safari and physical mobile testing remain outstanding. The simple test tones do not establish music quality or low-memory performance.
+- Official package / source: https://www.npmjs.com/package/signalsmith-stretch/v/1.3.2 and https://github.com/Signalsmith-Audio/signalsmith-stretch. Exact tarball integrity is in package-lock.json. The runtime JS is unmodified.
+
+
+### Speed changer final checks
+
+- Fixed a real-time-only processor issue: the upstream inactive branch expects an input list. Use its default one input (unconnected), not zero inputs, so pause/resume does not kill playback. Offline export is not sufficient to catch this issue.
+- Worklet start now waits for the schedule acknowledgement before accepting position updates, preventing stale end-of-track notifications from stopping a replay.
+- Production Chrome: all four stereo PCM rate/pitch checks passed, plus changing pitch behavior during playback, pause/resume, original/effect mutual exclusion, replay after end, restoring keepPitch via preset, and mobile no-overflow.
+- Initial view measured at 1365×768: upload bottom ~283px, speed slider ~409px, primary export button ~762px. At 390×844: ~292px / ~436px / ~773px. These are browser emulation measurements, not physical device acceptance.
+- The runtime-request failure test reported explicit errors for both preview and export, leaving no playable result. No silent tape fallback is allowed.
+- Remaining: real music listening, physical iOS/Android and Safari, larger-file performance, and ShipSite merged-preview review. No production approval is implied.

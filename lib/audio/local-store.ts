@@ -1,4 +1,4 @@
-export type EffectSettings = { rate: number; volume: number; bass: number; room: number; semitones: number };
+export type EffectSettings = { rate: number; volume: number; bass: number; room: number; semitones: number; keepPitch?: boolean };
 export type SavedPreset = { id: string; version: 1; mode: string; name: string; settings: EffectSettings; isDefault: boolean };
 export type LibraryItem = { id: string; version: 1; mode: string; name: string; settings: EffectSettings; format: string; duration: number; createdAt: number; blob: Blob };
 const database = () => new Promise<IDBDatabase>((resolve, reject) => {

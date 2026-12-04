@@ -770,3 +770,69 @@ body{letter-spacing:0;line-height:1.65}
 .audio-export-options{padding:12px;margin-top:12px}.audio-export-options summary{font-size:14px;cursor:pointer}
 .effects-sped-up .effects-render{min-height:48px;margin-top:12px;font-size:16px}
 }
+
+/* Speed changer: a focused settings + live-preview workbench. */
+.speed-tool-page .effects-hero-inner{padding-top:28px}
+.speed-tool-page .effects-hero h1{font-size:clamp(34px,4vw,52px);max-width:none;letter-spacing:-.035em}
+.speed-tool-page .effects-lead{max-width:70ch;font-size:17px}
+.effects-speed-studio .effects-workspace{gap:24px;padding:24px}
+.effects-speed-studio .effects-input{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding-bottom:18px;border-bottom:1px solid #d7e0f4}
+.effects-speed-studio .effects-input>.effects-step,.effects-speed-studio .effects-input>h2,.effects-speed-studio .effects-input>p{display:none}
+.effects-speed-studio .effects-file-button{margin:0;min-height:44px;font-size:16px;padding:10px 18px}
+.effects-speed-studio .effects-file-name{margin:0;flex:1;min-width:150px}.effects-speed-studio .effects-file-name strong{display:block;font-size:16px;color:#172b55}
+.effects-speed-studio .effects-input.is-dragging{background:#e9f0ff;outline:2px dashed #245bff;outline-offset:6px}
+.effects-speed-studio .effects-settings{margin-top:0;grid-column:1;grid-row:2}
+.effects-speed-studio .speed-preview-slot{grid-column:2;grid-row:2;min-width:0}
+.effects-speed-studio .audio-export-options{padding:12px 0;border:0;border-top:1px solid #d7e0f4;border-radius:0;margin-top:12px}
+.effects-speed-studio .audio-export-options>summary{font-weight:700;cursor:pointer}
+.effects-speed-studio .audio-export-options>p{font-size:13px;margin:8px 0}
+.effects-speed-studio .audio-export-options label{margin:10px 0 6px;font-size:14px}
+.effects-speed-studio .audio-trim{margin-top:12px;font-size:14px}.effects-speed-studio .audio-trim summary{cursor:pointer}
+.effects-speed-studio .effects-render{margin-top:0;min-height:48px}
+.speed-preview,.speed-preview-placeholder{padding:24px;border:1px solid #cfdaff;border-radius:18px;background:linear-gradient(135deg,#f5f8ff,#fff)}
+.speed-preview-placeholder{min-height:200px;display:flex;flex-direction:column;justify-content:center;text-align:center;color:#425674}
+.speed-preview svg{width:100%;height:100px;stroke-width:2;cursor:crosshair;display:block;margin:16px 0}
+.speed-preview .speed-play{min-height:44px;padding:10px 20px;border:0;border-radius:12px;background:#245bff;color:white;font-weight:700;cursor:pointer}
+.speed-preview label{display:flex;justify-content:space-between;gap:8px;margin:20px 0 6px;font-size:14px;color:#425674}
+.speed-preview input[type=range]{width:100%;accent-color:#245bff;min-height:28px}
+.speed-preview audio{width:100%;display:block}
+.speed-preview h3{font-size:16px;color:#172b55;margin:24px 0 12px}
+.speed-preview p{font-size:14px;line-height:1.6;color:#425674}
+.speed-pitch-toggle{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid #e2e9ff;margin-top:12px!important}
+.speed-pitch-toggle input{width:44px;height:24px;accent-color:#245bff;cursor:pointer}
+.effects-speed-studio .effects-settings>.audio-settings-fields>p{font-size:14px;line-height:1.5;margin:8px 0}
+@media(min-width:761px){.effects-speed-studio .effects-workspace{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}}
+@media(max-width:760px){
+.effects-speed-studio .effects-workspace{grid-template-columns:1fr;gap:18px;padding:18px}
+.effects-speed-studio .effects-settings,.effects-speed-studio .speed-preview-slot{grid-column:1;grid-row:auto}
+.effects-speed-studio .effects-settings{order:2}.effects-speed-studio .speed-preview-slot{order:3}.effects-speed-studio .effects-input{order:1}
+.speed-preview,.speed-preview-placeholder{padding:18px}
+.speed-tool-page .effects-lead{font-size:14px}.speed-tool-page .effects-hero-inner{padding-top:18px}
+}
+
+.effects-speed-studio .effects-input{flex-direction:row}
+.effects-speed-studio .audio-settings-fields>label:first-child{margin-top:0}
+.effects-speed-studio .audio-settings-fields>.effects-quick-controls{margin:10px 0}
+.effects-speed-studio .audio-settings-fields>.effects-quick-controls button{min-height:40px;padding:8px 12px;font-size:14px}
+.speed-original{margin-top:18px;border-top:1px solid #d7e0f4;padding-top:14px}
+.speed-original summary{cursor:pointer;font-weight:650;color:#172b55;font-size:14px;margin-bottom:12px}
+.speed-pitch-toggle input{appearance:none;flex-shrink:0;border-radius:20px;background:#acb9d1;width:42px!important;height:24px!important;min-height:24px;position:relative}
+.speed-pitch-toggle input:before{content:'';position:absolute;width:18px;height:18px;top:3px;left:3px;border-radius:50%;background:white;transition:transform .15s}
+.speed-pitch-toggle input:checked{background:#245bff}.speed-pitch-toggle input:checked:before{transform:translateX(18px)}
+@media(min-width:761px){.speed-tool-page .effects-hero-inner{padding-top:20px}.speed-tool-page .effects-hero h1{font-size:44px}.effects-speed-studio .effects-workspace{padding:20px;gap:20px}.speed-preview{padding:20px}.speed-preview svg{height:80px;margin:12px 0}.speed-preview p{margin:8px 0}}
+@media(max-width:760px){
+.effects-speed-studio .speed-preview-slot{order:2}.effects-speed-studio .effects-settings{order:3}
+.effects-speed-studio .speed-preview-placeholder{display:none}
+.speed-preview svg{height:48px;margin:8px 0}.speed-preview{padding:14px}.speed-preview>.effects-preview-heading{font-size:13px}
+.speed-preview>p{display:none}.speed-preview label{margin:10px 0 2px;font-size:12px}.speed-preview .speed-play{min-height:40px;padding:8px 14px;font-size:14px}
+.speed-original{margin-top:10px;padding-top:10px}.speed-original summary{margin:0;font-size:13px}.speed-original audio{margin-top:12px}
+.effects-speed-studio .effects-file-name{min-width:120px;align-self:center}
+}
+
+.speed-tool-page .effects-tool{margin-top:18px}
+.effects-speed-studio .effects-input{padding-bottom:12px}
+.effects-speed-studio .audio-export-options label[for=audio-format]{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+.effects-speed-studio .audio-export-options select{margin-top:10px}
+.effects-speed-studio .audio-trim[hidden]{display:none}
+@media(min-width:761px){.speed-tool-page .effects-hero-inner{padding-top:16px}.speed-tool-page .effects-hero h1{margin:8px 0;font-size:40px}.speed-tool-page .effects-lead{font-size:16px}}
+@media(max-width:760px){.effects-speed-studio .speed-preview-slot:has(.speed-preview-placeholder){display:none}}

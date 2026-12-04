@@ -8,7 +8,7 @@ export default function AudioEffectsPage({ content, mode }: { content: PageConte
   return (
     <>
       <SiteHeader config={siteConfig} />
-      <main id="main" className="effects-page">
+      <main id="main" className={`effects-page${mode === "speed" ? " speed-tool-page" : ""}`}>
         <section className="effects-hero">
           <div className="shell effects-hero-inner">
             <p className="effects-eyebrow">AUDIO EFFECTS · FREE IN YOUR BROWSER</p>
@@ -29,7 +29,7 @@ export default function AudioEffectsPage({ content, mode }: { content: PageConte
             <p>Choose an audio file from your device, preview the result, and keep your MP3. The file is processed in your browser.</p>
           </div>
         </section>
-        {mode === "sped-up" ? <section className="shell effects-guide" aria-label="Sped up audio guide">
+        {mode === "sped-up" || mode === "speed" ? <section className="shell effects-guide" aria-label="Audio editing guide">
           {content.sections.slice(1).map((section) => <article key={section.id}>
             <h2>{section.title}</h2><p>{section.body}</p>
           </article>)}
