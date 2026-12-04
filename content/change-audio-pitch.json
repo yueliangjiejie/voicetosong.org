@@ -2,7 +2,7 @@
   "title": "Change Audio Pitch Online | Voicetosong",
   "description": "Shift your audio up or down by up to six semitones while keeping approximately the original length.",
   "h1": "Change the key, keep the time.",
-  "heroText": "Shift your audio up or down by up to six semitones while keeping approximately the original length.",
+  "heroText": "Experimental pitch shifting in your browser. Preview changes, then render a version with approximately restored duration. Listen for artifacts before downloading.",
   "ctas": [],
   "sections": [
     {
@@ -18,7 +18,11 @@
     },
     {
       "question": "What files can I use?",
-      "answer": "Use audio you made or have permission to edit. MP3 and WAV are the most reliable formats. Keep the file under 3 minutes and 30 MB."
+      "answer": "Use audio you own or have permission to edit, up to 10 minutes and under 30 MB. MP3 and WAV are the most reliable formats. These are provisional limits; processing time and memory use depend on your device."
+    },
+    {
+      "question": "Does the live preview preserve speed?",
+      "answer": "No. The live preview uses playback-rate pitch shifting and changes speed. The export applies experimental duration restoration. Listen to the rendered result; this is not yet a professional time-stretching engine."
     }
   ]
 }
