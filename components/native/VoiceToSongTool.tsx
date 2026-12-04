@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { uiStringsFor } from "@/lib/ui-strings";
 import { BUILTIN_VOICES } from "@/lib/voices";
 import type { UiStrings } from "@/lib/ui-strings";
-import { renderCopy } from "./PageSections.tsx";
+import { renderCopy } from "./PageSections";
 
 type Phase = "idle" | "working" | "success" | "error";
 

@@ -5,7 +5,7 @@ import VoiceToSongTool from "@/components/native/VoiceToSongTool";
 import { Inline, Paragraphs } from "@/components/native/Sections";
 import { siteConfig } from "@/lib/site-config";
 import type { PageContent, PageSection } from "@/lib/content";
-import { renderCopy } from "./PageSections.tsx";
+import { renderCopy } from "./PageSections";
 
 const STAGES = ["Voice uploaded", "Backing track", "Mixing", "Song complete"];
 

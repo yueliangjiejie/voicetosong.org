@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { encodeAudio, type ExportFormat } from "@/lib/audio/exports";
 import { localStore, type SavedPreset, type LibraryItem, type EffectSettings } from "@/lib/audio/local-store";
-import AudioLocalLibrary from "./AudioLocalLibrary.tsx";
+import AudioLocalLibrary from "./AudioLocalLibrary";
 import { reportEvent } from "@/lib/events";
 
 export type EffectMode = "sped-up" | "nightcore" | "slowed-reverb" | "speed" | "pitch";

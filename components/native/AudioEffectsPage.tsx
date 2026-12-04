@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { PageContent } from "@/lib/content";
 import { siteConfig } from "@/lib/site-config";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
-import AudioEffectsTool, { type EffectMode } from "./AudioEffectsTool.tsx";
+import AudioEffectsTool, { type EffectMode } from "./AudioEffectsTool";
 
 export default function AudioEffectsPage({ content, mode }: { content: PageContent; mode: EffectMode }) {
   return (
