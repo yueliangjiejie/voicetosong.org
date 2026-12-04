@@ -2,7 +2,7 @@
   "title": "Voicetosong — turn your voice into a song",
   "description": "Record or upload your voice, pick a voice and a style, and get a finished song you can play and share. First song free, no sign-up.",
   "brandName": "Voicetosong",
-  "domain": "voicetosong.shipsite-preview.dev",
+  "domain": "voicetosong.org",
   "contactEmail": "hello@voicetosong.org",
   "language": "en",
   "locales": [],
@@ -352,6 +352,66 @@
       "verdict": "not_applicable",
       "publicExposure": true,
       "lastModified": "2026-11-30"
+    },
+    {
+      "path": "/sped-up/",
+      "contentKey": "sped-up",
+      "title": "Sped Up Audio Maker | Voicetosong",
+      "description": "Speed up your audio to 1.25×. The pitch rises with it. Preview and download an MP3 in your browser.",
+      "index": true,
+      "canonical": "/sped-up/",
+      "navLabel": "Sped Up Audio Maker",
+      "routeArchetype": "tool",
+      "publicExposure": true,
+      "lastModified": "2026-12-02"
+    },
+    {
+      "path": "/nightcore/",
+      "contentKey": "nightcore",
+      "title": "Nightcore Audio Maker | Voicetosong",
+      "description": "Speed up audio, raise its pitch and add a light brightness boost. Preview and download an MP3 in your browser.",
+      "index": true,
+      "canonical": "/nightcore/",
+      "navLabel": "Nightcore Audio Maker",
+      "routeArchetype": "tool",
+      "publicExposure": true,
+      "lastModified": "2026-12-02"
+    },
+    {
+      "path": "/change-audio-speed/",
+      "contentKey": "change-audio-speed",
+      "title": "Change Audio Speed Online | Voicetosong",
+      "description": "Set audio speed from 0.5× to 2×. Pitch changes with speed. Preview and download an MP3 in your browser.",
+      "index": true,
+      "canonical": "/change-audio-speed/",
+      "navLabel": "Change Audio Speed Online",
+      "routeArchetype": "tool",
+      "publicExposure": true,
+      "lastModified": "2026-12-02"
+    },
+    {
+      "path": "/change-audio-pitch/",
+      "contentKey": "change-audio-pitch",
+      "title": "Change Audio Pitch Online | Voicetosong",
+      "description": "Shift pitch up or down by six semitones while keeping approximately the original duration. Preview and download an MP3 in your browser.",
+      "index": true,
+      "canonical": "/change-audio-pitch/",
+      "navLabel": "Change Audio Pitch Online",
+      "routeArchetype": "tool",
+      "publicExposure": true,
+      "lastModified": "2026-12-02"
+    },
+    {
+      "path": "/slowed-reverb/",
+      "contentKey": "slowed-reverb",
+      "title": "Slowed + Reverb Audio Editor, Vaporwave Style | Voicetosong",
+      "description": "Slow audio, lower its pitch and add soft reverb for a Vaporwave-style mood. Preview and download an MP3 in your browser.",
+      "index": true,
+      "canonical": "/slowed-reverb/",
+      "navLabel": "Slowed + Reverb",
+      "routeArchetype": "tool",
+      "publicExposure": true,
+      "lastModified": "2026-12-02"
     }
   ],
   "nav": [
@@ -360,11 +420,41 @@
       "href": "/"
     },
     {
+      "label": "Audio effects",
+      "href": "/sped-up/"
+    },
+    {
       "label": "Pricing",
       "href": "/pricing/"
     }
   ],
-  "navGroups": [],
+  "navGroups": [
+    {
+      "label": "Audio effects",
+      "items": [
+        {
+          "label": "Sped Up",
+          "href": "/sped-up/"
+        },
+        {
+          "label": "Nightcore",
+          "href": "/nightcore/"
+        },
+        {
+          "label": "Slowed + Reverb",
+          "href": "/slowed-reverb/"
+        },
+        {
+          "label": "Change Audio Speed",
+          "href": "/change-audio-speed/"
+        },
+        {
+          "label": "Change Audio Pitch",
+          "href": "/change-audio-pitch/"
+        }
+      ]
+    }
+  ],
   "navMore": [],
   "design": {
     "background": "#0c2b26",
@@ -1796,7 +1886,7 @@
     "https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;700&display=swap",
     "https://fonts.googleapis.com/css2?family=Gabarito:wght@400;700&display=swap"
   ],
-  "ogImage": "/images/how-phone-voice-memo.png",
+  "ogImage": "/images/voicetosong-share-card.png",
   "brandLogo": "/brand/logo.svg",
   "footerGroups": [
     {
@@ -1805,6 +1895,26 @@
         {
           "label": "Make a song",
           "href": "/"
+        },
+        {
+          "label": "Sped Up Audio Maker",
+          "href": "/sped-up/"
+        },
+        {
+          "label": "Nightcore Audio Maker",
+          "href": "/nightcore/"
+        },
+        {
+          "label": "Change Audio Speed Online",
+          "href": "/change-audio-speed/"
+        },
+        {
+          "label": "Change Audio Pitch Online",
+          "href": "/change-audio-pitch/"
+        },
+        {
+          "label": "Slowed + Reverb",
+          "href": "/slowed-reverb/"
         },
         {
           "label": "Pricing",

@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 // Only the owner's analytics block is read: the rest of the site config stays
 // on the server (PageRenderer deliberately prunes what it sends to a page).
-import { analyticsTags } from "@/lib/site-config.json";
+import siteConfig from "@/lib/site-config.json";
 
 type AnalyticsTags = {
   ga4?: string;
@@ -20,7 +20,7 @@ type GtagWindow = Window & {
 };
 
 function scriptFor(head: Element, src: string): HTMLScriptElement | null {
-  return head.querySelector(`script[data-shipsite-analytics="${src}"]`);
+  return Array.from(head.ownerDocument.querySelectorAll<HTMLScriptElement>("script[src]")).find((script) => script.src === src) ?? null;
 }
 
 /**
@@ -32,7 +32,7 @@ export function SiteAnalytics() {
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_BUILD_ENV !== "production") return;
     if (typeof document === "undefined") return;
-    const tags = analyticsTags as AnalyticsTags | undefined;
+    const tags = siteConfig.analyticsTags as AnalyticsTags | undefined;
     if (!tags) return;
     const head = document.head;
     const w = window as GtagWindow;

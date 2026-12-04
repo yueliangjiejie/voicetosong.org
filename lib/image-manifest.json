@@ -250,5 +250,31 @@
         "format": "webp"
       }
     ]
+  },
+  "/images/voicetosong-share-card.png": {
+    "width": 1200,
+    "height": 630,
+    "variants": [
+      {
+        "src": "/images/derived/voicetosong-share-card.w480.avif",
+        "width": 480,
+        "format": "avif"
+      },
+      {
+        "src": "/images/derived/voicetosong-share-card.w960.avif",
+        "width": 960,
+        "format": "avif"
+      },
+      {
+        "src": "/images/derived/voicetosong-share-card.w480.webp",
+        "width": 480,
+        "format": "webp"
+      },
+      {
+        "src": "/images/derived/voicetosong-share-card.w960.webp",
+        "width": 960,
+        "format": "webp"
+      }
+    ]
   }
 }

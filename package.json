@@ -9,7 +9,7 @@
     "dev": "next dev",
     "predev": "node scripts/copy-pdf-assets.mjs && node scripts/prepare-media-assets.mjs && node scripts/emit-static-assets.mjs",
     "prebuild": "node scripts/copy-pdf-assets.mjs && node scripts/prepare-media-assets.mjs && node scripts/optimize-images.mjs && node scripts/emit-static-assets.mjs",
-    "build": "next build --webpack",
+    "build": "NEXT_PUBLIC_BUILD_ENV=production NEXT_PUBLIC_SITE_URL=https://voicetosong.org next build --webpack",
     "postbuild": "node scripts/flatten-rsc-payloads.mjs && node scripts/generate-csp-manifest.mjs",
     "deploy": "npm run build && wrangler deploy --env production",
     "cf-build": "npm run build",

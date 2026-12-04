@@ -19,6 +19,7 @@ export function SiteHeader({
   const current = currentPath ?? pathname ?? "/";
   const [open, setOpen] = useState(false);
   const nav = config.nav ?? [];
+  const navGroups = config.navGroups ?? [];
   const logo = config.brandLogo ?? null;
 
   const isCurrent = (href: string) =>
@@ -83,17 +84,36 @@ export function SiteHeader({
           data-open={open ? "true" : "false"}
           aria-label="Primary"
         >
-          {nav.map((item) => (
-            <Link
-              key={item.href + item.label}
-              href={item.href}
-              className="nav-link"
-              aria-current={isCurrent(item.href) ? "page" : undefined}
-              onClick={() => setOpen(false)}
-            >
-              {item.label}
-            </Link>
-          ))}
+          {nav.map((item) => {
+            const group = navGroups.find((entry) => entry.label === item.label);
+            return group ? (
+              <details className="nav-dropdown" key={item.label} onKeyDown={(event) => {
+                if (event.key === "Escape") event.currentTarget.removeAttribute("open");
+              }}>
+                <summary className="nav-link" aria-current={group.items.some((entry) => isCurrent(entry.href)) ? "page" : undefined}>
+                  {group.label}<span className="nav-chevron" aria-hidden="true" />
+                </summary>
+                <div className="nav-dropdown-panel">
+                  {group.items.map((entry) => (
+                    <Link key={entry.href} href={entry.href} aria-current={isCurrent(entry.href) ? "page" : undefined}
+                      onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); setOpen(false); }}>
+                      {entry.label}
+                    </Link>
+                  ))}
+                </div>
+              </details>
+            ) : (
+              <Link
+                key={item.href + item.label}
+                href={item.href}
+                className="nav-link"
+                aria-current={isCurrent(item.href) ? "page" : undefined}
+                onClick={() => setOpen(false)}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
           <Link className="btn btn--secondary nav-cta" href="/#take">
             Start free
           </Link>
@@ -146,7 +166,7 @@ export function SiteFooter({ config }: { config?: SiteConfig }) {
             <time dateTime="2026-11-30">30 November 2026</time>
           </p>
           <p>
-            Built on <a href="https://shipsite.ai">ShipSite</a>
+            Built by <a href="https://tanlulu.com/">Tanlulu</a>
           </p>
         </div>
         <div className="footer-apphook">

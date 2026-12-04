@@ -422,6 +422,7 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
         {recipeStyles ? <link rel="stylesheet" href={stylesheetHref(recipeStyles)} /> : null}
       </head>
       <body data-composition="native-authored">
+        <script defer data-domain="voicetosong.org" src="https://plausible.shipsolo.io/js/script.js" />
         {/* Nothing is stamped around the page: the skip link, the preview
             notice, sign-in, checkout, analytics and ads are the site's own
             code (owner 2026-11-20); QA measures each outcome. */}

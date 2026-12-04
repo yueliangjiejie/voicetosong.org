@@ -209,6 +209,7 @@ export default function VoiceToSongTool({
 
   const [me, setMe] = useState<Me | null>(null);
   const [connected, setConnected] = useState<boolean | null>(null);
+  const canDownload = me?.plan === "creator" || me?.plan === "studio";
   const songLimit = me?.limits?.upload_length_seconds ?? 180;
 
   useEffect(() => {
@@ -442,7 +443,7 @@ export default function VoiceToSongTool({
       if (!res.ok) continue;
       readAllowance(res);
       const j = (await res.json()) as JobView;
-      if (j.status === "failed") throw new Error(j.error ?? "provider_error");
+      if (j.status === "failed" || j.status === "error") throw new Error(j.error ?? "provider_error");
       if (j.status === "done" && j.result) return j;
       if (j.stage === "awaiting_mix") return j;
     }
@@ -946,6 +947,7 @@ export default function VoiceToSongTool({
             data-tool-state={phase === "working" ? "working" : "ready"}
             disabled={phase === "working"}
             aria-busy={phase === "working" ? true : undefined}
+            aria-disabled={!voice || phase === "working" ? true : undefined}
             onClick={onPrimary}
           >
             {phase === "working" ? <span className="btn-spinner" aria-hidden="true" /> : null}
@@ -1085,9 +1087,13 @@ export default function VoiceToSongTool({
                 onLoadedMetadata={(e) => setSongDur(e.currentTarget.duration || result.seconds)}
               />
               <div className="result-actions">
-                <button type="button" className="btn btn--secondary" onClick={() => void download()} disabled={dl.state === "busy"}>
-                  {dl.state === "busy" ? strings.downloadPreparing : dl.state === "ready" ? strings.downloadReady : strings.downloadLocked}
-                </button>
+                {canDownload || planCode.trim() ? (
+                  <button type="button" className="btn btn--secondary" onClick={() => void download()} disabled={dl.state === "busy"}>
+                    {dl.state === "busy" ? strings.downloadPreparing : dl.state === "ready" ? strings.downloadReady : strings.downloadLocked}
+                  </button>
+                ) : (
+                  <a className="link-quiet" href={pricingHref}>{strings.upgradeCta}</a>
+                )}
                 <button type="button" className="btn btn--secondary" onClick={() => void share()}>
                   {shared ? strings.shareCopied : strings.shareAction}
                 </button>
