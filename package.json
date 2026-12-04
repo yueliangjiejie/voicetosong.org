@@ -7,8 +7,8 @@
   },
   "scripts": {
     "dev": "next dev",
-    "predev": "node scripts/copy-pdf-assets.mjs && node scripts/prepare-media-assets.mjs && node scripts/emit-static-assets.mjs",
-    "prebuild": "node scripts/copy-pdf-assets.mjs && node scripts/prepare-media-assets.mjs && node scripts/optimize-images.mjs && node scripts/emit-static-assets.mjs",
+    "predev": "node scripts/prepare-speed-runtime.mjs && node scripts/copy-pdf-assets.mjs && node scripts/prepare-media-assets.mjs && node scripts/emit-static-assets.mjs",
+    "prebuild": "node scripts/prepare-speed-runtime.mjs && node scripts/copy-pdf-assets.mjs && node scripts/prepare-media-assets.mjs && node scripts/optimize-images.mjs && node scripts/emit-static-assets.mjs",
     "build": "next build --webpack",
     "postbuild": "node scripts/flatten-rsc-payloads.mjs && node scripts/generate-csp-manifest.mjs",
     "deploy": "npm run build && wrangler deploy --env production",
@@ -23,7 +23,8 @@
     "next": "16.4.5",
     "pdfjs-dist": "6.3.289",
     "react": "19.2.7",
-    "react-dom": "19.2.7"
+    "react-dom": "19.2.7",
+    "signalsmith-stretch": "1.3.2"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261006.1",

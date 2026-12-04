@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { encodeAudio, type ExportFormat } from "@/lib/audio/exports";
 import { localStore, type SavedPreset, type LibraryItem, type EffectSettings } from "@/lib/audio/local-store";
+import SpeedLivePreview from "./SpeedLivePreview";
+import { renderSpeed, renderPitch } from "@/lib/audio/speed-engine";
 import AudioLocalLibrary from "./AudioLocalLibrary";
 import { reportEvent } from "@/lib/events";
 
@@ -13,7 +15,7 @@ const presets = {
   nightcore: { rate: 1.25, filename: "nightcore", heading: "Faster. Brighter. Higher.", detail: "Speed and pitch rise together, with a light brightness boost." },
   "slowed-reverb": { rate: 0.8, filename: "slowed-reverb", heading: "Slower. Deeper. Wider.", detail: "Speed and pitch fall together, with a soft reverb." },
   speed: { rate: 1, filename: "speed-changed", heading: "Set your own pace.", detail: "This speed control also changes pitch." },
-  pitch: { rate: 1, filename: "pitch-changed", heading: "Move the pitch, keep the time.", detail: "The audio length stays approximately the same." },
+  pitch: { rate: 1, filename: "pitch-changed", heading: "Move the pitch, keep the time.", detail: "Shift pitch while keeping the original speed." },
 } as const;
 
 function makeImpulse(context: BaseAudioContext): AudioBuffer {
@@ -74,62 +76,14 @@ async function renderEffect(input: AudioBuffer, mode: EffectMode, rate: number, 
   return context.startRendering();
 }
 
-// Overlap-add restores the original duration after playback-rate pitch shifting.
-// A shared alignment offset keeps stereo channels in sync.
-function restoreDuration(input: AudioBuffer, targetFrames: number): AudioBuffer {
-  const output = new AudioBuffer({ length: targetFrames, numberOfChannels: input.numberOfChannels, sampleRate: input.sampleRate });
-  const size = 2048;
-  const hop = 512;
-  const ratio = input.length / targetFrames;
-  const sources = Array.from({ length: input.numberOfChannels }, (_, i) => input.getChannelData(i));
-  const targets = Array.from({ length: input.numberOfChannels }, (_, i) => output.getChannelData(i));
-  const weights = new Float32Array(targetFrames);
-  const source = sources[0];
-  const target = targets[0];
-  for (let outAt = 0; outAt < targetFrames; outAt += hop) {
-    const expected = Math.round(outAt * ratio);
-    let inAt = expected;
-    if (outAt > 0 && outAt + hop < targetFrames) {
-      let best = -Infinity;
-      const score = (candidate: number) => {
-        let dot = 0, inputPower = 0, outputPower = 0;
-        for (let i = 64; i < hop; i += 8) {
-          const previous = target[outAt + i] / (weights[outAt + i] || 1);
-          const next = source[candidate + i] || 0;
-          dot += previous * next;
-          inputPower += next * next;
-          outputPower += previous * previous;
-        }
-        return dot / Math.sqrt(inputPower * outputPower + 1e-12);
-      };
-      for (let candidate = Math.max(0, expected - 128); candidate <= Math.min(input.length - hop, expected + 128); candidate += 4) {
-        const value = score(candidate);
-        if (value > best) { best = value; inAt = candidate; }
-      }
-      const coarse = inAt;
-      for (let candidate = Math.max(0, coarse - 3); candidate <= Math.min(input.length - hop, coarse + 3); candidate += 1) {
-        const value = score(candidate);
-        if (value > best) { best = value; inAt = candidate; }
-      }
-    }
-    for (let i = 0; i < size && outAt + i < targetFrames; i += 1) {
-      const weight = Math.sin(Math.PI * (i + 0.5) / size) ** 2;
-      weights[outAt + i] += weight;
-      for (let channel = 0; channel < sources.length; channel += 1) {
-        targets[channel][outAt + i] += (sources[channel][inAt + i] || 0) * weight;
-      }
-    }
-  }
-  for (let i = 0; i < targetFrames; i += 1) {
-    if (weights[i] > 0) for (const target of targets) target[i] /= weights[i];
-  }
-  return output;
-}
-
 export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
   const maxMinutes = 10;
-  const hasLivePreview = mode === "sped-up" || mode === "nightcore" || mode === "slowed-reverb";
+  const hasLivePreview = true;
+  const stretchMode = mode === "speed" || mode === "pitch";
   const previewContext = useRef<AudioContext | null>(null);
+  const [keepPitch, setKeepPitch] = useState(true);
+  const [decodedBuffer, setDecodedBuffer] = useState<AudioBuffer | null>(null);
+  const [dragging, setDragging] = useState(false);
   const [invalidFile, setInvalidFile] = useState(false);
   const [rate, setRate] = useState<number>(presets[mode].rate);
   const [volume, setVolume] = useState(mode === "slowed-reverb" ? 1 : 0.8);
@@ -165,11 +119,11 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
   const [peaks, setPeaks] = useState<number[]>([]);
 
   useEffect(() => {
-    if (!file) { setPreviewUrl(null); setPeaks([]); setDuration(0); setReading(false); return; }
+    if (!file) { setPreviewUrl(null); setPeaks([]); setDuration(0); setDecodedBuffer(null); setReading(false); return; }
     const url = URL.createObjectURL(file);
     let cancelled = false;
     setPreviewUrl(url);
-    setPeaks([]); setDuration(0); setPosition(0); setOriginal(false); setReading(true);
+    setPeaks([]); setDuration(0); setDecodedBuffer(null); setPosition(0); setOriginal(false); setReading(true);
     const context = new AudioContext();
     void file.arrayBuffer().then((data) => context.decodeAudioData(data)).then((buffer) => {
       if (cancelled) return;
@@ -179,7 +133,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
         setPreviewUrl(null);
         return;
       }
-      setDuration(buffer.duration); setDecodedRate(buffer.sampleRate);
+      setDuration(buffer.duration); setDecodedBuffer(stretchMode ? buffer : null); setDecodedRate(buffer.sampleRate);
       const samples = buffer.getChannelData(0);
       const step = Math.max(1, Math.floor(samples.length / 180));
       setPeaks(Array.from({ length: 180 }, (_, i) => {
@@ -225,7 +179,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
 
   useEffect(() => {
     const audio = previewRef.current;
-    if (audio) { audio.preservesPitch = false; audio.playbackRate = original ? 1 : mode === "pitch" ? 2 ** (semitones / 12) : rate; }
+    if (audio) { audio.preservesPitch = false; audio.playbackRate = original ? 1 : rate; }
   }, [rate, semitones, previewUrl, original, mode]);
 
 
@@ -234,11 +188,11 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
   useEffect(() => {
     controller.current?.abort();
     setRate(presets[mode].rate); setVolume(mode === "slowed-reverb" ? 1 : 0.8); setBass(0); setRoom(mode === "slowed-reverb" ? 0.28 : 0);
-    setSemitones(0); setTrimStart(0); setTrimEnd(0); setFinished(null); setFile(null); setQueue([]); setBatch({}); setError(""); setInvalidFile(false); setReading(false);
+    setKeepPitch(true); setSemitones(0); setTrimStart(0); setTrimEnd(0); setFinished(null); setFile(null); setQueue([]); setBatch({}); setError(""); setInvalidFile(false); setReading(false);
     let stopped = false;
     void localStore<SavedPreset>("presets", "list").then(rows => {
       const saved = rows.find(row => row.mode === mode && row.isDefault);
-      if (saved && !stopped) { const v = saved.settings; setRate(v.rate); setVolume(v.volume); setBass(v.bass); setRoom(v.room); setSemitones(v.semitones); }
+      if (saved && !stopped) { const v = saved.settings; setRate(v.rate); setVolume(v.volume); setBass(v.bass); setRoom(v.room); setSemitones(v.semitones); setKeepPitch(v.keepPitch ?? true); }
     }).catch(() => {});
 
     if (resultRef.current) URL.revokeObjectURL(resultRef.current);
@@ -254,13 +208,13 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
     setError("");
   };
 
-  const currentSettings: EffectSettings = { rate, volume, bass, room, semitones };
+  const currentSettings: EffectSettings = { rate, volume, bass, room, semitones, ...(mode === "speed" ? { keepPitch } : {}) };
   const applySettings = (value: EffectSettings) => {
     if (busy) return;
-    setRate(value.rate); setVolume(value.volume); setBass(value.bass); setRoom(value.room); setSemitones(value.semitones);
+    setRate(value.rate); setVolume(value.volume); setBass(value.bass); setRoom(value.room); setSemitones(value.semitones); setKeepPitch(value.keepPitch ?? true);
     setOriginal(false); clearResult();
   };
-  const resetSettings = () => applySettings({ rate: presets[mode].rate, volume: mode === "slowed-reverb" ? 1 : 0.8, bass: 0, room: mode === "slowed-reverb" ? 0.28 : 0, semitones: 0 });
+  const resetSettings = () => applySettings({ rate: presets[mode].rate, volume: mode === "slowed-reverb" ? 1 : 0.8, bass: 0, room: mode === "slowed-reverb" ? 0.28 : 0, semitones: 0, keepPitch: true });
   const cancel = () => {
     controller.current?.abort(); setPhase("Cancelled. Any non-interruptible browser render is finishing in the background.");
     setProgress(0);
@@ -280,14 +234,16 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
     const cut = new AudioBuffer({ length: last - first, sampleRate: decoded.sampleRate, numberOfChannels: decoded.numberOfChannels });
     for (let c = 0; c < cut.numberOfChannels; c++) cut.copyToChannel(decoded.getChannelData(c).subarray(first, last), c);
     setPhase("Processing audio");
-    const rendered = await renderEffect(cut, mode, mode === "pitch" ? 2 ** (semitones / 12) : rate, volume, bass, room);
+    const rendered = mode === "speed"
+      ? await renderSpeed(cut, rate, keepPitch, signal)
+      : mode === "pitch" ? await renderPitch(cut, semitones, signal) : await renderEffect(cut, mode, rate, volume, bass, room);
     signal.throwIfAborted();
-    const processed = mode === "pitch" ? restoreDuration(rendered, Math.round(cut.duration * rendered.sampleRate)) : rendered;
+    const processed = rendered;
     signal.throwIfAborted(); setPhase(format === "wav" ? "Writing WAV" : "Encoding MP3");
     const blob = await encodeAudio(processed, format, signal, setProgress);
     signal.throwIfAborted();
     const ext = format === "wav" ? "wav" : "mp3";
-    const name = `${input.name.replace(/\.[^.]+$/, "")}-${presets[mode].filename}-${mode === "pitch" ? `${semitones}st` : `${Math.round(rate * 100)}pct`}.${ext}`;
+    const name = `${input.name.replace(/\.[^.]+$/, "")}-${presets[mode].filename}-${mode === "pitch" ? `${semitones}st` : `${Math.round(rate * 100)}pct${mode === "speed" ? keepPitch ? "-keep-pitch" : "-tape" : ""}`}.${ext}`;
     return { blob, name, duration: processed.duration, format, mode, settings: currentSettings };
   };
   const runEffect = async () => {
@@ -327,30 +283,27 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
     const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
   };
 
-  const pitch = Math.round(12 * Math.log2(rate) * 10) / 10;
+  const selectFile = (next: File | null) => {
+    if (!next || busy) return;
+    clearResult(); setInvalidFile(false); setPhase(""); setTrimStart(0); setTrimEnd(0);
+    if (next.size >= 30_000_000) { setFile(null); setError("Please use a file under 30 MB."); return; }
+    setFile(next);
+  };
   return (
-    <section className={`effects-tool${hasLivePreview ? " effects-sped-up" : ""}${mode === "slowed-reverb" ? " effects-slowed-studio" : ""}`} aria-label="Audio effects editor">
+    <section className={`effects-tool${hasLivePreview ? " effects-sped-up" : ""}${mode === "slowed-reverb" ? " effects-slowed-studio" : ""}${stretchMode ? " effects-speed-studio" : ""}`} aria-label="Audio effects editor">
       <div className="effects-workspace">
-        <div className="effects-input">
+        <div className={`effects-input${dragging ? " is-dragging" : ""}`} onDragOver={e => { if (stretchMode) { e.preventDefault(); setDragging(true); } }} onDragLeave={() => setDragging(false)} onDrop={e => { if (!stretchMode) return; e.preventDefault(); setDragging(false); if (e.dataTransfer.files.length !== 1) { setError("Drop one audio file for the editor, or use Batch exports below."); return; } selectFile(e.dataTransfer.files[0]); }}>
           <span className="effects-step">01 / YOUR AUDIO</span>
           <h2>{hasLivePreview ? "Upload your audio" : "Choose a track. Shape the mood."}</h2>
           <p>Your audio stays in this browser. Use a recording you own or have permission to edit.</p>
           <input id="effects-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" disabled={busy}
-            onChange={(event) => {
-              clearResult();
-              setInvalidFile(false); setPhase(""); setTrimStart(0); setTrimEnd(0);
-              const next = event.target.files?.[0] ?? null;
-              if (next && next.size > 30_000_000) {
-                setFile(null);
-                setError("Please use a file under 30 MB.");
-              } else {
-                setFile(next);
-              }
-            }} />
-          <label className="effects-file-button" htmlFor="effects-file">Choose audio file</label>
-          <span className="effects-file-name">{file ? file.name : `MP3, WAV, M4A or OGG · up to ${maxMinutes} minutes / 30 MB`}</span>
+            onChange={e => { selectFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+          <label className="effects-file-button" htmlFor="effects-file">{stretchMode && file ? "Change file" : "Choose audio file"}</label>
+          <span className="effects-file-name">{file ? <><strong>{file.name}</strong>{stretchMode ? <span>{reading ? "Reading audio…" : `${timeLabel(duration)} · ${(file.size / 1048576).toFixed(1)} MB`}</span> : null}</> : `MP3, WAV, M4A or OGG · up to ${maxMinutes} minutes / 30 MB`}</span>
         </div>
-        {previewUrl ? <div className="effects-live-preview">
+        {stretchMode ? <div className="speed-preview-slot">
+          {decodedBuffer && previewUrl ? <SpeedLivePreview key={previewUrl} buffer={decodedBuffer} sourceUrl={previewUrl} rate={mode === "pitch" ? 1 : rate} keepPitch={keepPitch} pitch={mode === "pitch" ? semitones : undefined} start={trimStart} end={trimEnd} peaks={peaks} busy={busy} /> : <div className="speed-preview-placeholder"><strong>Hear the change as you adjust</strong><p>Choose or drop an audio file. Your live preview and original player appear here.</p></div>}
+        </div> : previewUrl ? <div className="effects-live-preview">
           <div className="effects-preview-heading"><strong>Live audio preview</strong><span>{original && mode === "sped-up" ? "Original · 100%" : `${Math.round(rate * 100)}% speed`}</span></div>
           {peaks.length ? <svg viewBox="0 0 720 96" role="img" aria-label="Audio waveform; use the playback position slider below for keyboard seeking" onClick={event => { if (!previewRef.current || !duration) return; const rect = event.currentTarget.getBoundingClientRect(); const at = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * duration; previewRef.current.currentTime = at; setPosition(at); }}>
             {peaks.map((peak, i) => <line key={i} x1={i * 4 + 2} x2={i * 4 + 2} y1={48 - Math.max(1, peak * 44)} y2={48 + Math.max(1, peak * 44)} style={{ stroke: i / 180 <= position / duration ? "#153aa7" : "#809aff" }} />)}
@@ -364,22 +317,41 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
             </div>
           </> : null}
           <audio key={previewUrl} onTimeUpdate={e => { const audio = e.currentTarget; setPosition(audio.currentTime); if (trimEnd > 0 && audio.currentTime >= trimEnd) { audio.pause(); audio.currentTime = trimStart; } }} onSeeking={e => { if (e.currentTarget.currentTime < trimStart) e.currentTarget.currentTime = trimStart; }} ref={previewRef} onPlay={() => { if (previewRef.current && previewRef.current.currentTime < trimStart) previewRef.current.currentTime = trimStart; void previewContext.current?.resume(); }} controls src={previewUrl} preload="metadata" aria-label="Live audio effect preview"
-            onLoadedMetadata={() => { if (previewRef.current) { previewRef.current.preservesPitch = false; previewRef.current.playbackRate = original ? 1 : mode === "pitch" ? 2 ** (semitones / 12) : rate; } }} />
+            onLoadedMetadata={() => { if (previewRef.current) { previewRef.current.preservesPitch = false; previewRef.current.playbackRate = original ? 1 : rate; } }} />
           <p>{mode === "nightcore" ? "Press play, then adjust speed, volume, bass and reverb in real time. Pitch rises with speed; a light brightness boost is included." : mode === "slowed-reverb" ? "Press play, then adjust the slower speed and reverb mix while listening." : "Press play, then move the speed slider to hear changes immediately. Speed and pitch rise together."}</p>
         </div> : null}
         <div className="effects-settings">
           <fieldset className="audio-settings-fields" disabled={busy}>
           <span className="effects-step">02 / SETTINGS</span>
           <h2>{presets[mode].heading}</h2>
-          {mode === "speed" || hasLivePreview ? <>
+          {mode !== "pitch" ? <>
             <label htmlFor="effects-rate">Speed <strong>{mode === "sped-up" ? `${Math.round(rate * 100)}%` : `${rate.toFixed(2)}×`}</strong></label>
-            <input id="effects-rate" type="range" min={mode === "slowed-reverb" ? "0.5" : hasLivePreview ? "1.05" : "0.5"} max={mode === "slowed-reverb" ? "0.95" : hasLivePreview ? "1.5" : "2"} step="0.01" value={rate} disabled={busy}
+            <input id="effects-rate" type="range" min={mode === "speed" || mode === "slowed-reverb" ? "0.5" : hasLivePreview ? "1.05" : "0.5"} max={mode === "speed" ? "2" : mode === "slowed-reverb" ? "0.95" : hasLivePreview ? "1.5" : "2"} step="0.01" value={rate} disabled={busy}
               onChange={(event) => { setRate(Number(event.target.value)); setOriginal(false); if (!invalidFile) clearResult(); }} />
             {mode === "sped-up" ? <div className="effects-speed-scale"><span>Gentle · 105%</span><span>Fast · 150%</span></div> : null}
           </> : mode === "pitch" ? <>
             <label htmlFor="effects-pitch">Pitch <strong>{semitones > 0 ? "+" : ""}{semitones} semitones</strong></label>
-            <input id="effects-pitch" type="range" min="-6" max="6" step="1" value={semitones} disabled={busy}
+            <input id="effects-pitch" type="range" min="-12" max="12" step="0.1" value={semitones} disabled={busy}
               onChange={(event) => { setSemitones(Number(event.target.value)); clearResult(); }} />
+          </> : null}
+          {mode === "pitch" ? <>
+            <div className="effects-speed-scale"><span>Lower · −12</span><span>Higher · +12</span></div>
+            <div className="effects-quick-controls" role="group" aria-label="Adjust pitch">
+              <button type="button" onClick={() => { setSemitones(v => Math.max(-12, Math.round((v - 1) * 10) / 10)); clearResult(); }}>−1 semitone</button>
+              <button type="button" onClick={() => { setSemitones(0); clearResult(); }}>Reset · 0</button>
+              <button type="button" onClick={() => { setSemitones(v => Math.min(12, Math.round((v + 1) * 10) / 10)); clearResult(); }}>+1 semitone</button>
+            </div>
+            <p>Original speed and duration. Drag for 0.1-semitone tuning, or use the buttons for whole steps.</p>
+          </> : null}
+          {mode === "speed" ? <>
+            <div className="effects-speed-scale"><span>Slower · 0.5×</span><span>Faster · 2×</span></div>
+            <div className="effects-quick-controls" role="group" aria-label="Common playback speeds">
+              {[0.75, 1, 1.25, 1.5].map(value => <button key={value} type="button" aria-pressed={rate === value} onClick={() => { setRate(value); clearResult(); }}>{value}×</button>)}
+              <button type="button" onClick={resetSettings}>Reset</button>
+            </div>
+            <label className="speed-pitch-toggle" htmlFor="speed-keep-pitch"><span>Keep the pitch</span><input id="speed-keep-pitch" type="checkbox" role="switch" checked={keepPitch} onChange={e => { setKeepPitch(e.target.checked); clearResult(); }} /></label>
+            <p>{keepPitch ? "Original key, different tempo." : "Tape mode: pitch falls when slowed and rises when sped up."}</p>
+            {duration > 0 ? <p className="speed-duration">Original {timeLabel(duration)} → Export about {timeLabel(Math.max(0, (trimEnd || duration) - trimStart) / rate)}</p> : null}
           </> : null}
           {mode === "slowed-reverb" ? <div className="nightcore-controls">
             <label htmlFor="slowed-room">Reverb mix <strong>{Math.round(room * 100)}%</strong></label>
@@ -407,19 +379,19 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
             {duration > 0 ? <p>Original: {timeLabel(duration)} · Estimated export: {timeLabel(duration / rate)}. Export always uses {Math.round(rate * 100)}%, even while comparing the original.</p> : null}
             {reading ? <p role="status">Reading audio and building waveform…</p> : null}
           </> : null}
-          <p>{presets[mode].detail}{mode === "speed" && rate !== 1 ? ` Current pitch change: ${pitch > 0 ? "+" : ""}${pitch} semitones.` : ""}</p>
-          <details className="audio-export-options"><summary>Export format &amp; trim · {format === "wav" ? "WAV" : format === "mp3-320" ? "MP3 320 kbps" : "MP3 128 kbps"}</summary>
+          {mode !== "speed" ? <p>{presets[mode].detail}</p> : null}
+          <details open={stretchMode ? true : undefined} className="audio-export-options"><summary>Export format &amp; trim · {format === "wav" ? "WAV" : format === "mp3-320" ? "MP3 320 kbps" : "MP3 128 kbps"}</summary>
             <label htmlFor="audio-format">Export format</label>
             <select id="audio-format" value={format} onChange={e => { setFormat(e.target.value as ExportFormat); clearResult(); }}>
               <option value="mp3-128">MP3 · 128 kbps</option><option value="mp3-320">MP3 · 320 kbps</option><option value="wav">WAV · PCM 16-bit</option>
             </select>
-            <p>New features are free to test. Higher bitrate and WAV cannot restore quality missing from the source.</p>
+            {mode !== "speed" ? <p>New features are free to test. Higher bitrate and WAV cannot restore quality missing from the source.</p> : null}
             {duration > 0 ? <p>Estimated size: {((format === "wav" ? decodedRate * 2 * 2 : format === "mp3-320" ? 40000 : 16000) * ((Math.max(0, (trimEnd || duration) - trimStart)) / (mode === "pitch" ? 1 : rate) + ((mode === "nightcore" || mode === "slowed-reverb") && room > 0 ? 2.2 : 0)) / 1048576).toFixed(1)} MB</p> : null}
-            <div className="audio-trim">
+            <details className="audio-trim" hidden={mode === "speed" && !file}><summary>Trim a section (optional)</summary>
               <label htmlFor="trim-start">Trim start (seconds)</label><input id="trim-start" type="number" min="0" max={duration || undefined} step="0.1" value={trimStart} onChange={e => { setTrimStart(Number(e.target.value)); clearResult(); }} />
               <label htmlFor="trim-end">Trim end (seconds; 0 = full track)</label><input id="trim-end" type="number" min="0" max={duration || undefined} step="0.1" value={trimEnd} onChange={e => { setTrimEnd(Number(e.target.value)); clearResult(); }} />
-            </div>
-            <button type="button" onClick={resetSettings}>Reset effect settings</button>
+            </details>
+            {mode !== "speed" ? <button type="button" onClick={resetSettings}>Reset effect settings</button> : null}
           </details>
           </fieldset>
           <button className="effects-render" type="button" disabled={!file || busy || invalidFile || reading} onClick={runEffect}>
@@ -427,7 +399,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
           </button>
           {busy ? <button type="button" onClick={cancel}>Cancel processing</button> : null}
           <p role="status">{busy ? `${phase}${phase === "Encoding MP3" ? ` · ${progress}%` : "…"}` : phase}</p>
-          {mode === "pitch" ? <p>Experimental pitch shifting: duration is restored approximately. Listen for artifacts before downloading. Live preview changes speed too; the rendered result restores duration.</p> : null}
+          {mode === "pitch" ? <p>Preview and export shift pitch at the original speed. Start with small changes and listen for artifacts before downloading.</p> : null}
           {error ? <p className="effects-error" role="alert">{error}</p> : null}
         </div>
       </div>

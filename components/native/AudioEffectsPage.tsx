@@ -8,7 +8,7 @@ export default function AudioEffectsPage({ content, mode }: { content: PageConte
   return (
     <>
       <SiteHeader config={siteConfig} />
-      <main id="main" className="effects-page">
+      <main id="main" className={`effects-page${(mode === "speed" || mode === "pitch") ? " speed-tool-page" : ""}`}>
         <section className="effects-hero">
           <div className="shell effects-hero-inner">
             <p className="effects-eyebrow">AUDIO EFFECTS · FREE IN YOUR BROWSER</p>
@@ -29,7 +29,7 @@ export default function AudioEffectsPage({ content, mode }: { content: PageConte
             <p>Choose an audio file from your device, preview the result, and keep your MP3. The file is processed in your browser.</p>
           </div>
         </section>
-        {mode === "sped-up" ? <section className="shell effects-guide" aria-label="Sped up audio guide">
+        {mode === "sped-up" || (mode === "speed" || mode === "pitch") ? <section className="shell effects-guide" aria-label="Audio editing guide">
           {content.sections.slice(1).map((section) => <article key={section.id}>
             <h2 id={section.id}>{section.title}</h2><p>{renderCopy(section.body)}</p>
           </article>)}
@@ -54,7 +54,7 @@ export default function AudioEffectsPage({ content, mode }: { content: PageConte
               ["nightcore", "/nightcore/", "Nightcore", "A faster, higher, brighter preset."],
               ["slowed-reverb", "/slowed-reverb/", "Slowed + Reverb", "Slow down, lower the pitch and add space."],
               ["speed", "/change-audio-speed/", "Change Audio Speed", "Choose a slower or faster pace."],
-              ["pitch", "/change-audio-pitch/", "Change Audio Pitch", "Shift pitch with duration restoration."],
+              ["pitch", "/change-audio-pitch/", "Change Audio Pitch", "Raise or lower pitch at the original speed."],
             ] as const).filter(([tool]) => tool !== mode).map(([tool, href, title, description]) => (
               <Link href={href} key={tool}><h3>{title}<span aria-hidden="true"> ↗</span></h3><p>{description}</p></Link>
             ))}
