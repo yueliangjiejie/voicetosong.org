@@ -195,6 +195,13 @@ export default function VoiceToSongTool({
   const voiceUrlRef = useRef<string | null>(null);
   const resultRef = useRef<HTMLDivElement | null>(null);
   const phaseRef = useRef<Phase>("idle");
+  // The plan's "Events" rules: one in-memory attempt_id per page load, carried
+  // by every task event; starts beyond the first carry retry:true.
+  const attemptIdRef = useRef<string | null>(null);
+  const startCountRef = useRef(0);
+  const startedAtRef = useRef(0);
+  const sourceRef = useRef<"record" | "upload" | "example">("upload");
+  const jobIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -261,6 +268,7 @@ export default function VoiceToSongTool({
         requestAnimationFrame(() => drawWaveform(voiceCanvasRef.current, buffer));
       } catch (error) {
         reportEvent("task_error", {
+          attempt_id: attemptId(),
           reason: error instanceof Error && error.message === "too-big" ? "too_large" : "unsupported_format",
         });
         setPhase("error");
@@ -302,6 +310,7 @@ export default function VoiceToSongTool({
         const blob = new Blob(chunksRef.current, { type: mimeType });
         if (blob.size > 2000) {
           const ext = mimeType.includes("webm") ? "webm" : "m4a";
+          sourceRef.current = "record";
           void acceptFile(new File([blob], `voice-recording.${ext}`, { type: mimeType }));
         }
       };
@@ -337,6 +346,23 @@ export default function VoiceToSongTool({
     return "Free";
   };
 
+  const attemptId = () => {
+    if (!attemptIdRef.current) {
+      if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+        const bytes = new Uint8Array(8);
+        crypto.getRandomValues(bytes);
+        attemptIdRef.current = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+      } else {
+        attemptIdRef.current = Math.random().toString(16).slice(2, 18);
+      }
+    }
+    return attemptIdRef.current;
+  };
+  const authState = () =>
+    me?.signed_in ? (me?.plan === "creator" || me?.plan === "studio" ? "paid" : "free") : "anon";
+  const voiceChoiceLabel = () => (voiceChoice === "own" ? "my_voice" : "library");
+  const planCodeNow = () => me?.plan ?? "free";
+
   const failFrom = (status: number, body: ApiErr) => {
     const err = String(body?.error ?? "");
     setPhase("error");
@@ -370,7 +396,7 @@ export default function VoiceToSongTool({
       });
       return;
     }
-    reportEvent("task_error", { reason: "provider_error" });
+    reportEvent("task_error", { attempt_id: attemptId(), reason: "provider_error" });
     setMsg({ kind: "error", title: strings.providerErrorTitle, body: strings.providerErrorBody });
   };
 
@@ -468,7 +494,14 @@ export default function VoiceToSongTool({
     setSongPlaying(false);
     setMsg(null);
     setPhase("success");
-    reportEvent("task_complete", { style, voice: voiceChoice });
+    reportEvent("task_complete", {
+      attempt_id: attemptId(),
+      song_id: jobIdRef.current ?? "",
+      voice_choice: voiceChoiceLabel(),
+      style,
+      duration_s: r.duration_seconds,
+      render_seconds: Math.max(0, Math.round((Date.now() - startedAtRef.current) / 1000)),
+    });
     setDl({ state: "locked" });
     const mixedBuf = mixBufferRef.current;
     if (mixedBuf) {
@@ -530,7 +563,16 @@ export default function VoiceToSongTool({
       fd.append("voice", voiceChoice);
       fd.append("duration", String(songSeconds));
       if (planCode.trim()) fd.append("plan_code", planCode.trim());
-      reportEvent("task_start", { style, voice: voiceChoice });
+      startCountRef.current += 1;
+      startedAtRef.current = Date.now();
+      reportEvent("task_start", {
+        attempt_id: attemptId(),
+        source: sourceRef.current,
+        voice_choice: voiceChoiceLabel(),
+        style,
+        auth_state: authState(),
+        ...(startCountRef.current > 1 ? { retry: true } : {}),
+      });
       const res = await fetch("/api/generate", { method: "POST", body: fd });
       const body = (await res.json().catch(() => ({}))) as ApiErr & { job?: { id?: string } };
       readAllowance(res);
@@ -542,6 +584,7 @@ export default function VoiceToSongTool({
       const id = body?.job?.id ? String(body.job.id) : "";
       if (!id) throw new Error("no-job");
       setJobId(id);
+      jobIdRef.current = id;
       setPct(14);
       let job = await pollJob(id, ticket, startedAt, (waited) =>
         setPct((p) => (p >= 58 ? p : Math.min(55, 14 + waited * 0.6))),
@@ -578,6 +621,7 @@ export default function VoiceToSongTool({
     } catch (error) {
       if (!ticket.cancelled) {
         reportEvent("task_error", {
+          attempt_id: attemptId(),
           reason: error instanceof Error && error.message === "timeout" ? "timeout" : "provider_error",
         });
         await holdBusy(pressedAt);
@@ -619,7 +663,12 @@ export default function VoiceToSongTool({
         document.body.appendChild(a);
         a.click();
         a.remove();
-        reportEvent("export", { style });
+        reportEvent("export", {
+          attempt_id: attemptId(),
+          song_id: jobId,
+          plan: planCodeNow(),
+          format: "mp3",
+        });
         window.setTimeout(() => URL.revokeObjectURL(href), 4000);
         setDl({ state: "ready" });
         return;
@@ -641,6 +690,13 @@ export default function VoiceToSongTool({
       setShareLink(url);
       await navigator.clipboard.writeText(url);
       setShared(true);
+      reportEvent("export", {
+        attempt_id: attemptId(),
+        song_id: jobId,
+        plan: planCodeNow(),
+        format: "mp3",
+      });
+      reportEvent("share_created", { song_id: jobId, auth_state: authState() });
       window.setTimeout(() => setShared(false), 2500);
     } catch {
       setShared(false);
@@ -654,6 +710,7 @@ export default function VoiceToSongTool({
     setResult(null);
     setMsg(null);
     setJobId(null);
+    jobIdRef.current = null;
     setChipNow(-1);
     setPct(0);
     setDl({ state: "locked" });
@@ -675,6 +732,7 @@ export default function VoiceToSongTool({
       const res = await fetch("/sounds/sample-voice.mp3");
       if (!res.ok) throw new Error("demo");
       const blob = await res.blob();
+      sourceRef.current = "example";
       await acceptFile(new File([blob], "librivox-gettysburg-address.mp3", { type: "audio/mpeg" }));
     } catch {
       setPhase("error");
