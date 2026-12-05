@@ -50,3 +50,11 @@ test('beta is explicit, no fake paid claim, checkout remains closed regardless o
  assert.equal(status.pro,false);assert.equal(status.preview,true);assert.equal(status.advanced_access,true);assert.equal(status.sales_open,false);
  assert.equal((await audioProCheckout(new Request('https://example.test/api/audio-pro/checkout',{method:'POST',headers:{origin:'https://example.test'}}),env,new URL('https://example.test/api/audio-pro/checkout'))).status,503);
 });
+
+test('closed sales never grant free PRO after preview ends',async()=>{
+ const paidFile=join(dir,'pro-paid.mjs');
+ await build({entryPoints:['backend/audio-pro.mjs'],bundle:true,platform:'node',format:'esm',outfile:paidFile,logLevel:'silent',plugins:[{name:'paid-policy',setup(builder){builder.onLoad({filter:/pro-policy\.mjs$/},()=>({contents:'export const AUDIO_PRO_PREVIEW = false;',loader:'js'}));}}]});
+ const paid=await import(paidFile);const {DB}=database();
+ const response=await paid.audioProStatus(new Request('https://example.test/api/audio-pro/status'),{...envFor(DB),AUDIO_PRO_SALES_ENABLED:'false'});
+ const status=await response.json();assert.equal(status.preview,false);assert.equal(status.sales_open,false);assert.equal(status.advanced_access,false);assert.equal(status.pro,false);
+});

@@ -62,7 +62,7 @@ export async function audioProStatus(request, env) {
   const session = await sessionFor(env, request);
   const sales = audioProSalesOpen(env);
   const access = session ? await accessFor(env, session.user_sub) : { pro: false, paid_through: null, cancel_at_period_end: false, refund_review: false };
-  return json({ product: 'audio_tools_pro', signed_in: Boolean(session), sales_open: sales, preview: !sales, advanced_access: !sales || access.pro, ...access });
+  return json({ product: 'audio_tools_pro', signed_in: Boolean(session), sales_open: sales, preview: AUDIO_PRO_PREVIEW, advanced_access: AUDIO_PRO_PREVIEW || access.pro, ...access });
 }
 function sameOrigin(request, url) { return request.headers.get('origin') === url.origin; }
 export async function audioProCheckout(request, env, url) {

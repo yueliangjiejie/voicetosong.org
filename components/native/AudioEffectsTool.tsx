@@ -7,6 +7,7 @@ import SpeedLivePreview from "./SpeedLivePreview";
 import { renderSpeed, renderPitch } from "@/lib/audio/speed-engine";
 import AudioProAccess, { useAudioPro } from "./AudioProAccess";
 import AudioLocalLibrary from "./AudioLocalLibrary";
+import { peakProtection } from "@/lib/audio/peak-protection.mjs";
 import { reportEvent } from "@/lib/events";
 
 export type EffectMode = "sped-up" | "nightcore" | "slowed-reverb" | "speed" | "pitch";
@@ -60,7 +61,8 @@ async function renderEffect(input: AudioBuffer, mode: EffectMode, rate: number, 
   low.type = "lowshelf"; low.frequency.value = 180; low.gain.value = mode === "nightcore" ? bass : 0;
   color.connect(low);
   const master = context.createGain(); master.gain.value = mode === "nightcore" || mode === "slowed-reverb" ? volume : 1;
-  master.connect(context.destination);
+  if (mode === "nightcore" || mode === "slowed-reverb") master.connect(peakProtection(context)).connect(context.destination);
+  else master.connect(context.destination);
   low.connect(dry);
   dry.connect(master);
 
@@ -169,7 +171,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
     source.connect(color).connect(low);
     low.connect(gain).connect(master);
     low.connect(reverb).connect(wet).connect(master);
-    master.connect(context.destination);
+    master.connect(peakProtection(context)).connect(context.destination);
     liveNodes.current = { gain: master, bass: low, wet };
     master.gain.value = mode === "nightcore" || mode === "slowed-reverb" ? volume : 1; low.gain.value = mode === "nightcore" ? bass : 0; wet.gain.value = room;
     previewContext.current = context;
@@ -379,7 +381,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
             <input id="slowed-volume" type="range" min="0" max="1" step="0.01" value={volume} disabled={busy} onChange={e => { setVolume(Number(e.target.value)); clearResult(); }} />
             <div className="effects-quick-controls"><button type="button" disabled={busy} onClick={() => { setRate(0.8); setRoom(0.28); setVolume(1); if (!invalidFile) clearResult(); }}>Reset effect</button></div>
             {duration > 0 ? <p>Original {timeLabel(duration)} · Export about {timeLabel(duration / rate + 2.2)}</p> : null}
-            <p>Lower speed also lowers pitch. A soft low-pass filter rounds the highs; reverb adds a 2.2-second tail.</p>
+            <p>Lower speed also lowers pitch. A soft low-pass filter rounds the highs. Reverb above zero adds a 2.2-second tail; preview and export include soft peak protection.</p>
           </div> : null}
           {mode === "nightcore" ? <div className="nightcore-controls">
             <label htmlFor="nightcore-volume">Volume <strong>{Math.round(volume * 100)}%</strong></label>
@@ -388,7 +390,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
             <input id="nightcore-bass" type="range" min="0" max="6" step="0.5" value={bass} disabled={busy} onChange={e => { setBass(Number(e.target.value)); clearResult(); }} />
             <label htmlFor="nightcore-room">Reverb mix <strong>{Math.round(room * 100)}%</strong></label>
             <input id="nightcore-room" type="range" min="0" max="0.5" step="0.01" value={room} disabled={busy} onChange={e => { setRoom(Number(e.target.value)); clearResult(); }} />
-            <p>Start playback, then shape your sound. Reverb adds a 2.2-second tail to the export. If bass sounds distorted, lower volume or bass boost.</p>
+            <p>Start playback, then shape your sound. Reverb adds a 2.2-second tail to the export. Soft peak protection is applied to preview and export. If bass sounds saturated, lower volume or bass boost.</p>
           </div> : null}
           {mode === "sped-up" ? <>
             <div className="effects-quick-controls" role="group" aria-label="Speed presets">

@@ -1,3 +1,5 @@
+执行状态以 [Audio Tools PRO 主开发计划](audio-tools-pro-development-plan.md) 为准；本文保留价格和权益提案。
+
 # Audio Tools PRO：收费与可交付计划
 
 日期：2026-12-05。状态：产品提案，尚未批准价格、创建支付商品或开放收费。五个独立工具页共用一个 Audio Tools PRO；不合并成多模式工具，不混用 AI 歌曲生成 Creator/Studio 的配额或 commercial-use 文案。
