@@ -77,6 +77,8 @@ export type UiStrings = {
   needVoiceBody: string;
   notConnectedTitle: string;
   notConnectedShort: string;
+  notConnectedPrimaryHint: string;
+  primaryReadyHint: string;
   notConnectedBody: string;
   quotaAnonTitle: string;
   quotaAnonBody: (n: number) => string;
@@ -224,9 +226,11 @@ const en: UiStrings = {
   needVoice: "No voice yet. Record or upload yours to start.",
   needVoiceBody: "Record a line below, or drop a voice file, then press Make my song.",
   notConnectedTitle: "Not connected yet",
-  notConnectedShort: "the site owner still needs to add the music engine key, so no song can be made until it is added. Your take is kept on this device.",
+  notConnectedShort: "the music engine isn't switched on for this site yet, so no song can be made right now. Your take stays on this device and is ready the moment it is.",
+  notConnectedPrimaryHint: "The music engine is not connected yet, so no song can be made right now. Your take is kept and ready.",
+  primaryReadyHint: "Ready: your take is loaded and Make my song will build it.",
   notConnectedBody:
-    "This tool isn't connected to its music engine yet. The site owner still needs to add the API key. Your daily free song isn't spent, so try again later.",
+    "This tool isn't connected to its music engine yet, so no song can be made right now. Your take is kept on this device and your daily free song isn't spent. Please try again later.",
   quotaAnonTitle: "That's today's free song",
   quotaAnonBody: (n: number) => `You've used your ${n} free song for today. It comes back at midnight UTC.`,
   quotaUserTitle: "Monthly songs used up",
@@ -296,7 +300,7 @@ const en: UiStrings = {
   voiceLabel: "Sing with",
   voiceOwn: "Your own voice",
   voiceLibLabel: "Royalty-safe library (artist voices excluded)",
-  voiceLibEmpty: "Library voices unlock when the studio's engine key is connected.",
+  voiceLibEmpty: "Library voices appear once the music engine is switched on.",
   readingFile: "Reading your recording…",
 };
 

@@ -953,12 +953,19 @@ export default function VoiceToSongTool({
             data-tool-state={phase === "working" ? "working" : "ready"}
             disabled={phase === "working"}
             aria-busy={phase === "working" ? true : undefined}
-            aria-disabled={!voice || phase === "working" ? true : undefined}
+            aria-describedby="tool-primary-hint"
             onClick={onPrimary}
           >
             {phase === "working" ? <span className="btn-spinner" aria-hidden="true" /> : null}
             <span>{primaryLabel}</span>
           </button>
+          <p className="field-hint tool-primary-hint" id="tool-primary-hint">
+            {!voice
+              ? strings.needVoice
+              : connected === false
+                ? strings.notConnectedPrimaryHint
+                : strings.primaryReadyHint}
+          </p>
           {allowance ? (
             <p className="tool-allowance">{strings.allowanceLine(allowance.used, allowance.limit, allowance.period)}</p>
           ) : null}
