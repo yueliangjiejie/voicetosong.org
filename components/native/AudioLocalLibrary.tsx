@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { localStore, type SavedPreset, type LibraryItem, type EffectSettings } from "@/lib/audio/local-store";
 
+import { parsePresetFile, presetFile } from "@/lib/audio/preset-file";
+
 export default function AudioLocalLibrary({ mode, settings, apply, result }: {
   mode: string; settings: EffectSettings; apply: (settings: EffectSettings) => void; result: Omit<LibraryItem, "id" | "version" | "createdAt"> | null;
 }) {
@@ -34,9 +36,24 @@ export default function AudioLocalLibrary({ mode, settings, apply, result }: {
       const record: SavedPreset = { id: crypto.randomUUID(), version: 1, mode, name: name.trim(), settings, isDefault: false };
       await localStore("presets", "put", record); setName("");
     }, "Preset saved.")}>Save current settings</button>
+    <label htmlFor="preset-import">Import preset JSON (this tool only)</label>
+    <input id="preset-import" type="file" accept=".json,application/json" onChange={e => {
+      const file = e.target.files?.[0]; e.target.value = "";
+      if (!file) return;
+      void action(async () => {
+        if (file.size > 32000) throw new Error("Preset files must be under 32 KB.");
+        const imported = parsePresetFile(await file.text(), mode);
+        await localStore("presets", "put", { ...imported, id: crypto.randomUUID(), version: 1, mode, isDefault: false });
+      }, "Preset imported. Apply it to hear the settings.");
+    }} />
+    <p>Preset files contain settings only, never your audio. Import does not replace existing presets.</p>
     <ul>{presets.map(preset => <li key={preset.id}>
       <strong>{preset.name}{preset.isDefault ? " · default" : ""}</strong>
       <button type="button" onClick={() => apply(preset.settings)}>Apply</button>
+      <button type="button" onClick={() => {
+        const url = URL.createObjectURL(new Blob([presetFile(mode, preset.name, preset.settings)], { type: "application/json" }));
+        const link = document.createElement("a"); link.href = url; link.download = `voicetosong-${mode}-preset.json`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }}>Export JSON</button>
       <button type="button" onClick={() => { const value = window.prompt("Rename preset", preset.name); if (value?.trim()) void action(() => localStore("presets", "put", { ...preset, name: value.trim().slice(0, 80) }), "Preset renamed."); }}>Rename</button>
       <button type="button" onClick={() => void action(async () => {
         for (const p of presets) await localStore("presets", "put", { ...p, isDefault: p.id === preset.id });

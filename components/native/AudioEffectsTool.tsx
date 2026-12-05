@@ -112,6 +112,8 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
   const controller = useRef<AbortController | null>(null);
   const [queue, setQueue] = useState<File[]>([]);
   const [batch, setBatch] = useState<Record<string, { state: string; error?: string; result?: Omit<LibraryItem, "id" | "version" | "createdAt"> }>>({});
+  const [batchOptions, setBatchOptions] = useState<Record<string, { settings: EffectSettings; format: ExportFormat }>>({});
+  const [loop, setLoop] = useState(false);
   const [zipBusy, setZipBusy] = useState(false);
   useEffect(() => () => { controller.current?.abort(); }, []);
 
@@ -219,7 +221,10 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
     controller.current?.abort(); setPhase("Cancelled. Any non-interruptible browser render is finishing in the background.");
     setProgress(0);
   };
-  const processFile = async (input: File, signal: AbortSignal, full = false) => {
+  const processFile = async (input: File, signal: AbortSignal, full = false, job = { settings: currentSettings, format }) => {
+    const { rate, volume, bass, room, semitones } = job.settings;
+    const keepPitch = job.settings.keepPitch ?? true;
+    const outputFormat = job.format;
     if (input.size >= 30_000_000) throw new Error("Please use a file under 30 MB.");
     setPhase("Reading audio"); setProgress(0);
     const context = new AudioContext();
@@ -239,12 +244,12 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
       : mode === "pitch" ? await renderPitch(cut, semitones, signal) : await renderEffect(cut, mode, rate, volume, bass, room);
     signal.throwIfAborted();
     const processed = rendered;
-    signal.throwIfAborted(); setPhase(format === "wav" ? "Writing WAV" : "Encoding MP3");
-    const blob = await encodeAudio(processed, format, signal, setProgress);
+    signal.throwIfAborted(); setPhase(outputFormat === "wav" ? "Writing WAV" : "Encoding MP3");
+    const blob = await encodeAudio(processed, outputFormat, signal, setProgress);
     signal.throwIfAborted();
-    const ext = format === "wav" ? "wav" : "mp3";
+    const ext = outputFormat === "wav" ? "wav" : "mp3";
     const name = `${input.name.replace(/\.[^.]+$/, "")}-${presets[mode].filename}-${mode === "pitch" ? `${semitones}st` : `${Math.round(rate * 100)}pct${mode === "speed" ? keepPitch ? "-keep-pitch" : "-tape" : ""}`}.${ext}`;
-    return { blob, name, duration: processed.duration, format, mode, settings: currentSettings };
+    return { blob, name, duration: processed.duration, format: outputFormat, mode, settings: job.settings };
   };
   const runEffect = async () => {
     if (!file || busy || invalidFile || reading) return;
@@ -268,7 +273,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
       const input = selected[i];
       setBatch(rows => ({ ...rows, [input.name]: { state: "processing" } }));
       try {
-        const result = await processFile(input, active.signal, true);
+        const result = await processFile(input, active.signal, true, batchOptions[input.name] ?? { settings: currentSettings, format });
         setBatch(rows => ({ ...rows, [input.name]: { state: "done", result } }));
       } catch (e) {
         setBatch(rows => ({ ...rows, [input.name]: { state: active.signal.aborted ? "cancelled" : "failed", error: active.signal.aborted ? "Cancelled" : e instanceof Error ? e.message : "Processing failed" } }));
@@ -285,7 +290,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
 
   const selectFile = (next: File | null) => {
     if (!next || busy) return;
-    clearResult(); setInvalidFile(false); setPhase(""); setTrimStart(0); setTrimEnd(0);
+    clearResult(); setInvalidFile(false); setPhase(""); setTrimStart(0); setTrimEnd(0); setLoop(false);
     if (next.size >= 30_000_000) { setFile(null); setError("Please use a file under 30 MB."); return; }
     setFile(next);
   };
@@ -302,10 +307,11 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
           <span className="effects-file-name">{file ? <><strong>{file.name}</strong>{stretchMode ? <span>{reading ? "Reading audio…" : `${timeLabel(duration)} · ${(file.size / 1048576).toFixed(1)} MB`}</span> : null}</> : `MP3, WAV, M4A or OGG · up to ${maxMinutes} minutes / 30 MB`}</span>
         </div>
         {stretchMode ? <div className="speed-preview-slot">
-          {decodedBuffer && previewUrl ? <SpeedLivePreview key={previewUrl} buffer={decodedBuffer} sourceUrl={previewUrl} rate={mode === "pitch" ? 1 : rate} keepPitch={keepPitch} pitch={mode === "pitch" ? semitones : undefined} start={trimStart} end={trimEnd} peaks={peaks} busy={busy} /> : <div className="speed-preview-placeholder"><strong>Hear the change as you adjust</strong><p>Choose or drop an audio file. Your live preview and original player appear here.</p></div>}
+          {decodedBuffer && previewUrl ? <SpeedLivePreview key={previewUrl} buffer={decodedBuffer} sourceUrl={previewUrl} rate={mode === "pitch" ? 1 : rate} keepPitch={keepPitch} pitch={mode === "pitch" ? semitones : undefined} start={trimStart} end={trimEnd} peaks={peaks} busy={busy} loop={loop} /> : <div className="speed-preview-placeholder"><strong>Hear the change as you adjust</strong><p>Choose or drop an audio file. Your live preview and original player appear here.</p></div>}
         </div> : previewUrl ? <div className="effects-live-preview">
           <div className="effects-preview-heading"><strong>Live audio preview</strong><span>{original && mode === "sped-up" ? "Original · 100%" : `${Math.round(rate * 100)}% speed`}</span></div>
           {peaks.length ? <svg viewBox="0 0 720 96" role="img" aria-label="Audio waveform; use the playback position slider below for keyboard seeking" onClick={event => { if (!previewRef.current || !duration) return; const rect = event.currentTarget.getBoundingClientRect(); const at = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * duration; previewRef.current.currentTime = at; setPosition(at); }}>
+            <rect x={trimStart / duration * 720} y="0" width={Math.max(0, ((trimEnd || duration) - trimStart) / duration * 720)} height="96" fill="#245bff" opacity="0.08" />
             {peaks.map((peak, i) => <line key={i} x1={i * 4 + 2} x2={i * 4 + 2} y1={48 - Math.max(1, peak * 44)} y2={48 + Math.max(1, peak * 44)} style={{ stroke: i / 180 <= position / duration ? "#153aa7" : "#809aff" }} />)}
           </svg> : null}
           {mode === "sped-up" ? <>
@@ -316,11 +322,21 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
               <button type="button" aria-pressed={!original} onClick={() => setOriginal(false)}>Edited · {Math.round(rate * 100)}%</button>
             </div>
           </> : null}
-          <audio key={previewUrl} onTimeUpdate={e => { const audio = e.currentTarget; setPosition(audio.currentTime); if (trimEnd > 0 && audio.currentTime >= trimEnd) { audio.pause(); audio.currentTime = trimStart; } }} onSeeking={e => { if (e.currentTarget.currentTime < trimStart) e.currentTarget.currentTime = trimStart; }} ref={previewRef} onPlay={() => { if (previewRef.current && previewRef.current.currentTime < trimStart) previewRef.current.currentTime = trimStart; void previewContext.current?.resume(); }} controls src={previewUrl} preload="metadata" aria-label="Live audio effect preview"
+          <audio key={previewUrl} onTimeUpdate={e => { const audio = e.currentTarget; setPosition(audio.currentTime); if (trimEnd > 0 && audio.currentTime >= trimEnd) { if (!loop) audio.pause(); audio.currentTime = trimStart; } }} onSeeking={e => { if (e.currentTarget.currentTime < trimStart) e.currentTarget.currentTime = trimStart; }} ref={previewRef} onPlay={() => { if (previewRef.current && previewRef.current.currentTime < trimStart) previewRef.current.currentTime = trimStart; void previewContext.current?.resume(); }} loop={loop && trimEnd === 0} controls src={previewUrl} preload="metadata" aria-label="Live audio effect preview"
             onLoadedMetadata={() => { if (previewRef.current) { previewRef.current.preservesPitch = false; previewRef.current.playbackRate = original ? 1 : rate; } }} />
           <p>{mode === "nightcore" ? "Press play, then adjust speed, volume, bass and reverb in real time. Pitch rises with speed; a light brightness boost is included." : mode === "slowed-reverb" ? "Press play, then adjust the slower speed and reverb mix while listening." : "Press play, then move the speed slider to hear changes immediately. Speed and pitch rise together."}</p>
         </div> : null}
         <div className="effects-settings">
+          {duration > 0 ? <div className="audio-range-editor" role="group" aria-label="Select audio section">
+            <strong>Selected section · {timeLabel(trimStart)}–{timeLabel(trimEnd || duration)}</strong>
+            <label htmlFor="range-start">Start</label>
+            <input id="range-start" aria-label="Section start" type="range" min="0" max={Math.max(0, (trimEnd || duration) - 0.1)} step="0.1" value={trimStart} disabled={busy} onChange={e => { setTrimStart(Number(e.target.value)); clearResult(); }} />
+            <label htmlFor="range-end">End</label>
+            <input id="range-end" aria-label="Section end" type="range" min={Math.min(duration, trimStart + 0.1)} max={duration} step="0.1" value={trimEnd || duration} disabled={busy} onChange={e => { setTrimEnd(Number(e.target.value)); clearResult(); }} />
+            <label><input id="section-loop" type="checkbox" checked={loop} disabled={busy} onChange={e => setLoop(e.target.checked)} /> Loop selected section while listening</label>
+            <button type="button" disabled={busy} onClick={() => { setTrimStart(0); setTrimEnd(0); setLoop(false); clearResult(); }}>Use whole track</button>
+            <p>Selection uses original track time and applies to single-file export. Batch exports use whole tracks.</p>
+          </div> : null}
           <fieldset className="audio-settings-fields" disabled={busy}>
           <span className="effects-step">02 / SETTINGS</span>
           <h2>{presets[mode].heading}</h2>
@@ -395,7 +411,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
           </details>
           </fieldset>
           <button className="effects-render" type="button" disabled={!file || busy || invalidFile || reading} onClick={runEffect}>
-            {busy ? `${phase} · ${progress}%` : `Create ${format === "wav" ? "WAV" : "MP3"}`}
+            {busy ? `${phase}${phase === "Encoding MP3" ? ` · ${progress}%` : "…"}` : `Create ${format === "wav" ? "WAV" : "MP3"}`}
           </button>
           {busy ? <button type="button" onClick={cancel}>Cancel processing</button> : null}
           <p role="status">{busy ? `${phase}${phase === "Encoding MP3" ? ` · ${progress}%` : "…"}` : phase}</p>
@@ -418,16 +434,16 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
         ) : null}
       </div>
       <section className="audio-batch" aria-label="Batch processing">
-        <h2>Batch exports</h2><p>Up to 10 files, processed one at a time with current settings and format. Batch exports use each whole track; single-track trimming does not apply.</p>
+        <h2>Batch exports</h2><p>Up to 10 files, processed one at a time. Each file keeps the settings and format captured when added. Adjust the editor, then apply its settings to an individual file below. Batch exports use whole tracks; single-track trimming does not apply.</p>
         <input aria-label="Select batch audio files" type="file" multiple accept="audio/*,.mp3,.wav,.m4a,.ogg" disabled={busy} onChange={e => {
           const files = Array.from(e.target.files || []);
           if (files.length > 10) { setError("Choose up to 10 batch files."); return; }
           if (new Set(files.map(f => f.name)).size !== files.length) { setError("Batch filenames must be unique. Rename duplicate files first."); return; }
-          setQueue(files); setBatch(Object.fromEntries(files.map(f => [f.name, { state: "waiting" }])));
+          setQueue(files); setBatchOptions(Object.fromEntries(files.map(f => [f.name, { settings: { ...currentSettings }, format }]))); setBatch(Object.fromEntries(files.map(f => [f.name, { state: "waiting" }])));
         }} />
         <button type="button" disabled={busy || !queue.length} onClick={() => void runBatch()}>Process batch</button>
         <button type="button" disabled={busy || !queue.some(f => batch[f.name]?.state === "failed" || batch[f.name]?.state === "cancelled")} onClick={() => void runBatch(queue.filter(f => ["failed", "cancelled"].includes(batch[f.name]?.state)))}>Retry failed / cancelled</button>
-        <ul>{queue.map(input => <li key={input.name}><strong>{input.name}</strong><span>{batch[input.name]?.state} {batch[input.name]?.error}</span>{batch[input.name]?.result ? <button type="button" onClick={() => { const r = batch[input.name].result!; downloadBlob(r.blob, r.name); }}>Download</button> : null}</li>)}</ul>
+        <ul>{queue.map(input => <li key={input.name}><strong>{input.name}</strong><span>{mode === "pitch" ? `${batchOptions[input.name]?.settings.semitones ?? 0} semitones` : `${(batchOptions[input.name]?.settings.rate ?? presets[mode].rate).toFixed(2)}×`}{mode === "speed" ? batchOptions[input.name]?.settings.keepPitch ? " · keep pitch" : " · tape" : ""} · {batchOptions[input.name]?.format || format}</span><button type="button" disabled={busy} onClick={() => { setBatchOptions(rows => ({ ...rows, [input.name]: { settings: { ...currentSettings }, format } })); setBatch(rows => ({ ...rows, [input.name]: { state: "waiting" } })); }}>Use editor settings</button><button type="button" disabled={busy} onClick={() => { const options = batchOptions[input.name]; if (options) { applySettings(options.settings); setFormat(options.format); } }}>Load settings into editor</button><span>{batch[input.name]?.state} {batch[input.name]?.error}</span>{batch[input.name]?.result ? <button type="button" onClick={() => { const r = batch[input.name].result!; downloadBlob(r.blob, r.name); }}>Download</button> : null}</li>)}</ul>
         <button type="button" disabled={busy || zipBusy || !Object.values(batch).some(row => row.result)} onClick={() => void (async () => {
           setZipBusy(true);
           try {

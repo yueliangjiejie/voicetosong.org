@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createSpeedNode, speedSemitones, type StretchNode } from '@/lib/audio/speed-engine';
 
 const clock = (t: number) => `${Math.floor(Math.max(0, t) / 60)}:${String(Math.floor(Math.max(0, t) % 60)).padStart(2, '0')}`;
-export default function SpeedLivePreview({ buffer, sourceUrl, rate, keepPitch, start, end, peaks, busy, pitch }: {
-  buffer: AudioBuffer; sourceUrl: string; rate: number; keepPitch: boolean; start: number; end: number; peaks: number[]; busy: boolean; pitch?: number;
+export default function SpeedLivePreview({ buffer, sourceUrl, rate, keepPitch, start, end, peaks, busy, pitch, loop = false }: {
+  buffer: AudioBuffer; sourceUrl: string; rate: number; keepPitch: boolean; start: number; end: number; peaks: number[]; busy: boolean; pitch?: number; loop?: boolean;
 }) {
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -15,8 +15,8 @@ export default function SpeedLivePreview({ buffer, sourceUrl, rate, keepPitch, s
   const playingRef = useRef(false);
   const positionRef = useRef(0);
   const shift = pitch ?? speedSemitones(rate, keepPitch);
-  const latest = useRef({ rate, keepPitch, start, end, shift });
-  latest.current = { rate, keepPitch, start, end, shift };
+  const latest = useRef({ rate, keepPitch, start, end, shift, loop });
+  latest.current = { rate, keepPitch, start, end, shift, loop };
   const active = useRef(true);
   const playRequest = useRef(0);
   useEffect(() => {
@@ -65,7 +65,7 @@ export default function SpeedLivePreview({ buffer, sourceUrl, rate, keepPitch, s
           const limit = latest.current.end || buffer.duration;
           const at = Math.max(latest.current.start, Math.min(limit, time));
           positionRef.current = at; setPosition(at);
-          if (time >= limit) stop();
+          if (time >= limit) { if (latest.current.loop) seek(latest.current.start); else stop(); }
         });
         player.current = { context, node };
       }
@@ -88,6 +88,7 @@ export default function SpeedLivePreview({ buffer, sourceUrl, rate, keepPitch, s
   return <div className="speed-preview">
     <div className="effects-preview-heading"><strong>Live preview</strong><span>{pitch !== undefined ? `${pitch > 0 ? '+' : ''}${pitch} semitones · Same speed` : `${rate.toFixed(2)}× · ${keepPitch ? 'Keep pitch' : 'Tape mode'}`}</span></div>
     <svg viewBox="0 0 720 96" aria-label="Audio waveform; seek with the playback position slider" role="img" onClick={e => { const r = e.currentTarget.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * buffer.duration); }}>
+      <rect x={start / buffer.duration * 720} y="0" width={Math.max(0, ((end || buffer.duration) - start) / buffer.duration * 720)} height="96" fill="#245bff" opacity="0.08" />
       {peaks.map((v, i) => <line key={i} x1={i * 4 + 2} x2={i * 4 + 2} y1={48 - Math.max(1, v * 44)} y2={48 + Math.max(1, v * 44)} style={{ stroke: i / peaks.length <= position / buffer.duration ? '#245bff' : '#b7c9ff' }} />)}
     </svg>
     <button className="speed-play" type="button" onClick={() => void toggle()} disabled={busy || loading}>{loading ? 'Loading local engine…' : playing ? 'Pause preview' : 'Play preview'}</button>

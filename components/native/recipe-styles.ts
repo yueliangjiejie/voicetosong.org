@@ -841,4 +841,6 @@ body{letter-spacing:0;line-height:1.65}
 .effects-speed-studio .audio-trim[hidden]{display:none}
 @media(min-width:761px){.speed-tool-page .effects-hero-inner{padding-top:16px}.speed-tool-page .effects-hero h1{margin:8px 0;font-size:40px}.speed-tool-page .effects-lead{font-size:16px}}
 @media(max-width:760px){.effects-speed-studio .speed-preview-slot:has(.speed-preview-placeholder){display:none}}
+
+.audio-range-editor{padding:14px;border:1px solid #d6e0ff;border-radius:14px;background:#f7f9ff;margin-bottom:16px}.audio-range-editor>strong{display:block;font-size:14px}.audio-range-editor label{display:block;font-size:13px;margin-top:8px}.audio-range-editor input[type=range]{width:100%;accent-color:#245bff}.audio-range-editor input[type=checkbox]{width:auto;min-height:0;margin-right:8px}.audio-range-editor p{font-size:12px;line-height:1.5;margin:8px 0}.audio-range-editor button{font-size:13px;padding:6px 10px;min-height:34px}.audio-batch li{flex-wrap:wrap}.audio-batch li>strong{overflow-wrap:anywhere}.audio-local-panel input[type=file]{max-width:100%}
 `;
