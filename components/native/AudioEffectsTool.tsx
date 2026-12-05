@@ -5,6 +5,7 @@ import { encodeAudio, type ExportFormat } from "@/lib/audio/exports";
 import { localStore, type SavedPreset, type LibraryItem, type EffectSettings } from "@/lib/audio/local-store";
 import SpeedLivePreview from "./SpeedLivePreview";
 import { renderSpeed, renderPitch } from "@/lib/audio/speed-engine";
+import AudioProAccess, { useAudioPro } from "./AudioProAccess";
 import AudioLocalLibrary from "./AudioLocalLibrary";
 import { reportEvent } from "@/lib/events";
 
@@ -77,6 +78,7 @@ async function renderEffect(input: AudioBuffer, mode: EffectMode, rate: number, 
 }
 
 export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
+  const pro = useAudioPro();
   const maxMinutes = 10;
   const hasLivePreview = true;
   const stretchMode = mode === "speed" || mode === "pitch";
@@ -252,6 +254,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
     return { blob, name, duration: processed.duration, format: outputFormat, mode, settings: job.settings };
   };
   const runEffect = async () => {
+    if (format !== "mp3-128" && !pro.allowed) { setError("PRO access is required for this export format. MP3 128 kbps remains free."); return; }
     if (!file || busy || invalidFile || reading) return;
     clearResult(); setFinished(null); setBusy(true);
     const active = new AbortController(); controller.current = active;
@@ -266,7 +269,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
     } finally { if (controller.current === active) { controller.current = null; setBusy(false); } }
   };
   const runBatch = async (selected = queue) => {
-    if (busy || !selected.length) return;
+    if (busy || !selected.length || !pro.allowed) return;
     setBusy(true); const active = new AbortController(); controller.current = active;
     for (let i = 0; i < selected.length; i++) {
       if (active.signal.aborted) break;
@@ -327,7 +330,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
           <p>{mode === "nightcore" ? "Press play, then adjust speed, volume, bass and reverb in real time. Pitch rises with speed; a light brightness boost is included." : mode === "slowed-reverb" ? "Press play, then adjust the slower speed and reverb mix while listening." : "Press play, then move the speed slider to hear changes immediately. Speed and pitch rise together."}</p>
         </div> : null}
         <div className="effects-settings">
-          {duration > 0 ? <div className="audio-range-editor" role="group" aria-label="Select audio section">
+          {pro.allowed && duration > 0 ? <div className="audio-range-editor" role="group" aria-label="Select audio section">
             <strong>Selected section · {timeLabel(trimStart)}–{timeLabel(trimEnd || duration)}</strong>
             <label htmlFor="range-start">Start</label>
             <input id="range-start" aria-label="Section start" type="range" min="0" max={Math.max(0, (trimEnd || duration) - 0.1)} step="0.1" value={trimStart} disabled={busy} onChange={e => { setTrimStart(Number(e.target.value)); clearResult(); }} />
@@ -399,7 +402,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
           <details open={stretchMode ? true : undefined} className="audio-export-options"><summary>Export format &amp; trim · {format === "wav" ? "WAV" : format === "mp3-320" ? "MP3 320 kbps" : "MP3 128 kbps"}</summary>
             <label htmlFor="audio-format">Export format</label>
             <select id="audio-format" value={format} onChange={e => { setFormat(e.target.value as ExportFormat); clearResult(); }}>
-              <option value="mp3-128">MP3 · 128 kbps</option><option value="mp3-320">MP3 · 320 kbps</option><option value="wav">WAV · PCM 16-bit</option>
+              <option value="mp3-128">MP3 · 128 kbps</option><option disabled={!pro.allowed} value="mp3-320">MP3 · 320 kbps</option><option disabled={!pro.allowed} value="wav">WAV · PCM 16-bit</option>
             </select>
             {mode !== "speed" ? <p>New features are free to test. Higher bitrate and WAV cannot restore quality missing from the source.</p> : null}
             {duration > 0 ? <p>Estimated size: {((format === "wav" ? decodedRate * 2 * 2 : format === "mp3-320" ? 40000 : 16000) * ((Math.max(0, (trimEnd || duration) - trimStart)) / (mode === "pitch" ? 1 : rate) + ((mode === "nightcore" || mode === "slowed-reverb") && room > 0 ? 2.2 : 0)) / 1048576).toFixed(1)} MB</p> : null}
@@ -441,10 +444,10 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
           if (new Set(files.map(f => f.name)).size !== files.length) { setError("Batch filenames must be unique. Rename duplicate files first."); return; }
           setQueue(files); setBatchOptions(Object.fromEntries(files.map(f => [f.name, { settings: { ...currentSettings }, format }]))); setBatch(Object.fromEntries(files.map(f => [f.name, { state: "waiting" }])));
         }} />
-        <button type="button" disabled={busy || !queue.length} onClick={() => void runBatch()}>Process batch</button>
-        <button type="button" disabled={busy || !queue.some(f => batch[f.name]?.state === "failed" || batch[f.name]?.state === "cancelled")} onClick={() => void runBatch(queue.filter(f => ["failed", "cancelled"].includes(batch[f.name]?.state)))}>Retry failed / cancelled</button>
+        <button type="button" disabled={!pro.allowed || busy || !queue.length} onClick={() => void runBatch()}>Process batch</button>
+        <button type="button" disabled={!pro.allowed || busy || !queue.some(f => batch[f.name]?.state === "failed" || batch[f.name]?.state === "cancelled")} onClick={() => void runBatch(queue.filter(f => ["failed", "cancelled"].includes(batch[f.name]?.state)))}>Retry failed / cancelled</button>
         <ul>{queue.map(input => <li key={input.name}><strong>{input.name}</strong><span>{mode === "pitch" ? `${batchOptions[input.name]?.settings.semitones ?? 0} semitones` : `${(batchOptions[input.name]?.settings.rate ?? presets[mode].rate).toFixed(2)}×`}{mode === "speed" ? batchOptions[input.name]?.settings.keepPitch ? " · keep pitch" : " · tape" : ""} · {batchOptions[input.name]?.format || format}</span><button type="button" disabled={busy} onClick={() => { setBatchOptions(rows => ({ ...rows, [input.name]: { settings: { ...currentSettings }, format } })); setBatch(rows => ({ ...rows, [input.name]: { state: "waiting" } })); }}>Use editor settings</button><button type="button" disabled={busy} onClick={() => { const options = batchOptions[input.name]; if (options) { applySettings(options.settings); setFormat(options.format); } }}>Load settings into editor</button><span>{batch[input.name]?.state} {batch[input.name]?.error}</span>{batch[input.name]?.result ? <button type="button" onClick={() => { const r = batch[input.name].result!; downloadBlob(r.blob, r.name); }}>Download</button> : null}</li>)}</ul>
-        <button type="button" disabled={busy || zipBusy || !Object.values(batch).some(row => row.result)} onClick={() => void (async () => {
+        <button type="button" disabled={!pro.allowed || busy || zipBusy || !Object.values(batch).some(row => row.result)} onClick={() => void (async () => {
           setZipBusy(true);
           try {
             const { zip } = await import("fflate"); const files: Record<string, Uint8Array> = {};
@@ -454,7 +457,8 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
           } catch { setError("Could not make ZIP. Download finished files individually; ZIP needs extra memory."); } finally { setZipBusy(false); }
         })()}>{zipBusy ? "Building ZIP…" : "Download finished files as ZIP"}</button>
       </section>
-      <AudioLocalLibrary mode={mode} settings={currentSettings} apply={applySettings} result={finished} />
+      <AudioProAccess state={pro} />
+      <AudioLocalLibrary advanced={pro.allowed} mode={mode} settings={currentSettings} apply={applySettings} result={finished} />
     </section>
   );
 }

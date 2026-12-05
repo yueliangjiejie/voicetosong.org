@@ -1,3 +1,4 @@
+import * as audioPro from "./audio-pro.mjs";
 import { audioStore } from "./audio.mjs";
 import { MODERATION_MODEL, reviewGeneratedAudio, mayReleaseSong, mayPlayBacking } from "./moderation.mjs";
 // Every /api route the pages call. Execution runs on the site's own Worker:
@@ -598,6 +599,13 @@ export async function handleApi(request, env, url, waitCtx) {
       if (seg[1] === "google" && seg[2] === "callback") return auth.googleCallback(request, env, url);
       if (seg[1] === "me" && request.method === "GET") return auth.authMe(request, env);
       if (seg[1] === "logout" && request.method === "POST") return auth.authLogout(request, env);
+    }
+    if (seg[0] === "audio-pro") {
+      if (seg[1] === "status" && request.method === "GET") return audioPro.audioProStatus(request, env);
+      if (seg[1] === "checkout" && request.method === "POST") return audioPro.audioProCheckout(request, env, url);
+      if (seg[1] === "portal" && request.method === "POST") return audioPro.audioProPortal(request, env, url);
+      if (seg[1] === "webhook" && request.method === "POST") return audioPro.audioProWebhook(request, env);
+      return json({ error: "method_not_allowed" },405);
     }
     if (seg[0] === "pay") {
       if (seg[1] === "plan") return pay.planPayload(request, env);
