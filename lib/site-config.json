@@ -1982,6 +1982,7 @@
       "google_sign_in"
     ]
   },
+  "attribution": false,
   "analyticsTags": {
     "cloudflare": "e464fbb6cc98420197ee7073306f40c8",
     "plausible": {
