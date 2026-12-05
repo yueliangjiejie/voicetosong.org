@@ -1975,6 +1975,7 @@
     }
   ],
   "footerNote": "Voicetosong is an independent site, not affiliated with any artist, label or record company; songs use your own take or a library voice with its licence shown. On a phone, open voicetosong.org in your browser and choose Add to Home Screen to run it full screen.",
+  "attribution": false,
   "freeFirstLaunch": {
     "reason": "no_domain",
     "deferred": [
@@ -1983,6 +1984,8 @@
     ]
   },
   "analyticsTags": {
+    "ga4": "G-L8252R7H78",
+    "clarity": "zo8s05p8f6",
     "cloudflare": "e464fbb6cc98420197ee7073306f40c8",
     "plausible": {
       "src": "https://plausible.shipsolo.io/js/script.js",
