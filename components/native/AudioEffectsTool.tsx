@@ -212,6 +212,21 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
   // result (or the failure): play, download, settings, another file, retry, or leaving.
   const pendingJob = useRef<{ outcome: string; reason: string; ms: number; dur: number; fmt: string } | null>(null);
   const jobStart = useRef(0);
+  // Plan "Events": one in-memory attempt_id per page load, carried by task_start / task_complete / task_error / export.
+  const attemptIdRef = useRef<string | null>(null);
+  const startCountRef = useRef(0);
+  const attemptId = () => {
+    if (!attemptIdRef.current) {
+      if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+        const bytes = new Uint8Array(8);
+        crypto.getRandomValues(bytes);
+        attemptIdRef.current = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+      } else {
+        attemptIdRef.current = Math.random().toString(16).slice(2, 18);
+      }
+    }
+    return attemptIdRef.current;
+  };
   const flushRef = useRef<(lane: string) => void>(() => {});
   flushRef.current = (lane: string) => {
     const job = pendingJob.current;
@@ -268,6 +283,8 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
     if (!file || busy || invalidFile || reading) return;
     flushRef.current("retry");
     jobStart.current = Date.now();
+    reportEvent("task_start", { attempt_id: attemptId(), retry: startCountRef.current > 0, tool: mode, auth_state: "anon" });
+    startCountRef.current += 1;
     clearResult(); setFinished(null); setBusy(true);
     const active = new AbortController(); controller.current = active;
     try {
@@ -276,11 +293,13 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
       const url = URL.createObjectURL(result.blob); resultRef.current = url; setResultUrl(url); setFinished(result);
       setProgress(100); setPhase("Ready to download");
       reportEvent("audio_effect_render", { mode, format });
+      reportEvent("task_complete", { attempt_id: attemptId(), tool: mode, format, duration_s: result.duration });
       pendingJob.current = { outcome: "ok", reason: "", ms: Math.max(0, Date.now() - jobStart.current), dur: result.duration, fmt: format };
     } catch (cause) {
       if (!active.signal.aborted) {
         const message = cause instanceof Error ? cause.message : "";
         setError(message || "Audio processing failed. Try a shorter MP3 or WAV.");
+        reportEvent("task_error", { attempt_id: attemptId(), reason: /under 30 MB/.test(message) ? "too_large" : /up to \d+ minutes/.test(message) ? "too_long" : "render" });
         pendingJob.current = { outcome: "failed", reason: /up to \d+ minutes/.test(message) ? "too_long" : /under 30 MB/.test(message) ? "too_large" : "render", ms: Math.max(0, Date.now() - jobStart.current), dur: 0, fmt: format };
       }
     } finally { if (controller.current === active) { controller.current = null; setBusy(false); } }
@@ -305,6 +324,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
     if (controller.current === active) { controller.current = null; setBusy(false); }
   };
   const downloadBlob = (blob: Blob, name: string) => {
+    reportEvent("export", { attempt_id: attemptIdRef.current ?? attemptId(), tool: mode, format: name.endsWith(".zip") ? "zip" : name.endsWith(".wav") ? "wav" : "mp3" });
     const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
   };
 
@@ -439,7 +459,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
           <div className="effects-result-actions">
             <audio controls src={resultUrl} aria-label="Preview edited audio" />
             <a href={resultUrl} download={finished?.name || "audio.mp3"}
-              onClick={() => { flushRef.current("download"); reportEvent("audio_effect_download", { mode }); }}>Download {finished?.format === "wav" ? "WAV" : "MP3"}</a>
+              onClick={() => { flushRef.current("download"); reportEvent("audio_effect_download", { mode }); reportEvent("export", { attempt_id: attemptId(), tool: mode, format: finished?.format ?? "mp3" }); }}>Download {finished?.format === "wav" ? "WAV" : "MP3"}</a>
           </div>
         ) : null}
       </div>
