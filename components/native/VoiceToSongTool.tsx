@@ -456,7 +456,8 @@ export default function VoiceToSongTool({
     return encodeMp3(mixed, onPct);
   };
 
-  const finish = (r: { audio_url: string; duration_seconds: number }) => {
+  const finish = (r: { audio_url: string; duration_seconds: number }, startedAt: number) => {
+    reportEvent("task_complete", { wait_seconds: Math.round((Date.now() - startedAt) / 1000), voice_source: voiceChoice === "own" ? "own" : "library", style_id: style });
     setResult({ url: r.audio_url, seconds: r.duration_seconds });
     setSongDur(r.duration_seconds);
     setSongAt(0);
@@ -496,7 +497,7 @@ export default function VoiceToSongTool({
     setDl({ state: "locked" });
     setPhase("working");
     setPct(8);
-    setChipNow(1);
+    setChipNow(0);
     setElapsed(0);
     const startedAt = Date.now();
     const tick = window.setInterval(() => setElapsed(Math.round((Date.now() - startedAt) / 1000)), 1000);
@@ -512,12 +513,15 @@ export default function VoiceToSongTool({
       const body = (await res.json().catch(() => ({}))) as ApiErr & { job?: { id?: string } };
       readAllowance(res);
       if (!res.ok) {
+        reportEvent("task_error", { reason: "submit_failed", status: res.status });
         failFrom(res.status, body);
         return;
       }
       const id = body?.job?.id ? String(body.job.id) : "";
       if (!id) throw new Error("no-job");
       setJobId(id);
+      reportEvent("task_start", { input_method: voice.file.name.startsWith("voice-recording.") ? "record" : "upload" });
+      setChipNow(1);
       setPct(14);
       let job = await pollJob(id, ticket, startedAt, (waited) =>
         setPct((p) => (p >= 58 ? p : Math.min(55, 14 + waited * 0.6))),
@@ -534,6 +538,7 @@ export default function VoiceToSongTool({
         const mixBody = (await mixRes.json().catch(() => ({}))) as JobView & ApiErr;
         readAllowance(mixRes);
         if (!mixRes.ok) {
+          reportEvent("task_error", { reason: "mix_failed", status: mixRes.status });
           failFrom(mixRes.status, mixBody);
           return;
         }
@@ -550,7 +555,7 @@ export default function VoiceToSongTool({
       }
       if (ticket.cancelled || !job.result) return;
       setPct(100);
-      finish(job.result);
+      finish(job.result, startedAt);
     } catch (error) {
       if (!ticket.cancelled) {
         reportEvent("task_error", {
