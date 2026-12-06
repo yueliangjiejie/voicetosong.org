@@ -295,7 +295,7 @@ const en: UiStrings = {
   moreOptions: "More options",
   voiceLabel: "Sing with",
   voiceOwn: "Your own voice",
-  voiceLibLabel: "Royalty-safe library (artist voices excluded)",
+  voiceLibLabel: "Voice library (source and licence on each voice)",
   voiceLibEmpty: "Library voices unlock when the studio's engine key is connected.",
   readingFile: "Reading your recording…",
 };

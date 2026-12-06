@@ -12,7 +12,7 @@
     {
       "id": "cover-not-impersonation",
       "title": "A cover, not an impersonation",
-      "body": "The voice in the result is the voice that was recorded. Voicetosong does not clone an artist's voice from a song, and the licensed library is built from voices whose owners agreed to be there, each row naming its source and licence. Using a famous singer's recording to make it sound like them is outside what the tool does."
+      "body": "The voice in the result is the voice that was recorded. Voicetosong does not clone an artist's voice from a song, and the library holds only built-in synthetic voice styles of non-real characters, each row naming its source and licence. Using a famous singer's recording to make it sound like them is outside what the tool does."
     },
     {
       "id": "how-to-make-one",

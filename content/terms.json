@@ -40,8 +40,8 @@
           "body": "Upload audio only if it is your own voice, a voice the person gave you permission to use, or material you already hold the rights to. A library voice needs no such consent: it is the site's own synth voice and no one's likeness is used."
         },
         {
-          "title": "Library voices are the site's own",
-          "body": "The three library voices are the site's own synth voices: they imitate no named singer or public figure, use no one's likeness and need no permission from anyone. None of them is a recording of a real person."
+          "title": "Built-in library voices are synthetic styles",
+          "body": "Cartoon, Monster and Crooner are built-in synthetic voice styles of unspecified, non-real characters. They are not impersonations of public figures or comedy figures, and not recordings supplied or endorsed by any such person."
         },
         {
           "title": "What is not allowed",
@@ -109,7 +109,7 @@
     {
       "id": "liability-and-independence",
       "title": "Limits and independence",
-      "body": "Voicetosong is an independent site. It is not affiliated with, endorsed by or sponsored by any singer or public figure: the library voices are the site's own synth voices and imitate no one.",
+      "body": "Voicetosong is an independent site. It is not affiliated with, endorsed by or sponsored by any singer or public figure: the library voices are built-in synthetic voice styles that imitate no one.",
       "items": [
         {
           "title": "The limits of the promise",
@@ -137,7 +137,7 @@
     },
     {
       "question": "Do the library voices copy any real singer?",
-      "answer": "No. The three library voices are the site's own synth voices: they imitate no named singer or public figure and need no permission from anyone. Voicetosong is independent and not affiliated with, endorsed by or sponsored by any singer."
+      "answer": "No. Cartoon, Monster and Crooner are built-in synthetic voice styles of unspecified, non-real characters. They are not impersonations of public figures or comedy figures, and not recordings supplied or endorsed by any such person. Voicetosong is independent and not affiliated with, endorsed by or sponsored by any singer."
     },
     {
       "question": "Is there a minimum age?",

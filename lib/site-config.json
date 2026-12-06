@@ -272,8 +272,8 @@
     {
       "path": "/voices/",
       "contentKey": "voices",
-      "title": "The Voicetosong Voice Library: Licensed Voices and Licences",
-      "description": "Your own voice is the default; the Cartoon, Monster and Parody crooner library voices are licensed one by one, each row naming its source.",
+      "title": "The Voicetosong Voice Library: Built-in Voice Styles and Their Sources",
+      "description": "Your own voice is the default; Cartoon, Monster and Crooner are built-in synthetic voice styles; catalogue voices follow their provider's stated terms.",
       "index": true,
       "canonical": "/voices/",
       "navLabel": "Voice library",
@@ -1435,7 +1435,7 @@
             },
             {
               "value": "crooner",
-              "label": "Parody crooner — library voice · original synth voice · roya"
+              "label": "Crooner"
             }
           ]
         },

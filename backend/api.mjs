@@ -211,7 +211,7 @@ const PUBLIC_VOICE_LABELS = {
   own: "My own voice",
   cartoon: "Cartoon",
   monster: "Monster",
-  crooner: "Parody crooner",
+  crooner: "Crooner",
 };
 
 function publicVoiceLabel(voice) {
@@ -500,15 +500,20 @@ async function events(request, env) {
   return json({ ok: true, id });
 }
 
-// GET /generate/voices — the royalty-safe / parody library the voice picker
-// lists (plan mw-2, parity T14). With no engine key the library is honestly
+// GET /generate/voices — the built-in voice styles plus the engine provider's
+// catalogue, for the voice picker (plan mw-2, parity T14). With no engine key the library is honestly
 // empty: the page keeps its "unlock when the engine key is connected" hint.
 // A provider hiccup answers the same empty list rather than an error, so the
 // picker never blocks the core task (own-voice needs no library entry).
 // The site's own catalogue, served as data whether or not the engine key is
 // connected: the voice picker and /voices/ rows read these entries. The three
-// library voices are the site's own royalty-free synth voices (no impersonation);
-// the visitor's own recording is the default and needs no library entry.
+// built-in voices are synthetic styles of unspecified, non-real characters (no
+// impersonation); source and licence here are the site's own catalogue labels,
+// not a third-party licence record. The visitor's own recording is the default
+// and needs no library entry.
+// Catalogue voices below carry NO source or licence evidence of their own: the
+// engine returns only id and name. The picker shows them as subject to the
+// provider's stated terms and never as a rights guarantee (P25).
 const BUILTIN_VOICES = [
   {
     id: "cartoon",
@@ -545,9 +550,9 @@ async function voices(request, env) {
       .filter((v) => v.id && v.name)
       .map((v) => ({
         ...v,
-        source: "Engine voice catalogue",
-        licence: "catalogue voice · provider licence applies",
-        note: "Read from the engine catalogue at request time.",
+        source: "Engine provider's voice catalogue",
+        licence: "catalogue voice · subject to the provider's stated terms",
+        note: "Read from the provider catalogue at request time.",
       }));
     return json({ voices: [...BUILTIN_VOICES, ...mapped] });
   } catch (err) {

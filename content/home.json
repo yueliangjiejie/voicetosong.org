@@ -33,7 +33,7 @@
    "steps": [
     {
      "title": "Pick who sings",
-     "body": "My voice is the default: your own recording is what the song sings in. Below it sits the [voice library](/voices/) of royalty free voices — cartoon, monster and parody-style voices, each labelled with its source and its licence so you know what you are singing with."
+     "body": "My voice is the default: your own recording is what the song sings in. Below it sits the [voice library](/voices/) of built-in synthetic voice styles — Cartoon, Monster and Crooner, voices of unspecified, non-real characters — each labelled with its source and its licence so you know what you are singing with."
     },
     {
      "title": "Choose a style",
@@ -105,7 +105,7 @@
   },
   {
    "question": "Can I use a cartoon or parody voice instead of my own?",
-   "answer": "Yes. The library voices (Cartoon, Monster, Parody crooner) are separate options in the Who sings it select; My voice uses your own take, and every library voice shows where it came from and which licence it carries."
+   "answer": "Yes. The library voices (Cartoon, Monster, Crooner) are separate options in the Who sings it select; My voice uses your own take, and every library voice shows where it came from and which licence it carries."
   },
   {
    "question": "How does a song I send to a friend open?",
@@ -181,7 +181,7 @@
       "name": "Can I use a cartoon or parody voice instead of my own?",
       "acceptedAnswer": {
        "@type": "Answer",
-       "text": "Yes. The library voices (Cartoon, Monster, Parody crooner) are separate options in the Who sings it select; My voice uses your own take, and every library voice shows where it came from and which licence it carries."
+       "text": "Yes. The library voices (Cartoon, Monster, Crooner) are separate options in the Who sings it select; My voice uses your own take, and every library voice shows where it came from and which licence it carries."
       }
      },
      {

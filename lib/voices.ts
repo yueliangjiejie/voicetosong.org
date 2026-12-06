@@ -1,14 +1,16 @@
 // The site's own voice catalogue (PRD mw-2 / 2.3: own voice by default, plus a
-// licensed library whose every entry names its source, its licence class and
-// the date the licence was last checked).
+// library whose every entry names its source, its licence class and
+// the date that was last checked).
 //
-// These three synth voices are the site's own built-in styles: they are
-// original synth voices, not imitations of a named person, and they are
-// royalty-free for any song the tool makes (the licence class below says so
-// once, in the licence row). Each note describes what that voice actually
-// sounds like, so no two cards tell a visitor the same thing twice.
-// Voices read from the connected engine catalogue are appended to this list at
-// run time by the tool.
+// The three built-in voices are synthetic voice styles of unspecified,
+// non-real characters: not impersonations of public or comedy figures and not
+// recordings of any such person (commit 7300c0e, owner decision 2026-12-07).
+// The source and licence class below are this site's own catalogue labels:
+// no third-party licence record stands behind them, so the copy never
+// promises more than the site's terms grant.
+// Voices read from the engine provider's catalogue are appended at run time by
+// the backend (/api/generate/voices); their source and licence are only ever
+// "subject to the provider's stated terms".
 export type VoiceLicenceClass = "own-recording" | "royalty-free-commercial";
 
 export type VoiceEntry = {
@@ -35,7 +37,7 @@ export const OWN_VOICE: VoiceEntry = {
   source: "Your microphone or your own recording",
   licenceClass: "own-recording",
   licenceLabel: "Own recording",
-  note: "Your voice, your rights: no permission needed and nothing licensed from anyone else.",
+  note: "Your voice and your responsibility: nothing is licensed from anyone else for it.",
   verifiedAt: VERIFIED_AT,
 };
 
@@ -60,7 +62,7 @@ export const BUILTIN_VOICES: VoiceEntry[] = [
   },
   {
     id: "crooner",
-    label: "Parody crooner",
+    label: "Crooner",
     source: "Voicetosong original synth voice",
     licenceClass: "royalty-free-commercial",
     licenceLabel: "Royalty-free, commercial use",
