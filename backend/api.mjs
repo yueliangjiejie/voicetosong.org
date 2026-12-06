@@ -8,6 +8,7 @@ import { MODERATION_MODEL, reviewGeneratedAudio, mayReleaseSong, mayPlayBacking 
 // lands in R2 as soon as it exists.
 import tiers from "./tiers.json";
 import { musicfyConfigured, generateBacking, convertVoice, fetchAudio, listVoices } from "./musicfy.mjs";
+import { magentaConfigured, generateMagentaBacking, MAGENTA_TRIAL_MAX_SECONDS } from "./magenta.mjs";
 import { STYLES } from "./styles.mjs";
 import {
   json,
@@ -109,8 +110,15 @@ function startBacking(env, job, ctx) {
   const key = `backing:${job.id}`;
   if (inflight.has(key)) return;
   const p = (async () => {
-    const url = await generateBacking(env, { style: job.style, duration: Math.max(10, Math.ceil((job.voiceDuration ?? 30) + 2)) });
-    const bytes = await fetchAudio(url);
+    const duration = Math.max(10, Math.ceil((job.voiceDuration ?? 30) + 2));
+    let bytes;
+    if (magentaConfigured(env) && duration <= MAGENTA_TRIAL_MAX_SECONDS) {
+      bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration });
+      if (!bytes) return;
+    } else {
+      const url = await generateBacking(env, { style: job.style, duration });
+      bytes = await fetchAudio(url);
+    }
     await putAudio(env, `jobs/${job.id}/backing.mp3`, bytes, "audio/mpeg");
     const verdict = await reviewAndRecord(env, job.id, "backing", bytes);
     if (verdict.decision !== "allow") {
@@ -159,7 +167,7 @@ async function startConvert(env, job, ctx) {
 }
 
 async function generate(request, env, url, waitCtx) {
-  if (!musicfyConfigured(env)) return json({ error: "api_key_missing" }, 503);
+  if (!musicfyConfigured(env) && !magentaConfigured(env)) return json({ error: "api_key_missing" }, 503);
   if (!env.GEMINI_API_KEY) return json({ error: "moderation_unavailable" }, 503);
   const ctx = await ownerContext(env, request);
   const newAnon = ctx.kind === "anon" && !ctx.anonId;
@@ -213,6 +221,9 @@ async function generate(request, env, url, waitCtx) {
 
   const uploadLimit = (tiers[ctx.plan] ?? tiers.free).limits.upload_length_seconds ?? 180;
   const songDuration = Math.min(duration, uploadLimit);
+  if (!musicfyConfigured(env) && songDuration + 2 > MAGENTA_TRIAL_MAX_SECONDS) {
+    return json({ error: "magenta_trial_duration_limit" }, 400);
+  }
   const id = randomToken(12);
   const voiceKey = `jobs/${id}/voice`;
   await putAudio(env, voiceKey, await file.arrayBuffer(), file.type || "application/octet-stream");
@@ -237,7 +248,8 @@ async function restartIfNeeded(env, job, ctx) {
   const busy = inflight.has(`backing:${job.id}`) || inflight.has(`convert:${job.id}`) || inflight.has(`moderate:${job.id}`);
   if (busy) return job;
   const ageMs = Date.now() - Date.parse(job.created_at);
-  const stale = ["backing_pending", "converting_pending", "moderation_pending"].includes(job.stage) && ageMs > 45000;
+  const shortMagentaBacking = job.stage === "backing_pending" && magentaConfigured(env) && (job.duration_seconds ?? 30) + 2 <= MAGENTA_TRIAL_MAX_SECONDS;
+  const stale = ["backing_pending", "converting_pending", "moderation_pending"].includes(job.stage) && ageMs > (shortMagentaBacking ? 5000 : 45000);
   if (!stale) return job;
   if (job.attempts >= 3 && ageMs > 240000) {
     await env.DB.prepare("UPDATE jobs SET status = 'error', error = 'generation_failed' WHERE id = ?").bind(job.id).run();
@@ -587,7 +599,7 @@ export async function handleApi(request, env, url, waitCtx) {
       // Whether the song engine is connected (the owner's API key is in place),
       // so the tool says so before a visitor records rather than after a run.
       if (seg.length === 2 && seg[1] === "status" && request.method === "GET")
-        return json({ connected: musicfyConfigured(env) && Boolean(env.GEMINI_API_KEY) });
+        return json({ connected: (musicfyConfigured(env) || magentaConfigured(env)) && Boolean(env.GEMINI_API_KEY) });
       if (seg.length === 2 && request.method === "GET") return jobStatus(request, env, url, seg[1], waitCtx);
       if (seg.length === 3 && seg[2] === "audio" && request.method === "GET") return audio(request, env, url, seg[1]);
       if (seg.length === 3 && seg[2] === "mix" && request.method === "POST") return mix(request, env, url, seg[1], waitCtx);
