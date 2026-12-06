@@ -147,6 +147,8 @@ export default function VoiceToSongTool({
   const [reading, setReading] = useState(false);
   const readingRef = useRef(false);
   const [demoLoading, setDemoLoading] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const playable = useRef(false);
   const [recording, setRecording] = useState(false);
   const [recordSecs, setRecordSecs] = useState(0);
   const [voicePlaying, setVoicePlaying] = useState(false);
@@ -224,7 +226,7 @@ export default function VoiceToSongTool({
   const acceptFile = useCallback(
     async (file: File) => {
       if (phaseRef.current === "working") return;
-      if (readingRef.current) return;
+      if (readingRef.current || runningRef.current) return;
       readingRef.current = true;
       setMsg(null);
       setResult(null);
@@ -240,6 +242,7 @@ export default function VoiceToSongTool({
         if (voiceUrlRef.current) URL.revokeObjectURL(voiceUrlRef.current);
         const url = URL.createObjectURL(file);
         voiceUrlRef.current = url;
+        reportEvent("voice_ready");
         setVoice({
           file,
           name: file.name,
@@ -253,7 +256,7 @@ export default function VoiceToSongTool({
           reason: error instanceof Error && error.message === "too-big" ? "too_large" : "unsupported_format",
         });
         setPhase("error");
-        setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.readErrorBody });
+        setMsg({ kind: "error", title: strings.readErrorTitle, body: file.size > 20 * 1024 * 1024 ? "Choose a file up to 20 MB." : error instanceof Error && error.message === "too-short" ? "Record at least one second of audio." : strings.readErrorBody });
       } finally {
         readingRef.current = false;
         setReading(false);
@@ -274,11 +277,13 @@ export default function VoiceToSongTool({
   const startRecording = useCallback(async () => {
     if (recordingRequestRef.current || recording || reading || phaseRef.current === "working") return;
     recordingRequestRef.current = true;
+    setAsking(true);
     setMsg(null);
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setPhase("error");
       setMsg({ kind: "error", title: strings.micDeniedTitle, body: strings.micDeniedBody });
       recordingRequestRef.current = false;
+      setAsking(false);
       return;
     }
     try {
@@ -293,7 +298,7 @@ export default function VoiceToSongTool({
         stream.getTracks().forEach((t) => t.stop());
         setRecording(false);
         const blob = new Blob(chunksRef.current, { type: mimeType });
-        if (blob.size > 2000) {
+        {
           const ext = mimeType.includes("webm") ? "webm" : "m4a";
           void acceptFile(new File([blob], `voice-recording.${ext}`, { type: mimeType }));
         }
@@ -301,6 +306,7 @@ export default function VoiceToSongTool({
       recorderRef.current = rec;
       rec.start();
       recordingRequestRef.current = false;
+      setAsking(false);
       setRecording(true);
       setRecordSecs(0);
       const startedAt = Date.now();
@@ -311,6 +317,7 @@ export default function VoiceToSongTool({
       }, 500);
     } catch {
       recordingRequestRef.current = false;
+      setAsking(false);
       setPhase("error");
       setMsg({ kind: "error", title: strings.micDeniedTitle, body: strings.micDeniedBody });
     }
@@ -408,7 +415,10 @@ export default function VoiceToSongTool({
       creep(Math.round((Date.now() - startedAt) / 1000));
       if (Date.now() - startedAt > 10 * 60 * 1000) throw new Error("timeout");
       const res = await fetch(`/api/generate/${id}`);
-      if (!res.ok) continue;
+      if (!res.ok) {
+        if (res.status >= 500 || res.status === 429) continue;
+        throw new Error("status_unavailable");
+      }
       readAllowance(res);
       const j = (await res.json()) as JobView;
       if (j.status === "failed" || j.status === "error") throw new Error(j.error ?? "provider_error");
@@ -456,8 +466,8 @@ export default function VoiceToSongTool({
     return encodeMp3(mixed, onPct);
   };
 
-  const finish = (r: { audio_url: string; duration_seconds: number }, startedAt: number) => {
-    reportEvent("task_complete", { wait_seconds: Math.round((Date.now() - startedAt) / 1000), voice_source: voiceChoice === "own" ? "own" : "library", style_id: style });
+  const finish = (r: { audio_url: string; duration_seconds: number }) => {
+    playable.current = false;
     setResult({ url: r.audio_url, seconds: r.duration_seconds });
     setSongDur(r.duration_seconds);
     setSongAt(0);
@@ -553,9 +563,10 @@ export default function VoiceToSongTool({
           if (!job || ticket.cancelled) return;
         }
       }
-      if (ticket.cancelled || !job.result) return;
+      if (ticket.cancelled) return;
+      if (!job.result) throw new Error("missing_result");
       setPct(100);
-      finish(job.result, startedAt);
+      finish(job.result);
     } catch (error) {
       if (!ticket.cancelled) {
         reportEvent("task_error", {
@@ -680,7 +691,7 @@ export default function VoiceToSongTool({
     if (!el) return;
     if (el.paused) {
       setVoicePlaying(true);
-      void el.play().catch(() => setVoicePlaying(false));
+      void el.play().catch(() => { setVoicePlaying(false); setMsg({ kind: "error", title: "Preview failed. Try another MP3 or WAV." }); });
     } else {
       el.pause();
       setVoicePlaying(false);
@@ -703,7 +714,7 @@ export default function VoiceToSongTool({
     style === "pop" ? strings.stylePop : style === "ballad" ? strings.styleBallad : strings.styleEdm;
 
   const chips = [
-    strings.stageUploaded,
+    chipNow === 0 ? "Uploading voice…" : strings.stageUploaded,
     strings.stageBacking,
     strings.stageMixing,
     ...(voiceChoice === "own" ? [] : [strings.stageVocals]),
@@ -718,8 +729,9 @@ export default function VoiceToSongTool({
           ? strings.stageLineConverting
           : "";
 
+  const locked = reading || demoLoading || recording || asking || phase === "working";
   const primaryLabel =
-    phase === "working" ? strings.primaryWorking : voice ? strings.primaryReady : strings.primaryNotReady;
+    reading || demoLoading ? strings.readingFile : recording ? "Stop recording to continue" : asking ? "Waiting for microphone permission…" : phase === "working" ? strings.primaryWorking : voice ? strings.primaryReady : strings.primaryNotReady;
 
   return (
     <div className="tool-zone">
@@ -745,7 +757,7 @@ export default function VoiceToSongTool({
                 e.preventDefault();
                 setDragOver(false);
                 const f = e.dataTransfer.files?.[0];
-                if (f) void acceptFile(f);
+                if (f && !locked) void acceptFile(f);
               }}
             >
               <input
@@ -753,14 +765,14 @@ export default function VoiceToSongTool({
                 type="file"
                 className="vh-input"
                 accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm"
-                name="take" data-tool-input="take"
+                name="take" data-tool-input="take" disabled={locked}
                 onChange={(e) => {
                   const f = e.target.files?.[0];
-                  if (f) void acceptFile(f);
+                  if (f && !locked) void acceptFile(f);
                   e.currentTarget.value = "";
                 }}
               />
-              <strong>{strings.dropSwap}</strong>
+              <strong>{reading ? strings.readingFile : strings.dropSwap}</strong>
               <span className="dz-choose">{strings.dropChoose}</span>
             </label>
           ) : (
@@ -769,9 +781,9 @@ export default function VoiceToSongTool({
                 type="button"
                 className={`record-btn${recording ? " is-recording" : ""}`}
                 onClick={recording ? stopRecording : startRecording}
-                disabled={reading}
+                disabled={reading || demoLoading || asking}
               >
-                <span>{recording ? strings.recordStop : strings.recordStart}</span>
+                <span>{asking ? "Allow microphone access…" : recording ? strings.recordStop : strings.recordStart}</span>
                 {recording ? (
                   <span className="record-timer">
                     {strings.recordTimerLabel} {fmtTime(recordSecs)}
@@ -789,7 +801,7 @@ export default function VoiceToSongTool({
                   e.preventDefault();
                   setDragOver(false);
                   const f = e.dataTransfer.files?.[0];
-                  if (f) void acceptFile(f);
+                  if (f && !locked) void acceptFile(f);
                 }}
               >
                 <input
@@ -797,10 +809,10 @@ export default function VoiceToSongTool({
                   type="file"
                   className="vh-input"
                   accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm"
-                  name="take" data-tool-input="take"
+                  name="take" data-tool-input="take" disabled={locked}
                   onChange={(e) => {
                     const f = e.target.files?.[0];
-                    if (f) void acceptFile(f);
+                    if (f && !locked) void acceptFile(f);
                     e.currentTarget.value = "";
                   }}
                 />
@@ -832,8 +844,8 @@ export default function VoiceToSongTool({
                 {voicePlaying ? <PauseIcon /> : <PlayIcon />}
                 <span>{voicePlaying ? strings.voicePause : strings.voicePreview}</span>
               </button>
-              <button type="button" className="link-quiet" onClick={reset}>
-                {strings.voiceReplace}
+              <button type="button" className="link-quiet" disabled={locked} onClick={reset}>
+                Record again
               </button>
             </div>
           </div>
@@ -845,7 +857,7 @@ export default function VoiceToSongTool({
             <select
               id="vts-style"
               className="select"
-              data-tool-input="style"
+              data-tool-input="style" disabled={phase === "working"}
               value={style}
               onChange={(e) => setStyle(e.target.value)}
             >
@@ -853,10 +865,11 @@ export default function VoiceToSongTool({
               <option value="ballad">{strings.styleBallad}</option>
               <option value="edm">{strings.styleEdm}</option>
             </select>
+            <small className="field-hint">{styleLabel} · {strings.styleHint}</small>
           </div>
           <div className="field">
             <label htmlFor="vts-voice">{strings.voiceLabel}</label>
-            <select id="vts-voice" className="select" data-tool-input="voice" value={voiceChoice} onChange={(e) => setVoiceChoice(e.target.value)}>
+            <select id="vts-voice" className="select" data-tool-input="voice" disabled={phase === "working"} value={voiceChoice} onChange={(e) => setVoiceChoice(e.target.value)}>
               <option value="own">{strings.voiceOwn}</option>
               {library?.length ? (
                 <optgroup label={strings.voiceLibLabel}>
@@ -877,9 +890,9 @@ export default function VoiceToSongTool({
             className="btn btn--primary btn--big primary"
             data-tool-primary
             data-jtbd-action="generate-song"
-            disabled={phase === "working"}
+            disabled={locked}
             aria-busy={phase === "working"}
-            aria-disabled={!voice || phase === "working" ? true : undefined}
+            aria-disabled={locked}
             onClick={onPrimary}
           >
             {primaryLabel}
@@ -932,6 +945,7 @@ export default function VoiceToSongTool({
               >
                 <div className="progress-fill" style={{ width: `${pct}%` }} />
               </div>
+              <p>These steps run automatically. Keep this tab open.</p>
               <div className="stage-chips">
                 {chips.map((chip, i) => (
                   <span
@@ -1005,8 +1019,15 @@ export default function VoiceToSongTool({
               </div>
               <audio
                 ref={songAudioRef}
+                onCanPlay={() => {
+                  if (!playable.current) {
+                    playable.current = true;
+                    reportEvent("song_playable", { style_id: style });
+                  }
+                }}
+                onError={() => setMsg({ kind: "error", title: "Playback failed. Check your connection and press Play again." })}
                 src={result.url}
-                preload="metadata"
+                preload="auto"
                 onPlay={() => setSongPlaying(true)}
                 onPause={() => setSongPlaying(false)}
                 onEnded={() => setSongPlaying(false)}
@@ -1042,7 +1063,7 @@ export default function VoiceToSongTool({
         <div className="demo-block">
           <p className="demo-row">
             {strings.demoTitle}{" "}
-            <button type="button" className="demo-btn" data-shipsite-example disabled={demoLoading || reading || phase === "working"} onClick={() => void loadDemo()}>
+            <button type="button" className="demo-btn" data-shipsite-example disabled={locked} onClick={() => void loadDemo()}>
               {demoLoading ? strings.readingFile : strings.demoAction}
             </button>{" "}
             {strings.demoNote}

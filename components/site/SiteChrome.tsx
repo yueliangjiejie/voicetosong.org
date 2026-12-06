@@ -144,7 +144,7 @@ export function SiteFooter({ config }: { config?: SiteConfig }) {
               <ul>
                 {group.links.map((item) => (
                   <li key={item.href}>
-                    <Link href={item.href}>{item.label}</Link>
+                    <Link href={item.href === "/voices/" ? "/voices/#voice-list" : item.href}>{item.label}</Link>
                   </li>
                 ))}
               </ul>

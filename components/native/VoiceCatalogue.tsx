@@ -10,7 +10,7 @@ import { VOICE_CATALOGUE } from "@/lib/voices";
  */
 export default function VoiceCatalogue() {
   return (
-    <div className="voice-catalogue" data-voice-catalogue>
+    <div id="voice-list" className="voice-catalogue" data-voice-catalogue>
       <ul className="voice-cards">
         {VOICE_CATALOGUE.map((voice) => (
           <li className="voice-card" id={`voice-${voice.id}`} key={voice.id}>
