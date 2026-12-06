@@ -2,7 +2,7 @@
   "title": "A Song Made With Voicetosong",
   "description": "A shared Voicetosong song: whose voice it was made with, the style, and how it plays for anyone holding the link, with no account or sign-in needed.",
   "h1": "A Shared Song Made With Voicetosong",
-  "heroText": "Someone made this song in their own voice, or in one of the labelled voices from the library, in this style, and chose to share the link. Press play to hear it; no account or sign-in is needed to listen.",
+  "heroText": "Someone made this song in their own voice, or in one of the site's own synth voices from the library, in this style, and chose to share the link. Press play to hear it; no account or sign-in is needed to listen.",
   "ctas": [
     {
       "label": "Make a song in your own voice",
@@ -18,7 +18,7 @@
       "items": [
         {
           "title": "The voice",
-          "body": "A song marked as my voice is the singer in the card maker's own voice, recorded and sent to Voicetosong's server. A library voice is an impression of a public or comedy figure, labelled with its licence type."
+          "body": "A song marked as my voice is the singer in the card maker's own voice, recorded and sent to Voicetosong's server. A library voice is one of the site's own synth voices: it imitates no named singer or public figure and uses no one's likeness."
         },
         {
           "title": "The style",

@@ -55,12 +55,12 @@
       "body": "Voice conversion changes the singer of a track into the timbre of another voice, so recording your voice gives the site a copy of something personal. The safety rules sit on the server, not in a checkbox.",
       "items": [
         {
-          "title": "Consent before the first library song",
+          "title": "Consent before you use your own voice",
           "body": "Opening the voice library confirms that the audio you send is your own voice, a voice you have permission to use, or material you are licensed to handle. Voice consent is recorded with the song so an objection can be traced to a track."
         },
         {
-          "title": "The library is impersonation, not recordings",
-          "body": "Every library voice is an impersonation of a public or comedy figure, labelled with its licence type. None of them is a recording supplied by that person, so the site never asks a named singer to give consent to a parody voice."
+          "title": "The library is the site's own synth voices",
+          "body": "The three library voices are the site's own synth voices: they imitate no named singer or public figure, use no one's likeness and need no permission from anyone. None of them is a recording of a real person."
         },
         {
           "title": "Stopping it",

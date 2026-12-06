@@ -37,11 +37,11 @@
       "items": [
         {
           "title": "Your own voice, or one you may use",
-          "body": "Upload audio only if it is your own voice, a voice the person gave you permission to use, or material you already hold the rights to. Consent is asked once per song when a library voice is in play."
+          "body": "Upload audio only if it is your own voice, a voice the person gave you permission to use, or material you already hold the rights to. A library voice needs no such consent: it is the site's own synth voice and no one's likeness is used."
         },
         {
-          "title": "Library voices are impressions",
-          "body": "The voice library labels each option by licence type, and every one is an impersonation of a public or comedy figure rather than a recording supplied by them. A parody voice must be labelled a parody wherever the song is published."
+          "title": "Library voices are the site's own",
+          "body": "The three library voices are the site's own synth voices: they imitate no named singer or public figure, use no one's likeness and need no permission from anyone. None of them is a recording of a real person."
         },
         {
           "title": "What is not allowed",
@@ -109,7 +109,7 @@
     {
       "id": "liability-and-independence",
       "title": "Limits and independence",
-      "body": "Voicetosong is an independent site. It is not affiliated with, endorsed by or sponsored by any of the singers, public figures or comedy characters named in the voice library, and names them only to describe the voice you are choosing.",
+      "body": "Voicetosong is an independent site. It is not affiliated with, endorsed by or sponsored by any singer or public figure: the library voices are the site's own synth voices and imitate no one.",
       "items": [
         {
           "title": "The limits of the promise",
@@ -136,8 +136,8 @@
       "answer": "Nothing is deleted. The plan runs until the end of the period you paid for, then the account drops to the free allowance of 30 songs a month after sign-in. Songs and share links stay until you delete them."
     },
     {
-      "question": "Is Voicetosong connected to the singers in the voice library?",
-      "answer": "No. Voicetosong is independent and not affiliated with, endorsed by or sponsored by any of them, and every library voice is an impression made with its licence labelled, never a recording or an official release."
+      "question": "Do the library voices copy any real singer?",
+      "answer": "No. The three library voices are the site's own synth voices: they imitate no named singer or public figure and need no permission from anyone. Voicetosong is independent and not affiliated with, endorsed by or sponsored by any singer."
     },
     {
       "question": "Is there a minimum age?",
