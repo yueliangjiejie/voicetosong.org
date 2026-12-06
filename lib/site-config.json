@@ -48,8 +48,8 @@
     {
       "path": "/pricing/",
       "contentKey": "pricing",
-      "title": "Voicetosong Pricing: Free Daily Song, Creator $9.99, Studio $24.99",
-      "description": "One song a day free, no signup. Creator $9.99 (first month $3.49) for MP3 downloads and commercial use; Studio $24.99, or $96/$240 a year.",
+      "title": "Voicetosong Pricing: Free Song a Day, Paid Plans Coming Soon",
+      "description": "One song a day free, no signup: the complete song, unwatermarked, with a share link. Creator and Studio plans with MP3 download and commercial use are coming soon.",
       "index": true,
       "canonical": "/pricing/",
       "navLabel": "Pricing",
