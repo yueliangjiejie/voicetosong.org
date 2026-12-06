@@ -109,7 +109,6 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
   const [original, setOriginal] = useState(false);
   const [reading, setReading] = useState(false);
   const decodeRequest = useRef(0);
-  const decodeLock = useRef(false);
   const [phase, setPhase] = useState("");
   const [format, setFormat] = useState<ExportFormat>("mp3-128");
   const [trimStart, setTrimStart] = useState(0);
@@ -127,7 +126,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
   const [peaks, setPeaks] = useState<number[]>([]);
 
   useEffect(() => {
-    if (!file) { decodeRequest.current++; decodeLock.current = false; setPreviewUrl(null); setPeaks([]); setDuration(0); setDecodedBuffer(null); setReading(false); return; }
+    if (!file) { decodeRequest.current++; setPreviewUrl(null); setPeaks([]); setDuration(0); setDecodedBuffer(null); setReading(false); return; }
     const url = URL.createObjectURL(file);
     const request = ++decodeRequest.current;
     let cancelled = false;
@@ -151,7 +150,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
         return peak;
       }));
     }).catch(() => { if (!cancelled && request === decodeRequest.current) { setInvalidFile(true); setPreviewUrl(null); setError("This file could not be decoded. Try an MP3 or WAV."); } })
-      .finally(() => { if (!cancelled && request === decodeRequest.current) { decodeLock.current = false; setReading(false); } void context.close(); });
+      .finally(() => { if (!cancelled && request === decodeRequest.current) { setReading(false); } void context.close(); });
     return () => { cancelled = true; URL.revokeObjectURL(url); };
   }, [file, mode, maxMinutes, hasLivePreview]);
 
@@ -297,8 +296,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
   };
 
   const selectFile = (next: File | null) => {
-    if (!next || busy || decodeLock.current) return;
-    decodeLock.current = true;
+    if (!next || busy) return;
     clearResult(); setInvalidFile(false); setPhase(""); setTrimStart(0); setTrimEnd(0); setLoop(false);
     if (next.size >= 30_000_000) { setFile(null); setError("Please use a file under 30 MB."); return; }
     setFile(next);
