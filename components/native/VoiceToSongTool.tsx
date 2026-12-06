@@ -520,6 +520,7 @@ export default function VoiceToSongTool({
       return;
     }
     const pressedAt = Date.now();
+    const startedAt = pressedAt;
     const ticket: Ticket = { cancelled: false };
     cancelRef.current = ticket;
     setBlocker(null);
@@ -528,11 +529,23 @@ export default function VoiceToSongTool({
     setShared(false);
     setShareLink(null);
     setDl({ state: "locked" });
+    // The visitor has started the tool: report it now, whatever the engine says
+    // below (the press with a take loaded is the start, as owner-accounts.md
+    // "Events" defines task_start: the visitor starts the core action).
+    startCountRef.current += 1;
+    startedAtRef.current = startedAt;
+    reportEvent("task_start", {
+      attempt_id: attemptId(),
+      source: sourceRef.current,
+      voice_choice: voiceChoiceLabel(),
+      style,
+      auth_state: authState(),
+      ...(startCountRef.current > 1 ? { retry: true } : {}),
+    });
     setPhase("working");
     setPct(8);
     setChipNow(1);
     setElapsed(0);
-    const startedAt = Date.now();
     const tick = window.setInterval(() => setElapsed(Math.round((Date.now() - startedAt) / 1000)), 1000);
     const songSeconds = Math.min(Math.round(voice.seconds), songLimit);
     try {
@@ -545,6 +558,7 @@ export default function VoiceToSongTool({
           .then((res) => (res.ok ? (res.json() as Promise<{ connected?: boolean }>) : null))
           .catch(() => null);
         if (!again || again.connected === false) {
+          reportEvent("task_error", { attempt_id: attemptId(), reason: "not_connected" });
           await holdBusy(pressedAt);
           setBlocker("api_key_missing");
           setPhase("idle");
@@ -564,16 +578,6 @@ export default function VoiceToSongTool({
       fd.append("voice", voiceChoice);
       fd.append("duration", String(songSeconds));
       if (planCode.trim()) fd.append("plan_code", planCode.trim());
-      startCountRef.current += 1;
-      startedAtRef.current = Date.now();
-      reportEvent("task_start", {
-        attempt_id: attemptId(),
-        source: sourceRef.current,
-        voice_choice: voiceChoiceLabel(),
-        style,
-        auth_state: authState(),
-        ...(startCountRef.current > 1 ? { retry: true } : {}),
-      });
       const res = await fetch("/api/generate", { method: "POST", body: fd });
       const body = (await res.json().catch(() => ({}))) as ApiErr & { job?: { id?: string } };
       readAllowance(res);
@@ -640,11 +644,6 @@ export default function VoiceToSongTool({
       setPhase("error");
       setBlocker(null);
       setMsg({ kind: "error", variant: "empty", title: strings.needVoice, body: strings.needVoiceBody });
-      return;
-    }
-    if (connected === false) {
-      setPhase("idle");
-      setMsg({ kind: "notice", title: strings.notConnectedTitle, body: strings.notConnectedBody });
       return;
     }
     void run();

@@ -7,11 +7,42 @@
  */
 export type EventProps = Record<string, string | number | boolean>;
 
+type AnalyticsWindow = Window & {
+  gtag?: (...args: unknown[]) => void;
+  plausible?: (...args: unknown[]) => void;
+  clarity?: (...args: unknown[]) => void;
+};
+
+// 2. Production only: the owner's analytics (the ids lib/site-config.json
+//    analyticsTags puts on the page) also get the event, through the scripts
+//    those tags loaded. Nothing is loaded here; an absent script is skipped.
+function forwardToAnalytics(name: string, props?: EventProps): void {
+  if (process.env.NEXT_PUBLIC_BUILD_ENV !== "production") return;
+  const w = window as AnalyticsWindow;
+  try {
+    if (typeof w.gtag === "function") w.gtag("event", name, { ...props });
+    if (typeof w.plausible === "function") w.plausible(name, { props: { ...props } });
+    if (typeof w.clarity === "function") w.clarity("set", name, JSON.stringify(props ?? {}), true);
+  } catch {
+    /* never an error for the visitor */
+  }
+}
+
 export function reportEvent(name: string, props?: EventProps): void {
   if (typeof window === "undefined") return;
+  forwardToAnalytics(name, props);
+  const path = window.location.pathname;
+  const at = new Date().toISOString();
+  // 1. The in-page record QA's event observer reads (preview and production).
+  try {
+    const w = window as unknown as { __shipsiteEvents?: unknown[] };
+    (w.__shipsiteEvents ??= []).push({ name, path, at, props: props ?? null });
+  } catch {
+    /* never an error for the visitor */
+  }
   const body = JSON.stringify({
     name,
-    path: window.location.pathname,
+    path,
     props: props ?? null,
   });
   try {
