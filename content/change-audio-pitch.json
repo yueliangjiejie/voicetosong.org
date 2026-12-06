@@ -1,5 +1,5 @@
 {
-  "title": "Change Audio Pitch Online \u2014 Pitch Shifter | Voicetosong",
+  "title": "Change Audio Pitch Online — Pitch Shifter | Voicetosong",
   "description": "Raise or lower audio pitch without changing speed. Preview live, adjust up to 12 semitones and download MP3 or WAV locally in your browser.",
   "h1": "Change Audio Pitch",
   "heroText": "Find a comfortable key. Raise or lower your song or voice without changing its speed. Hear adjustments live, then download MP3 or WAV.",
@@ -28,11 +28,11 @@
     },
     {
       "question": "How far can I shift the pitch?",
-      "answer": "From \u221212 to +12 semitones: one octave down or up. Start with small shifts, especially for vocals and complex mixes."
+      "answer": "From −12 to +12 semitones: one octave down or up. Start with small shifts, especially for vocals and complex mixes."
     },
     {
       "question": "Can I fine-tune the pitch?",
-      "answer": "Yes. Drag the slider in 0.1-semitone steps. Use \u22121 and +1 for whole semitones, and Reset to return to the original pitch."
+      "answer": "Yes. Drag the slider in 0.1-semitone steps. Use −1 and +1 for whole semitones, and Reset to return to the original pitch."
     },
     {
       "question": "Can I hear changes before exporting?",
@@ -61,6 +61,10 @@
     {
       "question": "Is an account required?",
       "answer": "No. These local audio features are currently free to use. A current browser with AudioWorklet support is needed over HTTPS or localhost."
+    },
+    {
+      "question": "Is Change Audio Pitch part of a paid plan?",
+      "answer": "Yes: Change Audio Pitch is one of the five sound-effect tools covered by Audio Tools PRO, together with Change Audio Speed, Sped Up, Nightcore, Slowed + Reverb. That plan is coming soon; until it opens, Change Audio Pitch is free to use with no account. See [the pricing page](/pricing/#audio-tools-pro)."
     }
   ]
 }

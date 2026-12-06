@@ -310,7 +310,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
 
   const selectFile = (next: File | null) => {
     flushRef.current("another");
-    if (!next || busy) return;
+    if (!next) return;
     clearResult(); setInvalidFile(false); setPhase(""); setTrimStart(0); setTrimEnd(0);
     if (next.size >= 30_000_000) { setFile(null); setError("Please use a file under 30 MB."); return; }
     setFile(next);
@@ -322,7 +322,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
           <span className="effects-step">01 / YOUR AUDIO</span>
           <h2>{hasLivePreview ? "Upload your audio" : "Choose a track. Shape the mood."}</h2>
           <p>Your audio stays in this browser. Use a recording you own or have permission to edit.</p>
-          <input id="effects-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" disabled={busy}
+          <input id="effects-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg"
             onChange={e => { selectFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
           <label className="effects-file-button" htmlFor="effects-file">{stretchMode && file ? "Change file" : "Choose audio file"}</label>
           <span className="effects-file-name">{file ? <><strong>{file.name}</strong>{stretchMode ? <span>{reading ? "Reading audio…" : `${timeLabel(duration)} · ${(file.size / 1048576).toFixed(1)} MB`}</span> : null}</> : `MP3, WAV, M4A or OGG · up to ${maxMinutes} minutes / 30 MB`}</span>

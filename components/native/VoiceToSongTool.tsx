@@ -163,6 +163,9 @@ export default function VoiceToSongTool({
   const [library, setLibrary] = useState<LibraryVoice[] | null>(LIBRARY_FALLBACK);
   const [voice, setVoice] = useState<VoiceFile | null>(null);
   const [reading, setReading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
+  const runningRef = useRef(false);
+  const recordingRequestRef = useRef(false);
   const [recording, setRecording] = useState(false);
   const [recordSecs, setRecordSecs] = useState(0);
   const [voicePlaying, setVoicePlaying] = useState(false);
@@ -317,6 +320,7 @@ export default function VoiceToSongTool({
       };
       recorderRef.current = rec;
       rec.start();
+      recordingRequestRef.current = false;
       setRecording(true);
       setRecordSecs(0);
       const startedAt = Date.now();
@@ -326,6 +330,7 @@ export default function VoiceToSongTool({
         if (secs >= songLimit) stopRecording();
       }, 500);
     } catch {
+      recordingRequestRef.current = false;
       setPhase("error");
       setMsg({ kind: "error", title: strings.micDeniedTitle, body: strings.micDeniedBody });
     }
@@ -337,6 +342,16 @@ export default function VoiceToSongTool({
     const period = res.headers.get("X-Allowance-Period");
     if (used !== null && lim !== null) {
       setAllowance({ used: Number(used), limit: Number(lim), period: period || "day" });
+    }
+  };
+
+  const loadDemo = async () => {
+    if (demoLoading) return;
+    setDemoLoading(true);
+    try {
+      await loadDemoFile();
+    } finally {
+      setDemoLoading(false);
     }
   };
 
@@ -363,6 +378,7 @@ export default function VoiceToSongTool({
     me?.signed_in ? (me?.plan === "creator" || me?.plan === "studio" ? "paid" : "free") : "anon";
   const voiceChoiceLabel = () => (voiceChoice === "own" ? "my_voice" : "library");
   const planCodeNow = () => me?.plan ?? "free";
+  const inputMethodLabel = () => (recording || voice?.name.startsWith("voice-recording") ? "record" : "upload");
 
   const failFrom = (status: number, body: ApiErr) => {
     const err = String(body?.error ?? "");
@@ -501,6 +517,9 @@ export default function VoiceToSongTool({
       voice_choice: voiceChoiceLabel(),
       style,
       duration_s: r.duration_seconds,
+      wait_seconds: Math.max(0, Math.round((Date.now() - startedAtRef.current) / 1000)),
+      voice_source: sourceRef.current,
+      style_id: style,
       render_seconds: Math.max(0, Math.round((Date.now() - startedAtRef.current) / 1000)),
     });
     setDl({ state: "locked" });
@@ -540,11 +559,12 @@ export default function VoiceToSongTool({
       voice_choice: voiceChoiceLabel(),
       style,
       auth_state: authState(),
+      input_method: inputMethodLabel(),
       ...(startCountRef.current > 1 ? { retry: true } : {}),
     });
     setPhase("working");
     setPct(8);
-    setChipNow(1);
+    setChipNow(0);
     setElapsed(0);
     const tick = window.setInterval(() => setElapsed(Math.round((Date.now() - startedAt) / 1000)), 1000);
     const songSeconds = Math.min(Math.round(voice.seconds), songLimit);
@@ -588,6 +608,7 @@ export default function VoiceToSongTool({
       }
       const id = body?.job?.id ? String(body.job.id) : "";
       if (!id) throw new Error("no-job");
+      setChipNow(1);
       setJobId(id);
       jobIdRef.current = id;
       setPct(14);
@@ -732,7 +753,7 @@ export default function VoiceToSongTool({
     if (fileRef.current) fileRef.current.value = "";
   };
 
-  const loadDemo = async () => {
+  const loadDemoFile = async () => {
     setMsg(null);
     try {
       const res = await fetch("/sounds/sample-voice.mp3");
@@ -819,6 +840,7 @@ export default function VoiceToSongTool({
                 e.preventDefault();
                 setDragOver(false);
                 const f = e.dataTransfer.files?.[0];
+                if (fileRef.current) fileRef.current.value = "";
                 if (f) void acceptFile(f);
               }}
             >
@@ -862,6 +884,7 @@ export default function VoiceToSongTool({
                   e.preventDefault();
                   setDragOver(false);
                   const f = e.dataTransfer.files?.[0];
+                  if (fileRef.current) fileRef.current.value = "";
                   if (f) void acceptFile(f);
                 }}
               >
@@ -1120,8 +1143,8 @@ export default function VoiceToSongTool({
         <div className="demo-block">
           <p className="demo-row">
             {strings.demoTitle}{" "}
-            <button type="button" className="demo-btn" data-shipsite-example onClick={() => void loadDemo()}>
-              {strings.demoAction}
+            <button type="button" className="demo-btn" data-shipsite-example disabled={demoLoading} aria-busy={demoLoading} onClick={() => void loadDemo()}>
+              {demoLoading ? strings.readingFile : strings.demoAction}
             </button>{" "}
             {strings.demoNote}
           </p>

@@ -47,6 +47,10 @@
     {
       "question": "Can I jump to a different part of the song?",
       "answer": "Click the waveform or seek with the audio player controls. Adjust the speed and reverb while listening to compare different parts of your recording."
+    },
+    {
+      "question": "Is Slowed + Reverb part of a paid plan?",
+      "answer": "Yes: Slowed + Reverb is one of the five sound-effect tools covered by Audio Tools PRO, together with Change Audio Speed, Change Audio Pitch, Sped Up, Nightcore. That plan is coming soon; until it opens, Slowed + Reverb is free to use with no account. See [the pricing page](/pricing/#audio-tools-pro)."
     }
   ]
 }
