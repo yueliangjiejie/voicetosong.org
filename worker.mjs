@@ -164,16 +164,29 @@ export default {
     let assetRequest = request;
     const shareMatch = /^\/share\/([^/]*)\/?$/.exec(requestUrl.pathname);
     if (shareMatch) {
-      // Every /share/<id>/ path (the placeholder /share/:id/ too) is the
-      // share page; the page itself says when the id is no song.
+      // Every /share/<id>/ path is the share page for that song; the page
+      // itself says when the id is no song. The literal template placeholder
+      // and the other no-id spellings are not share links: answer a plain
+      // 404 instead of serving the share page under a fake address.
       let shareId = "";
       try { shareId = decodeURIComponent(shareMatch[1]); } catch { shareId = ""; }
+      if (shareId === ":id" || shareId === "undefined" || shareId === "null" || shareId === "") {
+        return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" } });
+      }
       const shareUrl = new URL(request.url);
       shareUrl.pathname = "/s/";
       shareUrl.search = "?id=" + encodeURIComponent(shareId);
       assetRequest = new Request(shareUrl.toString(), request);
     }
-    const response = await env.ASSETS.fetch(assetRequest);
+    let response = await env.ASSETS.fetch(assetRequest);
+    // The share page is one static template, so its built canonical and
+    // og:url name the placeholder. Point them at the page's own real address.
+    if (shareMatch && response.status === 200 && /text\/html/.test(response.headers.get("Content-Type") || "")) {
+      const shareOrigin = env.NEXT_PUBLIC_SITE_URL ? new URL(env.NEXT_PUBLIC_SITE_URL).origin : new URL(request.url).origin;
+      const realShareUrl = shareOrigin + "/share/" + encodeURIComponent(shareId) + "/";
+      const html = (await response.text()).replace(/https?:\/\/[^"'\s<>]+\/share\/:id\//g, realShareUrl);
+      response = new Response(html, { status: response.status, headers: response.headers });
+    }
     const headers = new Headers(response.headers);
     const cacheControl = cacheControlFor(new URL(request.url).pathname, response.status);
     if (cacheControl) headers.set("Cache-Control", cacheControl);
