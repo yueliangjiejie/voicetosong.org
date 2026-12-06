@@ -40,8 +40,8 @@
           "body": "Upload audio only if it is your own voice, a voice the person gave you permission to use, or material you already hold the rights to. Consent is asked once per song when a library voice is in play."
         },
         {
-          "title": "Library voices are impressions",
-          "body": "The voice library labels each option by licence type, and every one is an impersonation of a public or comedy figure rather than a recording supplied by them. A parody voice must be labelled a parody wherever the song is published."
+          "title": "Built-in synthetic voices",
+          "body": "The three built-in options, Cartoon, Monster and Crooner, are synthetic voice styles, not impersonations of named singers, public figures or comedy figures. They are not recordings supplied or endorsed by such people. Your own recording is the default. Each library option displays its source and licence; any additional provider catalogue voice is subject to that provider's stated terms."
         },
         {
           "title": "What is not allowed",
@@ -109,7 +109,7 @@
     {
       "id": "liability-and-independence",
       "title": "Limits and independence",
-      "body": "Voicetosong is an independent site. It is not affiliated with, endorsed by or sponsored by any of the singers, public figures or comedy characters named in the voice library, and names them only to describe the voice you are choosing.",
+      "body": "Voicetosong is independent and is not affiliated with, endorsed by or sponsored by any artist, public figure, label or record company. The three built-in synthetic styles do not identify or imitate a named person.",
       "items": [
         {
           "title": "The limits of the promise",
@@ -136,8 +136,8 @@
       "answer": "Nothing is deleted. The plan runs until the end of the period you paid for, then the account drops to the free allowance of 30 songs a month after sign-in. Songs and share links stay until you delete them."
     },
     {
-      "question": "Is Voicetosong connected to the singers in the voice library?",
-      "answer": "No. Voicetosong is independent and not affiliated with, endorsed by or sponsored by any of them, and every library voice is an impression made with its licence labelled, never a recording or an official release."
+      "question": "Do the built-in voices imitate real people?",
+      "answer": "No. Cartoon, Monster and Crooner are built-in synthetic styles, not impersonations of named people or recordings supplied by them. Voicetosong does not claim their endorsement. Additional provider catalogue voices display their own source and licence information."
     },
     {
       "question": "Is there a minimum age?",

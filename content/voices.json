@@ -12,7 +12,7 @@
     {
       "id": "voice-catalogue",
       "title": "The voices in the library right now",
-      "body": "Every voice the tool offers, where it comes from and what its licence lets you do with the song. Your own voice is the default. The three synth voices are the site's own: they imitate no named singer and need no permission from anyone. Each card names its source, its licence class and the date that was last checked, and opens the tool on that voice."
+      "body": "Every voice the tool offers, where it comes from and what its licence lets you do with the song. Your own voice is the default. The three built-in synth styles — Cartoon, Monster and Crooner — do not imitate a named singer or public figure. Source and licence labels describe each option; users must still hold the necessary rights to uploaded recordings and other material. Each card names its source, its licence class and the date that was last checked, and opens the tool on that voice."
     },
     {
       "id": "how-the-library-is-licensed",

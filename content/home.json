@@ -33,7 +33,7 @@
    "steps": [
     {
      "title": "Pick who sings",
-     "body": "My voice is the default: your own recording is what the song sings in. Below it sits the [voice library](/voices/) of royalty free voices — cartoon, monster and parody-style voices, each labelled with its source and its licence so you know what you are singing with."
+     "body": "My voice is the default: your own recording is what the song sings in. Below it sits the [voice library](/voices/) of royalty free voices — cartoon, monster and synthetic crooner-style voices, each labelled with its source and its licence so you know what you are singing with."
     },
     {
      "title": "Choose a style",
@@ -104,8 +104,8 @@
    "answer": "The tool says plainly that the allowance is used and offers the next step: sign in with Google for 30 songs a month, or look at the paid plans on [the pricing page](/pricing/)."
   },
   {
-   "question": "Can I use a cartoon or parody voice instead of my own?",
-   "answer": "Yes. The library voices (Cartoon, Monster, Parody crooner) are separate options in the Who sings it select; My voice uses your own take, and every library voice shows where it came from and which licence it carries."
+   "question": "Can I use a cartoon or synthetic voice instead of my own?",
+   "answer": "Yes. The library voices (Cartoon, Monster, Crooner) are separate options in the Who sings it select; My voice uses your own take, and every library voice shows where it came from and which licence it carries."
   },
   {
    "question": "How does a song I send to a friend open?",
@@ -178,10 +178,10 @@
      },
      {
       "@type": "Question",
-      "name": "Can I use a cartoon or parody voice instead of my own?",
+      "name": "Can I use a cartoon or synthetic voice instead of my own?",
       "acceptedAnswer": {
        "@type": "Answer",
-       "text": "Yes. The library voices (Cartoon, Monster, Parody crooner) are separate options in the Who sings it select; My voice uses your own take, and every library voice shows where it came from and which licence it carries."
+       "text": "Yes. The library voices (Cartoon, Monster, Crooner) are separate options in the Who sings it select; My voice uses your own take, and every library voice shows where it came from and which licence it carries."
       }
      },
      {

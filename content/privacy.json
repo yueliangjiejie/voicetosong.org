@@ -59,8 +59,8 @@
           "body": "Opening the voice library confirms that the audio you send is your own voice, a voice you have permission to use, or material you are licensed to handle. Voice consent is recorded with the song so an objection can be traced to a track."
         },
         {
-          "title": "The library is impersonation, not recordings",
-          "body": "Every library voice is an impersonation of a public or comedy figure, labelled with its licence type. None of them is a recording supplied by that person, so the site never asks a named singer to give consent to a parody voice."
+          "title": "Built-in voice styles and source labels",
+          "body": "The three built-in options, Cartoon, Monster and Crooner, are synthetic voice styles, not impersonations of named singers, public figures or comedy figures. They are not recordings supplied or endorsed by such people. Your own recording is the default. Library options display their source and licence; additional provider catalogue voices remain subject to the provider's stated terms."
         },
         {
           "title": "Stopping it",

@@ -57,7 +57,7 @@ export const BUILTIN_VOICES: VoiceEntry[] = [
   },
   {
     id: "crooner",
-    label: "Parody crooner",
+    label: "Crooner",
     source: "Voicetosong original synth voice",
     licenceClass: "royalty-free-commercial",
     licenceLabel: "Royalty-free, commercial use",
