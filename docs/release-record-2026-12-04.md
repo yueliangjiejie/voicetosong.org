@@ -90,3 +90,22 @@ to verify on the preview.
   (orq_rr9hcxe1xk, orq_rjvafor146).
 - `docs/audio-pro-delivery.md` records the delivery; `checks/audio-pitch-browser.cjs`
   was run against the built site (orq_ro04akniv5).
+
+## Repair — tool events (2026-12-05)
+- Source SHA: `e57d224` (ShipSite build check run_efec8b63-6a3-bc22, passed). Preview
+  version: the one QA deploys from that commit. Production: not deployed by this
+  repair; the live Worker's code is unchanged and stays on the owner's approval.
+- Change: `task_start` is reported when the visitor presses Make my song with a take
+  loaded (before the engine check), `task_error` when the engine is not connected,
+  `task_complete` on the result, `export` on MP3 download or share-link copy.
+- Read-only backend inventory (nothing created, no price changed, nothing charged):
+  - Production Worker secrets: DOWNLOAD_SIGNING_KEY, GEMINI_API_KEY, MUSICFY_API_KEY
+    (none added through Shipsite). `https://voicetosong.org/api/generate/status`
+    answers `{"connected":true}`: the live key is the owner's working one; keep it.
+  - Preview Worker: no engine key, so the engine answers not connected there.
+  - Payments: no products, prices or webhook for this site; no Google sign-in
+    client. Site runs free first: no Sign in or checkout control, no account page.
+  - Preview and production both bind D1 `voicetosong-production`: the account is at
+    its D1 limit, this split is a recorded owner action, not changed here.
+- Still the owner's own acceptance, not claimed: real-song listening, physical
+  phone/Safari, 10-minute capacity, licence distribution on the merged preview.
