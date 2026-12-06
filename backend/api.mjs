@@ -6,6 +6,7 @@ import { audioStore } from "./audio.mjs";
 import tiers from "./tiers.json";
 import { musicfyConfigured, generateBacking, convertVoice, fetchAudio, listVoices } from "./musicfy.mjs";
 import { STYLES } from "./styles.mjs";
+import { MAGENTA_TRIAL_MAX_SECONDS, generateMagentaBacking, magentaConfigured } from "./magenta.mjs";
 import {
   json,
   html,
@@ -68,8 +69,19 @@ function startBacking(env, job) {
   const key = `backing:${job.id}`;
   if (inflight.has(key)) return;
   const p = (async () => {
-    const url = await generateBacking(env, { style: job.style, duration: Math.max(10, Math.ceil((job.voiceDuration ?? 30) + 2)) });
-    const bytes = await fetchAudio(url);
+    const backingSeconds = Math.max(10, Math.ceil((job.voiceDuration ?? 30) + 2));
+    // Trial backing behind an authenticated bridge. Only short takes qualify;
+    // anything longer, or any take when the bridge is not configured, uses the
+    // provider exactly as before. A bridge that fails or accepts without
+    // delivering bytes fails closed: no artifact, job error, nothing to play.
+    let bytes;
+    if (magentaConfigured(env) && backingSeconds <= MAGENTA_TRIAL_MAX_SECONDS) {
+      bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration: backingSeconds });
+      if (!bytes) return;
+    } else {
+      const url = await generateBacking(env, { style: job.style, duration: backingSeconds });
+      bytes = await fetchAudio(url);
+    }
     await putAudio(env, `jobs/${job.id}/backing.mp3`, bytes, "audio/mpeg");
     await env.DB.prepare("UPDATE jobs SET stage = 'awaiting_mix', backing_key = ? WHERE id = ? AND stage = 'backing_pending'")
       .bind(`jobs/${job.id}/backing.mp3`, job.id)
@@ -111,7 +123,7 @@ async function startConvert(env, job) {
 }
 
 async function generate(request, env, url) {
-  if (!musicfyConfigured(env)) return json({ error: "api_key_missing" }, 503);
+  if (!musicfyConfigured(env) && !magentaConfigured(env)) return json({ error: "api_key_missing" }, 503);
   const ctx = await ownerContext(env, request);
   const newAnon = ctx.kind === "anon" && !ctx.anonId;
   if (newAnon) {
@@ -164,6 +176,11 @@ async function generate(request, env, url) {
 
   const uploadLimit = (tiers[ctx.plan] ?? tiers.free).limits.upload_length_seconds ?? 180;
   const songDuration = Math.min(duration, uploadLimit);
+  // Without the provider key only the short trial path could make a song; a
+  // longer take is refused here instead of failing later as a half-made job.
+  if (!musicfyConfigured(env) && songDuration + 2 > MAGENTA_TRIAL_MAX_SECONDS) {
+    return json({ error: "magenta_trial_duration_limit" }, 400, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
+  }
   const id = randomToken(12);
   const voiceKey = `jobs/${id}/voice`;
   await putAudio(env, voiceKey, await file.arrayBuffer(), file.type || "application/octet-stream");
@@ -188,7 +205,10 @@ async function restartIfNeeded(env, job) {
   const busy = inflight.has(`backing:${job.id}`) || inflight.has(`convert:${job.id}`);
   if (busy) return job;
   const ageMs = Date.now() - Date.parse(job.created_at);
-  const stale = job.stage === "backing_pending" ? ageMs > 45000 : job.stage === "converting_pending" ? ageMs > 45000 : false;
+  // A short backing on the trial bridge is polled again sooner than a provider
+  // job; every other stage keeps its own timing.
+  const shortMagentaBacking = magentaConfigured(env) && job.stage === "backing_pending" && (job.duration_seconds ?? 30) + 2 <= MAGENTA_TRIAL_MAX_SECONDS;
+  const stale = job.stage === "backing_pending" ? ageMs > (shortMagentaBacking ? 5000 : 45000) : job.stage === "converting_pending" ? ageMs > 45000 : false;
   if (!stale) return job;
   if (job.attempts >= 3 && ageMs > 240000) {
     await env.DB.prepare("UPDATE jobs SET status = 'error', error = 'generation_failed' WHERE id = ?").bind(job.id).run();
@@ -589,7 +609,7 @@ export async function handleApi(request, env, url) {
       // Whether the song engine is connected (the owner's API key is in place),
       // so the tool says so before a visitor records rather than after a run.
       if (seg.length === 2 && seg[1] === "status" && request.method === "GET")
-        return json({ connected: musicfyConfigured(env) });
+        return json({ connected: musicfyConfigured(env) || magentaConfigured(env) });
       if (seg.length === 2 && request.method === "GET") return jobStatus(request, env, url, seg[1]);
       if (seg.length === 3 && seg[2] === "audio" && request.method === "GET") return audio(request, env, url, seg[1]);
       if (seg.length === 3 && seg[2] === "mix" && request.method === "POST") return mix(request, env, url, seg[1]);
