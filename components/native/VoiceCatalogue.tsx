@@ -25,7 +25,7 @@ export default function VoiceCatalogue() {
                 <dd>{voice.licenceLabel}</dd>
               </div>
               <div>
-                <dt>Licence checked</dt>
+                <dt>Card last reviewed</dt>
                 <dd>
                   <time dateTime={voice.verifiedAt}>{voice.verifiedAt}</time>
                 </dd>

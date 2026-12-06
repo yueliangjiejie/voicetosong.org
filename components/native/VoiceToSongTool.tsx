@@ -49,7 +49,7 @@ type Result = { url: string; seconds: number };
 type Dl = { state: "locked" | "busy" | "ready"; note?: string };
 
 // The site's own catalogue (lib/voices.ts) is the library before the engine
-// answers, so the picker always names each voice's source and licence. Voices
+// answers, so the picker always names each built-in style as synthetic. Voices
 // read from a connected engine catalogue are appended by the fetch below.
 const LIBRARY_FALLBACK: LibraryVoice[] = BUILTIN_VOICES.map((v) => ({
   id: v.id,

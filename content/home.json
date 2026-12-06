@@ -104,7 +104,7 @@
    "answer": "The tool says plainly that the allowance is used and offers the next step: sign in with Google for 30 songs a month, or look at the paid plans on [the pricing page](/pricing/)."
   },
   {
-   "question": "Can I use a cartoon or parody voice instead of my own?",
+   "question": "Can I use a cartoon voice instead of my own?",
    "answer": "Yes. The library voices (Cartoon, Monster, Crooner) are separate options in the Who sings it select; My voice uses your own take, and every library voice shows where it came from and which licence it carries."
   },
   {
@@ -178,7 +178,7 @@
      },
      {
       "@type": "Question",
-      "name": "Can I use a cartoon or parody voice instead of my own?",
+      "name": "Can I use a cartoon voice instead of my own?",
       "acceptedAnswer": {
        "@type": "Answer",
        "text": "Yes. The library voices (Cartoon, Monster, Crooner) are separate options in the Who sings it select; My voice uses your own take, and every library voice shows where it came from and which licence it carries."

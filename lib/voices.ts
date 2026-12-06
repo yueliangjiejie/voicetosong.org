@@ -11,7 +11,7 @@
 // Voices read from the engine provider's catalogue are appended at run time by
 // the backend (/api/generate/voices); their source and licence are only ever
 // "subject to the provider's stated terms".
-export type VoiceLicenceClass = "own-recording" | "royalty-free-commercial";
+export type VoiceLicenceClass = "own-recording" | "site-terms";
 
 export type VoiceEntry = {
   /** stable id, sent to the engine as `lib:<id>` or used as-is for own voice */
@@ -19,7 +19,7 @@ export type VoiceEntry = {
   label: string;
   /** where the voice comes from */
   source: string;
-  /** licence class (PRD 2.3) */
+  /** licence class (PRD 2.3): the built-ins are granted only by the site's own terms */
   licenceClass: VoiceLicenceClass;
   /** the licence class in the words a visitor reads */
   licenceLabel: string;
@@ -45,27 +45,27 @@ export const BUILTIN_VOICES: VoiceEntry[] = [
   {
     id: "cartoon",
     label: "Cartoon",
-    source: "Voicetosong original synth voice",
-    licenceClass: "royalty-free-commercial",
-    licenceLabel: "Royalty-free, commercial use",
+    source: "Voicetosong built-in synthetic voice style",
+    licenceClass: "site-terms",
+    licenceLabel: "Use granted by the Voicetosong terms, plan permitting",
     note: "A squeaky cartoon-character synth: high, rubbery and comic, the voice of a Saturday-morning sidekick.",
     verifiedAt: VERIFIED_AT,
   },
   {
     id: "monster",
     label: "Monster",
-    source: "Voicetosong original synth voice",
-    licenceClass: "royalty-free-commercial",
-    licenceLabel: "Royalty-free, commercial use",
+    source: "Voicetosong built-in synthetic voice style",
+    licenceClass: "site-terms",
+    licenceLabel: "Use granted by the Voicetosong terms, plan permitting",
     note: "A growling monster synth: low, gravelly and slow, made for a heavy hook or a joke villain's line.",
     verifiedAt: VERIFIED_AT,
   },
   {
     id: "crooner",
     label: "Crooner",
-    source: "Voicetosong original synth voice",
-    licenceClass: "royalty-free-commercial",
-    licenceLabel: "Royalty-free, commercial use",
+    source: "Voicetosong built-in synthetic voice style",
+    licenceClass: "site-terms",
+    licenceLabel: "Use granted by the Voicetosong terms, plan permitting",
     note: "A crooning synth in the old lounge style: smooth, wide vibrato and a wink — a send-up, never an imitation of a named singer.",
     verifiedAt: VERIFIED_AT,
   },

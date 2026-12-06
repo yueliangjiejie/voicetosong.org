@@ -1,6 +1,6 @@
 {
   "title": "The Voicetosong Voice Library: Built-in Voice Styles and Their Sources",
-  "description": "How the Voicetosong voice library works: your own voice is the default, the built-in Cartoon, Monster and Crooner styles, and catalogue voices' provider terms.",
+  "description": "How the Voicetosong voice library works: your own voice by default, the built-in Cartoon, Monster and Crooner styles, and catalogue voices' terms.",
   "h1": "The voice library",
   "heroText": "Your own recording is the default voice. The library is the other way in: three built-in synthetic voice styles, and any voices the engine provider's catalogue adds, each listed with its source and licence class.",
   "sections": [

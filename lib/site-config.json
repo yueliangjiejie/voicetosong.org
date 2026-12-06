@@ -273,7 +273,7 @@
       "path": "/voices/",
       "contentKey": "voices",
       "title": "The Voicetosong Voice Library: Built-in Voice Styles and Their Sources",
-      "description": "Your own voice is the default; Cartoon, Monster and Crooner are built-in synthetic voice styles; catalogue voices follow their provider's stated terms.",
+      "description": "Your own voice by default; Cartoon, Monster and Crooner are built-in synthetic voice styles; catalogue voices follow their provider's stated terms.",
       "index": true,
       "canonical": "/voices/",
       "navLabel": "Voice library",
@@ -1427,11 +1427,11 @@
             },
             {
               "value": "cartoon",
-              "label": "Cartoon — library voice · original synth voice · royalty-fre"
+              "label": "Cartoon — built-in synthetic voice style, not an imitation of any named person"
             },
             {
               "value": "monster",
-              "label": "Monster — library voice · original synth voice · royalty-fre"
+              "label": "Monster — built-in synthetic voice style, not an imitation of any named person"
             },
             {
               "value": "crooner",
