@@ -164,30 +164,20 @@ export default {
     let assetRequest = request;
     const shareMatch = /^\/share\/([^/]*)\/?$/.exec(requestUrl.pathname);
     if (shareMatch) {
-      // Only a real share id is rewritten to the share page. The literal
-      // template placeholder (/share/:id/, also spelled %3Aid) is not a song:
-      // it is not rewritten and answers a plain 404 below, so that URL stops
-      // existing for search engines.
+      // Every /share/<id>/ path (the placeholder /share/:id/ too) is the
+      // share page; the page itself says when the id is no song.
       let shareId = "";
       try { shareId = decodeURIComponent(shareMatch[1]); } catch { shareId = ""; }
-      if (shareId && !shareId.includes(":")) {
-        const shareUrl = new URL(request.url);
-        shareUrl.pathname = "/s/";
-        shareUrl.search = "?id=" + encodeURIComponent(shareId);
-        assetRequest = new Request(shareUrl.toString(), request);
-      }
+      const shareUrl = new URL(request.url);
+      shareUrl.pathname = "/s/";
+      shareUrl.search = "?id=" + encodeURIComponent(shareId);
+      assetRequest = new Request(shareUrl.toString(), request);
     }
-    // A share path that is not a real song id (empty, or the placeholder
-    // ":id") is a plain 404: the exported 404 page's HTML is served with the
-    // 404 status, whatever the asset layer would answer for that path.
-    const notASong = shareMatch !== null && assetRequest === request;
-    const response = notASong
-      ? new Response(await (await env.ASSETS.fetch(new URL("/404.html", requestUrl))).body, { status: 404, headers: { "content-type": "text/html; charset=utf-8" } })
-      : await env.ASSETS.fetch(assetRequest);
+    const response = await env.ASSETS.fetch(assetRequest);
     const headers = new Headers(response.headers);
     const cacheControl = cacheControlFor(new URL(request.url).pathname, response.status);
-    if (cacheControl && !notASong) headers.set("Cache-Control", cacheControl);
-    if (notASong) { headers.set("Cache-Control", "no-store"); headers.set("X-Robots-Tag", "noindex, nofollow"); }
+    if (cacheControl) headers.set("Cache-Control", cacheControl);
+    if (shareMatch) headers.set("X-Robots-Tag", "noindex, nofollow");
     // The assets layer answers a miss (404) with no Content-Type header at
     // all. Paired with the nosniff header this worker always sets, firefox
     // reports any such script/style miss as `blocked due to MIME type ("")
@@ -224,7 +214,7 @@ export default {
         console.warn(`csp-route-unmapped:${routeKey} — withholding script-src (fail-open)`);
       }
     }
-    const status = notASong ? 404 : permanentRedirectStatus(response.status);
+    const status = permanentRedirectStatus(response.status);
     return new Response(response.body, { status, statusText: status === response.status ? response.statusText : status === 404 ? "Not Found" : "Permanent Redirect", headers });
   },
 };
