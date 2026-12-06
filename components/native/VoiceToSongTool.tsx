@@ -145,6 +145,8 @@ export default function VoiceToSongTool({
   const [library, setLibrary] = useState<LibraryVoice[] | null>(LIBRARY_FALLBACK);
   const [voice, setVoice] = useState<VoiceFile | null>(null);
   const [reading, setReading] = useState(false);
+  const readingRef = useRef(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordSecs, setRecordSecs] = useState(0);
   const [voicePlaying, setVoicePlaying] = useState(false);
@@ -177,6 +179,8 @@ export default function VoiceToSongTool({
   const voiceUrlRef = useRef<string | null>(null);
   const resultRef = useRef<HTMLDivElement | null>(null);
   const phaseRef = useRef<Phase>("idle");
+  const runningRef = useRef(false);
+  const recordingRequestRef = useRef(false);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -220,6 +224,8 @@ export default function VoiceToSongTool({
   const acceptFile = useCallback(
     async (file: File) => {
       if (phaseRef.current === "working") return;
+      if (readingRef.current) return;
+      readingRef.current = true;
       setMsg(null);
       setResult(null);
       setShared(false);
@@ -249,6 +255,7 @@ export default function VoiceToSongTool({
         setPhase("error");
         setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.readErrorBody });
       } finally {
+        readingRef.current = false;
         setReading(false);
       }
     },
@@ -265,10 +272,13 @@ export default function VoiceToSongTool({
   }, []);
 
   const startRecording = useCallback(async () => {
+    if (recordingRequestRef.current || recording || reading || phaseRef.current === "working") return;
+    recordingRequestRef.current = true;
     setMsg(null);
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setPhase("error");
       setMsg({ kind: "error", title: strings.micDeniedTitle, body: strings.micDeniedBody });
+      recordingRequestRef.current = false;
       return;
     }
     try {
@@ -290,6 +300,7 @@ export default function VoiceToSongTool({
       };
       recorderRef.current = rec;
       rec.start();
+      recordingRequestRef.current = false;
       setRecording(true);
       setRecordSecs(0);
       const startedAt = Date.now();
@@ -299,10 +310,11 @@ export default function VoiceToSongTool({
         if (secs >= songLimit) stopRecording();
       }, 500);
     } catch {
+      recordingRequestRef.current = false;
       setPhase("error");
       setMsg({ kind: "error", title: strings.micDeniedTitle, body: strings.micDeniedBody });
     }
-  }, [strings, songLimit, stopRecording, acceptFile]);
+  }, [strings, songLimit, stopRecording, acceptFile, recording, reading]);
 
   const readAllowance = (res: Response) => {
     const used = res.headers.get("X-Allowance-Used");
@@ -460,7 +472,7 @@ export default function VoiceToSongTool({
   };
 
   const run = useCallback(async () => {
-    if (phaseRef.current === "working") return;
+    if (runningRef.current || phaseRef.current === "working") return;
     if (!voice) {
       setPhase("error");
       setBlocker(null);
@@ -474,6 +486,7 @@ export default function VoiceToSongTool({
       return;
     }
     const ticket: Ticket = { cancelled: false };
+    runningRef.current = true;
     cancelRef.current = ticket;
     setBlocker(null);
     setMsg(null);
@@ -547,12 +560,13 @@ export default function VoiceToSongTool({
         setMsg({ kind: "error", title: strings.providerErrorTitle, body: strings.providerErrorBody });
       }
     } finally {
+      runningRef.current = false;
       window.clearInterval(tick);
     }
   }, [voice, style, voiceChoice, planCode, songLimit, strings, connected]);
 
   const onPrimary = () => {
-    if (phaseRef.current === "working") return;
+    if (runningRef.current || phaseRef.current === "working") return;
     if (!voice) {
       setPhase("error");
       setBlocker(null);
@@ -637,6 +651,8 @@ export default function VoiceToSongTool({
   };
 
   const loadDemo = async () => {
+    if (demoLoading || reading || phaseRef.current === "working") return;
+    setDemoLoading(true);
     setMsg(null);
     try {
       const res = await fetch("/sounds/sample-voice.mp3");
@@ -646,6 +662,8 @@ export default function VoiceToSongTool({
     } catch {
       setPhase("error");
       setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.readErrorBody });
+    } finally {
+      setDemoLoading(false);
     }
   };
 
@@ -734,6 +752,7 @@ export default function VoiceToSongTool({
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   if (f) void acceptFile(f);
+                  e.currentTarget.value = "";
                 }}
               />
               <strong>{strings.dropSwap}</strong>
@@ -777,6 +796,7 @@ export default function VoiceToSongTool({
                   onChange={(e) => {
                     const f = e.target.files?.[0];
                     if (f) void acceptFile(f);
+                    e.currentTarget.value = "";
                   }}
                 />
                 <strong>{strings.dropTitle}</strong>
@@ -1017,8 +1037,8 @@ export default function VoiceToSongTool({
         <div className="demo-block">
           <p className="demo-row">
             {strings.demoTitle}{" "}
-            <button type="button" className="demo-btn" data-shipsite-example onClick={() => void loadDemo()}>
-              {strings.demoAction}
+            <button type="button" className="demo-btn" data-shipsite-example disabled={demoLoading || reading || phase === "working"} onClick={() => void loadDemo()}>
+              {demoLoading ? strings.readingFile : strings.demoAction}
             </button>{" "}
             {strings.demoNote}
           </p>

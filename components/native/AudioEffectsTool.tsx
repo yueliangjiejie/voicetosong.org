@@ -108,6 +108,8 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
   const [position, setPosition] = useState(0);
   const [original, setOriginal] = useState(false);
   const [reading, setReading] = useState(false);
+  const decodeRequest = useRef(0);
+  const decodeLock = useRef(false);
   const [phase, setPhase] = useState("");
   const [format, setFormat] = useState<ExportFormat>("mp3-128");
   const [trimStart, setTrimStart] = useState(0);
@@ -125,14 +127,15 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
   const [peaks, setPeaks] = useState<number[]>([]);
 
   useEffect(() => {
-    if (!file) { setPreviewUrl(null); setPeaks([]); setDuration(0); setDecodedBuffer(null); setReading(false); return; }
+    if (!file) { decodeRequest.current++; decodeLock.current = false; setPreviewUrl(null); setPeaks([]); setDuration(0); setDecodedBuffer(null); setReading(false); return; }
     const url = URL.createObjectURL(file);
+    const request = ++decodeRequest.current;
     let cancelled = false;
     setPreviewUrl(url);
     setPeaks([]); setDuration(0); setDecodedBuffer(null); setPosition(0); setOriginal(false); setReading(true);
     const context = new AudioContext();
     void file.arrayBuffer().then((data) => context.decodeAudioData(data)).then((buffer) => {
-      if (cancelled) return;
+      if (cancelled || request !== decodeRequest.current) return;
       if (buffer.duration > maxMinutes * 60) {
         setError(`This audio is ${(buffer.duration / 60).toFixed(1)} minutes long. Choose a file up to ${maxMinutes} minutes and 30 MB.`);
         setInvalidFile(true);
@@ -147,8 +150,8 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
         for (let j = i * step; j < Math.min(samples.length, (i + 1) * step); j += 16) peak = Math.max(peak, Math.abs(samples[j]));
         return peak;
       }));
-    }).catch(() => { if (!cancelled) { setInvalidFile(true); setPreviewUrl(null); setError("This file could not be decoded. Try an MP3 or WAV."); } })
-      .finally(() => { if (!cancelled) setReading(false); void context.close(); });
+    }).catch(() => { if (!cancelled && request === decodeRequest.current) { setInvalidFile(true); setPreviewUrl(null); setError("This file could not be decoded. Try an MP3 or WAV."); } })
+      .finally(() => { if (!cancelled && request === decodeRequest.current) { decodeLock.current = false; setReading(false); } void context.close(); });
     return () => { cancelled = true; URL.revokeObjectURL(url); };
   }, [file, mode, maxMinutes, hasLivePreview]);
 
@@ -294,7 +297,8 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
   };
 
   const selectFile = (next: File | null) => {
-    if (!next || busy) return;
+    if (!next || busy || decodeLock.current) return;
+    decodeLock.current = true;
     clearResult(); setInvalidFile(false); setPhase(""); setTrimStart(0); setTrimEnd(0); setLoop(false);
     if (next.size >= 30_000_000) { setFile(null); setError("Please use a file under 30 MB."); return; }
     setFile(next);
