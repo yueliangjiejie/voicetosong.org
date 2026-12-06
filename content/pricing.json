@@ -137,7 +137,12 @@
     "@type": "Product",
     "name": "Voicetosong",
     "description": "Turn a recorded or uploaded voice into a finished song.",
+    "image": "https://site.example/images/voicetosong-share-card.png",
     "brand": {
+      "@type": "Brand",
+      "name": "Voicetosong"
+    },
+    "manufacturer": {
       "@type": "Organization",
       "name": "Voicetosong"
     },
@@ -147,28 +152,32 @@
         "name": "Creator",
         "price": "9.99",
         "priceCurrency": "USD",
-        "url": "https://site.example/pricing/"
+        "url": "https://site.example/pricing/#creator-offer",
+        "availability": "https://schema.org/InStock"
       },
       {
         "@type": "Offer",
         "name": "Creator (yearly)",
         "price": "96",
         "priceCurrency": "USD",
-        "url": "https://site.example/pricing/"
+        "url": "https://site.example/pricing/#creator-yearly-offer",
+        "availability": "https://schema.org/InStock"
       },
       {
         "@type": "Offer",
         "name": "Studio",
         "price": "24.99",
         "priceCurrency": "USD",
-        "url": "https://site.example/pricing/"
+        "url": "https://site.example/pricing/#studio-offer",
+        "availability": "https://schema.org/InStock"
       },
       {
         "@type": "Offer",
         "name": "Studio (yearly)",
         "price": "240",
         "priceCurrency": "USD",
-        "url": "https://site.example/pricing/"
+        "url": "https://site.example/pricing/#studio-yearly-offer",
+        "availability": "https://schema.org/InStock"
       }
     ]
   }

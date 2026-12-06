@@ -1977,9 +1977,8 @@
   "footerNote": "Voicetosong is an independent site, not affiliated with any artist, label or record company; songs use your own take or a library voice with its licence shown. On a phone, open voicetosong.org in your browser and choose Add to Home Screen to run it full screen.",
   "attribution": false,
   "freeFirstLaunch": {
-    "reason": "no_domain",
+    "reason": "owner_chose",
     "deferred": [
-      "own_domain",
       "google_sign_in"
     ]
   },
