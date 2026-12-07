@@ -23,8 +23,7 @@ docs/            产品协作文档（市场机会报告、产品方案、设计
 ## 开发与发布
 
 - **网站**：GitHub Actions 中的 ShipSite 检查工作流负责构建与质量检查，不负责部署。上线由 ShipSite 的发布流程执行；本地 `npm run deploy` 目标为 Wrangler `production` 环境。
-- **生产密钥**：Cloudflare Worker production 环境须配置 `MUSICFY_API_KEY`、`GEMINI_API_KEY` 与至少 32 字符的 `DOWNLOAD_SIGNING_KEY`。缺少音频审核密钥时不接受新生成；缺少下载签名密钥时停用 MP3 下载。密钥只放 Worker secret，不提交仓库。
-- **音频审核**：生成的伴奏及最终歌曲会把实际 MP3 送至 Gemini 音频理解接口。每次判定及音频 SHA-256 记录在 D1 `audio_moderation`，关联 `jobs.id`；只有 `allow` 才开放音频。服务错误、无法判断或缺少密钥均保持不可播放。部署前须应用 `migrations/0003_audio_moderation.sql`；旧歌曲默认锁定，需用真实音频重新审核后才可开放。
+- **生产密钥**：Cloudflare Worker production 环境须配置 `MUSICFY_API_KEY` 与至少 32 字符的 `DOWNLOAD_SIGNING_KEY`。缺少引擎密钥时 `/api/generate/status` 如实报告未连接、不接受新生成；缺少下载签名密钥时停用 MP3 下载。密钥只放 Worker secret，不提交仓库。
 - **小程序**：微信开发者工具维护，开发者工具内上传发布；改动后如需归档，单独在小程序项目目录建 git 仓库。
 
 ## 合规边界

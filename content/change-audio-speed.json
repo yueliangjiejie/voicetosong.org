@@ -66,6 +66,10 @@
     {
       "question": "Does it change the song key independently?",
       "answer": "No. This page changes speed and lets you retain pitch or link it to speed. Use the separate Change Audio Pitch tool to shift musical key; its current duration restoration remains experimental."
+    },
+    {
+      "question": "Is Change Audio Speed part of a paid plan?",
+      "answer": "Yes: Change Audio Speed is one of the five sound-effect tools covered by Audio Tools PRO, together with Change Audio Pitch, Sped Up, Nightcore, Slowed + Reverb. That plan is coming soon; until it opens, Change Audio Speed is free to use with no account. See [the pricing page](/pricing/#audio-tools-pro)."
     }
   ]
 }

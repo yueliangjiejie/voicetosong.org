@@ -1,8 +1,8 @@
 {
-  "title": "The Voicetosong Voice Library: Licensed Voices and Their Licences",
-  "description": "How the Voicetosong voice library works: your own voice is the default, and every library voice names its source and what its licence allows.",
+  "title": "The Voicetosong Voice Library: Built-in Voice Styles and Their Sources",
+  "description": "How the Voicetosong voice library works: your own voice by default, the built-in Cartoon, Monster and Crooner styles, and catalogue voices' terms.",
   "h1": "The voice library",
-  "heroText": "Your own recording is the default voice and needs no permission from anyone. The library is the other way in: voices whose owners agreed to be sung with, listed with their source and the kind of licence that lets the site use them.",
+  "heroText": "Your own recording is the default voice. The library is the other way in: three built-in synthetic voice styles, and any voices the engine provider's catalogue adds, each listed with its source and licence class.",
   "sections": [
     {
       "id": "my-voice-first",
@@ -12,22 +12,27 @@
     {
       "id": "voice-catalogue",
       "title": "The voices in the library right now",
-      "body": "Every voice the tool offers, where it comes from and what its licence lets you do with the song. Your own voice is the default. The three synth voices are the site's own: they imitate no named singer and need no permission from anyone. Each card names its source, its licence class and the date that was last checked, and opens the tool on that voice."
+      "body": "Every voice the tool offers, where it comes from and what its licence lets you do with the song. Your own voice is the default. Cartoon, Monster and Crooner are built-in synthetic voice styles of unspecified, non-real characters. They are not impersonations of public figures or comedy figures, and not recordings supplied or endorsed by any such person. You must still hold the necessary rights to any recording you upload. Voices the engine provider's catalogue adds are listed separately and are subject to the provider's stated terms, shown on each card. Each card names its source, its licence class and the date that was last reviewed, and opens the tool on that voice."
+    },
+    {
+      "id": "provider-catalogue",
+      "title": "Voices from the provider's catalogue",
+      "body": "When the engine is connected, its catalogue can add further voices to the picker. They are listed apart from the built-in styles and are described only by the source and licence terms the provider states, shown on each card. Their use is subject to the provider's stated terms, and Voicetosong does not guarantee any right in them."
     },
     {
       "id": "how-the-library-is-licensed",
       "title": "How the library is licensed",
-      "body": "A library voice is only listed once its owner has agreed to it being used to make songs on Voicetosong. Each entry below names the voice, where it comes from and the licence category that covers it, so a visitor can see why the site may use it before choosing it. Voices whose terms do not allow this use are not listed."
+      "body": "The library is listed in two parts. The built-in styles are synthetic and modelled on no real person: no third-party licence sits behind them and none is claimed, and what you may do with a song made in one follows [the terms](/terms/) and your plan. Voices from the engine provider's catalogue are listed only as the provider describes them and are subject to the provider's stated terms, shown on each card; Voicetosong guarantees no rights in them. A voice whose terms stop allowing this use is taken off the list."
     },
     {
       "id": "what-the-library-is-for",
       "title": "What the library is for",
-      "body": "It is for visitors who want a finished song in a voice they can credit: they record or upload a take as usual, pick a library voice instead of their own, a melody in a style they like, sung by a voice they can credit. It is not a way to sound like a particular famous singer, and no artist's voice is copied from a commercial recording."
+      "body": "It is for visitors who want a finished song in a voice they can credit: they record or upload a take as usual, pick a library voice instead of their own, a melody in a style they like, sung in a voice that is not their own. The built-in styles are not a way to sound like a particular famous singer. A catalogue voice is what its provider says it is: read the card before choosing one."
     },
     {
       "id": "library-availability",
       "title": "Availability",
-      "body": "The library today holds the four voices listed above: your own recording first, then the site's three original synth voices. A further voice is added only once its owner has agreed to the use and its terms have been checked, and a voice whose terms stop allowing it is taken off the list."
+      "body": "The library today holds your own recording first, then the three built-in styles, Cartoon, Monster and Crooner. Further voices appear only when the engine provider's catalogue lists them, with their provider-stated source and terms shown on each card, and a voice whose terms stop allowing the use is taken off the list."
     },
     {
       "id": "where-to-go-next",

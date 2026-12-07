@@ -48,8 +48,8 @@
     {
       "path": "/pricing/",
       "contentKey": "pricing",
-      "title": "Voicetosong Pricing: Free Daily Song, Creator $9.99, Studio $24.99",
-      "description": "One song a day free, no signup. Creator $9.99 (first month $3.49) for MP3 downloads and commercial use; Studio $24.99, or $96/$240 a year.",
+      "title": "Voicetosong Pricing: Free Song a Day, Paid Plans Coming Soon",
+      "description": "One song a day free, no signup: the complete song, unwatermarked, with a share link. Creator and Studio plans with MP3 download and commercial use are coming soon.",
       "index": true,
       "canonical": "/pricing/",
       "navLabel": "Pricing",
@@ -272,8 +272,8 @@
     {
       "path": "/voices/",
       "contentKey": "voices",
-      "title": "The Voicetosong Voice Library: Licensed Voices and Licences",
-      "description": "Your own voice is the default; the Cartoon, Monster and Parody crooner library voices are licensed one by one, each row naming its source.",
+      "title": "The Voicetosong Voice Library: Built-in Voice Styles and Their Sources",
+      "description": "Your own voice by default; Cartoon, Monster and Crooner are built-in synthetic voice styles; catalogue voices follow their provider's stated terms.",
       "index": true,
       "canonical": "/voices/",
       "navLabel": "Voice library",
@@ -1427,15 +1427,15 @@
             },
             {
               "value": "cartoon",
-              "label": "Cartoon — library voice · original synth voice · royalty-fre"
+              "label": "Cartoon — built-in synthetic voice style, not an imitation of any named person"
             },
             {
               "value": "monster",
-              "label": "Monster — library voice · original synth voice · royalty-fre"
+              "label": "Monster — built-in synthetic voice style, not an imitation of any named person"
             },
             {
               "value": "crooner",
-              "label": "Parody crooner — library voice · original synth voice · roya"
+              "label": "Crooner"
             }
           ]
         },
@@ -1977,9 +1977,8 @@
   "footerNote": "Voicetosong is an independent site, not affiliated with any artist, label or record company; songs use your own take or a library voice with its licence shown. On a phone, open voicetosong.org in your browser and choose Add to Home Screen to run it full screen.",
   "attribution": false,
   "freeFirstLaunch": {
-    "reason": "no_domain",
+    "reason": "owner_chose",
     "deferred": [
-      "own_domain",
       "google_sign_in"
     ]
   },

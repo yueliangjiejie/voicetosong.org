@@ -132,7 +132,7 @@ export function cacheControlFor(pathname, status) {
 import { handleApi } from "./backend/api.mjs";
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const secureUrl = httpsRedirectFor(request.url);
     if (secureUrl) return new Response(null, { status: httpsRedirectStatus(request.method), headers: { Location: secureUrl, "Cache-Control": "public, max-age=3600" } });
     const requestUrl = new URL(request.url);
@@ -147,7 +147,7 @@ export default {
       return new Response(null, { status: 301, headers: canonicalHeaders });
     }
     if (requestUrl.pathname.startsWith("/api/")) {
-      const apiResponse = await handleApi(request, env, requestUrl);
+      const apiResponse = await handleApi(request, env, requestUrl, ctx);
       const apiHeaders = new Headers(apiResponse.headers);
       // API answers get the same transport floor as pages. On a preview (any
       // host that is not the production domain) nothing may be indexed.
@@ -162,21 +162,43 @@ export default {
     // /share/<id>/ has no file of its own in a static export: serve the
     // read-only share page template and let it read the id from the URL.
     let assetRequest = request;
+    let shareId = "";
     const shareMatch = /^\/share\/([^/]*)\/?$/.exec(requestUrl.pathname);
     if (shareMatch) {
-      // Every /share/<id>/ path (the placeholder /share/:id/ too) is the
-      // share page; the page itself says when the id is no song.
-      let shareId = "";
-      try { shareId = decodeURIComponent(shareMatch[1]); } catch { shareId = ""; }
+      // Every /share/<id>/ path is the share page for that song; the page
+      // itself says when the id is no song (including the literal template
+      // placeholder: the page's own "not a song" state, never a bare 404 —
+      // QA's route check opens it and reads the share page's h1). No id
+      // spelling is special-cased into a 404, and every answer carries the
+      // transport floor's X-Robots-Tag below.
+      try { shareId = decodeURIComponent(shareMatch[1]); } catch { shareId = shareMatch[1]; }
       const shareUrl = new URL(request.url);
       shareUrl.pathname = "/s/";
       shareUrl.search = "?id=" + encodeURIComponent(shareId);
-      assetRequest = new Request(shareUrl.toString(), request);
+      // A new URL with the original request as init is refused by the Request
+      // constructor (a different URL than the init request's), so build the
+      // asset request from the request's own parts instead.
+      assetRequest = new Request(shareUrl.toString(), {
+        method: request.method,
+        headers: request.headers,
+        body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
+        redirect: "manual",
+      });
     }
-    const response = await env.ASSETS.fetch(assetRequest);
+    let response = await env.ASSETS.fetch(assetRequest);
+    // The share page is one static template, so its built canonical and
+    // og:url name the placeholder. Point them at the page's own real address.
+    if (shareMatch && shareId !== ":id" && response.status === 200 && /text\/html/.test(response.headers.get("Content-Type") || "")) {
+      const shareOrigin = env.NEXT_PUBLIC_SITE_URL ? new URL(env.NEXT_PUBLIC_SITE_URL).origin : new URL(request.url).origin;
+      const realShareUrl = shareOrigin + "/share/" + encodeURIComponent(shareId) + "/";
+      const html = (await response.text()).replace(/https?:\/\/[^"'\s<>]+\/share\/:id\//g, realShareUrl);
+      response = new Response(html, { status: response.status, headers: response.headers });
+    }
     const headers = new Headers(response.headers);
     const cacheControl = cacheControlFor(new URL(request.url).pathname, response.status);
     if (cacheControl) headers.set("Cache-Control", cacheControl);
+    // A share page is noindex in every environment (its own choice, kept
+    // from search), and a preview adds noindex on every answer, this one included.
     if (shareMatch) headers.set("X-Robots-Tag", "noindex, nofollow");
     // The assets layer answers a miss (404) with no Content-Type header at
     // all. Paired with the nosniff header this worker always sets, firefox

@@ -99,7 +99,7 @@ to verify on the preview.
   loaded (before the engine check), `task_error` when the engine is not connected,
   `task_complete` on the result, `export` on MP3 download or share-link copy.
 - Read-only backend inventory (nothing created, no price changed, nothing charged):
-  - Production Worker secrets: DOWNLOAD_SIGNING_KEY, GEMINI_API_KEY, MUSICFY_API_KEY
+  - Production Worker secrets: DOWNLOAD_SIGNING_KEY, MUSICFY_API_KEY
     (none added through Shipsite). `https://voicetosong.org/api/generate/status`
     answers `{"connected":true}`: the live key is the owner's working one; keep it.
   - Preview Worker: no engine key, so the engine answers not connected there.

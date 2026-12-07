@@ -75,6 +75,10 @@
     {
       "question": "Can I use my edited song in a video?",
       "answer": "Editing audio does not grant rights to the original recording or composition. Use your own recordings or material you have permission to use, and check the terms of the platform where you publish."
+    },
+    {
+      "question": "Is Sped Up part of a paid plan?",
+      "answer": "Yes: Sped Up is one of the five sound-effect tools covered by Audio Tools PRO, together with Change Audio Speed, Change Audio Pitch, Nightcore, Slowed + Reverb. That plan is coming soon; until it opens, Sped Up is free to use with no account. See [the pricing page](/pricing/#audio-tools-pro)."
     }
   ]
 }

@@ -4,8 +4,9 @@ import { audioStore } from "./audio.mjs";
 // the visitor's browser. Provider file_urls die after ~1h, so every artifact
 // lands in R2 as soon as it exists.
 import tiers from "./tiers.json";
-import { musicfyConfigured, generateBacking, convertVoice, fetchAudio, listVoices } from "./musicfy.mjs";
+import { musicfyConfigured, musicfyKeyState, generateBacking, convertVoice, fetchAudio, listVoices } from "./musicfy.mjs";
 import { STYLES } from "./styles.mjs";
+import { MAGENTA_TRIAL_MAX_SECONDS, generateMagentaBacking, magentaConfigured } from "./magenta.mjs";
 import {
   json,
   html,
@@ -64,12 +65,29 @@ function utcDayStart() {
 
 // --- generation -------------------------------------------------------------
 
+const STALE_MS = 9 * 60 * 1000; // under the client's 10-minute wait
+const MAX_RESTARTS = 4; // relaunches of a dead step before the deadline
+const HOLD_MS = 90 * 1000; // how long a status request keeps a running step alive
+// A step nobody finished within STALE_MS is dead.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 function startBacking(env, job) {
   const key = `backing:${job.id}`;
-  if (inflight.has(key)) return;
+  if (inflight.has(key)) return inflight.get(key);
   const p = (async () => {
-    const url = await generateBacking(env, { style: job.style, duration: Math.max(10, Math.ceil((job.voiceDuration ?? 30) + 2)) });
-    const bytes = await fetchAudio(url);
+    const backingSeconds = Math.max(10, Math.ceil((job.voiceDuration ?? 30) + 2));
+    // Trial backing behind an authenticated bridge. Only short takes qualify;
+    // anything longer, or any take when the bridge is not configured, uses the
+    // provider exactly as before. A bridge that fails or accepts without
+    // delivering bytes fails closed: no artifact, job error, nothing to play.
+    let bytes;
+    if (magentaConfigured(env) && backingSeconds <= MAGENTA_TRIAL_MAX_SECONDS) {
+      bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration: backingSeconds });
+      if (!bytes) throw new Error("backing_unavailable");
+    } else {
+      const url = await generateBacking(env, { style: job.style, duration: backingSeconds });
+      bytes = await fetchAudio(url);
+    }
     await putAudio(env, `jobs/${job.id}/backing.mp3`, bytes, "audio/mpeg");
     await env.DB.prepare("UPDATE jobs SET stage = 'awaiting_mix', backing_key = ? WHERE id = ? AND stage = 'backing_pending'")
       .bind(`jobs/${job.id}/backing.mp3`, job.id)
@@ -77,17 +95,19 @@ function startBacking(env, job) {
   })()
     .catch(async (err) => {
       console.error("backing_failed", job.id, err?.message ?? err);
+      await recordEvent(env, "task_error", "/", { job_id: job.id, reason: String(err?.message ?? "generation_failed").slice(0, 80), operation: "backing" });
       await env.DB.prepare("UPDATE jobs SET status = 'error', error = ? WHERE id = ? AND stage = 'backing_pending'")
         .bind(String(err?.message ?? "generation_failed").slice(0, 200), job.id)
         .run();
     })
     .finally(() => inflight.delete(key));
   inflight.set(key, p);
+  return p;
 }
 
 async function startConvert(env, job) {
   const key = `convert:${job.id}`;
-  if (inflight.has(key)) return;
+  if (inflight.has(key)) return inflight.get(key);
   const p = (async () => {
     const obj = await audioStore(env).get(`jobs/${job.id}/mix.mp3`);
     if (!obj) throw new Error("mix_missing");
@@ -102,16 +122,24 @@ async function startConvert(env, job) {
   })()
     .catch(async (err) => {
       console.error("convert_failed", job.id, err?.message ?? err);
+      await recordEvent(env, "task_error", "/", { job_id: job.id, reason: String(err?.message ?? "generation_failed").slice(0, 80), operation: "convert" });
       await env.DB.prepare("UPDATE jobs SET status = 'error', error = ? WHERE id = ? AND stage = 'converting_pending'")
         .bind(String(err?.message ?? "generation_failed").slice(0, 200), job.id)
         .run();
     })
     .finally(() => inflight.delete(key));
   inflight.set(key, p);
+  return p;
 }
 
-async function generate(request, env, url) {
-  if (!musicfyConfigured(env)) return json({ error: "api_key_missing" }, 503);
+// A step is kept alive by the Worker after the response answers; without this
+// the isolate could drop it between polls, which left jobs stuck.
+function keepAlive(execCtx, step) {
+  if (step && typeof step.catch === "function") execCtx?.waitUntil?.(step.catch(() => {}));
+}
+
+async function generate(request, env, url, execCtx) {
+  if (!musicfyConfigured(env) && !magentaConfigured(env)) return json({ error: "api_key_missing" }, 503);
   const ctx = await ownerContext(env, request);
   const newAnon = ctx.kind === "anon" && !ctx.anonId;
   if (newAnon) {
@@ -164,6 +192,11 @@ async function generate(request, env, url) {
 
   const uploadLimit = (tiers[ctx.plan] ?? tiers.free).limits.upload_length_seconds ?? 180;
   const songDuration = Math.min(duration, uploadLimit);
+  // Without the provider key only the short trial path could make a song; a
+  // longer take is refused here instead of failing later as a half-made job.
+  if (!musicfyConfigured(env) && songDuration + 2 > MAGENTA_TRIAL_MAX_SECONDS) {
+    return json({ error: "magenta_trial_duration_limit" }, 400, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
+  }
   const id = randomToken(12);
   const voiceKey = `jobs/${id}/voice`;
   await putAudio(env, voiceKey, await file.arrayBuffer(), file.type || "application/octet-stream");
@@ -173,7 +206,7 @@ async function generate(request, env, url) {
     .bind(id, ctx.ownerKey, ctx.email ?? null, style, voice, planCode || null, voiceKey, file.type || null, file.size, duration, songDuration, new Date().toISOString())
     .run();
 
-  startBacking(env, { id, style, voiceDuration: songDuration });
+  keepAlive(execCtx, startBacking(env, { id, style, voiceDuration: songDuration }));
   const fresh = await allowanceFor(env, ctx);
   const headers = {};
   if (newCookieHeader) headers["Set-Cookie"] = newCookieHeader;
@@ -183,26 +216,47 @@ async function generate(request, env, url) {
 
 // --- poll -------------------------------------------------------------------
 
-async function restartIfNeeded(env, job) {
+async function restartIfNeeded(env, job, execCtx) {
   if (job.status !== "working") return job;
-  const busy = inflight.has(`backing:${job.id}`) || inflight.has(`convert:${job.id}`);
-  if (busy) return job;
-  const ageMs = Date.now() - Date.parse(job.created_at);
-  const stale = job.stage === "backing_pending" ? ageMs > 45000 : job.stage === "converting_pending" ? ageMs > 45000 : false;
-  if (!stale) return job;
-  if (job.attempts >= 3 && ageMs > 240000) {
-    await env.DB.prepare("UPDATE jobs SET status = 'error', error = 'generation_failed' WHERE id = ?").bind(job.id).run();
+  const running = inflight.get(`backing:${job.id}`) ?? inflight.get(`convert:${job.id}`);
+  // A step already running is attached to THIS request as well: the Worker
+  // keeps a step alive only while a request is waiting on it.
+  if (running) {
+    await Promise.race([running, sleep(HOLD_MS)]);
     return getJob(env, job.id);
   }
+  const ageMs = Date.now() - Date.parse(job.created_at);
+  // A short backing on the trial bridge is polled again sooner than a provider
+  // job; every other stage keeps its own timing.
+  const shortMagentaBacking = magentaConfigured(env) && job.stage === "backing_pending" && (job.duration_seconds ?? 30) + 2 <= MAGENTA_TRIAL_MAX_SECONDS;
+  const stale = job.stage === "backing_pending" ? ageMs > (shortMagentaBacking ? 5000 : 45000) : job.stage === "converting_pending" ? ageMs > 45000 : false;
+  // The whole job has a wall-clock deadline: after it the visitor gets a
+  // plain error to retry from, never a silent stall.
+  if (ageMs > STALE_MS) {
+    await env.DB.prepare("UPDATE jobs SET status = 'error', error = 'generation_timed_out' WHERE id = ? AND status = 'working'").bind(job.id).run();
+    await recordEvent(env, "task_error", "/", { job_id: job.id, reason: "generation_timed_out", operation: job.stage });
+    return getJob(env, job.id);
+  }
+  // After MAX_RESTARTS relaunches the deadline decides, so a step running in
+  // another isolate is never started twice more.
+  if (!stale || job.attempts >= MAX_RESTARTS) return job;
   const upd = await env.DB.prepare("UPDATE jobs SET attempts = attempts + 1 WHERE id = ? AND attempts = ? AND status = 'working'")
     .bind(job.id, job.attempts)
     .run();
   if (upd.meta.changes !== 1) return job;
   const next = { ...job, attempts: job.attempts + 1 };
+  // The step is driven to completion inside THIS request: a Worker drops
+  // detached work when the isolate recycles, which is what left jobs stuck.
+  let step;
   if (job.stage === "backing_pending") {
-    startBacking(env, { id: job.id, style: job.style, voiceDuration: job.duration_seconds ?? 30 });
+    step = startBacking(env, { id: job.id, style: job.style, voiceDuration: job.duration_seconds ?? 30 });
   } else if (job.stage === "converting_pending") {
-    startConvert(env, { id: job.id, style: job.style, voiceId: job.voice?.startsWith("lib:") ? job.voice.slice(4) : "" });
+    step = startConvert(env, { id: job.id, style: job.style, voiceId: job.voice?.startsWith("lib:") ? job.voice.slice(4) : "" });
+  }
+  if (step) {
+    keepAlive(execCtx, step);
+    await Promise.race([step, sleep(HOLD_MS)]).catch(() => {});
+    return getJob(env, job.id);
   }
   return next;
 }
@@ -211,7 +265,7 @@ const PUBLIC_VOICE_LABELS = {
   own: "My own voice",
   cartoon: "Cartoon",
   monster: "Monster",
-  crooner: "Parody crooner",
+  crooner: "Crooner",
 };
 
 function publicVoiceLabel(voice) {
@@ -219,13 +273,13 @@ function publicVoiceLabel(voice) {
   return PUBLIC_VOICE_LABELS[id] ?? "A library voice";
 }
 
-async function jobStatus(request, env, url, id) {
+async function jobStatus(request, env, url, id, execCtx) {
   let job = await getJob(env, id);
   if (!job) return json({ error: "not_found" }, 404);
   const ctx = await ownerContext(env, request);
   const mine = ctx.ownerKey === job.owner_key;
   if (!mine && !job.shared) return json({ error: "not_found" }, 404);
-  if (mine) job = await restartIfNeeded(env, job);
+  if (mine) job = await restartIfNeeded(env, job, execCtx);
   const result =
     job.status === "done"
       ? { style: job.style, duration_seconds: job.duration_seconds, audio_url: `/api/generate/${id}/audio?stem=song` }
@@ -246,7 +300,7 @@ async function jobStatus(request, env, url, id) {
 
 // --- mix upload (the browser returns its mix; not metered) -------------------
 
-async function mix(request, env, url, id) {
+async function mix(request, env, url, id, execCtx) {
   const job = await getJob(env, id);
   if (!job) return json({ error: "not_found" }, 404);
   const ctx = await ownerContext(env, request);
@@ -279,7 +333,7 @@ async function mix(request, env, url, id) {
   await env.DB.prepare("UPDATE jobs SET stage = 'converting_pending', mix_key = ?, duration_seconds = ? WHERE id = ?")
     .bind(mixKey, duration, id)
     .run();
-  startConvert(env, { id, style: job.style, voiceId: job.voice?.startsWith("lib:") ? job.voice.slice(4) : "" });
+  keepAlive(execCtx, startConvert(env, { id, style: job.style, voiceId: job.voice?.startsWith("lib:") ? job.voice.slice(4) : "" }));
   return json({ status: "working", stage: "converting_pending" });
 }
 
@@ -500,35 +554,40 @@ async function events(request, env) {
   return json({ ok: true, id });
 }
 
-// GET /generate/voices — the royalty-safe / parody library the voice picker
-// lists (plan mw-2, parity T14). With no engine key the library is honestly
+// GET /generate/voices — the built-in voice styles plus the engine provider's
+// catalogue, for the voice picker (plan mw-2, parity T14). With no engine key the library is honestly
 // empty: the page keeps its "unlock when the engine key is connected" hint.
 // A provider hiccup answers the same empty list rather than an error, so the
 // picker never blocks the core task (own-voice needs no library entry).
 // The site's own catalogue, served as data whether or not the engine key is
 // connected: the voice picker and /voices/ rows read these entries. The three
-// library voices are the site's own royalty-free synth voices (no impersonation);
-// the visitor's own recording is the default and needs no library entry.
+// built-in voices are synthetic styles of unspecified, non-real characters (no
+// impersonation); source and licence here are the site's own catalogue labels,
+// not a third-party licence record. The visitor's own recording is the default
+// and needs no library entry.
+// Catalogue voices below carry NO source or licence evidence of their own: the
+// engine returns only id and name. The picker shows them as subject to the
+// provider's stated terms and never as a rights guarantee (P25).
 const BUILTIN_VOICES = [
   {
     id: "cartoon",
     name: "Cartoon",
-    source: "Voicetosong built-in synth voice",
-    licence: "royalty-free",
+    source: "Voicetosong built-in synthetic voice style",
+    licence: "covered by the Voicetosong terms",
     note: "A squeaky cartoon-character synth: high, rubbery and comic.",
   },
   {
     id: "monster",
     name: "Monster",
-    source: "Voicetosong built-in synth voice",
-    licence: "royalty-free",
+    source: "Voicetosong built-in synthetic voice style",
+    licence: "covered by the Voicetosong terms",
     note: "A growling monster synth: low, gravelly and slow.",
   },
   {
     id: "crooner",
     name: "Crooner",
-    source: "Voicetosong built-in synth voice",
-    licence: "royalty-free",
+    source: "Voicetosong built-in synthetic voice style",
+    licence: "covered by the Voicetosong terms",
     note: "A crooning synth in the old lounge style: smooth, wide vibrato and a wink.",
   },
 ];
@@ -545,9 +604,9 @@ async function voices(request, env) {
       .filter((v) => v.id && v.name)
       .map((v) => ({
         ...v,
-        source: "Engine voice catalogue",
-        licence: "catalogue voice · provider licence applies",
-        note: "Read from the engine catalogue at request time.",
+        source: "Engine provider's voice catalogue",
+        licence: "catalogue voice · subject to the provider's stated terms",
+        note: "Read from the provider catalogue at request time.",
       }));
     return json({ voices: [...BUILTIN_VOICES, ...mapped] });
   } catch (err) {
@@ -558,7 +617,7 @@ async function voices(request, env) {
 
 // --- router -------------------------------------------------------------------
 
-export async function handleApi(request, env, url) {
+export async function handleApi(request, env, url, execCtx) {
   if (url.pathname === "/api/_site/events") {
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
     let body = null;
@@ -579,15 +638,30 @@ export async function handleApi(request, env, url) {
   const seg = url.pathname.split("/").filter(Boolean).slice(1);
   try {
     if (seg[0] === "generate") {
-      if (seg.length === 1 && request.method === "POST") return generate(request, env, url);
+      if (seg.length === 1 && request.method === "POST") return generate(request, env, url, execCtx);
       if (seg.length === 2 && seg[1] === "voices" && request.method === "GET") return voices(request, env);
       // Whether the song engine is connected (the owner's API key is in place),
       // so the tool says so before a visitor records rather than after a run.
-      if (seg.length === 2 && seg[1] === "status" && request.method === "GET")
-        return json({ connected: musicfyConfigured(env) });
-      if (seg.length === 2 && request.method === "GET") return jobStatus(request, env, url, seg[1]);
+      if (seg.length === 2 && seg[1] === "status" && request.method === "GET") {
+        // "connected" only says a key is bound; "keyState" says whether the
+        // engine accepted it, so a bound-but-rejected key is never reported
+        // as a working song engine.
+        const engine = magentaConfigured(env)
+          ? "magenta"
+          : musicfyConfigured(env)
+            ? "musicfy"
+            : null;
+        const keyState = engine === "musicfy" ? await musicfyKeyState(env) : engine === "magenta" ? "accepted" : "missing";
+        return json({
+          connected: Boolean(engine),
+          engine,
+          keyState,
+          ready: keyState === "accepted",
+        });
+      }
+      if (seg.length === 2 && request.method === "GET") return jobStatus(request, env, url, seg[1], execCtx);
       if (seg.length === 3 && seg[2] === "audio" && request.method === "GET") return audio(request, env, url, seg[1]);
-      if (seg.length === 3 && seg[2] === "mix" && request.method === "POST") return mix(request, env, url, seg[1]);
+      if (seg.length === 3 && seg[2] === "mix" && request.method === "POST") return mix(request, env, url, seg[1], execCtx);
       if (seg.length === 3 && seg[2] === "download" && request.method === "POST") return download(request, env, url, seg[1]);
       if (seg.length === 3 && seg[2] === "share" && request.method === "POST") return share(request, env, url, seg[1]);
       return json({ error: "not_found" }, 404);

@@ -149,7 +149,7 @@ export function SharePlayer() {
           />
         </div>
       )}
-      <a className="btn btn--primary share-cta" href="/">
+      <a className="btn btn--primary share-back" href="/">
         {COPY.make}
       </a>
       <p className="share-made">Made with Voicetosong — turn your voice into a song.</p>

@@ -43,6 +43,10 @@
     {
       "question": "Why will my file not play?",
       "answer": "Press play once after choosing the file; browsers can block automatic playback. If decoding fails, try a fresh MP3 or WAV export. Large files may be slower on phones."
+    },
+    {
+      "question": "Is Nightcore part of a paid plan?",
+      "answer": "Yes: Nightcore is one of the five sound-effect tools covered by Audio Tools PRO, together with Change Audio Speed, Change Audio Pitch, Sped Up, Slowed + Reverb. That plan is coming soon; until it opens, Nightcore is free to use with no account. See [the pricing page](/pricing/#audio-tools-pro)."
     }
   ]
 }

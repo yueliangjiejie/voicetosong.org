@@ -1,6 +1,6 @@
 {
-  "title": "Voicetosong Pricing: Free Daily Song, Creator $9.99, Studio $24.99",
-  "description": "One song a day free, no signup. Creator $9.99 (first month $3.49) for MP3 downloads and commercial use; Studio $24.99, or $96/$240 a year.",
+  "title": "Voicetosong Pricing: Free Song a Day, Paid Plans Coming Soon",
+  "description": "One song a day free, no signup: the complete song, unwatermarked, with a share link. Creator and Studio plans with MP3 download and commercial use and the Audio Tools PRO plan for the five sound-effect tools are coming soon.",
   "h1": "Voicetosong pricing",
   "heroText": "For people who make songs with their voice and want to take them off the site — a few a week, or one every day. The cards carry price and quota; the table carries the differences.",
   "ctas": [],
@@ -121,6 +121,38 @@
       }
     },
     {
+      "id": "audio-tools-pro",
+      "title": "Audio Tools PRO",
+      "body": "The five sound-effect tools are one entitlement, sold together as Audio Tools PRO. The plan is coming soon; until it opens, every tool below is free to use in your browser.",
+      "items": [
+        {
+          "title": "Change Audio Speed",
+          "url": "/change-audio-speed/",
+          "body": "Change tempo from 0.5× to 2×, with pitch kept or shifted."
+        },
+        {
+          "title": "Change Audio Pitch",
+          "url": "/change-audio-pitch/",
+          "body": "Shift pitch by up to 12 semitones at the original speed."
+        },
+        {
+          "title": "Sped Up",
+          "url": "/sped-up/",
+          "body": "Speed a song from 105% to 150% with its pitch."
+        },
+        {
+          "title": "Nightcore",
+          "url": "/nightcore/",
+          "body": "The 125% nightcore preset with a high-frequency lift."
+        },
+        {
+          "title": "Slowed + Reverb",
+          "url": "/slowed-reverb/",
+          "body": "Slow a song down and add reverb."
+        }
+      ]
+    },
+    {
       "id": "faq",
       "title": "Billing questions",
       "body": "Charges, cancelling and refunds, as [the terms](/terms/) state them."
@@ -130,6 +162,10 @@
     {
       "question": "Can I download the song and post it?",
       "answer": "Posting starts with a share link, which is free: anyone can listen. The MP3 file and commercial use come with the Creator and Studio plans, so a song used in paid work is covered."
+    },
+    {
+      "question": "Which plan includes the audio effect tools?",
+      "answer": "All five sound-effect tools (Change Audio Speed, Change Audio Pitch, Sped Up, Nightcore and Slowed + Reverb) belong to Audio Tools PRO, one entitlement sold separately from the song plans. It is coming soon, and until it opens the tools are free to use."
     }
   ],
   "schema": {
@@ -137,8 +173,9 @@
     "@type": "Product",
     "name": "Voicetosong",
     "description": "Turn a recorded or uploaded voice into a finished song.",
+    "image": "https://site.example/images/voicetosong-share-card.png",
     "brand": {
-      "@type": "Organization",
+      "@type": "Brand",
       "name": "Voicetosong"
     },
     "offers": [
@@ -147,28 +184,36 @@
         "name": "Creator",
         "price": "9.99",
         "priceCurrency": "USD",
-        "url": "https://site.example/pricing/"
+        "url": "https://site.example/pricing/#plan-creator",
+        "availability": "https://schema.org/InStock",
+        "priceValidUntil": "2027-12-31"
       },
       {
         "@type": "Offer",
         "name": "Creator (yearly)",
         "price": "96",
         "priceCurrency": "USD",
-        "url": "https://site.example/pricing/"
+        "url": "https://site.example/pricing/#plan-creator",
+        "availability": "https://schema.org/InStock",
+        "priceValidUntil": "2027-12-31"
       },
       {
         "@type": "Offer",
         "name": "Studio",
         "price": "24.99",
         "priceCurrency": "USD",
-        "url": "https://site.example/pricing/"
+        "url": "https://site.example/pricing/#plan-studio",
+        "availability": "https://schema.org/InStock",
+        "priceValidUntil": "2027-12-31"
       },
       {
         "@type": "Offer",
         "name": "Studio (yearly)",
         "price": "240",
         "priceCurrency": "USD",
-        "url": "https://site.example/pricing/"
+        "url": "https://site.example/pricing/#plan-studio",
+        "availability": "https://schema.org/InStock",
+        "priceValidUntil": "2027-12-31"
       }
     ]
   }
