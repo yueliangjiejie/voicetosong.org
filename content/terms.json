@@ -41,7 +41,7 @@
         },
         {
           "title": "Built-in synthetic voices",
-          "body": "The three built-in options, Cartoon, Monster and Crooner, are synthetic voice styles, not impersonations of named singers, public figures or comedy figures. They are not recordings supplied or endorsed by such people. Your own recording is the default. Each library option displays its source and licence; any additional provider catalogue voice is subject to that provider's stated terms."
+          "body": "The three built-in options, Cartoon, Monster and Crooner, are synthetic voice styles, not impersonations of named singers, public figures or comedy figures. They are not recordings supplied or endorsed by such people. Your own recording is the default. Each library option displays its source and licence."
         },
         {
           "title": "What is not allowed",
@@ -137,7 +137,7 @@
     },
     {
       "question": "Do the built-in voices imitate real people?",
-      "answer": "No. Cartoon, Monster and Crooner are built-in synthetic styles, not impersonations of named people or recordings supplied by them. Voicetosong does not claim their endorsement. Additional provider catalogue voices display their own source and licence information."
+      "answer": "No. Cartoon, Monster and Crooner are built-in synthetic styles, not impersonations of named people or recordings supplied by them. Voicetosong does not claim their endorsement."
     },
     {
       "question": "Is there a minimum age?",

@@ -113,7 +113,12 @@ function startBacking(env, job, ctx) {
     const duration = Math.max(10, Math.ceil((job.voiceDuration ?? 30) + 2));
     let bytes;
     if (magentaConfigured(env) && duration <= MAGENTA_TRIAL_MAX_SECONDS) {
-      bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration });
+      const sourceAudio = await audioStore(env).get(`jobs/${job.id}/voice`);
+      if (!sourceAudio) throw new Error("voice_missing");
+      const sourceBytes = new Uint8Array(await sourceAudio.arrayBuffer());
+      let source = "";
+      for (let i = 0; i < sourceBytes.length; i += 8192) source += String.fromCharCode(...sourceBytes.subarray(i, i + 8192));
+      bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration, source: btoa(source) });
       if (!bytes) return;
     } else {
       const url = await generateBacking(env, { style: job.style, duration });

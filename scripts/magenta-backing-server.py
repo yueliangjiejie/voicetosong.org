@@ -1,5 +1,6 @@
 """Local, authenticated Magenta Small backing trial. Binds to loopback only."""
 
+import base64
 import hmac
 import json
 import os
@@ -25,19 +26,18 @@ LOCK = threading.Lock()
 SLOT = threading.Semaphore(1)
 
 
-def produce(job_id, style, seconds):
+def produce(job_id, style, seconds, source=None):
     try:
         with SLOT, tempfile.TemporaryDirectory(prefix="magenta-job-") as temp:
             root = Path(temp)
-            assets = root / "magenta-rt-v2"
-            assets.mkdir()
-            for name in ("models", "resources"):
-                (assets / name).symlink_to(MAGENTA_HOME / "magenta-rt-v2" / name, target_is_directory=True)
-            env = {**os.environ, "MAGENTA_HOME": str(root)}
-            subprocess.run([MRT, "mlx", "generate", "--prompt", STYLES[style], "--duration", str(seconds), "--model", "mrt2_small"], env=env, check=True, timeout=240, stdout=subprocess.DEVNULL)
-            wav = assets / "outputs" / "output_audio_mlx_mrt2_small.wav"
-            mp3 = root / "backing.mp3"
-            subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(wav), "-b:a", "128k", str(mp3)], check=True, timeout=30)
+            audio = root / "source.audio"
+            audio.write_bytes(base64.b64decode(source, validate=True))
+            wav = root / "source.wav"
+            subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(audio), "-ar", "48000", "-ac", "2", str(wav)], check=True, timeout=30)
+            request = root / "request.json"
+            request.write_text(json.dumps({"task_type": "cover", "caption": STYLES[style], "lyrics": "[Instrumental]", "duration": seconds, "seed": 42, "inference_steps": 8, "audio_cover_strength": 0.5}))
+            subprocess.run([os.environ["ACE_SYNTH_BIN"], "--models", os.environ["ACE_MODELS"], "--src-audio", str(wav), "--request", str(request)], check=True, timeout=240, stdout=subprocess.DEVNULL)
+            mp3 = root / "request0.mp3"
             data = mp3.read_bytes()
             if not data or len(data) > 14_000_000:
                 raise RuntimeError("invalid_audio")
@@ -55,7 +55,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if not 0 < length <= 256:
+            if not 0 < length <= 20_000_000:
                 raise ValueError()
             request = json.loads(self.rfile.read(length))
             job_id, style, seconds = request["id"], request["style"], request["duration"]
@@ -71,7 +71,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_error(503)
                     return
                 JOBS[job_id] = ("pending", (style, seconds))
-                threading.Thread(target=produce, args=(job_id, style, seconds), daemon=True).start()
+                threading.Thread(target=produce, args=(job_id, style, seconds, request.get("source")), daemon=True).start()
                 state = JOBS[job_id]
             elif state[0] == "pending" and state[1] != (style, seconds):
                 self.send_error(409)
