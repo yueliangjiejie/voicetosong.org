@@ -4,13 +4,20 @@
   "description": "Record or upload your voice, pick a voice and a style, and get a finished song you can play and share. First song free, no sign-up.",
   "start_url": "/",
   "display": "browser",
-  "background_color": "#0c2b26",
-  "theme_color": "#0c2b26",
+  "background_color": "#f5f7ff",
+  "theme_color": "#2855ff",
   "icons": [
     {
-      "src": "/favicon.svg",
-      "type": "image/svg+xml",
-      "sizes": "any"
+      "src": "/favicon-192.png?v=20261208",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon-512.png?v=20261208",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
     }
   ]
 }
