@@ -10,6 +10,11 @@
       "body": "It takes a recording of one person and gives back a mixed song in Pop, Ballad or EDM. It does not separate stems, transcribe lyrics or master a finished album; those jobs belong to other tools. The output is one track, and it plays in the page before you decide anything about it."
     },
     {
+      "id": "ai-models",
+      "title": "Models used for song generation and safety review",
+      "body": "Song arrangement currently uses ACE-Step 1.5 Turbo, developed by the ACE-Step team, through a self-hosted acestep.cpp runtime with Q8_0 quantized weights. It uses the uploaded audio as a cover reference to generate an arrangement. The browser mixes the original recording with that arrangement. This is an experimental short-audio service, with generated backing limited to 30 seconds; it does not guarantee voice cloning, newly sung lyrics or preservation of the original voice in the generated arrangement. Musicfy is disabled. Audio safety review uses Google Gemini; the current configured moderation model is gemini-4-hydrogen. Review availability can prevent a song from being released."
+    },
+    {
       "id": "how-it-runs",
       "title": "How it runs",
       "body": "The take is uploaded to the site's own server and sent to its voice-to-song engine, which writes the backing and returns the mix. The finished audio is stored with the song so that a share link keeps working, and the voice recording stays in the visitor's history until they delete it."

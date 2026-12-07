@@ -22,13 +22,18 @@
         },
         {
           "title": "Length and formats",
-          "body": "A voice input runs up to three minutes on the free plan and on Creator, and up to eight minutes on Studio. The styles are Pop, Ballad and EDM, and an input past your plan's limit is cut, not refused."
+          "body": "The current experimental generation service accepts short recordings only. The generated backing, including padding, must fit within 30 seconds. Longer requests are rejected. Audio effects tools have separate limits displayed on their pages."
         },
         {
           "title": "Downloads",
           "body": "Preview playback is part of the free use. An MP3 download unlocks only after the server checks that your plan covers it, so a free visitor hears the whole song and hears it before paying."
         }
       ]
+    },
+    {
+      "id": "ai-models",
+      "title": "AI models and current generation limits",
+      "body": "Song arrangement currently uses ACE-Step 1.5 Turbo, developed by the ACE-Step team, through a self-hosted acestep.cpp runtime with Q8_0 quantized weights. It uses the uploaded audio as a cover reference to generate an arrangement. The browser mixes the original recording with that arrangement. This is an experimental short-audio service, with generated backing limited to 30 seconds; it does not guarantee voice cloning, newly sung lyrics or preservation of the original voice in the generated arrangement. Musicfy is disabled. Audio safety review uses Google Gemini; the current configured moderation model is gemini-4-hydrogen. Review availability can prevent a song from being released."
     },
     {
       "id": "your-input-and-consent",
@@ -46,6 +51,49 @@
         {
           "title": "What is not allowed",
           "body": "No audio of a private person without their consent, nothing meant to deceive a listener about who is singing, nothing that breaks the law where you live, and no attempt to reach another person's account or plan."
+        }
+      ]
+    },
+    {
+      "id": "aigc-acceptable-use",
+      "title": "AI content acceptable use policy",
+      "body": "Updated 8 December 2026. These rules apply to uploads, generation requests, generated audio and shared songs. Do not request, create or distribute the prohibited content below.",
+      "items": [
+        {
+          "title": "Sexual and NSFW content",
+          "body": "Pornography, explicit sexual content and sexual exploitation are prohibited."
+        },
+        {
+          "title": "Violence and gore",
+          "body": "Graphic violence, gore, threats and content encouraging or instructing violence are prohibited."
+        },
+        {
+          "title": "Hate speech",
+          "body": "Hateful abuse, dehumanization, discrimination or incitement against people based on protected characteristics are prohibited."
+        },
+        {
+          "title": "Child safety and CSAM",
+          "body": "Child sexual abuse material (CSAM), sexualization of minors, grooming, exploitation and other content endangering children are strictly prohibited."
+        },
+        {
+          "title": "Deepfakes and impersonation",
+          "body": "Deceptive impersonation, unauthorized voice cloning and fabricated endorsements or recordings presented as an identifiable real person are prohibited. Obtain permission to use another person’s voice."
+        },
+        {
+          "title": "Copyright and trademark infringement",
+          "body": "Do not upload or generate material that infringes copyright, trademarks or other rights. You must have the necessary rights to recordings, compositions, lyrics and brands you use."
+        },
+        {
+          "title": "Enforcement and appeals",
+          "body": "We may reject a generation, restrict access to or remove reported content, and suspend or terminate accounts for serious or repeated violations. These actions may involve manual intervention. Reports and appeals are reviewed by the site operator. We may preserve relevant records where required by law."
+        },
+        {
+          "title": "Report content or appeal a decision",
+          "body": "Email hello@voicetosong.org with the subject Content safety report or Content safety appeal. Include the song link or job ID, the concern and any rights or consent evidence. Do not attach illegal material. You may also use the contact page. Reports are reviewed by the operator."
+        },
+        {
+          "title": "How audio is moderated",
+          "body": "Generated backing audio is submitted to Google Gemini for automated audio review before the browser may retrieve it. The finished song is reviewed again before playback, download or sharing is enabled. Each review record is linked to the song job and records the audio hash, model, decision and reason. A blocked, uncertain, failed or unavailable review does not release the audio. Automated review can make mistakes; users may report content for operator review. This does not promise human review of every generation."
         }
       ]
     },

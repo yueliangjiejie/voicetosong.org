@@ -79,7 +79,7 @@
         },
         {
           "title": "The processing service",
-          "body": "The song is generated through a third-party audio model run by the site, which receives the voice input for the length of the job. It is not given your name or email address."
+          "body": "Uploaded audio is processed by our self-hosted ACE-Step 1.5 Turbo arrangement service. Generated backing and finished songs are sent to Google Gemini for audio safety review before release. These processing steps require audio data, but do not include your name or email. Review records are linked to the song job and include an audio hash, model, decision and reason."
         },
         {
           "title": "Sign-in and payment",
