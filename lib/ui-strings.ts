@@ -89,6 +89,8 @@ export type UiStrings = {
   siteCapBody: string;
   providerErrorTitle: string;
   providerErrorBody: string;
+  timeoutErrorTitle: string;
+  timeoutErrorBody: string;
   retryAction: string;
   allowanceLine: (used: number, limit: number, period: string) => string;
 
@@ -238,6 +240,8 @@ const en: UiStrings = {
   siteCapBody: "The free queue is full for today. It opens again at midnight UTC, and paid plans have their own lane.",
   providerErrorTitle: "The song didn't finish",
   providerErrorBody: "The music engine returned an error and your allowance wasn't spent. Check your recording (at least a few seconds of voice) and try again.",
+  timeoutErrorTitle: "The song took too long",
+  timeoutErrorBody: "The music engine did not answer in time, so nothing was charged. Try again in a moment; your recording is still here.",
   retryAction: "Try again",
   allowanceLine: (used: number, limit: number, period: string) =>
     `${limit - used} of ${limit} free ${period === "day" ? "today" : "this month"}`,

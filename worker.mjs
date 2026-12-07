@@ -132,7 +132,7 @@ export function cacheControlFor(pathname, status) {
 import { handleApi } from "./backend/api.mjs";
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const secureUrl = httpsRedirectFor(request.url);
     if (secureUrl) return new Response(null, { status: httpsRedirectStatus(request.method), headers: { Location: secureUrl, "Cache-Control": "public, max-age=3600" } });
     const requestUrl = new URL(request.url);
@@ -147,7 +147,7 @@ export default {
       return new Response(null, { status: 301, headers: canonicalHeaders });
     }
     if (requestUrl.pathname.startsWith("/api/")) {
-      const apiResponse = await handleApi(request, env, requestUrl);
+      const apiResponse = await handleApi(request, env, requestUrl, ctx);
       const apiHeaders = new Headers(apiResponse.headers);
       // API answers get the same transport floor as pages. On a preview (any
       // host that is not the production domain) nothing may be indexed.

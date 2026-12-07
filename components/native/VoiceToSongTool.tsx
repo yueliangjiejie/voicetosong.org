@@ -42,7 +42,7 @@ type Msg = {
   variant?: "empty" | "not_connected" | "provider" | "quota";
   title: string;
   body?: string;
-  actions?: "upgrade";
+  actions?: "upgrade" | "retry";
 } | null;
 type VoiceFile = { file: File; name: string; seconds: number; sizeMB: string; url: string };
 type Result = { url: string; seconds: number };
@@ -204,6 +204,8 @@ export default function VoiceToSongTool({
   const startCountRef = useRef(0);
   const startedAtRef = useRef(0);
   const sourceRef = useRef<"record" | "upload" | "example">("upload");
+  // Which server step the current job is in, so an error names where it broke.
+  const stepRef = useRef<string>("upload");
   const jobIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -274,6 +276,7 @@ export default function VoiceToSongTool({
         reportEvent("task_error", {
           attempt_id: attemptId(),
           reason: error instanceof Error && error.message === "too-big" ? "too_large" : "unsupported_format",
+          operation: "upload",
         });
         setPhase("error");
         setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.readErrorBody });
@@ -413,8 +416,13 @@ export default function VoiceToSongTool({
       });
       return;
     }
-    reportEvent("task_error", { attempt_id: attemptId(), reason: "provider_error" });
-    setMsg({ kind: "error", title: strings.providerErrorTitle, body: strings.providerErrorBody });
+    reportEvent("task_error", { attempt_id: attemptId(), reason: err || "provider_error", operation: stepRef.current });
+    setMsg({
+      kind: "error",
+      title: strings.providerErrorTitle,
+      body: strings.providerErrorBody,
+      actions: "retry",
+    });
   };
 
   useEffect(() => {
@@ -455,8 +463,20 @@ export default function VoiceToSongTool({
       if (ticket.cancelled) return null;
       creep(Math.round((Date.now() - startedAt) / 1000));
       if (Date.now() - startedAt > 10 * 60 * 1000) throw new Error("timeout");
-      const res = await fetch(`/api/generate/${id}`);
-      if (!res.ok) continue;
+      // A status request may hold the socket while a server step runs, so it
+      // gets its own deadline; an aborted or failed poll is a real failure and
+      // is surfaced, never skipped in silence.
+      let res: Response;
+      try {
+        res = await fetch(`/api/generate/${id}`, { signal: AbortSignal.timeout(110_000) });
+      } catch (e) {
+        if (ticket.cancelled) return null;
+        throw new Error("status_unreachable");
+      }
+      if (!res.ok) {
+        if (res.status >= 500 || res.status === 429) throw new Error("status_unreachable");
+        continue;
+      }
       readAllowance(res);
       const j = (await res.json()) as JobView;
       if (j.status === "failed" || j.status === "error") throw new Error(j.error ?? "provider_error");
@@ -578,7 +598,7 @@ export default function VoiceToSongTool({
           .then((res) => (res.ok ? (res.json() as Promise<{ connected?: boolean }>) : null))
           .catch(() => null);
         if (!again || again.connected === false) {
-          reportEvent("task_error", { attempt_id: attemptId(), reason: "not_connected" });
+          reportEvent("task_error", { attempt_id: attemptId(), reason: "not_connected", operation: "preflight" });
           await holdBusy(pressedAt);
           setBlocker("api_key_missing");
           setPhase("idle");
@@ -608,6 +628,7 @@ export default function VoiceToSongTool({
       }
       const id = body?.job?.id ? String(body.job.id) : "";
       if (!id) throw new Error("no-job");
+      stepRef.current = "backing";
       setChipNow(1);
       setJobId(id);
       jobIdRef.current = id;
@@ -635,6 +656,7 @@ export default function VoiceToSongTool({
         } else {
           setChipNow(3);
           setPct(86);
+          stepRef.current = "convert";
           job = (await pollJob(id, ticket, startedAt, () =>
             setPct((p) => Math.min(95, Math.max(p, 86))),
           )) as JobView;
@@ -646,13 +668,18 @@ export default function VoiceToSongTool({
       finish(job.result);
     } catch (error) {
       if (!ticket.cancelled) {
-        reportEvent("task_error", {
-          attempt_id: attemptId(),
-          reason: error instanceof Error && error.message === "timeout" ? "timeout" : "provider_error",
-        });
+        const reason =
+          error instanceof Error && ["timeout", "status_unreachable", "backing-missing"].includes(error.message)
+            ? error.message
+            : "provider_error";
+        reportEvent("task_error", { attempt_id: attemptId(), reason, operation: stepRef.current });
         await holdBusy(pressedAt);
         setPhase("error");
-        setMsg({ kind: "error", title: strings.providerErrorTitle, body: strings.providerErrorBody });
+        setMsg(
+          reason === "timeout"
+            ? { kind: "error", title: strings.timeoutErrorTitle, body: strings.timeoutErrorBody, actions: "retry" }
+            : { kind: "error", title: strings.providerErrorTitle, body: strings.providerErrorBody, actions: "retry" },
+        );
       }
     } finally {
       window.clearInterval(tick);
@@ -667,6 +694,14 @@ export default function VoiceToSongTool({
       setMsg({ kind: "error", variant: "empty", title: strings.needVoice, body: strings.needVoiceBody });
       return;
     }
+    void run();
+  };
+
+  // A failed generation keeps the visitor's recording: one button starts a
+  // fresh job from it instead of leaving a dead end.
+  const retry = () => {
+    setMsg(null);
+    setPhase("idle");
     void run();
   };
 
@@ -1054,12 +1089,19 @@ export default function VoiceToSongTool({
             >
               <h3>{msg.title}</h3>
               {msg.body ? <p>{renderCopy(msg.body)}</p> : null}
-              {msg.actions ? (
+              {msg.actions === "upgrade" ? (
                 <div className="message-actions">
                   <a className="link-quiet" href={pricingHref}>
                     {strings.quotaUpgrade}
                   </a>
                   <AppHook variant="quota" />
+                </div>
+              ) : null}
+              {msg.actions === "retry" ? (
+                <div className="message-actions">
+                  <button type="button" className="btn-secondary tool-retry" onClick={retry}>
+                    {strings.retryAction}
+                  </button>
                 </div>
               ) : null}
             </div>

@@ -8,6 +8,30 @@ export function musicfyConfigured(env) {
   return Boolean(env.MUSICFY_API_KEY);
 }
 
+// Whether Musicfy accepts the bound key. "missing": no key on this Worker;
+// "accepted" / "rejected" (Musicfy answered 401/403): measured by one cheap
+// authenticated GET, cached per isolate for 5 minutes; "unverified": the check
+// itself failed or timed out, so the key is bound but not proven. The key is
+// never returned.
+let keyCheck = null;
+export async function musicfyKeyState(env) {
+  if (!musicfyConfigured(env)) return "missing";
+  if (keyCheck && Date.now() - keyCheck.at < 5 * 60 * 1000) return keyCheck.state;
+  let state = "unverified";
+  try {
+    const res = await fetch(`${API_BASE}/usage`, {
+      headers: { Authorization: `Bearer ${env.MUSICFY_API_KEY}` },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (res.ok) state = "accepted";
+    else if (res.status === 401 || res.status === 403) state = "rejected";
+  } catch {
+    state = "unverified";
+  }
+  keyCheck = { at: Date.now(), state };
+  return state;
+}
+
 async function musicfyFetch(env, path, init) {
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
