@@ -43,7 +43,7 @@ export async function reviewGeneratedAudio(env, bytes, fetcher = fetch) {
   });
   if (!response.ok) throw new Error(`moderation_http_${response.status}`);
   const body = await response.json();
-  const raw = body.output_text;
+  const raw = body.output_text ?? body.steps?.filter((step) => step.type === "model_output").flatMap((step) => step.content ?? []).filter((part) => part.type === "text").map((part) => part.text).join("");
   if (typeof raw !== "string") throw new Error("moderation_empty_response");
   const verdict = JSON.parse(raw);
   if (verdict.heard_audio !== true || !["allow", "block", "review"].includes(verdict.decision) || typeof verdict.reason !== "string" || !verdict.reason.trim()) {
