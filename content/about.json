@@ -12,7 +12,7 @@
     {
       "id": "how-it-runs",
       "title": "How it runs",
-      "body": "The take is uploaded to the site's own server and sent to its voice-to-song engine, which writes the backing and returns the mix. The finished audio is stored with the song so that a share link keeps working, and the voice recording stays in the visitor's history until they delete it."
+      "body": "The take is uploaded to the site's own server and sent to Musicfy, whose AI music models write the backing and return the mix as a finished song. The finished audio is stored with the song so that a share link keeps working, and the voice recording stays in the visitor's history until they delete it."
     },
     {
       "id": "what-it-costs",

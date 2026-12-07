@@ -178,42 +178,42 @@
       "@type": "Brand",
       "name": "Voicetosong"
     },
-    "manufacturer": {
-      "@type": "Organization",
-      "name": "Voicetosong"
-    },
     "offers": [
       {
         "@type": "Offer",
         "name": "Creator",
         "price": "9.99",
         "priceCurrency": "USD",
-        "url": "https://site.example/pricing/#creator-offer",
-        "availability": "https://schema.org/InStock"
+        "url": "https://site.example/pricing/#plan-creator",
+        "availability": "https://schema.org/InStock",
+        "priceValidUntil": "2027-12-31"
       },
       {
         "@type": "Offer",
         "name": "Creator (yearly)",
         "price": "96",
         "priceCurrency": "USD",
-        "url": "https://site.example/pricing/#creator-yearly-offer",
-        "availability": "https://schema.org/InStock"
+        "url": "https://site.example/pricing/#plan-creator",
+        "availability": "https://schema.org/InStock",
+        "priceValidUntil": "2027-12-31"
       },
       {
         "@type": "Offer",
         "name": "Studio",
         "price": "24.99",
         "priceCurrency": "USD",
-        "url": "https://site.example/pricing/#studio-offer",
-        "availability": "https://schema.org/InStock"
+        "url": "https://site.example/pricing/#plan-studio",
+        "availability": "https://schema.org/InStock",
+        "priceValidUntil": "2027-12-31"
       },
       {
         "@type": "Offer",
         "name": "Studio (yearly)",
         "price": "240",
         "priceCurrency": "USD",
-        "url": "https://site.example/pricing/#studio-yearly-offer",
-        "availability": "https://schema.org/InStock"
+        "url": "https://site.example/pricing/#plan-studio",
+        "availability": "https://schema.org/InStock",
+        "priceValidUntil": "2027-12-31"
       }
     ]
   }

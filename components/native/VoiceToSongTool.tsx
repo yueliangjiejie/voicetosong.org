@@ -1019,6 +1019,7 @@ export default function VoiceToSongTool({
           {allowance ? (
             <p className="tool-allowance">{strings.allowanceLine(allowance.used, allowance.limit, allowance.period)}</p>
           ) : null}
+          <p className="tool-allowance tool-engine">{strings.engineLine}</p>
         </div>
         <p className="tool-limit" data-tool-limit="upload">
           {voice
