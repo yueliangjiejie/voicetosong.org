@@ -846,4 +846,34 @@ body{letter-spacing:0;line-height:1.65}
 .effects-speed-studio .audio-trim[hidden]{display:none}
 @media(min-width:761px){.speed-tool-page .effects-hero-inner{padding-top:16px}.speed-tool-page .effects-hero h1{margin:8px 0;font-size:40px}.speed-tool-page .effects-lead{font-size:16px}}
 @media(max-width:760px){.effects-speed-studio .speed-preview-slot:has(.speed-preview-placeholder){display:none}}
+
+/* Button system: three looks site-wide, the same on every page.
+   primary: solid blue, radius 12. secondary: pale blue with a border, radius 12.
+   quiet: no fill, underlined text, radius 8. Hover, pressed and disabled
+   states keep each look's fill. */
+.btn,.btn--primary,.btn--secondary,.btn--quiet,.btn--big,.record-btn,.dz-choose,.play-btn,.tool-primary-zone .btn--primary{border-radius:12px}
+.btn,.btn--big,.btn--primary,.btn--secondary,.btn--quiet{min-height:44px}
+.btn--primary,.tool-primary-zone .btn--primary,.play-btn{background:#2878E8;color:#fff;border:1px solid #2878E8}
+.btn--primary:hover,.play-btn:hover{background:#1769D6;color:#fff}
+.btn--primary[aria-disabled="true"],.btn--primary:disabled{background:#2878E8;color:#fff;border-color:#2878E8;opacity:.6;transform:none}
+.btn--secondary,.record-btn,.dz-choose{background:#EAF1F9;color:#2F4B6C;border:1px solid #D8E3EF}
+.btn--secondary:hover,.record-btn:hover,.dz-choose:hover{background:#DEEAF7;color:#193D68}
+.btn--quiet{background:transparent;border-color:transparent;text-decoration:underline;text-underline-offset:4px;border-radius:8px}
+.btn--quiet:hover{background:transparent;border-color:transparent;color:#193D68}
+.demo-btn{border-radius:8px}
+.effects-settings button[aria-pressed="true"]{background:#2878E8;border-color:#2878E8;color:#fff}
+.menu-toggle{background:#EAF1F9;border:1px solid #D8E3EF;border-radius:12px}
+.tier-cta--soon{border-radius:12px;background:#EAF1F9;color:#2F4B6C;border:1px solid #D8E3EF}
+.effects-settings button[aria-pressed="true"],.effects-speed-studio button[aria-pressed="true"],.billing-toggle label,.billing-toggle button{border-radius:8px}
+.nav-cta,.tier-cta--free{background:#2878E8;color:#fff;border:1px solid #2878E8;border-radius:12px;box-shadow:0 4px 14px rgba(40,120,232,.2)}
+.nav-cta:hover,.tier-cta--free:hover{background:#1769D6;color:#fff;filter:none;transform:none}
+.effects-render,.effects-result-actions a,.speed-preview .speed-play{background:#2878E8;color:#fff;border:1px solid #2878E8;border-radius:12px}
+.effects-render:hover,.effects-result-actions a:hover,.speed-preview .speed-play:hover{background:#1769D6;color:#fff}
+.effects-render:disabled{background:#2878E8;border-color:#2878E8;color:#fff;opacity:.6}
+.effects-file-button,.effects-sped-up .effects-file-button,.effects-settings>button:not(.effects-render),.audio-local-panel button,.audio-batch button,.audio-export-options button{background:#EAF1F9;color:#2F4B6C;border:1px solid #D8E3EF;border-radius:12px}
+.effects-file-button:hover,.effects-sped-up .effects-file-button:hover,.effects-settings>button:not(.effects-render):hover,.audio-local-panel button:hover,.audio-batch button:hover,.audio-export-options button:hover{background:#DEEAF7;color:#193D68}
+.effects-input input:focus-visible+.effects-file-button{outline:3px solid #2878E8;outline-offset:3px}
+/* Pricing billing toggle: the selected option takes the primary fill. */
+.billing-toggle button,.billing-toggle input:checked+label{border-radius:8px}
+.billing-toggle input:checked+label,.billing-toggle button[aria-pressed="true"]{background:#2878E8;color:#fff}
 `;
