@@ -25,7 +25,7 @@ function base64(bytes) {
 export async function reviewGeneratedAudio(env, bytes, fetcher = fetch) {
   if (!env.GEMINI_API_KEY) throw new Error("moderation_not_configured");
   if (!bytes?.length || bytes.length > MAX_INLINE_BYTES) throw new Error("moderation_audio_size");
-  const response = await fetcher("https://generativelanguage.googleapis.com/v1beta/interactions", {
+  const request = () => fetcher("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method: "POST",
     headers: {
       "x-goog-api-key": env.GEMINI_API_KEY,
@@ -41,6 +41,11 @@ export async function reviewGeneratedAudio(env, bytes, fetcher = fetch) {
       response_format: { type: "text", mime_type: "application/json", schema },
     }),
   });
+  let response = await request();
+  for (let attempt = 0; attempt < 2 && [429, 502, 503, 504].includes(response.status); attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+    response = await request();
+  }
   if (!response.ok) throw new Error(`moderation_http_${response.status}`);
   const body = await response.json();
   const raw = body.output_text ?? body.steps?.filter((step) => step.type === "model_output").flatMap((step) => step.content ?? []).filter((part) => part.type === "text").map((part) => part.text).join("");
