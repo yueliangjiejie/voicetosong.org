@@ -6,7 +6,14 @@ import { Paragraphs, DataTable } from "@/components/native/Sections";
 import type { PageContent, PageSection } from "@/lib/content";
 import { renderCopy } from "./PageSections";
 
-type Plan = { id: string; name: string; features: string[]; soon?: boolean };
+type Plan = {
+  id: string;
+  name: string;
+  features: string[];
+  soon?: boolean;
+  /** The pricing contract's planned monthly price (backend/tiers.json), shown while the plan is not on sale. */
+  plannedPrice?: string;
+};
 
 const PLANS: Plan[] = [
   {
@@ -18,12 +25,14 @@ const PLANS: Plan[] = [
     id: "creator",
     name: "Creator",
     soon: true,
+    plannedPrice: "$9.99",
     features: ["More songs a month", "MP3 download of every song", "Commercial use"],
   },
   {
     id: "studio",
     name: "Studio",
     soon: true,
+    plannedPrice: "$24.99",
     features: ["The largest monthly allowance", "Longer voice uploads", "Priority generation queue"],
   },
 ];
@@ -51,7 +60,11 @@ export default function PricingPage({ content }: { content: PageContent }) {
                     <p className="tier-price">
                       <span className="tier-figure">{plan.soon ? "Coming soon" : "$0"}</span>
                     </p>
-                    <p className="tier-meta">{plan.soon ? "no price is on sale yet" : "no card, no account"}</p>
+                    <p className="tier-meta">
+                      {plan.soon
+                        ? `planned at ${plan.plannedPrice} a month; not on sale yet`
+                        : "no card, no account"}
+                    </p>
                   </div>
                   <ul className="tier-features">
                     {plan.features.map((feature) => (
@@ -71,9 +84,8 @@ export default function PricingPage({ content }: { content: PageContent }) {
               ))}
             </div>
             <p className="tier-soon-note">
-              Nothing is charged today: payment is not connected yet, so Creator and Studio are not on
-              sale and their prices will be published when checkout opens. The free song plays and shares
-              in the meantime.
+              Nothing is charged today: payment is not connected yet, so the planned prices above are not
+              on sale and checkout has not opened. The free song plays and shares in the meantime.
             </p>
           </div>
         </section>
