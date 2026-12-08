@@ -3,6 +3,7 @@ import { recipeStyles } from "@/components/native/recipe-styles";
 import { stylesheetHref } from "@/lib/static-assets";
 import { renderCopy } from "@/components/native/PageSections";
 import AdSenseScript from "@/components/site/AdSenseScript";
+import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 
 // Why this file exists at all.
 //
@@ -100,25 +101,24 @@ export default function NotFound() {
             scripts/inject-adsense-head.mjs already wrote it into the built
             head of this page. No raw script element is written in this JSX. */}
         <AdSenseScript />
-        {/* A starter 404 with the site's language: its skip link and its look are the site's to add.
-            The brand link sits in a header, so a visitor can go on from it (shared/not-found-page.ts). */}
-        <header>
-          <a href="/">{siteConfig.brandName}</a>
-        </header>
+        {/* The site's own header and footer, so a mistyped URL lands on a page
+            that looks like the site instead of bare HTML (owner request 2026-12:
+            every page styled). Same chrome components every authored page uses. */}
+        <SiteHeader config={siteConfig} />
         <main id="main">
-          <h1>{copy.heading}</h1>
-          <p>{renderCopy(copy.body)}</p>
-          <p><a href="/">{copy.home}</a></p>
-          {siteConfig.nav.filter((item) => item.href !== "/").length > 0 ? (
-            <nav aria-label={copy.heading}>
-              <ul>
-                {siteConfig.nav.filter((item) => item.href !== "/").slice(0, 6).map((item) => (
-                  <li key={item.href}><a href={item.href}>{item.label}</a></li>
-                ))}
-              </ul>
-            </nav>
-          ) : null}
+          <section className="page-hero">
+            <div className="shell">
+              <h1>{copy.heading}</h1>
+              <p className="lead">{renderCopy(copy.body)}</p>
+              <p>
+                <a className="btn btn--primary" href="/">
+                  {copy.home}
+                </a>
+              </p>
+            </div>
+          </section>
         </main>
+        <SiteFooter config={siteConfig} />
       </body>
     </html>
   );
