@@ -42,7 +42,7 @@ Audio PRO is its own product. It has no Waffo product in this store: it is not m
 
 ## Evidence
 
-- `node --test checks/entitlement.test.mjs`: 13 tests pass (valid signature accepted, wrong signature 401, replay ignored, cancel and refund remove the plan, expiry respected, map separate per environment, audio-pro never mapped).
+- `npm test`: 18 tests pass (valid signature accepted, wrong signature 401, replay ignored, cancel and refund remove the plan, expiry respected, map separate per environment, audio-pro never mapped).
 - Owner's own sandbox purchase: Studio Monthly $24.99, order `A202612080655405683284` (2026-12-08 14:56:22 Asia/Shanghai). The sandbox integration is tested.
 - Migration `0006_billing_hardening.sql` applied to D1 (`npx wrangler d1 migrations apply DB --env preview --remote`).
 - Owner's sandbox order as Waffo sends it (`subscription.activated`, mode `test`, Studio product, order `A202612080655405683284`), signed and posted to the preview Worker's `/api/pay/webhook`: 200 `applied: true`, plan `studio`, `valid_until` = the period end in the event; the same event again: 200 `duplicate: true, applied: false`. Afterwards `subscription.canceling` → `kept_until_period_end`; `subscription.canceled` → `free`. All probe rows were deleted from D1 afterwards.
