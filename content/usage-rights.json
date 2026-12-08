@@ -25,6 +25,16 @@
       "body": "Every finished song gets a link that plays the song, read-only, for anyone holding it. Nothing on that page needs an account. A link stops working when the song is deleted or the account is closed."
     },
     {
+      "id": "covers-on-platforms",
+      "title": "Are AI covers allowed on YouTube, Spotify and TikTok?",
+      "body": "Platforms each handle AI covers in their own way and the rules keep changing, so check the current policy before you upload. What holds everywhere: only upload material you have the rights to, use the AI-content label when a platform offers one, and never pass off a clone of a real singer's voice as theirs — voice cloning is what most AI-cover takedowns are actually about. A song made on Voicetosong starts from your own recorded voice over an original backing track the tool wrote, so it stays clear of that problem."
+    },
+    {
+      "id": "cover-checklist",
+      "title": "A quick checklist before you share or publish",
+      "body": "Record your own voice or use material you have permission to use. Let the tool write the backing track rather than sampling a commercial song. Label the song as AI-assisted when a platform asks. Never put a famous singer's name on a voice that is not theirs. And keep in mind what your plan allows: a free song is for listening and private sharing, while publishing or selling is what the commercial licence on the coming Creator and Studio plans is for."
+    },
+    {
       "id": "where-to-go-next",
       "title": "Where to go next",
       "body": "Prices and quotas are on [the pricing page](/pricing/), the voice library's licences are on the voice library page, and turning a recording into a song is on the how-to page."
