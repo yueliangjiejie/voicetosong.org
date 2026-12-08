@@ -8,6 +8,7 @@ import "@fontsource-variable/instrument-sans";
 import "./globals.css";
 
 import { SiteAnalytics } from "@/components/site/SiteAnalytics";
+import AdSenseScript from "@/components/site/AdSenseScript";
 
 export const metadata = {
   title: "Voicetosong",
@@ -21,6 +22,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       {/* The owner's measurement tags: one client component for every page,
           production build only (it renders nothing by itself). */}
       <SiteAnalytics />
+      {/* Google AdSense ownership verification (owner request 2026-12): one
+          client component for every page, preview and production alike. It
+          appends the one element to document.head and never adds a second. */}
+      <AdSenseScript />
     </>
   );
 }
