@@ -531,7 +531,12 @@ async function mix(request, env, url, id, execCtx) {
 // Whether a library voice can be used right now, read from the engine's own
 // catalogue; unknown to the catalogue means unavailable, never a silent swap.
 async function libraryVoiceAvailability(env, voiceId) {
-  if (!musicfyConfigured(env)) return { available: false, unavailable_reason: "This voice is not available from the engine right now." };
+  // Musicfy is retired, so its catalogue can never vouch for a voice; the
+  // built-in synthetic voices this site ships are not the provider's to
+  // withdraw, and the voice is measured against the take's length (at most
+  // MAX_VOICE_SECONDS) rather than refused. Only a provider that is actually
+  // connected may say a voice it owns has gone.
+  if (!musicfyConfigured(env)) return { available: true, unavailable_reason: null };
   try {
     const list = await listVoices(env);
     const v = list.find((x) => String(x?.voice_id ?? x?.id ?? x?.uuid ?? "") === String(voiceId));

@@ -198,7 +198,7 @@ const en: UiStrings = {
   resumeLostBody:
     "Your song was not finished on the server. Start again with the same recording: it takes about a minute.",
   takeTooLongBody:
-    "After decoding, this file runs past the length limit for a solo voice take (28 seconds), so no song was started. Trim the recording to 28 seconds or less and upload it again; a shorter file size alone does not help, the decoded length is what counts.",
+    "After decoding, this file runs past the length limit for a solo voice take, so no song was started. Trim the recording to 28 seconds or less and upload it again; a shorter file size alone does not help, the decoded length is what counts.",
   mixErrorTitle: "The voice and the backing did not line up",
   mixErrorBody:
     "Your voice take and the generated backing could not be mixed cleanly. Measured on this take:",
@@ -226,7 +226,7 @@ const en: UiStrings = {
   stageVocals: "Vocals ready",
   stageMixing: "Mixing",
   stageDone: "Song complete",
-  stageLineBacking: "Writing a backing track up to 30 seconds long in your style.",
+  stageLineBacking: "Writing a backing track up to 30 seconds long, matched to your take.",
   stageLineMixing: "Laying your voice over the backing track.",
   stageLineConverting: "Singing it in your chosen voice.",
   elapsedLine: (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")} so far`,
@@ -269,7 +269,7 @@ const en: UiStrings = {
   maintenanceBody:
     "The song arrangement engine is temporarily unavailable, so no new song can be arranged right now. Nothing is charged or spent and your daily free song stays yours; recording and the five sound-effect tools still work. Please try again later.",
   engineLine:
-    "Each take is arranged by the song studio, running self-hosted ACE-Step 1.5 Turbo: your short recording guides the arrangement, and your browser mixes the original take with it. Backings are at most 30 seconds long.",
+    "Your own voice and the built-in synthetic voice styles are arranged into a song: your recording guides the arrangement and your browser mixes the original take with it.",
   quotaAnonTitle: "That's today's free song",
   quotaAnonBody: (n: number) => `You've used your ${n} free song for today. It comes back at midnight UTC.`,
   quotaUserTitle: "Monthly songs used up",
@@ -330,7 +330,7 @@ const en: UiStrings = {
   rightsImageAlt: "A studio condenser microphone on a stand",
   rightsImageCaption: "Your recording is used to make your song, and it is deleted when you ask.",
   stripDaily: "One free song a day, no signup",
-  stripLength: "Short takes up to 30 seconds, arranged into a backing track",
+  stripLength: "Short takes up to 28 seconds, arranged into a backing track",
   stripPlan: "Listen and share free; the MP3 download is plan-verified",
   demoTitle: "No recording handy?",
   demoAction: "Try a sample voice",

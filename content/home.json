@@ -1,8 +1,8 @@
 {
   "title": "Voice to Song AI: Turn Your Voice Into a Song Free",
-  "description": "Record a short voice line of up to 30 seconds, pick a style, and hear your original recording mixed with a self-hosted AI arrangement. Free, no signup.",
+  "description": "Record a short voice line of up to 28 seconds, pick a style, and hear your original recording mixed with a self-hosted AI arrangement. Free, no signup.",
   "h1": "Voicetosong: Turn Your Voice Into a Song",
-  "heroText": "Record a short line, hum a melody or upload a voice memo of up to 30 seconds, pick Pop, Ballad or EDM, and Voicetosong arranges a backing track around your take. Your browser then mixes your original recording with that arrangement, so what you hear is your own voice on top of a new backing — one take, one clip. Your first song each day costs nothing and needs no signup.",
+  "heroText": "Record a short line, hum a melody or upload a voice memo of up to 28 seconds, pick Pop, Ballad or EDM, and Voicetosong arranges a backing track around your take. Your browser then mixes your original recording with that arrangement, so what you hear is your own voice on top of a new backing — one take, one clip. Your first song each day costs nothing and needs no signup.",
   "ctas": [
     {
       "label": "Record my voice",
@@ -72,7 +72,7 @@
         },
         {
           "title": "Where your recording goes",
-          "body": "A recording of up to 30 seconds is uploaded to our server to make the arrangement and kept there until you delete it. [The privacy policy](/privacy/) says how long it is kept and how to delete it, and [the terms](/terms/) set the licence for what you make."
+          "body": "A recording of up to 28 seconds is uploaded to our server to make the arrangement and kept there until you delete it. [The privacy policy](/privacy/) says how long it is kept and how to delete it, and [the terms](/terms/) set the licence for what you make."
         },
         {
           "title": "Every plan has a ceiling",

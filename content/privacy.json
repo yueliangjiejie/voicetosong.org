@@ -18,7 +18,7 @@
       "items": [
         {
           "title": "The voice input",
-          "body": "A recording made in the browser or an audio file you upload, up to 30 seconds long (longer requests are rejected), plus the style you pick and the voice option: My voice, or library voices for the sound effects tools. Without it no song exists, so it is sent whole."
+          "body": "A recording made in the browser or an audio file you upload, up to 28 seconds long (longer requests are rejected), plus the style you pick and the voice option: My voice, or library voices for the sound effects tools. Without it no song exists, so it is sent whole."
         },
         {
           "title": "The songs it makes",

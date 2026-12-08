@@ -474,9 +474,13 @@ export default function VoiceToSongTool({
   const [retrying, setRetrying] = useState(false);
   const canDownload = me?.plan === "creator" || me?.plan === "studio";
   // The engine takes a short take only: the server caps every take at 30 s.
-  const songLimit = Math.min(me?.limits?.upload_length_seconds ?? 30, 30);
+  const planLimit = Math.min(me?.limits?.upload_length_seconds ?? 28, 28);
   // Ceiling the server enforces on the decoded take (from /api/generate/status); 28 s on the short-window engine.
   const [takeLimit, setTakeLimit] = useState<number>(0);
+  // The take length the visitor is actually held to: the server's decoded-length
+  // ceiling (/api/generate/status max_audio_seconds, 28 s on the bridge engine)
+  // when it is known, never the plan's larger headline number.
+  const songLimit = takeLimit > 0 ? Math.min(planLimit, takeLimit) : planLimit;
   const maxAudioSecondsRef = useRef(0);
   maxAudioSecondsRef.current = takeLimit;
 
@@ -614,7 +618,7 @@ export default function VoiceToSongTool({
       recordTimerRef.current = window.setInterval(() => {
         const secs = Math.round((Date.now() - startedAt) / 1000);
         setRecordSecs(secs);
-        if (secs >= (takeLimit > 0 ? Math.min(songLimit, takeLimit) : songLimit)) stopRecording();
+        if (secs >= songLimit) stopRecording();
       }, 500);
     } catch {
       recordingRequestRef.current = false;
@@ -674,7 +678,6 @@ export default function VoiceToSongTool({
     if (err === "api_key_missing") {
       setBlocker("api_key_missing");
       setConnected(false);
-      setPhase("idle");
       setMsg({ kind: "notice", title: strings.notConnectedTitle, body: strings.notConnectedBody });
       return;
     }
@@ -1057,7 +1060,9 @@ export default function VoiceToSongTool({
           });
           await holdBusy(pressedAt);
           setBlocker(down ? "service_unavailable" : "api_key_missing");
-          setPhase("idle");
+          // The press ends in a failure state a visitor (and a test) can see,
+          // never back in "idle": the run stopped without a song.
+          setPhase("error");
           setMsg(
             down
               ? { kind: "notice", variant: "maintenance", title: strings.maintenanceTitle, body: strings.maintenanceBody }
