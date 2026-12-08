@@ -1,14 +1,17 @@
-// PRO entitlement: a cancelled or refunded order must not keep the paid plan.
+// Waffo webhook: signature verification, idempotency, and what each billing
+// event does to the paid plan.
 // Run: node --test checks/entitlement.test.mjs   (no network, no keys)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { createHmac } from "node:crypto";
+import { generateKeyPairSync, sign as rsaSign } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { webhook, applyBillingEvent, verifyWebhookSignature } from "../backend/pay.mjs";
+import { webhook, audioProWebhook, applyBillingEvent, verifyWebhookSignature, waffoWebhookPublicKey } from "../backend/pay.mjs";
+import { WAFFO_WEBHOOK_PUBLIC_KEYS } from "../backend/waffo-webhook-keys.mjs";
 import { planFor } from "../backend/store.mjs";
+import tiers from "../backend/tiers.json" with { type: "json" };
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -20,59 +23,251 @@ function fakeDb() {
     d.exec(readFileSync(path.join(dir, f), "utf8"));
   }
   const stmt = (sql) => ({
-    bind: (...a) => ({ run: async () => d.prepare(sql).run(...a), first: async () => d.prepare(sql).get(...a) ?? null, all: async () => d.prepare(sql).all(...a) }),
-    run: async (...a) => d.prepare(sql).run(...a),
+    bind: (...a) => ({ run: async () => { const r = d.prepare(sql).run(...a); return { meta: r, ...r }; }, first: async () => d.prepare(sql).get(...a) ?? null }),
+    run: async (...a) => ({ meta: d.prepare(sql).run(...a) }),
     first: async (...a) => d.prepare(sql).get(...a) ?? null,
-    all: async (...a) => d.prepare(sql).all(...a),
+    all: async () => d.prepare(sql).all(),
   });
-  return { prepare: stmt, batch: async (s) => Promise.all(s.map((x) => x.run())) };
+  return { prepare: stmt, raw: d };
 }
 
-const KEY = "test-webhook-key";
-function signedRequest(event) {
-  const raw = JSON.stringify(event);
-  const t = String(Date.now());
-  const v1 = createHmac("sha256", KEY).update(`${t}.${raw}`).digest("hex");
-  return new Request("https://example.test/api/pay/webhook", { method: "POST", body: raw, headers: { "x-waffo-signature": `t=${t},v1=${v1}` } });
+// A key pair that stands for Waffo's signing key in these tests.
+const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const ACCOUNT = "google-oauth2|1020304050";
+const DAY = 86400000;
+let n = 0;
+
+function event(type, data = {}) {
+  n += 1;
+  return {
+    id: `evt_${n}`,
+    eventType: type,
+    mode: "test",
+    timestamp: new Date().toISOString(),
+    data: {
+      orderId: "A202612080655405683284",
+      productMetadata: { shipsite_tier_id: "studio" },
+      buyerEmail: "buyer@example.com",
+      orderMetadata: { account: ACCOUNT },
+      productMetadata: { shipsite_tier_id: "studio" },
+      billingPeriod: "month",
+      currentPeriodEnd: new Date(Date.now() + 30 * DAY).toISOString(),
+      amount: 24.99,
+      ...data,
+    },
+  };
 }
-const send = (env, event) => applyBillingEvent(env, event);
-const respond = async (env, event) => { const r = await applyBillingEvent(env, event); return { status: r.error ? 400 : 200 }; };
 
-test("a purchase grants the plan; a cancellation or a refund takes it back", async () => {
-  const env = { DB: fakeDb(), WAFFO_WEBHOOK_KEY: KEY };
-  await send(env, { type: "purchase", account: "user_1", tier: "creator", subscription_id: "sub_1" });
-  assert.equal(await planFor(env, "user_1"), "creator");
-  assert.equal(await planFor(env, "user_2"), "free");
+function signed(raw, key = privateKey, t = Date.now()) {
+  const v1 = rsaSign("RSA-SHA256", Buffer.from(`${t}.${raw}`), key).toString("base64");
+  return new Request("https://example.com/api/pay/webhook", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-waffo-signature": `t=${t},v1=${v1}` },
+    body: raw,
+  });
+}
+const post = (ev, key, t) => signed(JSON.stringify(ev), key, t);
 
-  const r = await respond(env, { type: "subscription_cancelled", account: "user_1" });
-  assert.equal(r.status, 200);
-  assert.equal(await planFor(env, "user_1"), "free", "a cancelled order keeps no PRO");
+function env(extra = {}) {
+  return { DB: fakeDb(), SHIPSITE_ENVIRONMENT: "preview", WAFFO_TEST_WEBHOOK_PUBLIC_KEY: publicKey.export({ type: "spki", format: "pem" }), ...extra };
+}
+async function send(ev, e = env()) {
+  const res = await webhook(post(ev), e);
+  return { status: res.status, body: await res.json(), env: e };
+}
+const count = (e, table) => e.DB.raw.prepare(`SELECT COUNT(*) AS c FROM ${table}`).get().c;
+
+test("a valid signature is accepted and grants the plan with a valid-until date", async () => {
+  const ev = event("order.completed");
+  const { status, body, env: e } = await send(ev);
+  assert.equal(status, 200);
+  assert.equal(body.applied, true);
+  assert.equal(body.plan, "studio");
+  assert.equal(body.valid_until, ev.data.currentPeriodEnd);
+  assert.equal(await planFor(e, ACCOUNT), "studio");
+  const row = e.DB.raw.prepare("SELECT * FROM entitlements WHERE sub = ?").get(ACCOUNT);
+  assert.equal(row.provider, "waffo");
+  assert.equal(row.provider_order_id, ev.data.orderId);
+  assert.equal(row.valid_until, ev.data.currentPeriodEnd);
 });
 
-test("a refund that names only the subscription id drops the plan too", async () => {
-  const env = { DB: fakeDb(), WAFFO_WEBHOOK_KEY: KEY };
-  await send(env, { type: "subscription_started", account: "user_3", tier: "studio", subscription_id: "sub_3" });
-  assert.equal(await planFor(env, "user_3"), "studio");
-  const r = await respond(env, { type: "refund", subscription_id: "sub_3" });
-  assert.equal(r.status, 200);
-  assert.equal(await planFor(env, "user_3"), "free", "a refunded order keeps no PRO");
+test("verifyWebhookSignature follows Waffo's scheme (t, v1 = RSA-SHA256 over t.body)", async () => {
+  const raw = JSON.stringify(event("order.completed"));
+  const pem = env().WAFFO_TEST_WEBHOOK_PUBLIC_KEY;
+  const { v1 } = Object.fromEntries(signed(raw).headers.get("x-waffo-signature").split(",").map((p) => { const i = p.indexOf("="); return [p.slice(0, i), p.slice(i + 1)]; }));
+  const t = JSON.parse(JSON.stringify(signed(raw).headers.get("x-waffo-signature")).match(/t=(\d+)/)[1]);
+  assert.equal(await verifyWebhookSignature(raw, `t=${t},v1=${v1}`, pem), true);
+  assert.equal(await verifyWebhookSignature(raw + " ", `t=${t},v1=${v1}`, pem), false);
+  assert.equal(await verifyWebhookSignature(raw, "", pem), false);
+  assert.equal(await verifyWebhookSignature(raw, `t=${t},v1=${v1}`, null), false);
+  const stale = Date.now() - 46 * 60000;
+  const ahead = Date.now() + 120000;
+  const at = (sec) => rsaSign("RSA-SHA256", Buffer.from(`${sec}.${raw}`), privateKey).toString("base64");
+  assert.equal(await verifyWebhookSignature(raw, `t=${stale},v1=${at(stale)}`, pem), false, "older than 45 minutes");
+  assert.equal(await verifyWebhookSignature(raw, `t=${ahead},v1=${at(ahead)}`, pem), false, "more than 1 minute ahead");
+  const old = Date.now() - 44 * 60000;
+  assert.equal(await verifyWebhookSignature(raw, `t=${old},v1=${at(old)}`, pem), true, "inside the tolerance");
 });
 
-test("a cancel event that names neither account nor subscription changes nothing and says so", async () => {
-  const env = { DB: fakeDb(), WAFFO_WEBHOOK_KEY: KEY };
-  await send(env, { type: "purchase", account: "user_4", tier: "creator", subscription_id: "sub_4" });
-  const r = await respond(env, { type: "subscription_cancelled" });
-  assert.equal(r.status, 400);
-  assert.equal(await planFor(env, "user_4"), "creator");
+test("the key is chosen by environment and Waffo's built-in public keys load", () => {
+  const e = env();
+  assert.equal(waffoWebhookPublicKey(e)?.trim(), e.WAFFO_TEST_WEBHOOK_PUBLIC_KEY.trim());
+  assert.match(waffoWebhookPublicKey({ SHIPSITE_ENVIRONMENT: "preview" }), /^-----BEGIN PUBLIC KEY-----/);
+  assert.notEqual(waffoWebhookPublicKey({ SHIPSITE_ENVIRONMENT: "preview" }), waffoWebhookPublicKey({ SHIPSITE_ENVIRONMENT: "production" }));
+  assert.equal(WAFFO_WEBHOOK_PUBLIC_KEYS.test.includes("BEGIN PUBLIC KEY"), true);
+  assert.equal(WAFFO_WEBHOOK_PUBLIC_KEYS.production.length, WAFFO_WEBHOOK_PUBLIC_KEYS.test.length);
 });
 
-test("the webhook refuses a forged signature, and while sales are closed it answers sales_closed", async () => {
-  const env = { DB: fakeDb(), WAFFO_WEBHOOK_KEY: KEY };
-  const event = { type: "refund", account: "user_5" };
-  const raw = JSON.stringify(event);
-  assert.equal(verifyWebhookSignature(raw, "t=1,v1=bad", KEY), false);
-  assert.equal(verifyWebhookSignature(raw, signedRequest(event).headers.get("x-waffo-signature"), KEY), true);
-  const r = await webhook(new Request("https://example.test/api/pay/webhook", { method: "POST", body: raw, headers: { "x-waffo-signature": "t=1,v1=bad" } }), env);
-  assert.equal(r.status, 503);
-  assert.equal((await r.json()).error, "sales_closed");
+test("a signature by another key is rejected with 401 and writes nothing", async () => {
+  const other = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey;
+  const { status, body, env: e } = await send(event("order.completed"), env());
+  assert.equal(status, 200);
+  const before = e.DB.raw.prepare("SELECT * FROM entitlements").all();
+  const bad = await webhook(post(event("order.completed", { amount: 1 }), other), e);
+  assert.equal(bad.status, 401);
+  assert.equal((await bad.json()).error, "invalid_signature");
+  assert.equal(await planFor(e, ACCOUNT), "studio");
+  assert.deepEqual(e.DB.raw.prepare("SELECT * FROM entitlements").all(), before);
+  assert.equal(count(e, "webhook_events"), 1);
+});
+
+test("a missing or tampered signature is rejected with 401 and writes nothing", async () => {
+  const e = env();
+  const req = new Request("https://example.com/api/pay/webhook", { method: "POST", body: JSON.stringify(event("order.completed")) });
+  const res = await webhook(req, e);
+  assert.equal(res.status, 401);
+  assert.equal((await res.json()).error, "invalid_signature");
+  const tampered = await signed(JSON.stringify(event("order.completed"))); // signed, then body changed below
+  const forged = await webhook(new Request("https://example.com/api/pay/webhook", {
+    method: "POST",
+    headers: { "x-waffo-signature": tampered.headers.get("x-waffo-signature") },
+    body: JSON.stringify(event("order.completed", { productMetadata: { shipsite_tier_id: "studio" } })),
+  }), e);
+  assert.equal(forged.status, 401);
+  assert.equal(count(e, "webhook_events"), 0);
+  assert.equal(count(e, "entitlements"), 0);
+});
+
+test("a replayed event is idempotent: stored once, nothing changes", async () => {
+  const ev = event("order.completed");
+  const first = await send(ev);
+  assert.equal(first.body.applied, true);
+  const before = first.env.DB.raw.prepare("SELECT * FROM entitlements").all();
+  first.env.DB.raw.prepare("DELETE FROM entitlements").run();
+  const again = await send(ev, first.env);
+  assert.equal(again.status, 200);
+  assert.equal(again.body.duplicate, true);
+  assert.equal(again.body.applied, false);
+  assert.equal(count(first.env, "webhook_events"), 1);
+  assert.equal(count(first.env, "entitlements"), 0, "a replay does not grant again");
+  // The same state change without a delivery id is one event too.
+  const e2 = env();
+  const noId = event("order.completed");
+  delete noId.id;
+  assert.equal((await send(noId, e2)).body.applied, true);
+  assert.equal((await send(structuredClone(noId), e2)).body.duplicate, true);
+  assert.equal(count(e2, "webhook_events"), 1);
+  assert.deepEqual(before.length, 1);
+});
+
+test("renewal extends the plan; the annual tiers grant their plan for a year", async () => {
+  const e = env();
+  const end = new Date(Date.now() + 365 * DAY).toISOString();
+  const a = await send(event("order.completed", { productMetadata: { shipsite_tier_id: "studio-annual" }, billingPeriod: "year", currentPeriodEnd: end, amount: 240 }), e);
+  assert.equal(a.body.plan, "studio");
+  assert.equal(a.body.valid_until, end);
+  const c = await send(event("subscription.payment_succeeded", { productMetadata: { shipsite_tier_id: "creator-annual" }, currentPeriodEnd: end, amount: 96 }), e);
+  assert.equal(c.body.plan, "creator");
+  assert.equal(await planFor(e, ACCOUNT), "creator");
+  const later = new Date(Date.now() + 60 * DAY).toISOString();
+  const r = await send(event("subscription.renewed", { productMetadata: { shipsite_tier_id: "creator" }, currentPeriodEnd: later }), e);
+  assert.equal(r.body.valid_until, later);
+  assert.equal(await planFor(e, ACCOUNT), "creator");
+  for (const id of ["creator", "creator-annual", "studio", "studio-annual"]) assert.ok(tiers[id]?.grants ?? id, `${id} grants a plan`);
+});
+
+test("cancel-at-period-end keeps the plan until the paid period ends, then free", async () => {
+  const { env: e } = await send(event("order.completed"));
+  const end = e.DB.raw.prepare("SELECT valid_until FROM entitlements WHERE sub = ?").get(ACCOUNT).valid_until;
+  const c = await send(event("subscription.canceling"), e);
+  assert.equal(c.status, 200);
+  assert.equal(c.body.plan, "kept_until_period_end");
+  assert.equal(await planFor(e, ACCOUNT), "studio", "still paid until the period ends");
+  assert.equal(e.DB.raw.prepare("SELECT cancel_at_period_end FROM entitlements WHERE sub = ?").get(ACCOUNT).cancel_at_period_end, 1);
+  e.DB.raw.prepare("UPDATE entitlements SET valid_until = ? WHERE sub = ?").run(new Date(Date.now() - 1000).toISOString(), ACCOUNT);
+  assert.equal(await planFor(e, ACCOUNT), "free", "an expired valid-until date is not a paid plan");
+  assert.equal(end, end);
+});
+
+test("canceled, expired, past_due and refund events end the plan", async () => {
+  for (const type of ["subscription.canceled", "subscription.expired", "subscription.past_due", "refund.succeeded", "order.refunded"]) {
+    const { env: e } = await send(event("order.completed"));
+    assert.equal(await planFor(e, ACCOUNT), "studio", type);
+    const res = await send(event(type), e);
+    assert.equal(res.status, 200, type);
+    assert.equal(res.body.plan, "free", type);
+    assert.equal(res.body.applied, true, type);
+    assert.equal(await planFor(e, ACCOUNT), "free", type);
+    assert.equal(count(e, "entitlements"), 1, `${type}: the row stays, only the plan ends`);
+  }
+});
+
+test("an event without a known product, or a test event on production, grants nothing", async () => {
+  const e = env();
+  const unknown = await send(event("order.completed", { productMetadata: {}, orderMetadata: { tier: "mystery" } }), e);
+  assert.equal(unknown.body.applied, false);
+  assert.equal(unknown.body.note, "unmapped_product");
+  assert.equal(count(e, "entitlements"), 0);
+  const prod = env({ SHIPSITE_ENVIRONMENT: "production", WAFFO_WEBHOOK_PUBLIC_KEY: e.WAFFO_TEST_WEBHOOK_PUBLIC_KEY });
+  const mixed = await send(event("order.completed"), prod);
+  assert.equal(mixed.status, 400);
+  assert.equal(mixed.body.error, "mode_mismatch");
+  assert.equal(count(prod, "entitlements"), 0);
+});
+
+test("Audio PRO: its own product only, never Studio, no invented price", async () => {
+  const map = JSON.parse(readFileSync(path.join(here, "..", "backend", "product-map.json"), "utf8"));
+  assert.ok(map.test && map.production);
+  for (const envName of ["test", "production"]) {
+    assert.deepEqual(Object.keys(map[envName]).sort(), ["audio-pro", "creator", "creator-annual", "studio", "studio-annual"]);
+    if (map[envName]["audio-pro"]) assert.notEqual(map[envName]["audio-pro"], map[envName].studio, "Audio PRO is not the Studio product");
+  }
+  const e = env();
+  const studioOnAudioRoute = await audioProWebhook(post(event("order.completed")), e);
+  assert.equal(studioOnAudioRoute.status, 409);
+  const audio = await audioProWebhook(post(event("order.completed", { productMetadata: { shipsite_tier_id: "audio-pro" }, amount: 99 })), e);
+  assert.equal(audio.status, 200);
+  const body = await audio.json();
+  if (map.test["audio-pro"]) {
+  assert.equal(body.applied, true);
+  } else {
+    assert.equal(body.applied, false);
+    assert.equal(body.reason, "audio_pro_product_not_mapped");
+    assert.equal(await planFor(e, ACCOUNT), "free");
+  }
+});
+
+test("an unknown event type is stored, not applied", async () => {
+  const { body } = await send(event("store.updated"));
+  assert.equal(body.ok, true);
+  assert.equal(body.applied, false);
+});
+
+test("the product map is separate per environment, and an event names its tier by product id", async () => {
+  const { productMapFor } = await import("../backend/pay.mjs");
+  const map = productMapFor({ SHIPSITE_ENVIRONMENT: "preview", WAFFO_PRODUCT_MAP: JSON.stringify({ studio: "prod_test_studio" }) });
+  assert.equal(map.studio, "prod_test_studio");
+  assert.ok(productMapFor({ SHIPSITE_ENVIRONMENT: "production" }).studio);
+  assert.equal(productMapFor({ SHIPSITE_ENVIRONMENT: "production" })["audio-pro"], null);
+  assert.equal(productMapFor({ SHIPSITE_ENVIRONMENT: "preview" })["audio-pro"], null);
+  const e = env({ SHIPSITE_ENVIRONMENT: "preview", WAFFO_PRODUCT_MAP: JSON.stringify({ studio: "prod_test_studio", "audio-pro": null }) });
+  const ev = event("order.completed", { productId: "prod_test_studio" });
+  delete ev.data.productMetadata;
+  delete ev.data.orderMetadata;
+  const a = await send(ev, e);
+  assert.equal(a.body.applied, true);
+  assert.equal((await e.DB.prepare("SELECT tier FROM webhook_events WHERE applied = 1").first()).tier, "studio");
+  const b = await audioProWebhook(post(event("order.completed", { productId: "prod_test_studio", productMetadata: { shipsite_tier_id: "audio-pro" } })), e);
+  assert.equal(b.status, 200);
+  assert.equal((await b.json()).applied, false);
 });

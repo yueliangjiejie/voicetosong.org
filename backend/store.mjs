@@ -56,8 +56,11 @@ export async function sessionFor(env, request) {
 }
 
 export async function planFor(env, sub) {
-  const row = await env.DB.prepare("SELECT plan FROM entitlements WHERE sub = ?").bind(sub).first();
-  return row?.plan ?? "free";
+  const row = await env.DB.prepare("SELECT plan, valid_until FROM entitlements WHERE sub = ?").bind(sub).first();
+  if (!row?.plan) return "free";
+  // The plan lasts as long as it was paid for: an expired period is the free plan.
+  if (row.valid_until && Date.parse(row.valid_until) <= Date.now()) return "free";
+  return row.plan;
 }
 
 // The visitor's lane: a signed-in account rides its plan's entitlement, an

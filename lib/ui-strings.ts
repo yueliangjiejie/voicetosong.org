@@ -28,6 +28,11 @@ export type UiStrings = {
   micDeniedBody: string;
   readErrorTitle: string;
   readErrorBody: string;
+  takeTooLongTitle: string;
+  resumeLostBody: string;
+  mixErrorTitle: string;
+  mixErrorBody: string;
+  takeTooLongBody: string;
   tooLongNote: (limit: number) => string;
   uploadLimit: (limit: string, paid: boolean) => string;
   clipLimit: (length: string, limit: string) => string;
@@ -187,6 +192,14 @@ const en: UiStrings = {
   micDeniedBody: "Allow the microphone in your browser to record, or upload a voice file instead.",
   readErrorTitle: "Could not read that file",
   readErrorBody: "Try an MP3, WAV, M4A, AAC or OGG recording. Very short or silent files cannot be turned into a song.",
+  takeTooLongTitle: "This recording is longer than the engine can take",
+  resumeLostBody:
+    "Your song was not finished on the server. Start again with the same recording: it takes about a minute.",
+  takeTooLongBody:
+    "After decoding, this file runs past the length limit for a solo voice take (28 seconds), so no song was started. Trim the recording to 28 seconds or less and upload it again; a shorter file size alone does not help, the decoded length is what counts.",
+  mixErrorTitle: "The voice and the backing did not line up",
+  mixErrorBody:
+    "Your voice take and the generated backing could not be mixed cleanly. Measured on this take:",
   tooLongNote: (limit: number) =>
     `That recording is longer than ${Math.round(limit / 60)} minutes, so the song uses its first ${Math.round(limit / 60)} minutes.`,
   uploadLimit: (limit: string, paid: boolean) =>

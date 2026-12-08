@@ -268,6 +268,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
     if (!file || busy || invalidFile || reading) return;
     flushRef.current("retry");
     jobStart.current = Date.now();
+    reportEvent("task_start", { tool: mode });
     clearResult(); setFinished(null); setBusy(true);
     const active = new AbortController(); controller.current = active;
     try {
@@ -276,6 +277,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
       const url = URL.createObjectURL(result.blob); resultRef.current = url; setResultUrl(url); setFinished(result);
       setProgress(100); setPhase("Ready to download");
       reportEvent("audio_effect_render", { mode, format });
+      reportEvent("task_complete", { tool: mode });
       pendingJob.current = { outcome: "ok", reason: "", ms: Math.max(0, Date.now() - jobStart.current), dur: result.duration, fmt: format };
     } catch (cause) {
       if (!active.signal.aborted) {
@@ -439,7 +441,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
           <div className="effects-result-actions">
             <audio controls src={resultUrl} aria-label="Preview edited audio" />
             <a href={resultUrl} download={finished?.name || "audio.mp3"}
-              onClick={() => { flushRef.current("download"); reportEvent("audio_effect_download", { mode }); }}>Download {finished?.format === "wav" ? "WAV" : "MP3"}</a>
+              onClick={() => { flushRef.current("download"); reportEvent("export", { tool: mode, format: finished?.format || "mp3" }); reportEvent("audio_effect_download", { mode }); }}>Download {finished?.format === "wav" ? "WAV" : "MP3"}</a>
           </div>
         ) : null}
       </div>

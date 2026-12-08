@@ -401,6 +401,10 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
             without self-hosting. display=swap already rides in each URL. */}
         {fontLinks.map((href) => <link key={`preload-${href}`} rel="preload" as="style" href={href} />)}
         {fontLinks.map((href) => <link key={href} rel="stylesheet" href={href} />)}
+        {/* Google AdSense ownership verification (owner request 2026-12) is
+            written into every built page's <head> by the postbuild step
+            scripts/inject-adsense-head.mjs: authored JSX may not carry a
+            <script> element (code admission). Script only, no ad units. */}
         <meta property="og:site_name" content={config.brandName} />
         <meta property="og:title" content={pageTitle} />
         <meta property="og:description" content={pageDescription} />

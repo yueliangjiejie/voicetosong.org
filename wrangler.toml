@@ -19,6 +19,9 @@ enabled = true
 binding = "CF_VERSION_METADATA"
 
 [vars]
+WAFFO_STORE_ID = "STO_7XA5STV3uS0JB4H994WMON"
+SHIPSITE_PROJECT_ID = "prj_d807a706-b04"
+PAYMENT_PROVIDER = "waffo"
 NEXT_PUBLIC_SITE_URL = "https://shipsite-site-prj-d807a706-b04-voicetosong.yueliangjiejie520.workers.dev"
 SHIPSITE_ENVIRONMENT = "production"
 
@@ -42,6 +45,9 @@ binding = "CF_VERSION_METADATA"
 crons = ["17 3 * * *"]
 
 [env.preview.vars]
+WAFFO_STORE_ID = "STO_7XA5STV3uS0JB4H994WMON"
+SHIPSITE_PROJECT_ID = "prj_d807a706-b04"
+PAYMENT_PROVIDER = "waffo"
 NEXT_PUBLIC_SITE_URL = "https://shipsite-site-prj-d807a706-b04-voicetosong.yueliangjiejie520.workers.dev"
 SHIPSITE_ENVIRONMENT = "preview"
 
@@ -72,6 +78,9 @@ routes = [
 crons = ["17 3 * * *"]
 
 [env.production.vars]
+WAFFO_STORE_ID = "STO_7XA5STV3uS0JB4H994WMON"
+SHIPSITE_PROJECT_ID = "prj_d807a706-b04"
+PAYMENT_PROVIDER = "waffo"
 NEXT_PUBLIC_SITE_URL = "https://voicetosong.org"
 SHIPSITE_ENVIRONMENT = "production"
 

@@ -53,6 +53,16 @@ function bestUpgrade(plan) {
 
 // Success/failure funnel: one event per finished generation, with the class of
 // the failure reason so the two outcomes are counted apart.
+// Contract: the short-window engine keeps 2 s in reserve of a 30 s window, so
+// a solo voice take is at most 28 s and 20 MiB once decoded.
+export const MAX_VOICE_SECONDS = 28;
+export const MAX_VOICE_BYTES = 20 * 1024 * 1024;
+export const MAX_VOICE_BYTES_BASE64 = 28.5 * 1024 * 1024; // the Mac bridge request body cap, base64 of the 20 MiB take
+
+export function maxAudioSeconds(env) {
+  return musicfyConfigured(env) ? 180 : MAX_VOICE_SECONDS;
+}
+
 async function recordGeneration(env, ok, jobId, reason) {
   return recordEvent(env, ok ? "generation_succeeded" : "generation_failed", "/", { job_id: jobId, ok, reason_class: ok ? "success" : reasonClass(reason), reason: ok ? null : reason });
 }
@@ -274,12 +284,19 @@ async function generate(request, env, url, execCtx) {
   if (!STYLES.includes(style)) return json({ error: "bad_style" }, 400);
   if (!duration) return json({ error: "missing_duration" }, 400);
   if (!["own", "library"].includes(voice)) return json({ error: "bad_voice" }, 400);
-  if (file.size > MAX_AUDIO_BYTES) {
-    return json({ error: "too_large", message: "The recording is larger than 25 MB." }, 413, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
+  if (file.size > MAX_VOICE_BYTES) {
+    return json({ error: "too_large", message: "The recording is larger than 20 MB." }, 413, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
   }
   // The take's length is measured from the decoded audio, never taken from
   // the page: a file longer than the plan allows is refused before a job exists.
-  const uploaded = validateAudio(await file.arrayBuffer(), { mime: file.type, label: "recording", expectSeconds: duration, tolerance: 3 });
+  const uploaded = validateAudio(await file.arrayBuffer(), { mime: file.type, label: "recording", expectSeconds: duration, tolerance: 3, maxBytes: MAX_VOICE_BYTES });
+  // The take's length is read from the decoded audio. On the short-window
+  // engine (a 30 s window with 2 s kept in reserve) a solo voice may be at
+  // most MAX_VOICE_SECONDS; the same number is published by /api/generate/status.
+  const audioMax = maxAudioSeconds(env);
+  if (uploaded.ok && uploaded.info?.seconds != null && uploaded.info.seconds > audioMax) {
+    return json({ error: "upload_too_long", message: `The recording plays for ${uploaded.info.seconds.toFixed(1)} seconds, over the ${audioMax} second limit.` }, 400, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
+  }
   if (!uploaded.ok && uploaded.error !== "audio_too_short") {
     if (uploaded.error === "audio_too_long") return json({ error: "upload_too_long", message: uploaded.message }, 400, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
     return json({ error: ["audio_duration_mismatch","audio_undecodable"].includes(uploaded.error) ? "upload_duration_mismatch" : "upload_invalid", message: uploaded.message }, 400, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
@@ -879,6 +896,8 @@ export async function handleApi(request, env, url, execCtx) {
           engine,
           keyState,
           ready: keyState === "accepted",
+          max_audio_seconds: maxAudioSeconds(env),
+          max_audio_bytes: MAX_VOICE_BYTES,
         });
       }
       if (seg.length === 2 && request.method === "GET") return jobStatus(request, env, url, seg[1], execCtx);
@@ -894,7 +913,9 @@ export async function handleApi(request, env, url, execCtx) {
       if (seg[1] === "me" && request.method === "GET") return auth.authMe(request, env);
       if (seg[1] === "logout" && request.method === "POST") return auth.authLogout(request, env);
     }
+    if (seg[0] === "audio-pro" && seg[1] === "webhook" && request.method === "POST") return pay.audioProWebhook(request, env);
     if (seg[0] === "pay") {
+      if (seg[1] === "status" && request.method === "GET") return pay.statusPayload(env);
       if (seg[1] === "plan") return pay.planPayload(request, env);
       if (seg[1] === "checkout") return pay.checkout(request, env, url);
       if (seg[1] === "return") return pay.payReturn(request, env, url);
