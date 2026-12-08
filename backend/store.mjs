@@ -2,8 +2,7 @@ import { audioStore } from "./audio.mjs";
 // D1 + R2 data access shared by every /api route. Table shipsite_sessions and
 // shipsite_events follow the platform contract (id, token_hash = SHA-256 hex,
 // user_sub, user_email, expires_at / id, name, props, at) so QA rows land.
-import { createRequire } from "node:module";
-const tiers = createRequire(import.meta.url)("./tiers.json");
+import tiers from "./tiers.json" with { type: "json" };
 
 export function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {

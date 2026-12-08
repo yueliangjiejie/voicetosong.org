@@ -3,8 +3,7 @@
 // redeemed plan code. While GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are not on
 // the Worker, every sign-in route answers an honest "not connected" state.
 import { html, json, randomToken, sha256Hex, parseCookies, ownerContext, allowanceFor, songLimitFor } from "./store.mjs";
-import { createRequire } from "node:module";
-const tiers = createRequire(import.meta.url)("./tiers.json");
+import tiers from "./tiers.json" with { type: "json" };
 
 function wantsHtml(request) {
   return (request.headers.get("accept") ?? "").includes("text/html");

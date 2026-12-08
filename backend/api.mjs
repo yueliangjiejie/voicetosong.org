@@ -3,8 +3,7 @@ import { audioStore } from "./audio.mjs";
 // metering, provider calls, storage and plan checks all happen here, never in
 // the visitor's browser. Provider file_urls die after ~1h, so every artifact
 // lands in R2 as soon as it exists.
-import { createRequire } from "node:module";
-const tiers = createRequire(import.meta.url)("./tiers.json");
+import tiers from "./tiers.json" with { type: "json" };
 import { musicfyConfigured, musicfyKeyState, generateBacking, convertVoice, fetchAudio, listVoices } from "./musicfy.mjs";
 import { STYLES } from "./styles.mjs";
 import { MAGENTA_TRIAL_MAX_SECONDS, generateMagentaBacking, magentaConfigured } from "./magenta.mjs";

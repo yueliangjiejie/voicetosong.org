@@ -3,8 +3,7 @@
 // checkout, return, webhook and portal routes answer an honest "sales open at
 // launch" state and no provider products, prices or webhooks are created.
 import siteConfig from "../lib/site-config.json" with { type: "json" };
-import { createRequire } from "node:module";
-const tiers = createRequire(import.meta.url)("./tiers.json");
+import tiers from "./tiers.json" with { type: "json" };
 import { html, json, ownerContext, allowanceFor, sessionFor } from "./store.mjs";
 import { createHmac } from "node:crypto";
 
