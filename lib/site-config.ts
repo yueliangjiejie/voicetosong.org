@@ -438,14 +438,3 @@ export function localeNavGroups(locale: SiteLocale): { label: string; items: { l
 export function localeNavMore(locale: SiteLocale): { label: string; href: string }[] {
   return projectNav(locale, siteConfig.navMore ?? []);
 }
-
-/**
- * Google AdSense ownership verification script (owner request, 2026-12).
- * Put into the <head> of every built page, preview and production alike,
- * exactly once per page, by scripts/inject-adsense-head.mjs (postbuild),
- * reading site-config.json; not written in JSX (code admission refuses a
- * <script> element there).
- * It verifies the site's ownership only: no ad units or <ins> tags are placed.
- * Its host is allowed by scripts/csp-script-hosts.mjs.
- */
-export const ADSENSE_VERIFICATION_SCRIPT = rawSiteConfig.adsenseVerificationScript;

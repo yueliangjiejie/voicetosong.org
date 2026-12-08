@@ -11,8 +11,8 @@ import { join } from "node:path";
 import process from "node:process";
 
 // The one tag this site puts in every page's head (owner request 2026-12).
-// The URL is pinned here; lib/site-config.ts exports the same string for
-// authored code that needs to name it.
+// The URL is pinned here, and here only: it is a verification tag, not
+// content. The site's origin is allowed in scripts/csp-script-hosts.mjs.
 const ADSENSE_SRC =
   "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9996546501696954";
 
