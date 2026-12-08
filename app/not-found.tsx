@@ -1,4 +1,4 @@
-import { siteConfig } from "@/lib/site-config";
+import { ADSENSE_VERIFICATION_SCRIPT as adsenseVerificationScript, siteConfig } from "@/lib/site-config";
 import { recipeStyles } from "@/components/native/recipe-styles";
 import { stylesheetHref } from "@/lib/static-assets";
 import { renderCopy } from "@/components/native/PageSections";
@@ -79,6 +79,11 @@ export default function NotFound() {
             (Beat Maker, 2026-11-18). The page's look is the site's: the
             platform ships no stylesheet and no layout for it. */}
         {recipeStyles ? <link rel="stylesheet" href={stylesheetHref(recipeStyles)} /> : null}
+        {/* Google AdSense ownership verification: the same script PageRenderer
+            puts in every page's head, once, server-rendered. No ad units. */}
+        {adsenseVerificationScript ? (
+          <script async src={adsenseVerificationScript} crossOrigin="anonymous" />
+        ) : null}
       </head>
       <body>
         {/* A starter 404 with the site's language: its skip link and its look are the site's to add.

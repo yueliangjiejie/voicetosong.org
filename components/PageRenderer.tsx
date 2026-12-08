@@ -1,5 +1,5 @@
 import type { Route, SiteConfig, SiteLocale } from "../lib/site-config";
-import { absoluteSiteUrl, hreflangAlternates, isPreviewDeployment, localeNav, localeNavGroups, localeNavMore, normalizeRoutePath, ogLocaleFor } from "../lib/site-config";
+import { ADSENSE_VERIFICATION_SCRIPT as adsenseVerificationScript, absoluteSiteUrl, hreflangAlternates, isPreviewDeployment, localeNav, localeNavGroups, localeNavMore, normalizeRoutePath, ogLocaleFor } from "../lib/site-config";
 import type { PageContent } from "../lib/content";
 import { recipeStyles } from "./native/recipe-styles";
 import { stylesheetHref } from "../lib/static-assets";
@@ -401,6 +401,12 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
             without self-hosting. display=swap already rides in each URL. */}
         {fontLinks.map((href) => <link key={`preload-${href}`} rel="preload" as="style" href={href} />)}
         {fontLinks.map((href) => <link key={href} rel="stylesheet" href={href} />)}
+        {/* Google AdSense ownership verification (owner request 2026-12): the
+            script alone, server-rendered once per page on every route, on
+            preview and production. No ad units are placed. */}
+        {adsenseVerificationScript ? (
+          <script async src={adsenseVerificationScript} crossOrigin="anonymous" />
+        ) : null}
         <meta property="og:site_name" content={config.brandName} />
         <meta property="og:title" content={pageTitle} />
         <meta property="og:description" content={pageDescription} />
