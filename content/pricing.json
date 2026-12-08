@@ -16,7 +16,7 @@
         },
         {
           "title": "Creator",
-          "body": "Coming soon: a paid plan for people posting a few short videos a week. It is not on sale yet, so no price is charged today."
+          "body": "Coming soon: a paid plan for people posting a few short videos a week, planned at $9.99 a month. It is not on sale yet, so no price is charged today."
         },
         {
           "title": "Creator, billed yearly",
@@ -177,6 +177,14 @@
     "brand": {
       "@type": "Brand",
       "name": "Voicetosong"
+    },
+    "offers": {
+      "@type": "Offer",
+      "name": "Free plan: one song a day",
+      "price": "0.00",
+      "priceCurrency": "USD",
+      "availability": "https://schema.org/InStock",
+      "url": "https://site.example/pricing/"
     }
   }
 }
