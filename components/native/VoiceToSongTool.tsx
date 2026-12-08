@@ -22,11 +22,23 @@ const holdBusy = (since: number) =>
     else resolve();
   });
 type Ticket = { cancelled: boolean };
+type Wait = {
+  reason: "bridge_busy" | "bridge_offline";
+  since: string;
+  waited_ms: number;
+  tries: number;
+  next_retry_at: string | null;
+  retry_now: boolean;
+  message: string;
+};
 type JobView = {
   status: string;
   stage?: string;
   error?: string;
   result?: { audio_url: string; duration_seconds: number; style?: string } | null;
+  waiting?: Wait | null;
+  can_retry?: boolean;
+  used?: { voice?: string; style?: string; voice_source?: string } | null;
 };
 type ApiErr = { error?: string; message?: string };
 type Me = {
@@ -36,16 +48,21 @@ type Me = {
   allowance?: { used: number; limit: number; period: string } | null;
   limits?: { upload_length_seconds?: number } | null;
 };
-type LibraryVoice = { id: string; name: string; licence?: string };
+type LibraryVoice = { id: string; name: string; licence?: string; available?: boolean };
 type Msg = {
   kind: "error" | "info" | "notice";
-  variant?: "empty" | "not_connected" | "provider" | "quota";
+  variant?: "empty" | "not_connected" | "provider" | "quota" | "offline";
   title: string;
   body?: string;
   actions?: "upgrade" | "retry";
 } | null;
 type VoiceFile = { file: File; name: string; seconds: number; sizeMB: string; url: string };
-type Result = { url: string; seconds: number };
+type Result = { url: string; seconds: number; used?: { voice?: string; style?: string; voice_source?: string } | null };
+
+function clock(totalSeconds: number) {
+  const s = Math.max(0, Math.round(totalSeconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
 type Dl = { state: "locked" | "busy" | "ready"; note?: string };
 
 // The site's own catalogue (lib/voices.ts) is the library before the engine
@@ -63,6 +80,20 @@ function fmtTime(seconds: number): string {
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+
+// Seconds of silence before the first audible sample of a take (a recording
+// usually opens with a short gap), capped so a quiet take never loses its start.
+function leadingSilence(buf: AudioBuffer): number {
+  const floor = 0.012;
+  for (let c = 0; c < buf.numberOfChannels; c += 1) {
+    const data = buf.getChannelData(c);
+    const step = Math.max(1, Math.floor(buf.sampleRate / 1000));
+    for (let i = 0; i < data.length; i += step) {
+      if (Math.abs(data[i]) > floor) return Math.min(1.5, i / buf.sampleRate);
+    }
+  }
+  return 0;
+}
 
 async function decodeAudio(file: Blob): Promise<AudioBuffer> {
   const Ctx =
@@ -214,6 +245,9 @@ export default function VoiceToSongTool({
 
   const [me, setMe] = useState<Me | null>(null);
   const [connected, setConnected] = useState<boolean | null>(null);
+  const [wait, setWait] = useState<Wait | null>(null);
+  const [offlineSince, setOfflineSince] = useState<number | null>(null);
+  const [retrying, setRetrying] = useState(false);
   const canDownload = me?.plan === "creator" || me?.plan === "studio";
   const songLimit = me?.limits?.upload_length_seconds ?? 180;
 
@@ -231,7 +265,10 @@ export default function VoiceToSongTool({
     fetch("/api/generate/voices")
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { voices?: LibraryVoice[] } | null) => {
-        if (alive && j?.voices?.length) setLibrary(j.voices);
+        // A voice the engine marks unavailable is not offered at all (the Worker
+        // would refuse it with its reason), so nobody picks a voice that cannot sing.
+        const usable = ((j && j.voices) || []).filter((v) => (v as { available?: boolean }).available !== false);
+        if (alive && usable.length) setLibrary(usable);
       })
       .catch(() => {});
     return () => {
@@ -463,6 +500,7 @@ export default function VoiceToSongTool({
       if (ticket.cancelled) return null;
       creep(Math.round((Date.now() - startedAt) / 1000));
       if (Date.now() - startedAt > 10 * 60 * 1000) throw new Error("timeout");
+      const offlineFor = offlineSince == null ? 0 : Date.now() - offlineSince;
       // A status request may hold the socket while a server step runs, so it
       // gets its own deadline; an aborted or failed poll is a real failure and
       // is surfaced, never skipped in silence.
@@ -471,17 +509,46 @@ export default function VoiceToSongTool({
         res = await fetch(`/api/generate/${id}`, { signal: AbortSignal.timeout(110_000) });
       } catch (e) {
         if (ticket.cancelled) return null;
-        throw new Error("status_unreachable");
-      }
-      if (!res.ok) {
-        if (res.status >= 500 || res.status === 429) throw new Error("status_unreachable");
+        // The site could not be reached: keep the job and try again for a
+        // while, showing how long we have been offline, before giving up.
+        const since = offlineSince ?? Date.now();
+        if (offlineSince == null) setOfflineSince(since);
+        if (Date.now() - since > 90_000) throw new Error("status_unreachable");
         continue;
       }
+      if (!res.ok) {
+        if (res.status >= 500 || res.status === 429) {
+          const since = offlineSince ?? Date.now();
+          if (offlineSince == null) setOfflineSince(since);
+          if (Date.now() - since > 90_000) throw new Error("status_unreachable");
+          continue;
+        }
+        continue;
+      }
+      if (offlineSince != null) setOfflineSince(null);
       readAllowance(res);
       const j = (await res.json()) as JobView;
+      setWait(j.waiting ?? null);
       if (j.status === "failed" || j.status === "error") throw new Error(j.error ?? "provider_error");
       if (j.status === "done" && j.result) return j;
       if (j.stage === "awaiting_mix") return j;
+    }
+  };
+
+  // The visitor asks for the next try now instead of waiting for the timer.
+  const retryNow = async () => {
+    const id = jobIdRef.current;
+    if (!id || retrying) return;
+    setRetrying(true);
+    try {
+      const r = await fetch(`/api/generate/${id}/retry`, { method: "POST" });
+      const j = (await r.json().catch(() => ({}))) as JobView & ApiErr;
+      if (r.ok && j.waiting) setWait(j.waiting);
+      else if (r.ok) setWait(null);
+    } catch {
+      setOfflineSince((s) => s ?? Date.now());
+    } finally {
+      setRetrying(false);
     }
   };
 
@@ -504,19 +571,30 @@ export default function VoiceToSongTool({
     voiceSrc.buffer = voiceBuf;
     const backSrc = offline.createBufferSource();
     backSrc.buffer = backingBuf;
+    // Offset: a recording usually opens with silence before the first word.
+    // Start the voice at its first audible sample so the vocal sits on the
+    // downbeat of the backing instead of drifting behind it.
+    const lead = leadingSilence(voiceBuf);
     const voiceGain = offline.createGain();
     voiceGain.gain.value = 1;
+    // Noise: rumble and hiss below the voice are cut with a high-pass; the
+    // backing sits lower so the voice leads the mix.
+    const voiceHp = offline.createBiquadFilter();
+    voiceHp.type = "highpass";
+    voiceHp.frequency.value = 90;
+    voiceHp.Q.value = 0.7;
     const backGain = offline.createGain();
-    backGain.gain.value = 0.45;
+    backGain.gain.value = 0.3;
     const master = offline.createGain();
     master.gain.setValueAtTime(1, Math.max(0, dur - 0.6));
     master.gain.linearRampToValueAtTime(0.0001, dur);
-    voiceSrc.connect(voiceGain);
+    voiceSrc.connect(voiceHp);
+    voiceHp.connect(voiceGain);
     voiceGain.connect(master);
     backSrc.connect(backGain);
     backGain.connect(master);
     master.connect(offline.destination);
-    voiceSrc.start(0);
+    voiceSrc.start(0, lead, Math.max(0.1, voiceBuf.duration - lead));
     backSrc.start(0);
     const mixed = await offline.startRendering();
     mixBufferRef.current = mixed;
@@ -524,8 +602,12 @@ export default function VoiceToSongTool({
     return encodeMp3(mixed, onPct);
   };
 
-  const finish = (r: { audio_url: string; duration_seconds: number }) => {
-    setResult({ url: r.audio_url, seconds: r.duration_seconds });
+  const finish = (r: {
+    audio_url: string;
+    duration_seconds: number;
+    used?: { voice?: string; style?: string; voice_source?: string } | null;
+  }) => {
+    setResult({ url: r.audio_url, seconds: r.duration_seconds, used: r.used ?? null });
     setSongDur(r.duration_seconds);
     setSongAt(0);
     setSongPlaying(false);
@@ -632,6 +714,8 @@ export default function VoiceToSongTool({
       setChipNow(1);
       setJobId(id);
       jobIdRef.current = id;
+      setWait(null);
+      setOfflineSince(null);
       setPct(14);
       let job = await pollJob(id, ticket, startedAt, (waited) =>
         setPct((p) => (p >= 58 ? p : Math.min(55, 14 + waited * 0.6))),
@@ -990,7 +1074,7 @@ export default function VoiceToSongTool({
               <option value="own">{strings.voiceOwn}</option>
               {library?.length ? (
                 <optgroup label={strings.voiceLibLabel}>
-                  {library.map((v) => (
+                  {library.filter((v) => v.available !== false).map((v) => (
                     <option key={v.id} value={`lib:${v.id}`}>
                       {v.name}{v.licence ? ` — ${v.licence}` : ""}
                     </option>
@@ -1080,6 +1164,30 @@ export default function VoiceToSongTool({
                 {stageLine ? " " : ""}
                 {strings.elapsedLine(elapsed)}
               </p>
+              {offlineSince ? (
+                <p className="stage-line" data-tool-offline>
+                  {strings.offlineLine(clock(elapsed), clock(Math.round((Date.now() - offlineSince) / 1000)))}
+                </p>
+              ) : null}
+              {wait ? (
+                <div className="tool-wait" data-tool-wait data-wait-reason={wait.reason}>
+                  <p>
+                    <strong>
+                      {wait.reason === "bridge_busy" ? strings.waitBusyTitle : strings.waitOfflineTitle}
+                    </strong>{" "}
+                    {strings.waitLine(wait.tries, clock(Math.round(wait.waited_ms / 1000)), wait.next_retry_at)}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn--secondary"
+                    data-tool-retry
+                    onClick={retryNow}
+                    disabled={retrying}
+                  >
+                    {retrying ? strings.waitRetrying : strings.waitRetryNow}
+                  </button>
+                </div>
+              ) : null}
             </div>
           ) : null}
           {msg ? (
@@ -1112,7 +1220,9 @@ export default function VoiceToSongTool({
               <div className="result-title">
                 <h3>{strings.resultTitle}</h3>
                 <p className="result-facts">
-                  {strings.songOf(styleLabel)}, {fmtTime(result.seconds)}
+                  {result.used?.voice && result.used?.style
+                    ? strings.usedLine(result.used.style, result.used.voice, String(result.used.voice_source ?? "your recording"))
+                    : strings.songOf(styleLabel, voiceChoice === "own" ? strings.ownVoiceShort : ((library ?? []).find((v) => `lib:${v.id}` === voiceChoice)?.name ?? voiceChoice))}, {fmtTime(result.seconds)}
                 </p>
               </div>
               <div className="player">

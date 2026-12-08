@@ -3,7 +3,8 @@ import { audioStore } from "./audio.mjs";
 // metering, provider calls, storage and plan checks all happen here, never in
 // the visitor's browser. Provider file_urls die after ~1h, so every artifact
 // lands in R2 as soon as it exists.
-import tiers from "./tiers.json";
+import { createRequire } from "node:module";
+const tiers = createRequire(import.meta.url)("./tiers.json");
 import { musicfyConfigured, musicfyKeyState, generateBacking, convertVoice, fetchAudio, listVoices } from "./musicfy.mjs";
 import { STYLES } from "./styles.mjs";
 import { MAGENTA_TRIAL_MAX_SECONDS, generateMagentaBacking, magentaConfigured } from "./magenta.mjs";
@@ -24,6 +25,8 @@ import {
 } from "./store.mjs";
 import * as auth from "./auth.mjs";
 import * as pay from "./pay.mjs";
+import { recordHealth, healthSummary, reasonClass, sweepExpiredJobs } from "./health.mjs";
+import { MAX_AUDIO_BYTES, validateAudio } from "./validate.mjs";
 
 // Whole-site daily cap on free generations (cost guard). Generous; the point
 // is an abuse stop, not a ration.
@@ -49,6 +52,22 @@ function bestUpgrade(plan) {
   return plan === "studio" ? "studio" : "creator";
 }
 
+// Success/failure funnel: one event per finished generation, with the class of
+// the failure reason so the two outcomes are counted apart.
+async function recordGeneration(env, ok, jobId, reason) {
+  return recordEvent(env, ok ? "generation_succeeded" : "generation_failed", "/", { job_id: jobId, ok, reason_class: ok ? "success" : reasonClass(reason), reason: ok ? null : reason });
+}
+
+// One voice as the picker needs it: whether it can be used right now, and a
+// plain reason when it cannot.
+function voiceAvailability(v) {
+  const raw = [v?.available, v?.is_available, v?.enabled, v?.active, v?.status, v?.state, v?.availability].find((x) => x !== undefined && x !== null && x !== "");
+  if (raw === undefined) return { available: true, unavailable_reason: null };
+  const text = String(raw).toLowerCase();
+  const off = raw === false || /^(0|false|no|n|unavailable|disabled|inactive|offline|hidden|deleted|archived|error|failed|suspended)$/.test(text);
+  return { available: !off, unavailable_reason: off ? "This voice is not available from the engine right now." : null };
+}
+
 async function getJob(env, id) {
   if (!/^[a-f0-9]{8,32}$/.test(id)) return null;
   return env.DB.prepare(
@@ -71,6 +90,38 @@ const HOLD_MS = 90 * 1000; // how long a status request keeps a running step ali
 // A step nobody finished within STALE_MS is dead.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Tasks the Mac bridge may hold at once (its own table size). The Worker
+// counts its own open bridge jobs against it; finished ones are not counted.
+const BRIDGE_TASK_CAP = 20;
+async function bridgeLoad(env) {
+  const row = await env.DB.prepare(
+    "SELECT COUNT(*) AS open FROM jobs WHERE status = 'working' AND stage = 'backing_pending'",
+  )
+    .first()
+    .catch(() => null);
+  return { open: Number(row?.open) || 0 };
+}
+
+// What the page needs to show a wait: why the job is queued, since when, how
+// many tries, and when the next one is due.
+function waitingFacts(job) {
+  if (job.status !== "working" || job.stage !== "backing_pending" || !job.bridge_state) return null;
+  const since = job.bridge_since ?? job.created_at;
+  const next = job.next_retry_at ? Date.parse(job.next_retry_at) : null;
+  return {
+    reason: job.bridge_state === "bridge_full" ? "bridge_busy" : "bridge_offline",
+    since,
+    waited_ms: Math.max(0, Date.now() - Date.parse(since)),
+    tries: Number(job.bridge_tries) || 0,
+    next_retry_at: job.next_retry_at ?? null,
+    retry_now: next == null || next <= Date.now(),
+    message:
+      job.bridge_state === "bridge_full"
+        ? "Your song is queued: the studio is working on 20 songs at once. It starts as soon as a place frees up."
+        : "The song studio is busy or offline right now. Your song keeps its place and we try again by itself.",
+  };
+}
+
 function startBacking(env, job) {
   const key = `backing:${job.id}`;
   if (inflight.has(key)) return inflight.get(key);
@@ -80,22 +131,42 @@ function startBacking(env, job) {
     // anything longer, or any take when the bridge is not configured, uses the
     // provider exactly as before. A bridge that fails or accepts without
     // delivering bytes fails closed: no artifact, job error, nothing to play.
+    const t0 = Date.now();
     let bytes;
-    if (magentaConfigured(env) && backingSeconds <= MAGENTA_TRIAL_MAX_SECONDS) {
-      bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration: backingSeconds });
-      if (!bytes) throw new Error("backing_unavailable");
-    } else {
-      const url = await generateBacking(env, { style: job.style, duration: backingSeconds });
-      bytes = await fetchAudio(url);
+    try {
+      if (magentaConfigured(env) && backingSeconds <= MAGENTA_TRIAL_MAX_SECONDS) {
+        bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration: backingSeconds });
+        if (!bytes) throw new Error("backing_unavailable");
+      } else {
+        const url = await generateBacking(env, { style: job.style, duration: backingSeconds });
+        bytes = await fetchAudio(url);
+      }
+    } catch (err) {
+      const reason = String(err?.message ?? "generation_failed");
+      if (err?.waiting) {
+        // 202 (queued) or 503 (bridge full / moderation down): the job is not
+        // failed. The wait is kept with the job and the next poll retries.
+        const delay = err.retryAfter ?? 15;
+        await recordHealth(env, { kind: err.message.includes("busy") ? "moderation_or_bridge_wait" : "bridge_wait", ok: false, reason, jobId: job.id, latencyMs: Date.now() - t0, detail: `retry in ${delay}s` });
+        await env.DB.prepare(
+          "UPDATE jobs SET bridge_state = ?, bridge_tries = bridge_tries + 1, bridge_since = COALESCE(bridge_since, ?), next_retry_at = ? WHERE id = ? AND status = 'working' AND stage = 'backing_pending'",
+        ).bind(reason, new Date().toISOString(), new Date(Date.now() + delay * 1000).toISOString(), job.id).run();
+        return;
+      }
+      throw err;
     }
     await putAudio(env, `jobs/${job.id}/backing.mp3`, bytes, "audio/mpeg");
-    await env.DB.prepare("UPDATE jobs SET stage = 'awaiting_mix', backing_key = ? WHERE id = ? AND stage = 'backing_pending'")
+    await env.DB.prepare("UPDATE jobs SET stage = 'awaiting_mix', backing_key = ?, bridge_state = NULL, next_retry_at = NULL WHERE id = ? AND stage = 'backing_pending'")
       .bind(`jobs/${job.id}/backing.mp3`, job.id)
       .run();
+    await recordHealth(env, { kind: "backing", ok: true, jobId: job.id, latencyMs: Date.now() - t0 });
   })()
     .catch(async (err) => {
       console.error("backing_failed", job.id, err?.message ?? err);
-      await recordEvent(env, "task_error", "/", { job_id: job.id, reason: String(err?.message ?? "generation_failed").slice(0, 80), operation: "backing" });
+      const reason = String(err?.message ?? "generation_failed").slice(0, 80);
+      await recordEvent(env, "task_error", "/", { job_id: job.id, reason, operation: "backing" });
+      await recordGeneration(env, false, job.id, reason);
+      await recordHealth(env, { kind: "generation", ok: false, reason, jobId: job.id });
       await env.DB.prepare("UPDATE jobs SET status = 'error', error = ? WHERE id = ? AND stage = 'backing_pending'")
         .bind(String(err?.message ?? "generation_failed").slice(0, 200), job.id)
         .run();
@@ -118,11 +189,16 @@ async function startConvert(env, job) {
     await env.DB.prepare("UPDATE jobs SET stage = 'done', status = 'done', song_key = ?, completed_at = ? WHERE id = ? AND stage = 'converting_pending'")
       .bind(`jobs/${job.id}/song.mp3`, new Date().toISOString(), job.id)
       .run();
+    await recordGeneration(env, true, job.id, null);
+    await recordHealth(env, { kind: "generation", ok: true, jobId: job.id, latencyMs: Date.now() - Date.parse(job.created_at) });
     await recordEvent(env, "task_complete", "/", { job_id: job.id, style: job.style, voice: "library" });
   })()
     .catch(async (err) => {
       console.error("convert_failed", job.id, err?.message ?? err);
-      await recordEvent(env, "task_error", "/", { job_id: job.id, reason: String(err?.message ?? "generation_failed").slice(0, 80), operation: "convert" });
+      const reason = String(err?.message ?? "generation_failed").slice(0, 80);
+      await recordGeneration(env, false, job.id, reason);
+      await recordHealth(env, { kind: "generation", ok: false, reason, jobId: job.id, detail: "convert" });
+      await recordEvent(env, "task_error", "/", { job_id: job.id, reason, operation: "convert" });
       await env.DB.prepare("UPDATE jobs SET status = 'error', error = ? WHERE id = ? AND stage = 'converting_pending'")
         .bind(String(err?.message ?? "generation_failed").slice(0, 200), job.id)
         .run();
@@ -141,6 +217,16 @@ function keepAlive(execCtx, step) {
 async function generate(request, env, url, execCtx) {
   if (!musicfyConfigured(env) && !magentaConfigured(env)) return json({ error: "api_key_missing" }, 503);
   const ctx = await ownerContext(env, request);
+  // Reclaim jobs past the deadline, then enforce the studio's cap: a song
+  // asked for while 20 songs wait is refused with a plain reason, not queued
+  // into a bridge that will turn it away.
+  const swept = await sweepExpiredJobs(env);
+  if (swept > 0) await recordHealth(env, { kind: "generation", ok: true, detail: `reclaimed ${swept} expired jobs` });
+  const load = await bridgeLoad(env);
+  if (load.open >= BRIDGE_TASK_CAP) {
+    await recordHealth(env, { kind: "bridge_wait", ok: false, reason: "bridge_full", detail: `${load.open} waiting` });
+    return json({ error: "bridge_full", retry_after: 30, message: "The song studio is working on 20 songs right now. Try again in about half a minute." }, 503);
+  }
   const newAnon = ctx.kind === "anon" && !ctx.anonId;
   if (newAnon) {
     ctx.anonId = randomToken(16);
@@ -189,6 +275,16 @@ async function generate(request, env, url, execCtx) {
   if (!STYLES.includes(style)) return json({ error: "bad_style" }, 400);
   if (!duration) return json({ error: "missing_duration" }, 400);
   if (!["own", "library"].includes(voice)) return json({ error: "bad_voice" }, 400);
+  if (file.size > MAX_AUDIO_BYTES) {
+    return json({ error: "too_large", message: "The recording is larger than 25 MB." }, 413, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
+  }
+  // The take's length is measured from the decoded audio, never taken from
+  // the page: a file longer than the plan allows is refused before a job exists.
+  const uploaded = validateAudio(await file.arrayBuffer(), { mime: file.type, label: "recording", expectSeconds: duration, tolerance: 3 });
+  if (!uploaded.ok && uploaded.error !== "audio_too_short") {
+    if (uploaded.error === "audio_too_long") return json({ error: "upload_too_long", message: uploaded.message }, 400, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
+    return json({ error: ["audio_duration_mismatch","audio_undecodable"].includes(uploaded.error) ? "upload_duration_mismatch" : "upload_invalid", message: uploaded.message }, 400, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
+  }
 
   const uploadLimit = (tiers[ctx.plan] ?? tiers.free).limits.upload_length_seconds ?? 180;
   const songDuration = Math.min(duration, uploadLimit);
@@ -226,6 +322,17 @@ async function restartIfNeeded(env, job, execCtx) {
     return getJob(env, job.id);
   }
   const ageMs = Date.now() - Date.parse(job.created_at);
+  // A job waiting on the bridge (202/503 kept with it) is retried on the poll
+  // that finds its next attempt due; it never counts as a dead step.
+  const wait = waitingFacts(job);
+  if (wait?.retry_now && ageMs <= STALE_MS) {
+    const step = startBacking(env, { id: job.id, style: job.style, voiceDuration: job.duration_seconds ?? 30 });
+    if (step) {
+      keepAlive(execCtx, step);
+      await Promise.race([step, sleep(HOLD_MS)]).catch(() => {});
+      return getJob(env, job.id);
+    }
+  }
   // A short backing on the trial bridge is polled again sooner than a provider
   // job; every other stage keeps its own timing.
   const shortMagentaBacking = magentaConfigured(env) && job.stage === "backing_pending" && (job.duration_seconds ?? 30) + 2 <= MAGENTA_TRIAL_MAX_SECONDS;
@@ -234,6 +341,8 @@ async function restartIfNeeded(env, job, execCtx) {
   // plain error to retry from, never a silent stall.
   if (ageMs > STALE_MS) {
     await env.DB.prepare("UPDATE jobs SET status = 'error', error = 'generation_timed_out' WHERE id = ? AND status = 'working'").bind(job.id).run();
+    await recordGeneration(env, false, job.id, "generation_timed_out");
+    await recordHealth(env, { kind: "generation", ok: false, reason: "generation_timed_out", jobId: job.id, detail: wait ? `after ${wait.tries} bridge tries` : job.stage });
     await recordEvent(env, "task_error", "/", { job_id: job.id, reason: "generation_timed_out", operation: job.stage });
     return getJob(env, job.id);
   }
@@ -249,7 +358,6 @@ async function restartIfNeeded(env, job, execCtx) {
   // detached work when the isolate recycles, which is what left jobs stuck.
   let step;
   if (job.stage === "backing_pending") {
-    step = startBacking(env, { id: job.id, style: job.style, voiceDuration: job.duration_seconds ?? 30 });
   } else if (job.stage === "converting_pending") {
     step = startConvert(env, { id: job.id, style: job.style, voiceId: job.voice?.startsWith("lib:") ? job.voice.slice(4) : "" });
   }
@@ -287,8 +395,22 @@ async function jobStatus(request, env, url, id, execCtx) {
   // The shared page names the voice, the style, the length and the date, so the
   // public payload carries the same four facts (nothing about the uploader).
   const facts = { voice: publicVoiceLabel(job.voice), created_at: job.created_at ?? null };
+  const wait = waitingFacts(job);
   const payload = mine
-    ? { id, status: job.status, stage: job.stage, error: job.error ?? null, result, ...facts }
+    ? {
+        id,
+        status: job.status,
+        stage: job.stage,
+        error: job.error ?? null,
+        result,
+        ...facts,
+        style: job.style ?? null,
+        // What the song was made from: the voice and style named plainly.
+        used: job.status === "done" ? { voice: publicVoiceLabel(job.voice), style: job.style, voice_source: String(job.voice || "own").startsWith("lib:") ? "voice library" : "your recording" } : null,
+        waiting: wait,
+        // Whether a failed song can be started again from the recording kept.
+        can_retry: job.status === "error" && Boolean(job.voice_key || job.backing_key),
+      }
     : { id, status: job.status, shared: true, result, ...facts };
   const headers = {};
   if (mine) {
@@ -317,12 +439,30 @@ async function mix(request, env, url, id, execCtx) {
   const file = form.get("mix");
   if (!(file instanceof File) || file.size === 0) return json({ error: "missing_mix" }, 400);
   const duration = Math.min(480, Math.max(1, Number(form.get("duration")) || job.duration_seconds || 0));
+  // A library voice the engine has withdrawn is refused here with a plain
+  // reason, so nobody waits on a conversion that cannot run.
+  const voiceId = job.voice?.startsWith("lib:") ? job.voice.slice(4) : "";
+  if (voiceId) {
+    const availability = await libraryVoiceAvailability(env, voiceId);
+    if (!availability.available) {
+      await env.DB.prepare("UPDATE jobs SET status = 'error', error = 'voice_unavailable' WHERE id = ? AND status = 'working'").bind(id).run();
+      return json({ error: "voice_unavailable", message: availability.unavailable_reason, status: "error" }, 409);
+    }
+  }
+  const mixBytes = await file.arrayBuffer();
+  const check = validateAudio(mixBytes, { mime: file.type, label: "Your mix", minSeconds: 0.5, maxSeconds: 485 });
+  if (!check.ok) return json({ error: check.error, message: check.message }, 400);
+  if (check.info.seconds != null && job.duration_seconds && Math.abs(check.info.seconds - job.duration_seconds) > 6) {
+    return json({ error: "audio_duration_mismatch", message: `Your mix plays for ${check.info.seconds.toFixed(1)} seconds, not the ${job.duration_seconds} seconds the backing track lasts. Make the mix again.` }, 400);
+  }
   const mixKey = `jobs/${id}/mix.mp3`;
-  await putAudio(env, mixKey, await file.arrayBuffer(), "audio/mpeg");
+  await putAudio(env, mixKey, mixBytes, "audio/mpeg");
   if (job.voice === "own") {
     await env.DB.prepare("UPDATE jobs SET stage = 'done', status = 'done', mix_key = ?, song_key = ?, duration_seconds = ?, completed_at = ? WHERE id = ?")
       .bind(mixKey, mixKey, duration, new Date().toISOString(), id)
       .run();
+    await recordGeneration(env, true, id, null);
+    await recordHealth(env, { kind: "generation", ok: true, jobId: id, latencyMs: Date.now() - Date.parse(job.created_at), detail: "own voice mix" });
     await recordEvent(env, "task_complete", "/", { job_id: id, style: job.style, voice: "own" });
     return json({
       status: "done",
@@ -333,8 +473,75 @@ async function mix(request, env, url, id, execCtx) {
   await env.DB.prepare("UPDATE jobs SET stage = 'converting_pending', mix_key = ?, duration_seconds = ? WHERE id = ?")
     .bind(mixKey, duration, id)
     .run();
-  keepAlive(execCtx, startConvert(env, { id, style: job.style, voiceId: job.voice?.startsWith("lib:") ? job.voice.slice(4) : "" }));
+  keepAlive(execCtx, startConvert(env, { id, style: job.style, voiceId }));
   return json({ status: "working", stage: "converting_pending" });
+}
+
+// Whether a library voice can be used right now, read from the engine's own
+// catalogue; unknown to the catalogue means unavailable, never a silent swap.
+async function libraryVoiceAvailability(env, voiceId) {
+  if (!musicfyConfigured(env)) return { available: false, unavailable_reason: "This voice is not available from the engine right now." };
+  try {
+    const list = await listVoices(env);
+    const v = list.find((x) => String(x?.voice_id ?? x?.id ?? x?.uuid ?? "") === String(voiceId));
+    if (!v) return { available: false, unavailable_reason: "This voice is not available from the engine right now." };
+    return voiceAvailability(v);
+  } catch {
+    return { available: true, unavailable_reason: null };
+  }
+}
+
+// Starts a failed song again from the recording the visitor already sent.
+async function deleteGeneration(request, env, id) {
+  if (!/^[a-f0-9]{8,64}$/.test(id)) return json({ error: "bad_request" }, 400);
+  const row = await env.DB.prepare("SELECT id, owner_key, voice_key, backing_key, mix_key, song_key FROM jobs WHERE id = ?")
+    .bind(id)
+    .first()
+    .catch(() => null);
+  if (!row) return json({ ok: true, deleted: false });
+  const cookie = parseCookies(request);
+  const anon = cookie.voicetosong_anon || "";
+  const owner = await ownerKeyFor(env, request).catch(() => null);
+  if (anon && row.owner_key !== anon && (!owner || row.owner_key !== owner)) return json({ error: "forbidden" }, 403);
+  const keys = [row.voice_key, row.backing_key, row.mix_key, row.song_key].filter(Boolean);
+  if (keys.length) {
+    const q = keys.map(() => "?").join(",");
+    await env.DB.batch([
+      env.DB.prepare(`DELETE FROM audio_chunks WHERE key IN (${q})`).bind(...keys),
+      env.DB.prepare(`DELETE FROM audio_meta WHERE key IN (${q})`).bind(...keys),
+      env.DB.prepare("DELETE FROM jobs WHERE id = ?").bind(id),
+    ]);
+  } else {
+    await env.DB.prepare("DELETE FROM jobs WHERE id = ?").bind(id);
+  }
+  await recordHealth(env, { kind: "generation", ok: true, reason: "deleted_by_visitor", jobId: id });
+  return json({ ok: true, deleted: true });
+}
+
+async function retryGeneration(request, env, url, id, execCtx) {
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const job = await getJob(env, id);
+  if (!job) return json({ error: "not_found" }, 404);
+  const ctx = await ownerContext(env, request);
+  if (ctx.ownerKey !== job.owner_key) return json({ error: "not_found" }, 404);
+  // A job still waiting for the studio is not an error: "try now" simply
+  // brings its next attempt forward.
+  if (job.status === "working" && job.stage === "backing_pending") {
+    await env.DB.prepare("UPDATE jobs SET next_retry_at = NULL WHERE id = ?").bind(id).run();
+    const next = await getJob(env, id);
+    keepAlive(execCtx, startBacking(env, { id, style: next.style, voiceDuration: next.duration_seconds ?? 30 }));
+    return json({ status: "working", stage: "backing_pending", waiting: waitingFacts(next) });
+  }
+  if (job.status !== "error" || !job.voice_key) return json({ error: "not_retryable", message: "This song cannot be started again. Record a new take." }, 409);
+  await env.DB.prepare(
+    "UPDATE jobs SET status = 'working', stage = 'backing_pending', error = NULL, attempts = 0, bridge_state = NULL, bridge_tries = 0, bridge_since = NULL, next_retry_at = NULL, created_at = ?, backing_key = NULL, mix_key = NULL, song_key = NULL WHERE id = ? AND status = 'error'",
+  )
+    .bind(new Date().toISOString(), id)
+    .run();
+  await recordHealth(env, { kind: "generation", ok: true, jobId: id, detail: "restarted by visitor" });
+  const next = await getJob(env, id);
+  keepAlive(execCtx, startBacking(env, { id, style: next.style, voiceDuration: next.duration_seconds ?? 30 }));
+  return json({ status: "working", stage: "backing_pending" });
 }
 
 // --- audio streaming ---------------------------------------------------------
@@ -602,12 +809,17 @@ async function voices(request, env) {
         name: String(v?.name ?? v?.title ?? v?.display_name ?? ""),
       }))
       .filter((v) => v.id && v.name)
-      .map((v) => ({
-        ...v,
-        source: "Engine provider's voice catalogue",
-        licence: "catalogue voice · subject to the provider's stated terms",
-        note: "Read from the provider catalogue at request time.",
-      }));
+      .map((v) => {
+        const { available, unavailable_reason } = voiceAvailability(v);
+        return {
+          ...v,
+          available,
+          unavailable_reason,
+          source: "Engine provider's voice catalogue",
+          licence: "catalogue voice · subject to the provider's stated terms",
+          note: available ? "Read from the provider catalogue at request time." : unavailable_reason,
+        };
+      });
     return json({ voices: [...BUILTIN_VOICES, ...mapped] });
   } catch (err) {
     console.error("voices_failed", err?.message ?? err);
@@ -637,9 +849,20 @@ export async function handleApi(request, env, url, execCtx) {
 
   const seg = url.pathname.split("/").filter(Boolean).slice(1);
   try {
+    // Service-health log for the owner's dashboard. With HEALTH_TOKEN set the
+    // dashboard sends it as a bearer; without it the log reads aggregates only.
+    if (url.pathname === "/api/_site/health" && request.method === "GET") {
+      await sweepExpiredJobs(env);
+      const full = env.HEALTH_TOKEN ? request.headers.get("Authorization") === `Bearer ${env.HEALTH_TOKEN}` : true;
+      return json({ ok: true, scope: full ? "full" : "summary", ...(await healthSummary(env, full ? 200 : 0)), now: new Date().toISOString() });
+    }
     if (seg[0] === "generate") {
       if (seg.length === 1 && request.method === "POST") return generate(request, env, url, execCtx);
       if (seg.length === 2 && seg[1] === "voices" && request.method === "GET") return voices(request, env);
+      if (seg.length === 3 && seg[2] === "retry" && request.method === "POST") return retryGeneration(request, env, url, seg[1], execCtx);
+      // A visitor deletes their song: the job row and every audio file of it
+      // (take, backing, mix, song) go now, so its share link stops playing.
+      if (seg.length === 3 && seg[2] === "delete" && request.method === "POST") return deleteGeneration(request, env, seg[1]);
       // Whether the song engine is connected (the owner's API key is in place),
       // so the tool says so before a visitor records rather than after a run.
       if (seg.length === 2 && seg[1] === "status" && request.method === "GET") {

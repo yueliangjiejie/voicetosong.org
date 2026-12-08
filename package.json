@@ -10,6 +10,7 @@
     "predev": "node scripts/prepare-speed-runtime.mjs && node scripts/copy-pdf-assets.mjs && node scripts/prepare-media-assets.mjs && node scripts/emit-static-assets.mjs",
     "prebuild": "node scripts/prepare-speed-runtime.mjs && node scripts/copy-pdf-assets.mjs && node scripts/prepare-media-assets.mjs && node scripts/optimize-images.mjs && node scripts/emit-static-assets.mjs",
     "build": "next build --webpack",
+    "test": "node --test checks/",
     "postbuild": "node scripts/flatten-rsc-payloads.mjs && node scripts/generate-csp-manifest.mjs",
     "deploy": "npm run build && wrangler deploy --env production",
     "cf-build": "npm run build",

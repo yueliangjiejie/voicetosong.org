@@ -131,7 +131,14 @@ export function cacheControlFor(pathname, status) {
 
 import { handleApi } from "./backend/api.mjs";
 
+import { sweepExpiredJobs } from "./backend/health.mjs";
+
 export default {
+  // Daily: deletes songs past the privacy page's 30-day retention period
+  // and closes jobs that never finished.
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(sweepExpiredJobs(env).catch((err) => console.error("sweep_failed", err?.message ?? err)));
+  },
   async fetch(request, env, ctx) {
     const secureUrl = httpsRedirectFor(request.url);
     if (secureUrl) return new Response(null, { status: httpsRedirectStatus(request.method), headers: { Location: secureUrl, "Cache-Control": "public, max-age=3600" } });

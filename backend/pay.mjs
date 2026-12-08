@@ -2,9 +2,11 @@
 // lib/site-config.json keeps publicSalesAllowed false, nothing is sold: the
 // checkout, return, webhook and portal routes answer an honest "sales open at
 // launch" state and no provider products, prices or webhooks are created.
-import siteConfig from "../lib/site-config.json";
-import tiers from "./tiers.json";
+import siteConfig from "../lib/site-config.json" with { type: "json" };
+import { createRequire } from "node:module";
+const tiers = createRequire(import.meta.url)("./tiers.json");
 import { html, json, ownerContext, allowanceFor, sessionFor } from "./store.mjs";
+import { createHmac } from "node:crypto";
 
 export function salesOpen() {
   return siteConfig.publicSalesAllowed === true;
@@ -117,13 +119,23 @@ export async function webhook(request, env) {
   const raw = await request.text();
   const key = env.WAFFO_WEBHOOK_KEY ?? env.PAYMENT_PRIVATE_KEY;
   if (!key) return json({ error: "webhook_not_configured" }, 503);
-  const parts = Object.fromEntries(signature.split(",").map((p) => p.split("=")));
   const expected = parts.v1 ?? "";
-  const imported = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = await crypto.subtle.sign("HMAC", imported, new TextEncoder().encode(`${parts.t ?? ""}.${raw}`));
-  const hex = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  if (!expected || hex !== expected) return json({ error: "invalid_signature" }, 401);
-  const event = JSON.parse(raw || "{}");
+  if (!verifyWebhookSignature(raw, signature, key)) return json({ error: "invalid_signature" }, 401);
+  const outcome = await applyBillingEvent(env, JSON.parse(raw || "{}"));
+  if (outcome instanceof Response) return outcome;
+  return json(outcome, outcome.status ?? 200);
+}
+
+export function verifyWebhookSignature(raw, header, key) {
+  const parts = Object.fromEntries(String(header ?? "").split(",").map((p) => p.split("=")));
+  const expected = parts.v1 ?? "";
+  const mac = createHmac("sha256", String(key ?? "")).update(`${parts.t ?? ""}.${raw}`).digest("hex");
+  return Boolean(expected) && mac === expected;
+}
+
+// One verified billing event against the entitlement table. Exported so the
+// cancel/refund rules are tested without opening sales (checks/entitlement.test.mjs).
+export async function applyBillingEvent(env, event) {
   const tier = event?.metadata?.tier ?? event?.tier;
   const account = event?.metadata?.account ?? event?.account;
   if (event?.type === "purchase" || event?.type === "subscription_started" || event?.type === "subscription_renewed") {
@@ -135,11 +147,23 @@ export async function webhook(request, env) {
       .run();
   }
   if (event?.type === "subscription_cancelled" || event?.type === "refund") {
-    await env.DB.prepare("UPDATE entitlements SET plan = 'free', updated_at = ? WHERE sub = ?")
-      .bind(new Date().toISOString(), String(account ?? ""))
-      .run();
+    // A cancelled or refunded order never keeps the paid plan. Match the
+    // account, and when the event carries no account, the subscription id.
+    const nowIso = new Date().toISOString();
+    const subId = event?.subscription_id ? String(event.subscription_id) : null;
+    if (account) {
+      await env.DB.prepare("UPDATE entitlements SET plan = 'free', updated_at = ? WHERE sub = ?")
+        .bind(nowIso, String(account))
+        .run();
+    }
+    if (subId) {
+      await env.DB.prepare("UPDATE entitlements SET plan = 'free', updated_at = ? WHERE provider_subscription_id = ?")
+        .bind(nowIso, subId)
+        .run();
+    }
+    if (!account && !subId) return { error: "no_account", status: 400 };
   }
-  return json({ ok: true });
+  return { ok: true };
 }
 
 // GET /api/pay/portal — manage or cancel an existing subscription.

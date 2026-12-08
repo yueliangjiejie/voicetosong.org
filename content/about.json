@@ -12,12 +12,12 @@
     {
       "id": "how-it-runs",
       "title": "How it runs",
-      "body": "The take is uploaded to the site's own server and sent to Musicfy, whose AI music models write the backing and return the mix as a finished song. The finished audio is stored with the song so that a share link keeps working, and the voice recording stays in the visitor's history until they delete it."
+      "body": "The take is uploaded to the site's own server and processed by Magenta RT 2 (small), Google's open-source music model, running on this site's own backing server, which writes the backing and returns the mix as a finished song. The finished audio is stored with the song so that a share link keeps working, and the voice recording is deleted with the song when the visitor deletes it."
     },
     {
       "id": "what-it-costs",
       "title": "What it costs",
-      "body": "One song a day costs nothing and needs no signup. A free account keeps 30 songs a month in history and gives each one a share link. Downloads and a commercial licence start at Creator; [the pricing page](/pricing/) carries the quotas and the yearly prices."
+      "body": "One song a day costs nothing and needs no signup. The song gets a share link. Accounts, downloads and a commercial licence are not on sale yet; [the pricing page](/pricing/) lists the plans that are coming soon."
     },
     {
       "id": "how-to-reach-us",
