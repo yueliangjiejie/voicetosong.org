@@ -30,7 +30,7 @@
         },
         {
           "title": "Privacy and deletions",
-          "body": "Write in through the form on this page if you want a recording or an account removed, and say which signed-in email to look for. The privacy policy lists the data involved."
+          "body": "Write in through the form on this page if you want a recording removed, and say which song or share link it belongs to. The privacy policy lists the data involved."
         }
       ]
     },
@@ -41,7 +41,7 @@
       "items": [
         {
           "title": "Was the allowance used up?",
-          "body": "One song a day without an account, 30 a month after Google sign-in, 60 on Creator and 120 on Studio. The page tells you which state you are in before a message is needed."
+          "body": "One song a day, free, without an account. Paid plans are not on sale yet; the [pricing page](/pricing/) says what is open today."
         },
         {
           "title": "Did the audio end too soon?",
@@ -83,5 +83,6 @@
         }
       ]
     }
-  }
+  },
+  "faq": []
 }

@@ -89,7 +89,7 @@
   "faq": [
     {
       "question": "Do I need an account to make a song?",
-      "answer": "Not for the first one. Each day you can make one song without signing in, and you hear it in full before anything is asked of you. After that, signing in with Google gives you 30 songs a month on the free plan."
+      "answer": "Not for the first one. Each day you can make one song without signing in, and you hear it in full before anything is asked of you. The paid plans are coming soon."
     },
     {
       "question": "Will my song sound like the artist I copied the tune from?",
@@ -101,7 +101,7 @@
     },
     {
       "question": "What happens when my free song for the day is used?",
-      "answer": "The tool says plainly that the allowance is used and offers the next step: sign in with Google for 30 songs a month, or look at the paid plans on [the pricing page](/pricing/)."
+      "answer": "The tool says plainly that the free song for today is used and offers the next step: come back tomorrow, or read the pricing page for the paid plans that are coming soon."
     },
     {
       "question": "Can I use a cartoon voice instead of my own?",
@@ -149,7 +149,7 @@
             "name": "Do I need an account to make a song?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Not for the first one. Each day you can make one song without signing in, and you hear it in full before anything is asked of you. After that, signing in with Google gives you 30 songs a month on the free plan."
+              "text": "Not for the first one. Each day you can make one song without signing in, and you hear it in full before anything is asked of you. The paid plans are coming soon."
             }
           },
           {
@@ -173,7 +173,7 @@
             "name": "What happens when my free song for the day is used?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The tool says plainly that the allowance is used and offers the next step: sign in with Google for 30 songs a month, or look at the paid plans."
+              "text": "The tool says plainly that the free song for today is used and offers the next step: come back tomorrow, or read the pricing page for the paid plans that are coming soon."
             }
           },
           {

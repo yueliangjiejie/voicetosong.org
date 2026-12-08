@@ -125,7 +125,7 @@ button{font:inherit}
 .media-figure{margin:clamp(32px,4vw,48px) 0 0}
 .media-figure img{display:block;width:100%;height:auto;border-radius:var(--radius);object-fit:cover}
 figcaption{margin-top:12px;color:var(--muted);font-size:14px;max-width:72ch}
-.faq-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:clamp(32px,4vw,64px);align-items:start}
+.faq-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0;max-width:860px;justify-content:center}
 .faq{list-style:none;margin-top:26px}
 .faq-item{padding:18px 0}
 .faq-item:first-child{padding-top:0}
@@ -533,6 +533,9 @@ a{color:#245EAA}
 .billing-toggle label{border-radius:7px;color:#425A74}
 .billing-toggle input:checked+label,.billing-toggle button[aria-pressed="true"]{background:#1B5FC8;color:#fff}
 .faq-item{border-bottom:1px solid #D7E1ED;padding-block:20px}
+.section-list li,.section-items li,.contact-questions li{padding-block:9px}
+h1,h2,h3,.section-lead{text-wrap:balance}
+p,li,dd{text-wrap:pretty}
 .faq-item dt{color:#203751}
 .data-table-wrap,.table-wrap{border:1px solid #D7E1ED;border-radius:14px;overflow:auto;background:#fff}
 .data-table tbody tr:nth-child(even) td{background:#F2F6FB}

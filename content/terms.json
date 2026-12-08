@@ -2,7 +2,7 @@
   "title": "Voicetosong Terms of Service, Refunds and Cancellation",
   "description": "The rules for using Voicetosong: what you may upload, who owns the song, how the free allowance and the paid plans work, and how to cancel or get a refund.",
   "h1": "Voicetosong Terms of Service",
-  "heroText": "These terms are the agreement between you and Voicetosong, an independent site run by its owner. Using the tool, signing in or paying for a plan means you accept them, so read the parts that matter to you: what you may upload, who owns the song, and how billing ends.",
+  "heroText": "These terms are the agreement between you and Voicetosong, an independent site run by its owner. Using the tool means you accept them, so read the parts that matter to you: what you may upload, who owns the song, and how billing ends.",
   "ctas": [
     {
       "label": "Read the refund policy",
@@ -18,7 +18,7 @@
       "items": [
         {
           "title": "The states you can be in",
-          "body": "1 song a day without signing in, then 30 songs a month free after Google sign-in, 60 a month on Creator and 120 on Studio. When an allowance is used up the tool says so instead of returning a song."
+          "body": "1 song a day without an account. The paid plans are coming soon and are not on sale today; their allowances will be written here when they open. When the free song for today is used the tool says so instead of returning a song."
         },
         {
           "title": "Length and formats",
@@ -126,7 +126,7 @@
       "items": [
         {
           "title": "The prices",
-          "body": "Creator is $9.99 a month or $96 a year; Studio is $24.99 a month or $240 a year. New Creator customers can take $3.49 for the first month once, before the regular $9.99 begins."
+          "body": "No paid plan is on sale today. Prices for Creator and Studio will be written on the pricing page and here when they open."
         },
         {
           "title": "When the period ends",
@@ -145,7 +145,7 @@
       "items": [
         {
           "title": "Closing your account",
-          "body": "Close it from the signed-in menu or write in through the [contact form](/contact/). Close the paid plan first, or the provider keeps charging a plan with nowhere to sign in."
+          "body": "Paid plans are not on sale yet. Once they open, cancel from the account menu or write in through the [contact form](/contact/)."
         },
         {
           "title": "Suspension",
@@ -153,7 +153,7 @@
         },
         {
           "title": "Changes to these terms",
-          "body": "A new date goes on this page when the terms change, and a signed-in visitor is told in the account area before the change takes effect."
+          "body": "A new date goes on this page when the terms change, and a notice goes on this page before the change takes effect."
         }
       ]
     },
@@ -184,7 +184,7 @@
     },
     {
       "question": "What happens to my songs when I cancel?",
-      "answer": "Nothing is deleted. The plan runs until the end of the period you paid for, then the account drops to the free allowance of 30 songs a month after sign-in. Songs and share links stay until you delete them."
+      "answer": "Nothing is deleted. The plan runs until the end of the period you paid for, then the account drops to the free allowance of one song a day. Songs and share links stay until you delete them."
     },
     {
       "question": "Do the library voices copy any real singer?",

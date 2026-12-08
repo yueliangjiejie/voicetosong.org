@@ -1,8 +1,8 @@
 {
   "title": "Voicetosong Refund Policy: Cancelling a Paid Plan",
-  "description": "How to cancel or stop a Voicetosong plan, which charges count toward a refund, and how long a request takes. Monthly and yearly plans, plus the first-month price.",
+  "description": "No Voicetosong plan is on sale yet, so there is no charge to cancel or refund today. How cancelling and refunds will work once the paid plans open.",
   "h1": "Voicetosong Refund Policy",
-  "heroText": "Cancel a plan from the signed-in menu and nothing more is charged. A refund on top of that depends on whether the plan's songs were already used in the period you paid for, so the rules below say where the line sits.",
+  "heroText": "No paid plan is on sale yet, so today there is nothing to cancel and nothing to refund. The rules below say how cancelling and refunds will work once the paid plans open.",
   "ctas": [
     {
       "label": "Compare the plans",
@@ -14,19 +14,19 @@
     {
       "id": "how-to-cancel",
       "title": "How to cancel",
-      "body": "Cancelling stops the next charge: the paid period runs to its end, then the account falls back to the free allowance of 30 songs a month after sign-in.",
+      "body": "These rules take effect when the paid plans open. Cancelling stops the next charge: the paid period runs to its end, then the account falls back to the free allowance of one song a day.",
       "items": [
         {
           "title": "Monthly plans",
-          "body": "Cancel anytime in the signed-in menu. Creator keeps its 60 songs and Studio its 120 until the period ends. No cancellation fee is charged."
+          "body": "These rules apply once the paid plans open. Cancel anytime from the account menu, with no cancellation fee. The paid plan keeps its allowance until the period ends, then the account falls back to one free song a day."
         },
         {
           "title": "Yearly plans",
-          "body": "A yearly Creator at $96 or Studio at $240 can be cancelled at any time. The plan runs to the end of the twelve months it covers, with no automatic refund of the remaining months."
+          "body": "A yearly plan can be cancelled at any time. It runs to the end of the twelve months it covers, with no automatic refund of the remaining months."
         },
         {
-          "title": "The first-month price",
-          "body": "Creator's introductory $3.49 for the first month, once for a new customer, is followed by $9.99 a month unless you cancel before the first month ends."
+          "title": "An introductory first month",
+          "body": "If a paid plan opens with a first-month introductory price, it is followed by the plan's regular monthly price unless you cancel before the first month ends. No such price is charged today."
         }
       ]
     },
@@ -52,11 +52,11 @@
     {
       "id": "what-is-not-refunded",
       "title": "What is not refunded",
-      "body": "A plan whose songs for the period were generated is not refunded for a change of mind. The free option does not block you: one song a day without an account, and 30 a month after sign-in.",
+      "body": "A plan whose songs for the period were generated is not refunded for a change of mind. The free option stays open to everyone: one song a day without an account.",
       "items": [
         {
           "title": "Used periods",
-          "body": "60 songs on Creator or 120 on Studio, counted in a month, are not refunded when not all of them were used. The allowance resets, and it does not roll over."
+          "body": "An unused part of a monthly allowance is not refunded. The allowance resets each month, and it does not roll over."
         },
         {
           "title": "Downloads already taken",
@@ -83,7 +83,7 @@
         },
         {
           "title": "After a refund",
-          "body": "A refunded plan ends there and then, and the account drops to the free allowance of 30 songs a month after sign-in. Songs already made stay on the account."
+          "body": "A refunded plan ends there and then, and the account drops to the free allowance of one song a day, which needs no account. Songs already made stay on the account."
         }
       ]
     }
@@ -95,15 +95,15 @@
     },
     {
       "question": "Does cancelling give me back the rest of a yearly plan?",
-      "answer": "No. A yearly Creator at $96 or Studio at $240 runs to the end of the twelve months it covers, and cancelling stops the next year's charge. The remaining months are not refunded as a rule."
+      "answer": "No. A yearly plan runs to the end of the twelve months it covers, and cancelling stops the next year's charge. The remaining months are not refunded as a rule."
     },
     {
       "question": "What if I was charged after I cancelled?",
       "answer": "That charge is refunded in full. Write in through the [contact form](/contact/) with the date the cancellation was confirmed and the receipt date of the charge, and the refund goes back to the same card."
     },
     {
-      "question": "Is the $3.49 first-month price refundable?",
-      "answer": "It is treated like any other charge: refunded if the plan never worked or the payment was duplicated, not refunded for a change of mind once songs in that month were generated. Cancel before the month ends and $9.99 is never charged."
+      "question": "Is an introductory first month refundable?",
+      "answer": "It is treated like any other charge: refunded if the plan never worked or the payment was duplicated, not refunded for a change of mind once songs in that month were generated. Cancel before the month ends and the regular price is never charged."
     }
   ]
 }

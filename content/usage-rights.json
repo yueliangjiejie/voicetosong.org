@@ -2,12 +2,12 @@
   "title": "Are AI Song Covers Legal? Usage Rights for Songs Made on Voicetosong",
   "description": "Are AI song covers legal? What the free plan allows, what a Creator or Studio commercial licence adds, who owns the voice you recorded, and how share links work.",
   "h1": "Usage rights",
-  "heroText": "A song made on Voicetosong is yours to listen to and share. A commercial licence, which comes with Creator and Studio, is what lets you sell it, publish it or put it under a video that makes money.",
+  "heroText": "A song made on Voicetosong is yours to listen to and share. A commercial licence, planned for the paid Creator and Studio plans (coming soon, not on sale today), is what will let you sell it, publish it or put it under a video that makes money.",
   "sections": [
     {
       "id": "free-plan",
       "title": "On the free plan",
-      "body": "A free song plays on the site, stays in your history if you have an account, and gets a listen-only share link that opens for anyone without signing in. Free does not include an MP3 download or a commercial licence: the song can be listened to and shared, not sold or published commercially."
+      "body": "A free song plays on the site, gets a listen-only share link that opens for anyone without an account. Free does not include an MP3 download or a commercial licence: the song can be listened to and shared, not sold or published commercially."
     },
     {
       "id": "paid-plans",

@@ -118,7 +118,6 @@ export async function webhook(request, env) {
   const raw = await request.text();
   const key = env.WAFFO_WEBHOOK_KEY ?? env.PAYMENT_PRIVATE_KEY;
   if (!key) return json({ error: "webhook_not_configured" }, 503);
-  const expected = parts.v1 ?? "";
   if (!verifyWebhookSignature(raw, signature, key)) return json({ error: "invalid_signature" }, 401);
   const outcome = await applyBillingEvent(env, JSON.parse(raw || "{}"));
   if (outcome instanceof Response) return outcome;

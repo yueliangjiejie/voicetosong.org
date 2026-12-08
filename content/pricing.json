@@ -1,14 +1,14 @@
 {
-  "title": "Voicetosong Pricing: Free Plan, Creator and Studio Plans",
-  "description": "One song a day free, no signup: the complete song, unwatermarked, with a share link. Creator and Studio plans with MP3 download and commercial use and the Audio Tools PRO plan for the five sound-effect tools are coming soon.",
+  "title": "Voicetosong Pricing: One Free Song a Day",
+  "description": "One song a day free, no signup: the complete song, unwatermarked, with a share link. The paid song plans and Audio Tools PRO are coming soon; nothing is charged today.",
   "h1": "Voicetosong pricing",
-  "heroText": "For people who make songs with their voice and want to take them off the site — a few a week, or one every day. The cards carry price and quota; the table carries the differences.",
+  "heroText": "For people who make songs with their voice. Today one song a day is free and needs no account. The paid plans below are coming soon, so nothing can be bought yet.",
   "ctas": [],
   "sections": [
     {
       "id": "plans",
       "title": "Plans",
-      "body": "Three plans, monthly or yearly, and the yearly view opens on monthly. The cards below carry each plan's price and quota; the table after them carries the differences.",
+      "body": "One plan is open today. The card says what it includes; the table after the cards says what the paid plans will add once they open.",
       "items": [
         {
           "title": "Free",
@@ -16,28 +16,28 @@
         },
         {
           "title": "Creator",
-          "body": "The middle plan, and the one most buyers pick: for people posting a few short videos a week who want the MP3 to post with, plus commercial use."
+          "body": "Coming soon: a paid plan for people posting a few short videos a week. It is not on sale yet, so no price is charged today."
         },
         {
           "title": "Creator, billed yearly",
-          "body": "The same Creator plan paid once a year, for anyone who already knows they will keep making songs."
+          "body": "The same Creator plan, planned to be paid once a year. It opens together with the monthly plan and cannot be bought yet."
         },
         {
           "title": "Studio",
-          "body": "For daily posters and small teams making content at volume, who need the longest voice uploads and to be served ahead of the standard queue."
+          "body": "Coming soon: a plan for people making songs every day, with the longest voice uploads and priority in the queue. It is not on sale yet."
         },
         {
           "title": "Studio, billed yearly",
-          "body": "The same Studio plan paid once a year, for volume users who would rather settle the bill in one payment."
+          "body": "The same Studio plan, planned to be paid once a year. It opens together with the monthly plan and cannot be bought yet."
         }
       ]
     },
     {
       "id": "comparison",
       "title": "What separates the plans",
-      "body": "The rows below are the only differences between the three plans.",
+      "body": "The rows below are the planned differences. Only the Free column can be used today.",
       "table": {
-        "caption": "Free, Creator and Studio side by side",
+        "caption": "Free today, Creator and Studio as planned",
         "columns": [
           "Plan",
           "Free",
@@ -49,32 +49,32 @@
             "cells": [
               "Price",
               "$0",
-              "$9.99 a month, $3.49 the first month",
-              "$24.99 a month"
+              "Coming soon",
+              "Coming soon"
             ]
           },
           {
             "cells": [
               "Billed yearly",
               "—",
-              "$96 a year",
-              "$240 a year"
+              "Coming soon",
+              "Coming soon"
             ]
           },
           {
             "cells": [
-              "Songs a month",
-              "30 after Google sign-in",
-              "60",
-              "120"
+              "Songs",
+              "One song a day",
+              "Planned: more songs a month",
+              "Planned: the most songs a month"
             ]
           },
           {
             "cells": [
               "Voice upload length",
               "Up to 3 minutes",
-              "Up to 3 minutes",
-              "Up to 8 minutes"
+              "Planned: up to 3 minutes",
+              "Planned: up to 8 minutes"
             ]
           },
           {
@@ -97,16 +97,16 @@
             "cells": [
               "MP3 download",
               "No",
-              "Yes",
-              "Yes"
+              "Planned",
+              "Planned"
             ]
           },
           {
             "cells": [
               "Commercial use",
               "No",
-              "Yes",
-              "Yes"
+              "Planned",
+              "Planned"
             ]
           },
           {
@@ -114,7 +114,7 @@
               "Generation queue",
               "Standard",
               "Standard",
-              "Priority"
+              "Planned: priority"
             ]
           }
         ]
@@ -123,7 +123,7 @@
     {
       "id": "audio-tools-pro",
       "title": "Audio Tools PRO",
-      "body": "The five sound-effect tools are one entitlement, sold together as Audio Tools PRO. The plan is coming soon; until it opens, every tool below is free to use in your browser.",
+      "body": "The five sound-effect tools are planned as one plan, Audio Tools PRO. It is coming soon; until it opens, every tool below is free to use in your browser.",
       "items": [
         {
           "title": "Change Audio Speed",
@@ -161,11 +161,11 @@
   "faq": [
     {
       "question": "Can I download the song and post it?",
-      "answer": "Posting starts with a share link, which is free: anyone can listen. The MP3 file and commercial use come with the Creator and Studio plans, so a song used in paid work is covered."
+      "answer": "Posting starts with a share link, which is free: anyone can listen. The MP3 file and commercial use are planned for the Creator and Studio plans, which are coming soon and not on sale yet. Until then, [what you may do with a song](/usage-rights/) applies."
     },
     {
       "question": "Which plan includes the audio effect tools?",
-      "answer": "All five sound-effect tools (Change Audio Speed, Change Audio Pitch, Sped Up, Nightcore and Slowed + Reverb) belong to Audio Tools PRO, one entitlement sold separately from the song plans. It is coming soon, and until it opens the tools are free to use."
+      "answer": "All five sound-effect tools (Change Audio Speed, Change Audio Pitch, Sped Up, Nightcore and Slowed + Reverb) are planned for Audio Tools PRO. It is coming soon, and until it opens every tool is free to use in your browser."
     }
   ],
   "schema": {
@@ -177,44 +177,6 @@
     "brand": {
       "@type": "Brand",
       "name": "Voicetosong"
-    },
-    "offers": [
-      {
-        "@type": "Offer",
-        "name": "Creator",
-        "price": "9.99",
-        "priceCurrency": "USD",
-        "url": "https://site.example/pricing/#plan-creator",
-        "availability": "https://schema.org/InStock",
-        "priceValidUntil": "2027-12-31"
-      },
-      {
-        "@type": "Offer",
-        "name": "Creator (yearly)",
-        "price": "96",
-        "priceCurrency": "USD",
-        "url": "https://site.example/pricing/#plan-creator",
-        "availability": "https://schema.org/InStock",
-        "priceValidUntil": "2027-12-31"
-      },
-      {
-        "@type": "Offer",
-        "name": "Studio",
-        "price": "24.99",
-        "priceCurrency": "USD",
-        "url": "https://site.example/pricing/#plan-studio",
-        "availability": "https://schema.org/InStock",
-        "priceValidUntil": "2027-12-31"
-      },
-      {
-        "@type": "Offer",
-        "name": "Studio (yearly)",
-        "price": "240",
-        "priceCurrency": "USD",
-        "url": "https://site.example/pricing/#plan-studio",
-        "availability": "https://schema.org/InStock",
-        "priceValidUntil": "2027-12-31"
-      }
-    ]
+    }
   }
 }
