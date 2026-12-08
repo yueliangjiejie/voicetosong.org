@@ -1,6 +1,6 @@
 {
   "title": "Voice to Song AI: Turn Your Voice Into a Song Free",
-  "description": "Turn your voice into a song online: record or upload up to 3 minutes, pick a style, and hear your finished song mixed with a backing track. Free, no signup.",
+  "description": "Turn your voice into a song online: record or upload up to 28 seconds, pick a style, and hear your song mixed with a backing track. Free, no signup.",
   "h1": "Voicetosong: Turn Your Voice Into a Song",
   "heroText": "Record a line, hum a melody or upload a voice memo, pick Pop, Ballad or EDM, and Voicetosong returns one finished song that sings in your voice — a voice to song in one take. Your first song each day costs nothing and needs no signup, and you hear the whole thing before anyone asks you for anything.",
   "ctas": [
@@ -19,11 +19,11 @@
     {
       "id": "how-it-works",
       "title": "How the voice to song tool works",
-      "body": "Six steps from a recording to a song you can send, on a take of up to 3 minutes.",
+      "body": "Six steps from a recording to a song you can send, on a take of up to 28 seconds.",
       "items": [
         {
           "title": "One song, not a credit",
-          "body": "The free run gives you a whole song, intro to end, not a shortened clip to judge."
+          "body": "The free run gives you your take mixed with the full AI arrangement, not a shortened clip to judge."
         },
         {
           "title": "No signup on the first visit",
@@ -72,7 +72,7 @@
         },
         {
           "title": "Where your recording goes",
-          "body": "A take of up to 3 minutes is uploaded to our server to make the song and kept there until you delete it. [The privacy policy](/privacy/) says how long it is kept and how to delete it, and [the terms](/terms/) set the licence for what you make."
+          "body": "A take of up to 28 seconds is uploaded to our server to make the song and kept there until you delete it. [The privacy policy](/privacy/) says how long it is kept and how to delete it, and [the terms](/terms/) set the licence for what you make."
         },
         {
           "title": "Every plan has a ceiling",

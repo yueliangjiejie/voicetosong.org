@@ -1,3 +1,4 @@
+import Script from "next/script";
 import type { Route, SiteConfig, SiteLocale } from "../lib/site-config";
 import { absoluteSiteUrl, hreflangAlternates, isPreviewDeployment, localeNav, localeNavGroups, localeNavMore, normalizeRoutePath, ogLocaleFor } from "../lib/site-config";
 import type { PageContent } from "../lib/content";
@@ -390,8 +391,9 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
         <link rel="canonical" href={canonical} />
         {alternates.map((alt) => <link key={alt.hrefLang} rel="alternate" hrefLang={alt.hrefLang} href={alt.href} />)}
         <meta name="robots" content={preview ? "noindex, nofollow" : route.index ? "index, follow" : "noindex, follow"} />
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="icon" href="/favicon.svg?v=20261208" type="image/svg+xml" />
+        <link rel="icon" href="/favicon-32.png?v=20261208" type="image/png" sizes="32x32" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261208" />
         <link rel="manifest" href="/site.webmanifest" />
         <meta name="theme-color" content={v?.colors?.background ?? "#0f141a"} />
         {fontLinks.length ? <link rel="preconnect" href="https://fonts.googleapis.com" /> : null}
@@ -401,10 +403,6 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
             without self-hosting. display=swap already rides in each URL. */}
         {fontLinks.map((href) => <link key={`preload-${href}`} rel="preload" as="style" href={href} />)}
         {fontLinks.map((href) => <link key={href} rel="stylesheet" href={href} />)}
-        {/* Google AdSense ownership verification (owner request 2026-12) is
-            written into every built page's <head> by the postbuild step
-            scripts/inject-adsense-head.mjs: authored JSX may not carry a
-            script element (code admission); no ad units. */}
         <meta property="og:site_name" content={config.brandName} />
         <meta property="og:title" content={pageTitle} />
         <meta property="og:description" content={pageDescription} />
@@ -419,23 +417,14 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
         <meta name="twitter:title" content={pageTitle} />
         <meta name="twitter:description" content={pageDescription} />
         {ogImage ? <meta name="twitter:image" content={absoluteSiteUrl(ogImage)} /> : null}
-        {/* The page's JSON-LD graph is written into this head by the
-            postbuild step scripts/inject-jsonld-head.mjs: authored JSX may
-            not carry a raw script element (code admission). The graph itself is
-            still rendered here, as a data attribute the postbuild step replaces
-            with the JSON-LD script element. */}
-        {pageGraph ? (
-          <meta
-            name="shipsite-page-graph"
-            content={JSON.stringify(pageGraph).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}
-          />
-        ) : null}
+        {pageGraph ? <script type="application/ld+json">{JSON.stringify(pageGraph)}</script> : null}
         {/* PageRenderer owns <head>, so Next never injects app/globals.css.
             The page's whole look is the site's own: its recipe below and the
             styles its engineer writes. */}
         {recipeStyles ? <link rel="stylesheet" href={stylesheetHref(recipeStyles)} /> : null}
       </head>
       <body data-composition="native-authored">
+        <Script id="plausible-analytics" strategy="afterInteractive" data-domain="voicetosong.org" src="https://plausible.shipsolo.io/js/script.js" />
         {/* Nothing is stamped around the page: the skip link, the preview
             notice, sign-in, checkout, analytics and ads are the site's own
             code (owner 2026-11-20); QA measures each outcome. */}

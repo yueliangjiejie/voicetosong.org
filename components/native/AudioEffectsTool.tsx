@@ -422,7 +422,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
             {mode !== "speed" ? <button type="button" onClick={resetSettings}>Reset effect settings</button> : null}
           </details>
           </fieldset>
-          <button className="effects-render" type="button" disabled={!file || busy || invalidFile || reading} onClick={runEffect}>
+          <button className="effects-render" type="button" data-tool-primary disabled={!file || busy || invalidFile || reading} onClick={runEffect}>
             {busy ? `${phase} · ${progress}%` : `Create ${format === "wav" ? "WAV" : "MP3"}`}
           </button>
           {busy ? <button type="button" onClick={cancel}>Cancel processing</button> : null}

@@ -4,7 +4,7 @@ import { audioStore } from "./audio.mjs";
 // the visitor's browser. Provider file_urls die after ~1h, so every artifact
 // lands in R2 as soon as it exists.
 import tiers from "./tiers.json" with { type: "json" };
-import { musicfyConfigured, musicfyKeyState, generateBacking, convertVoice, fetchAudio, listVoices } from "./musicfy.mjs";
+import { musicfyConfigured, generateBacking, convertVoice, fetchAudio, listVoices } from "./musicfy.mjs";
 import { STYLES } from "./styles.mjs";
 import { MAGENTA_TRIAL_MAX_SECONDS, generateMagentaBacking, magentaConfigured } from "./magenta.mjs";
 import {
@@ -148,7 +148,15 @@ function startBacking(env, job) {
     let bytes;
     try {
       if (magentaConfigured(env) && (job.voiceDuration ?? 5) <= MAGENTA_TRIAL_MAX_SECONDS) {
-        bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration: bridgeSeconds });
+        // The bridge mixes the visitor's own take under the instrumental it
+        // generates, so the take travels with the job: read it back from the
+        // store this job already has and hand it over base64-encoded.
+        const take = await audioStore(env).get(`jobs/${job.id}/voice`);
+        if (!take) throw Object.assign(new Error("voice_missing"), { code: "voice_missing" });
+        const takeBytes = new Uint8Array(await take.arrayBuffer());
+        let source = "";
+        for (let i = 0; i < takeBytes.length; i += 8192) source += btoa(String.fromCharCode(...takeBytes.subarray(i, i + 8192)));
+        bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration: bridgeSeconds, source });
         if (!bytes) throw new Error("backing_unavailable");
       } else {
         const url = await generateBacking(env, { style: job.style, duration: backingSeconds });
@@ -891,13 +899,14 @@ export async function handleApi(request, env, url, execCtx) {
       if (seg.length === 2 && seg[1] === "status" && request.method === "GET") {
         // "connected" only says a key is bound; "keyState" says whether the
         // engine accepted it, so a bound-but-rejected key is never reported
-        // as a working song engine.
+        // as a working song engine. Musicfy is disabled: source takes go to
+        // the self-hosted ACE-Step bridge when it is configured.
         const engine = magentaConfigured(env)
           ? "magenta"
           : musicfyConfigured(env)
             ? "musicfy"
             : null;
-        const keyState = engine === "musicfy" ? await musicfyKeyState(env) : engine === "magenta" ? "accepted" : "missing";
+        const keyState = engine === "magenta" ? "accepted" : "missing";
         return json({
           connected: Boolean(engine),
           engine,

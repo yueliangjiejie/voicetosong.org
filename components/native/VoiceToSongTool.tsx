@@ -473,9 +473,11 @@ export default function VoiceToSongTool({
   const [offlineSince, setOfflineSince] = useState<number | null>(null);
   const [retrying, setRetrying] = useState(false);
   const canDownload = me?.plan === "creator" || me?.plan === "studio";
-  const songLimit = me?.limits?.upload_length_seconds ?? 180;
+  // The free engine takes short takes only (28 s); an account can raise it.
+  const songLimit = me?.limits?.upload_length_seconds ?? 28;
   // Ceiling the server enforces on the decoded take (from /api/generate/status); 28 s on the short-window engine.
   const [takeLimit, setTakeLimit] = useState<number>(0);
+  const displayLimit = takeLimit > 0 ? Math.min(songLimit, takeLimit) : songLimit;
   const maxAudioSecondsRef = useRef(0);
   maxAudioSecondsRef.current = takeLimit;
 
@@ -723,8 +725,9 @@ export default function VoiceToSongTool({
     let alive = true;
     fetch("/api/generate/status")
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: { connected?: boolean } | null) => {
+      .then((j: { connected?: boolean; max_audio_seconds?: number } | null) => {
         if (!alive || !j || typeof j.connected !== "boolean") return;
+        if (typeof j.max_audio_seconds === "number") setTakeLimit(j.max_audio_seconds);
         setConnected(j.connected);
         if (!j.connected) {
           setBlocker("api_key_missing");
@@ -1478,8 +1481,8 @@ export default function VoiceToSongTool({
         </div>
         <p className="tool-limit" data-tool-limit="upload">
           {voice
-            ? strings.clipLimit(fmtTime(voice.seconds), `${Math.round(songLimit / 60)} minutes`)
-            : strings.uploadLimit(`${Math.round(songLimit / 60)} minutes`, songLimit > 180)}
+            ? strings.clipLimit(fmtTime(voice.seconds), displayLimit >= 60 ? `${Math.round(displayLimit / 60)} minutes` : `${displayLimit} seconds`)
+            : strings.uploadLimit(displayLimit >= 60 ? `${Math.round(displayLimit / 60)} minutes` : `${displayLimit} seconds`, displayLimit > 180)}
         </p>
         <details className="tool-more">
           <summary>{strings.moreOptions}</summary>

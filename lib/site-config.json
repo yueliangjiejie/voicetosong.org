@@ -11,7 +11,7 @@
       "path": "/",
       "contentKey": "home",
       "title": "Voice to Song AI: Turn Your Voice Into a Song Free",
-      "description": "Turn your voice into a song online: record or upload up to 3 minutes, pick a style, and hear your finished song mixed with a backing track. Free, no signup.",
+      "description": "Turn your voice into a song online: record or upload up to 28 seconds, pick a style, and hear your song mixed with a backing track. Free, no signup.",
       "index": true,
       "canonical": "/",
       "navLabel": "Make a song",
@@ -217,7 +217,7 @@
       "path": "/turn-your-voice-into-a-song/",
       "contentKey": "turn-your-voice-into-a-song",
       "title": "Turn Your Voice Into a Song: Step-by-Step Guide (Free)",
-      "description": "How to turn your voice into a song: record one take of up to 3 minutes, pick Pop, Ballad or EDM, and Voicetosong mixes your voice over a backing track. Free to try.",
+      "description": "How to turn your voice into a song: record one take of up to 28 seconds, pick Pop, Ballad or EDM, and Voicetosong mixes your voice over a backing track. Free to try.",
       "index": true,
       "canonical": "/turn-your-voice-into-a-song/",
       "navLabel": "Turn your voice into a song",
@@ -533,7 +533,7 @@
     "firstScreenBrief": "",
     "brandVoice": {
       "headline": "Turn Your Voice Into a Song",
-      "lede": "Hum a line, choose who sings it, and get a whole song back in minutes."
+      "lede": "Hum a line, choose who sings it, and get your take mixed with an AI arrangement back in minutes."
     },
     "signatureObject": "",
     "subjectInventory": []
@@ -1403,7 +1403,7 @@
     {
       "id": "voice-to-song",
       "title": "Voice to song",
-      "jtbd": "Generate one complete song that sings in the visitor's recorded or uploaded voice (up to 3 minutes), in the style they pick, and return it as a playable preview; MP3 downloads unlock only after the server verifies the plan.",
+      "jtbd": "Generate one song mix that sings in the visitor's recorded or uploaded voice (up to 28 seconds free), in the style they pick, and return it as a playable preview; MP3 downloads unlock only after the server verifies the plan.",
       "inputs": [
         {
           "id": "take",
@@ -1412,7 +1412,7 @@
           "required": true,
           "typical": {
             "kind": "speech",
-            "profile": "a 20–60 second phone voice memo as MP3, M4A or WAV, under 10 MB, never longer than 3 minutes"
+            "profile": "a 20–60 second phone voice memo as MP3, M4A or WAV, under 10 MB, never longer than 28 seconds"
           }
         },
         {
@@ -1567,7 +1567,7 @@
     "requiresCapability": true,
     "requiredCapabilityOperations": [],
     "toolPromises": [
-      "Generate one complete song that sings in the visitor's recorded or uploaded voice (up to 3 minutes), in the style they pick, and return it as a playable preview; MP3 downloads unlock only after the server verifies the plan."
+      "Generate one song mix that sings in the visitor's recorded or uploaded voice (up to 28 seconds free), in the style they pick, and return it as a playable preview; MP3 downloads unlock only after the server verifies the plan."
     ],
     "requiresAuth": true,
     "requiresBilling": false
