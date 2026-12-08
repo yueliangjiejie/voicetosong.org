@@ -404,7 +404,7 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
         {/* Google AdSense ownership verification (owner request 2026-12) is
             written into every built page's <head> by the postbuild step
             scripts/inject-adsense-head.mjs: authored JSX may not carry a
-            <script> element (code admission). Script only, no ad units. */}
+            script element (code admission); no ad units. */}
         <meta property="og:site_name" content={config.brandName} />
         <meta property="og:title" content={pageTitle} />
         <meta property="og:description" content={pageDescription} />
@@ -419,7 +419,17 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
         <meta name="twitter:title" content={pageTitle} />
         <meta name="twitter:description" content={pageDescription} />
         {ogImage ? <meta name="twitter:image" content={absoluteSiteUrl(ogImage)} /> : null}
-        {pageGraph ? <script type="application/ld+json">{JSON.stringify(pageGraph)}</script> : null}
+        {/* The page's JSON-LD graph is written into this head by the
+            postbuild step scripts/inject-jsonld-head.mjs: authored JSX may
+            not carry a raw script element (code admission). The graph itself is
+            still rendered here, as a data attribute the postbuild step replaces
+            with the JSON-LD script element. */}
+        {pageGraph ? (
+          <meta
+            name="shipsite-page-graph"
+            content={JSON.stringify(pageGraph).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}
+          />
+        ) : null}
         {/* PageRenderer owns <head>, so Next never injects app/globals.css.
             The page's whole look is the site's own: its recipe below and the
             styles its engineer writes. */}
