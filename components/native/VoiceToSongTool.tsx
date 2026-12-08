@@ -31,6 +31,36 @@ type Wait = {
   retry_now: boolean;
   message: string;
 };
+// The one job this device last started (kept across a refresh).
+const SAVED_JOB_KEY = "voicetosong.job";
+type SavedJob = { id: string; startedAt: number };
+const saveJob = (job: SavedJob) => {
+  try {
+    localStorage.setItem(SAVED_JOB_KEY, JSON.stringify({ ...job, at: Date.now() }));
+  } catch {
+    /* storage off: the job still runs, only the restore is lost */
+  }
+};
+const clearSavedJob = () => {
+  try {
+    localStorage.removeItem(SAVED_JOB_KEY);
+  } catch {
+    /* nothing to clear */
+  }
+};
+const loadSavedJob = (): SavedJob | null => {
+  try {
+    const raw = localStorage.getItem(SAVED_JOB_KEY);
+    if (!raw) return null;
+    const j = JSON.parse(raw) as SavedJob & { at?: number };
+    if (!j?.id || typeof j.id !== "string") return null;
+    // A job older than an hour is closed on the server; do not chase it.
+    if (!j.at || Date.now() - j.at > 60 * 60 * 1000) return null;
+    return { id: j.id, startedAt: j.startedAt || j.at };
+  } catch {
+    return null;
+  }
+};
 type JobView = {
   status: string;
   stage?: string;
@@ -250,6 +280,10 @@ export default function VoiceToSongTool({
   const [retrying, setRetrying] = useState(false);
   const canDownload = me?.plan === "creator" || me?.plan === "studio";
   const songLimit = me?.limits?.upload_length_seconds ?? 180;
+  // Ceiling the server enforces on the decoded take (from /api/generate/status); 28 s on the short-window engine.
+  const [takeLimit, setTakeLimit] = useState<number>(0);
+  const maxAudioSecondsRef = useRef(0);
+  maxAudioSecondsRef.current = takeLimit;
 
   useEffect(() => {
     let alive = true;
@@ -298,6 +332,10 @@ export default function VoiceToSongTool({
         if (file.size > 20 * 1024 * 1024) throw new Error("too-big");
         const buffer = await decodeAudio(file);
         if (buffer.duration < 1) throw new Error("too-short");
+        // Limit by the decoded take, not the file header (ACE-Step window: 28 s solo voice).
+        const maxTake = maxAudioSecondsRef.current;
+        if (maxTake && buffer.duration > maxTake) throw new Error("too-long-decoded");
+        reportEvent("upload", { tool: "voice-to-song", seconds: Math.round(buffer.duration), bytes: file.size });
         if (voiceUrlRef.current) URL.revokeObjectURL(voiceUrlRef.current);
         const url = URL.createObjectURL(file);
         voiceUrlRef.current = url;
@@ -312,11 +350,22 @@ export default function VoiceToSongTool({
       } catch (error) {
         reportEvent("task_error", {
           attempt_id: attemptId(),
-          reason: error instanceof Error && error.message === "too-big" ? "too_large" : "unsupported_format",
+          reason:
+            error instanceof Error && error.message === "too-big"
+              ? "too_large"
+              : error instanceof Error && error.message === "too-long-decoded"
+                ? "too_long"
+                : error instanceof Error && error.message === "too-short"
+                  ? "too_short"
+                  : "unsupported_format",
           operation: "upload",
         });
         setPhase("error");
-        setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.readErrorBody });
+        if (error instanceof Error && error.message === "too-long-decoded") {
+          setMsg({ kind: "error", title: strings.takeTooLongTitle, body: strings.takeTooLongBody });
+        } else {
+          setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.readErrorBody });
+        }
       } finally {
         setReading(false);
       }
@@ -367,14 +416,14 @@ export default function VoiceToSongTool({
       recordTimerRef.current = window.setInterval(() => {
         const secs = Math.round((Date.now() - startedAt) / 1000);
         setRecordSecs(secs);
-        if (secs >= songLimit) stopRecording();
+        if (secs >= (takeLimit > 0 ? Math.min(songLimit, takeLimit) : songLimit)) stopRecording();
       }, 500);
     } catch {
       recordingRequestRef.current = false;
       setPhase("error");
       setMsg({ kind: "error", title: strings.micDeniedTitle, body: strings.micDeniedBody });
     }
-  }, [strings, songLimit, stopRecording, acceptFile]);
+  }, [strings, takeLimit, stopRecording, acceptFile]);
 
   const readAllowance = (res: Response) => {
     const used = res.headers.get("X-Allowance-Used");
@@ -422,6 +471,7 @@ export default function VoiceToSongTool({
 
   const failFrom = (status: number, body: ApiErr) => {
     const err = String(body?.error ?? "");
+    clearSavedJob();
     setPhase("error");
     if (err === "api_key_missing") {
       setBlocker("api_key_missing");
@@ -535,6 +585,49 @@ export default function VoiceToSongTool({
     }
   };
 
+  // After a refresh, pick the job up again: the server still holds it.
+  useEffect(() => {
+    const saved = loadSavedJob();
+    if (!saved || !saved.id) return;
+    const ticket = { cancelled: false };
+    setJobId(saved.id);
+    jobIdRef.current = saved.id;
+    setPhase("working");
+    (async () => {
+      try {
+        const r = await fetch(`/api/generate/${saved.id}`);
+        const j = (await r.json().catch(() => ({}))) as JobView & ApiErr;
+        if (ticket.cancelled) return;
+        if (r.ok && j.result) finish(j.result);
+        else if (r.ok && j.status === "working") {
+          const v = await pollJob(saved.id, ticket, saved.startedAt || Date.now(), (w) =>
+            setPct((p) => (p >= 58 ? p : Math.min(55, 14 + w * 0.6))),
+          );
+          if (!ticket.cancelled && v) {
+            if (v.result) finish(v.result);
+            else if (v.status === "error") failFrom(500, { error: v.error || "provider_error" } as ApiErr);
+          }
+        } else if (r.ok && j.can_retry) {
+          clearSavedJob();
+          setPhase("error");
+          setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.resumeLostBody });
+        } else {
+          clearSavedJob();
+          setPhase("idle");
+          setMsg({ kind: "notice", title: strings.notConnectedTitle, body: strings.resumeLostBody });
+        }
+      } catch {
+        if (!ticket.cancelled) {
+          setOfflineSince((s) => s ?? Date.now());
+          setPhase("working");
+        }
+      }
+    })();
+    return () => {
+      ticket.cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // The visitor asks for the next try now instead of waiting for the timer.
   const retryNow = async () => {
     const id = jobIdRef.current;
@@ -552,6 +645,19 @@ export default function VoiceToSongTool({
     }
   };
 
+  const mixFactsRef = useRef({ voiceSeconds: 0, voiceRate: 0, backingSeconds: 0, backingRate: 0, lead: 0, style: "" });
+  const mixEventProps = () => {
+    const f = mixFactsRef.current;
+    const out: Record<string, string | number | boolean> = {
+      voice_seconds: Math.round(f.voiceSeconds * 10) / 10,
+      voice_rate: f.voiceRate,
+      backing_seconds: Math.round(f.backingSeconds * 10) / 10,
+      backing_rate: f.backingRate,
+      lead_ms: Math.round(f.lead * 1000),
+    };
+    if (f.style) out.style = f.style;
+    return out;
+  };
   const buildMix = async (
     id: string,
     songSeconds: number,
@@ -598,8 +704,27 @@ export default function VoiceToSongTool({
     backSrc.start(0);
     const mixed = await offline.startRendering();
     mixBufferRef.current = mixed;
+    mixFactsRef.current = {
+      voiceSeconds: voiceBuf.duration,
+      voiceRate: voiceBuf.sampleRate,
+      backingSeconds: backingBuf.duration,
+      backingRate: backingBuf.sampleRate,
+      lead,
+      style,
+    };
     onPct(62);
     return encodeMp3(mixed, onPct);
+  };
+  // Readable facts that explain an offset or noise in the mix, so a mix failure says why instead of a generic error.
+  const mixDiagnostics = () => {
+    const f = mixFactsRef.current;
+    const bits = [
+      `voice take ${f.voiceSeconds.toFixed(1)} s at ${f.voiceRate} Hz`,
+      `leading silence ${f.lead.toFixed(2)} s`,
+      `backing ${f.backingSeconds.toFixed(1)} s at ${f.backingRate} Hz`,
+    ];
+    if (f.style) bits.push(`style ${f.style}`);
+    return bits.join(", ");
   };
 
   const finish = (r: {
@@ -607,6 +732,7 @@ export default function VoiceToSongTool({
     duration_seconds: number;
     used?: { voice?: string; style?: string; voice_source?: string } | null;
   }) => {
+    clearSavedJob();
     setResult({ url: r.audio_url, seconds: r.duration_seconds, used: r.used ?? null });
     setSongDur(r.duration_seconds);
     setSongAt(0);
@@ -614,6 +740,7 @@ export default function VoiceToSongTool({
     setMsg(null);
     setPhase("success");
     reportEvent("task_complete", {
+      tool: "voice-to-song",
       attempt_id: attemptId(),
       song_id: jobIdRef.current ?? "",
       voice_choice: voiceChoiceLabel(),
@@ -656,6 +783,7 @@ export default function VoiceToSongTool({
     startCountRef.current += 1;
     startedAtRef.current = startedAt;
     reportEvent("task_start", {
+      tool: "voice-to-song",
       attempt_id: attemptId(),
       source: sourceRef.current,
       voice_choice: voiceChoiceLabel(),
@@ -677,8 +805,11 @@ export default function VoiceToSongTool({
       // working state has been visible for a beat.
       if (connected === false) {
         const again = await fetch("/api/generate/status", { cache: "no-store" })
-          .then((res) => (res.ok ? (res.json() as Promise<{ connected?: boolean }>) : null))
+          .then((res) =>
+            res.ok ? (res.json() as Promise<{ connected?: boolean; max_audio_seconds?: number }>) : null,
+          )
           .catch(() => null);
+        if (again && typeof again.max_audio_seconds === "number") setTakeLimit(again.max_audio_seconds);
         if (!again || again.connected === false) {
           reportEvent("task_error", { attempt_id: attemptId(), reason: "not_connected", operation: "preflight" });
           await holdBusy(pressedAt);
@@ -714,6 +845,8 @@ export default function VoiceToSongTool({
       setChipNow(1);
       setJobId(id);
       jobIdRef.current = id;
+      // The job is kept on this device, so a refresh or a bridge drop does not lose it.
+      saveJob({ id, startedAt: Date.now() });
       setWait(null);
       setOfflineSince(null);
       setPct(14);
@@ -755,13 +888,23 @@ export default function VoiceToSongTool({
         const reason =
           error instanceof Error && ["timeout", "status_unreachable", "backing-missing"].includes(error.message)
             ? error.message
-            : "provider_error";
-        reportEvent("task_error", { attempt_id: attemptId(), reason, operation: stepRef.current });
+            : stepRef.current === "mix"
+              ? "mix_failed"
+              : "provider_error";
+        reportEvent("task_error", {
+          attempt_id: attemptId(),
+          reason,
+          operation: stepRef.current,
+          tool: "voice-to-song",
+          ...(stepRef.current === "mix" ? { detail: mixDiagnostics() } : {}),
+        });
         await holdBusy(pressedAt);
         setPhase("error");
         setMsg(
           reason === "timeout"
             ? { kind: "error", title: strings.timeoutErrorTitle, body: strings.timeoutErrorBody, actions: "retry" }
+            : reason === "mix_failed"
+            ? { kind: "error", title: strings.mixErrorTitle, body: `${strings.mixErrorBody} ${mixDiagnostics()}.`, actions: "retry" }
             : { kind: "error", title: strings.providerErrorTitle, body: strings.providerErrorBody, actions: "retry" },
         );
       }
@@ -857,6 +1000,7 @@ export default function VoiceToSongTool({
     setMsg(null);
     setJobId(null);
     jobIdRef.current = null;
+    clearSavedJob();
     setChipNow(-1);
     setPct(0);
     setDl({ state: "locked" });

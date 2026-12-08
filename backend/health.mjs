@@ -59,7 +59,16 @@ export async function healthSummary(env, limit = 200) {
     .bind(since)
     .all()
     .catch(() => ({ results: [] }));
-  return { last_24h: counts.results ?? [], entries: rows.results ?? [] };
+  // The same counts over the last 7 days: errors, uploads, backing waits and
+  // finished tasks an owner asks about by week, not only by day.
+  const week = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
+  const weekCounts = await env.DB.prepare(
+    "SELECT kind, ok, reason, COUNT(*) AS n, AVG(latency_ms) AS avg_latency_ms FROM service_log WHERE ts >= ? GROUP BY kind, ok, reason",
+  )
+    .bind(week)
+    .all()
+    .catch(() => ({ results: [] }));
+  return { last_24h: counts.results ?? [], last_7d: weekCounts.results ?? [], entries: rows.results ?? [] };
 }
 
 // How long a visitor's song and take are kept when nobody deletes them.
