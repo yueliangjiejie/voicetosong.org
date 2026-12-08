@@ -441,10 +441,11 @@ export function localeNavMore(locale: SiteLocale): { label: string; href: string
 
 /**
  * Google AdSense ownership verification script (owner request, 2026-12).
- * Rendered server-side in the <head> of every page, preview and production
- * alike, exactly once per page: PageRenderer's head block and app/not-found.
+ * Put into the <head> of every built page, preview and production alike,
+ * exactly once per page, by scripts/inject-adsense-head.mjs (postbuild),
+ * reading site-config.json; not written in JSX (code admission refuses a
+ * <script> element there).
  * It verifies the site's ownership only: no ad units or <ins> tags are placed.
  * Its host is allowed by scripts/csp-script-hosts.mjs.
  */
-export const ADSENSE_VERIFICATION_SCRIPT =
-  "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9996546501696954";
+export const ADSENSE_VERIFICATION_SCRIPT = rawSiteConfig.adsenseVerificationScript;
