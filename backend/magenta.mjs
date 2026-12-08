@@ -4,14 +4,16 @@
 // edits): a loopback-only `ThreadingHTTPServer(("127.0.0.1", 8765))` that
 // serves `do_POST` for exactly `self.path == "/v1/backing"` and
 // `Authorization: Bearer ${MAGENTA_BRIDGE_TOKEN}` (any other path or token is a
-// 404). It reads a JSON body of at most 256 bytes: `id` matching
-// `[a-f0-9]{8,32}`, `style` one of its three style keys, and `duration` of the
-// Python type int in 5..30. It never reads the voice take: the site mixes the
-// visitor's own recording over the returned instrumental.
+// 404). It reads a JSON body of at most 20,000,000 bytes: `id` matching
+// `[a-f0-9]{8,32}`, `style` one of its three style keys, `duration` of the
+// Python type int in 5..30, and `source` — the visitor's own voice take,
+// base64-encoded, at most 14,000,000 bytes once decoded. It mixes that take
+// under the instrumental it generates and returns the mixed song.
 //
-// A 400 from it therefore means one of exactly four things (bad body size, bad
-// id, bad style, bad duration), and every one of them is derived in one place
-// below so a job that cannot satisfy the contract never reaches the bridge.
+// A 400 from it therefore means one of exactly five things (bad body size, bad
+// id, bad style, bad duration, bad or oversized source), and every one of them
+// is derived in one place below so a job that cannot satisfy the contract
+// never reaches the bridge.
 // The addressed URL is composed by joining the path onto the configured base
 // with URL semantics (not `new URL("/v1/backing", base)`, which drops a path
 // prefix such as a tunnel path and sends the POST to a URL the bridge answers
@@ -83,21 +85,31 @@ function bridgeStyle(style) {
   return BRIDGE_STYLE[key];
 }
 
-// The exact JSON body the bridge validates, as a string of well under 256 bytes.
-export function bridgeRequestBody({ id, style, duration }) {
-  const body = JSON.stringify({ id, style: bridgeStyle(style), duration: bridgeDuration(duration) });
-  if (new TextEncoder().encode(body).length > 256) throw new Error("magenta_bad_request");
+// The bridge accepts a decoded source of at most 14,000,000 bytes (14 MB);
+// base64 inflates it by 4/3, so the encoded form sent here must stay within
+// (14,000,000 + 2) / 3 * 4 bytes. Checked from the string length alone: the
+// caller hands in text, not bytes, and the padding is at most 2 characters.
+const SOURCE_MAX_DECODED = 14_000_000;
+const SOURCE_MAX_ENCODED = Math.ceil((SOURCE_MAX_DECODED + 2) / 3) * 4;
+
+// The exact JSON body the bridge validates, as a string of at most
+// 20,000,000 bytes including the base64 source take.
+export function bridgeRequestBody({ id, style, duration, source }) {
+  if (typeof source !== "string" || !source.length) throw Object.assign(new Error("magenta_bad_source"), { code: "magenta_bad_source" });
+  if (source.length > SOURCE_MAX_ENCODED) throw Object.assign(new Error("magenta_source_too_large"), { code: "magenta_source_too_large" });
+  const body = JSON.stringify({ id, style: bridgeStyle(style), duration: bridgeDuration(duration), source });
+  if (new TextEncoder().encode(body).length > 20_000_000) throw Object.assign(new Error("magenta_body_too_large"), { code: "magenta_body_too_large" });
   return body;
 }
 
 // Generate one instrumental backing on the trial bridge. 200 answers the MP3
 // bytes, 202 a kept wait (still generating), 503 a bridge that is full or
 // holds an error for this id, anything else a hard failure that fails closed.
-export async function generateMagentaBacking(env, { jobId, style, duration }, fetcher = fetch) {
+export async function generateMagentaBacking(env, { jobId, style, duration, source }, fetcher = fetch) {
   if (!magentaConfigured(env)) throw Object.assign(new Error("magenta_not_configured"), { code: "magenta_not_configured" });
   const id = await bridgeJobId(jobId);
   const url = bridgeUrl(env.MAGENTA_BACKING_URL);
-  const body = bridgeRequestBody({ id, style, duration });
+  const body = bridgeRequestBody({ id, style, duration, source });
   const res = await fetcher(url, {
     method: "POST",
     headers: {

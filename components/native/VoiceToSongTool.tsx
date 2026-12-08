@@ -125,141 +125,7 @@ function leadingSilence(buf: AudioBuffer): number {
   return 0;
 }
 
-// A take's real length, read from the container header itself. A browser's
-// decodeAudioData can report a fraction of a real file (a VBR MP3 with no
-// Xing/Info header, an estimate from the first frame), so the header is
-// measured first and wins when it disagrees with the decode.
-type HeaderLength = { seconds: number; format: "mp3" | "wav" };
-
-const MP3_BITRATES: Record<string, number[]> = {
-  "1-1": [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
-  "1-2": [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
-  "1-3": [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
-  "2-1": [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
-  "2-2": [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
-  "2-3": [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
-};
-const MP3_RATES: Record<number, number[]> = { 1: [44100, 48000, 32000], 2: [22050, 24000, 16000], 25: [11025, 12000, 8000] };
-
-function id3Length(bytes: Uint8Array, at: number): number {
-  if (bytes[at] !== 0x49 || bytes[at + 1] !== 0x44 || bytes[at + 2] !== 0x33) return 0;
-  const size = ((bytes[at + 6] & 0x7f) << 21) | ((bytes[at + 7] & 0x7f) << 14) | ((bytes[at + 8] & 0x7f) << 7) | (bytes[at + 9] & 0x7f);
-  const footer = bytes[at + 5] & 0x10 ? 10 : 0;
-  return 10 + size + footer;
-}
-
-// Walk every MPEG audio frame from the first frame to the end of the file.
-// Summing the real frames is exact for CBR and VBR alike (a Xing count is only
-// used when the frames do not add up, e.g. a file cut short).
-function mp3Seconds(bytes: Uint8Array, view: DataView): number | null {
-  let pos = 0;
-  for (let guard = 0; guard < 4; guard += 1) {
-    const tag = id3Length(bytes, pos);
-    if (!tag) break;
-    pos += tag;
-  }
-  // Find the first frame sync that a full, valid header stands behind.
-  const end = bytes.length;
-  let frames = 0;
-  let firstRate = 0;
-  let firstSpf = 0;
-  let xingFrames = 0;
-  while (pos + 4 <= end) {
-    if (bytes[pos] !== 0xff || (bytes[pos + 1] & 0xe0) !== 0xe0) {
-      pos += 1;
-      continue;
-    }
-    const versionBits = (bytes[pos + 1] >> 3) & 0x03; // 0 = 2.5, 2 = 2, 3 = 1
-    const layerBits = (bytes[pos + 1] >> 1) & 0x03; // 1 = III, 2 = II, 3 = I
-    const brIdx = (bytes[pos + 2] >> 4) & 0x0f;
-    const srIdx = (bytes[pos + 2] >> 2) & 0x03;
-    const pad = (bytes[pos + 2] >> 1) & 0x01;
-    const version = versionBits === 3 ? 1 : versionBits === 2 ? 2 : versionBits === 0 ? 25 : 0;
-    const layer = layerBits === 3 ? 1 : layerBits === 2 ? 2 : layerBits === 1 ? 3 : 0;
-    const rates = MP3_RATES[version];
-    const rates0 = rates?.[srIdx];
-    if (!version || !layer || !rates0 || brIdx === 0 || brIdx === 15 || srIdx === 3) {
-      pos += 1;
-      continue;
-    }
-    const table = MP3_BITRATES[`${version === 1 ? 1 : 2}-${layer}`];
-    const bitrate = table?.[brIdx];
-    if (!bitrate) {
-      pos += 1;
-      continue;
-    }
-    const spf = layer === 1 ? 384 : layer === 2 ? 1152 : version === 1 ? 1152 : 576;
-    const frameLen =
-      layer === 1
-        ? Math.floor((12 * bitrate * 1000) / rates0 + pad) * 4
-        : Math.floor((spf / 8) * ((bitrate * 1000) / rates0)) + pad;
-    if (frameLen < 8 || pos + frameLen > end) {
-      pos += 1;
-      continue;
-    }
-    if (frames === 0) {
-      firstRate = rates0;
-      firstSpf = spf;
-      // Xing/Info frame count: "Xing" or "Info" at 32/34/36 bytes into the frame.
-      for (const at of [36, 34, 32]) {
-        if (pos + at + 8 > end) continue;
-        const tag = String.fromCharCode(...bytes.subarray(pos + at, pos + at + 4));
-        if (tag !== "Xing" && tag !== "Info") continue;
-        const flags = view.getUint32(pos + at + 4, false);
-        if (flags & 0x0001) xingFrames = view.getUint32(pos + at + 8, false);
-        break;
-      }
-    }
-    frames += 1;
-    pos += frameLen;
-  }
-  if (!frames || !firstRate) return null;
-  const byFrames = (frames * firstSpf) / firstRate;
-  if (xingFrames > frames) {
-    return (xingFrames * firstSpf) / firstRate;
-  }
-  return byFrames;
-}
-
-function wavSeconds(bytes: Uint8Array, view: DataView): number | null {
-  if (String.fromCharCode(...bytes.subarray(0, 4)) !== "RIFF" || String.fromCharCode(...bytes.subarray(8, 12)) !== "WAVE") return null;
-  let pos = 12;
-  let byteRate = 0;
-  let dataSize = 0;
-  let factSamples = 0;
-  while (pos + 8 <= bytes.length) {
-    const id = String.fromCharCode(...bytes.subarray(pos, pos + 4));
-    const size = view.getUint32(pos + 4, true);
-    if (id === "fmt " && pos + 16 <= bytes.length) {
-      // fmt chunk body starts at pos + 8: channels @+10, sample rate @+12,
-      // byte rate @+16 (the field is at pos + 8 + 8, not pos + 16).
-      byteRate = view.getUint32(pos + 16, true) || (view.getUint32(pos + 12, true) * view.getUint16(pos + 10, true));
-    } else if (id === "fact" && pos + 12 <= bytes.length) {
-      factSamples = view.getUint32(pos + 8, true);
-    } else if (id === "data") {
-      // A streamed WAV announces 0xFFFFFFFF (or 0) for its data size: use what
-      // is actually in the file.
-      dataSize = size === 0 || size === 0xffffffff ? bytes.length - pos - 8 : Math.min(size, bytes.length - pos - 8);
-      break;
-    }
-    pos += 8 + size + (size % 2);
-  }
-  if (byteRate > 0 && dataSize > 0) return dataSize / byteRate;
-  return null;
-}
-
-// The length a visitor's file really has, from its header. Null when the
-// container is not one this reads (the decoded length is then the answer).
-export function headerSeconds(bytes: Uint8Array): HeaderLength | null {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const wav = wavSeconds(bytes, view);
-  if (wav != null && Number.isFinite(wav) && wav > 0) return { seconds: wav, format: "wav" };
-  const mp3 = mp3Seconds(bytes, view);
-  if (mp3 != null && Number.isFinite(mp3) && mp3 > 0) return { seconds: mp3, format: "mp3" };
-  return null;
-}
-
-async function decodeAudio(file: Blob): Promise<DecodedTake> {
+async function decodeAudio(file: Blob): Promise<AudioBuffer> {
   const Ctx =
     window.AudioContext ||
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -267,67 +133,10 @@ async function decodeAudio(file: Blob): Promise<DecodedTake> {
   const ctx = new Ctx();
   try {
     const data = await file.arrayBuffer();
-    const bytes = new Uint8Array(data);
-    const buffer = await ctx.decodeAudioData(data);
-    return withTakeSeconds(buffer, takeSeconds(bytes, buffer.duration));
+    return await ctx.decodeAudioData(data);
   } finally {
     void ctx.close();
   }
-}
-
-export type DecodedTake = AudioBuffer & { takeSeconds: number };
-
-// A decoder's number is kept only when the container agrees with it; otherwise
-// the header wins, so a take that is really 8 s is timed 8 s.
-function takeSeconds(bytes: Uint8Array, decoded: number): number {
-  let header: HeaderLength | null = null;
-  try {
-    header = headerSeconds(bytes);
-  } catch {
-    header = null;
-  }
-  if (!header) return decoded;
-  if (Number.isFinite(decoded) && decoded > 0 && Math.abs(header.seconds - decoded) <= 0.3) return decoded;
-  return header.seconds;
-}
-
-// The buffer the rest of the tool reads (waveform, mix, length) carries the
-// measured length: duration is made the take's length, and the sample data is
-// padded or cut to exactly that many samples so playback ends when the take ends.
-function withTakeSeconds(buffer: AudioBuffer, seconds: number): DecodedTake {
-  if (!Number.isFinite(seconds) || seconds <= 0) {
-    return Object.assign(buffer, { takeSeconds: buffer.duration }) as DecodedTake;
-  }
-  const frames = Math.round(seconds * buffer.sampleRate);
-  if (frames > buffer.length) {
-    const Ctx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    const ctx = new Ctx();
-    try {
-      const padded = ctx.createBuffer(buffer.numberOfChannels, frames, buffer.sampleRate);
-      for (let ch = 0; ch < buffer.numberOfChannels; ch += 1) padded.copyToChannel(buffer.getChannelData(ch), ch);
-      return Object.assign(padded, { takeSeconds: padded.duration }) as DecodedTake;
-    } finally {
-      void ctx.close();
-    }
-  }
-  if (frames < buffer.length) {
-    const Ctx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    const ctx = new Ctx();
-    try {
-      const cut = ctx.createBuffer(buffer.numberOfChannels, frames, buffer.sampleRate);
-      for (let ch = 0; ch < buffer.numberOfChannels; ch += 1) {
-        cut.copyToChannel(buffer.getChannelData(ch).slice(0, frames), ch);
-      }
-      return Object.assign(cut, { takeSeconds: cut.duration }) as DecodedTake;
-    } finally {
-      void ctx.close();
-    }
-  }
-  return Object.assign(buffer, { takeSeconds: buffer.duration }) as DecodedTake;
 }
 
 function floatToInt16(input: Float32Array): Int16Array {
@@ -455,9 +264,6 @@ export default function VoiceToSongTool({
   const attemptIdRef = useRef<string | null>(null);
   const startCountRef = useRef(0);
   const startedAtRef = useRef(0);
-  // The length the generate request actually carried, kept so the end-to-end
-  // event can show that it matched the take that was measured.
-  const songIdRequestSecondsRef = useRef(0);
   const sourceRef = useRef<"record" | "upload" | "example">("upload");
   // Which server step the current job is in, so an error names where it broke.
   const stepRef = useRef<string>("upload");
@@ -525,21 +331,18 @@ export default function VoiceToSongTool({
       try {
         if (file.size > 20 * 1024 * 1024) throw new Error("too-big");
         const buffer = await decodeAudio(file);
-        // The take's measured length (container header first, decoder second) is
-        // what the limit, the event and the generate request carry, so an 8 s
-        // MP3 is 8 s here rather than the decoder's fraction of it.
-        const takeLength = buffer.takeSeconds;
-        if (takeLength < 1) throw new Error("too-short");
+        if (buffer.duration < 1) throw new Error("too-short");
+        // Limit by the decoded take, not the file header (ACE-Step window: 28 s solo voice).
         const maxTake = maxAudioSecondsRef.current;
-        if (maxTake && takeLength > maxTake) throw new Error("too-long-decoded");
-        reportEvent("upload", { tool: "voice-to-song", seconds: Math.round(takeLength), bytes: file.size });
+        if (maxTake && buffer.duration > maxTake) throw new Error("too-long-decoded");
+        reportEvent("upload", { tool: "voice-to-song", seconds: Math.round(buffer.duration), bytes: file.size });
         if (voiceUrlRef.current) URL.revokeObjectURL(voiceUrlRef.current);
         const url = URL.createObjectURL(file);
         voiceUrlRef.current = url;
         setVoice({
           file,
           name: file.name,
-          seconds: takeLength,
+          seconds: buffer.duration,
           sizeMB: (file.size / 1048576).toFixed(1),
           url,
         });
@@ -868,13 +671,7 @@ export default function VoiceToSongTool({
       decodeAudio(await backingRes.blob()),
     ]);
     const sr = 44100;
-    // The take's measured length is the one the generate request carried, so the
-    // mix is cut to it rather than the decoder's fraction of the file.
-    const takeSec = voiceBuf.takeSeconds;
-    // The backing is only as long as the length the request carried, so it is the
-    // third bound; the voice start is clamped to the take itself.
-    const dur = Math.max(1, Math.min(takeSec, backingBuf.duration, songSeconds + 0.8));
-    let start = 0;
+    const dur = Math.max(1, Math.min(voiceBuf.duration, backingBuf.duration, songSeconds + 0.8));
     const offline = new OfflineAudioContext(2, Math.ceil(dur * sr), sr);
     const voiceSrc = offline.createBufferSource();
     voiceSrc.buffer = voiceBuf;
@@ -903,12 +700,12 @@ export default function VoiceToSongTool({
     backSrc.connect(backGain);
     backGain.connect(master);
     master.connect(offline.destination);
-    voiceSrc.start(0, lead, Math.max(0.1, takeSec - lead));
+    voiceSrc.start(0, lead, Math.max(0.1, voiceBuf.duration - lead));
     backSrc.start(0);
     const mixed = await offline.startRendering();
     mixBufferRef.current = mixed;
     mixFactsRef.current = {
-      voiceSeconds: takeSec,
+      voiceSeconds: voiceBuf.duration,
       voiceRate: voiceBuf.sampleRate,
       backingSeconds: backingBuf.duration,
       backingRate: backingBuf.sampleRate,
@@ -954,23 +751,6 @@ export default function VoiceToSongTool({
       style_id: style,
       render_seconds: Math.max(0, Math.round((Date.now() - startedAtRef.current) / 1000)),
     });
-    // The whole loop, proved on this run: the take that was uploaded, the length
-    // the generate request carried, and the mix the visitor can play. Emitted only
-    // when the backing returned and the browser actually mixed the result.
-    const mixed = mixFactsRef.current;
-    if (r.audio_url && mixed) {
-      reportEvent("song_e2e_success", {
-        tool: "voice-to-song",
-        song_id: jobIdRef.current ?? "",
-        style,
-        voice_source: sourceRef.current,
-        taking_seconds: Math.round(mixed.voiceSeconds * 100) / 100,
-        request_seconds: songIdRequestSecondsRef.current,
-        backing_seconds: Math.round(mixed.backingSeconds * 100) / 100,
-        mix_seconds: Math.round((mixBufferRef.current?.duration ?? 0) * 100) / 100,
-        result_seconds: r.duration_seconds,
-      });
-    }
     setDl({ state: "locked" });
     const mixedBuf = mixBufferRef.current;
     if (mixedBuf) {
@@ -1017,10 +797,7 @@ export default function VoiceToSongTool({
     setChipNow(0);
     setElapsed(0);
     const tick = window.setInterval(() => setElapsed(Math.round((Date.now() - startedAt) / 1000)), 1000);
-    // The request carries the take's own measured length (to a tenth of a second),
-    // never a whole-second rounding of it: the Worker clamps the backing and the
-    // mix to the duration it is sent, so 8.4 s must be sent as 8.4, not 8.
-    const songSeconds = Math.min(Math.round(voice.seconds * 10) / 10, songLimit);
+    const songSeconds = Math.min(Math.round(voice.seconds), songLimit);
     try {
       // The engine may have been connected after this page loaded, so a press
       // asks it once more before spending the visitor's take on an upload. If it
@@ -1053,7 +830,6 @@ export default function VoiceToSongTool({
       fd.append("style", style);
       fd.append("voice", voiceChoice);
       fd.append("duration", String(songSeconds));
-      songIdRequestSecondsRef.current = songSeconds;
       if (planCode.trim()) fd.append("plan_code", planCode.trim());
       const res = await fetch("/api/generate", { method: "POST", body: fd });
       const body = (await res.json().catch(() => ({}))) as ApiErr & { job?: { id?: string } };
@@ -1243,14 +1019,11 @@ export default function VoiceToSongTool({
   const loadDemoFile = async () => {
     setMsg(null);
     try {
-      // A real 8.000 s, 16 kHz mono take converted from the source recording with
-      // ffmpeg (scripts/make-sample-wav.mjs), so the sample's measured length is
-      // the length the generate request carries.
-      const res = await fetch("/sounds/sample-voice-8s.wav");
+      const res = await fetch("/sounds/sample-voice.mp3");
       if (!res.ok) throw new Error("demo");
       const blob = await res.blob();
       sourceRef.current = "example";
-      await acceptFile(new File([blob], "sample-voice-8s.wav", { type: "audio/wav" }));
+      await acceptFile(new File([blob], "librivox-gettysburg-address.mp3", { type: "audio/mpeg" }));
     } catch {
       setPhase("error");
       setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.readErrorBody });

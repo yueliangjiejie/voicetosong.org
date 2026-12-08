@@ -2,7 +2,7 @@
   "title": "A Song Made With Voicetosong",
   "description": "A shared Voicetosong song: whose voice it was made with, the style, and how it plays for anyone holding the link, with no account or sign-in needed.",
   "h1": "A Shared Song Made With Voicetosong",
-  "heroText": "Someone made this song in their own voice, or in one of the library's built-in synthetic voice styles, in this style, and chose to share the link. Press play to hear it; no account or sign-in is needed to listen.",
+  "heroText": "Someone made this song in their own voice, or in one of the labelled voices from the library, in this style, and chose to share the link. Press play to hear it; no account or sign-in is needed to listen.",
   "ctas": [
     {
       "label": "Make a song in your own voice",
@@ -18,7 +18,7 @@
       "items": [
         {
           "title": "The voice",
-          "body": "A song marked as my voice is the singer in the card maker's own voice, recorded and sent to Voicetosong's server. A built-in library voice is a synthetic voice style: Cartoon, Monster and Crooner are built-in synthetic voice styles of unspecified, non-real characters. They are not impersonations of public figures or comedy figures, and not recordings supplied or endorsed by any such person. A catalogue voice is listed by its provider-stated source and is subject to the provider's stated terms."
+          "body": "A song marked as my voice uses the creator's uploaded or recorded voice. Cartoon, Monster and Crooner are built-in synthetic styles, not impersonations or recordings of named people. A library selection displays its source and licence."
         },
         {
           "title": "The style",
