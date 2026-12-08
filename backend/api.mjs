@@ -136,6 +136,10 @@ function startBacking(env, job) {
   if (inflight.has(key)) return inflight.get(key);
   const p = (async () => {
     const backingSeconds = Math.max(10, Math.ceil((job.voiceDuration ?? 30) + 2));
+    // The trial bridge takes an integer 5..30 s (scripts/magenta-backing-server.py
+    // rejects anything else with a 400). The take's own length is the fit; only a
+    // take below the bridge's floor is padded up to 5 s.
+    const bridgeSeconds = Math.min(MAGENTA_TRIAL_MAX_SECONDS, Math.max(5, Math.ceil(job.voiceDuration || 5)));
     // Trial backing behind an authenticated bridge. Only short takes qualify;
     // anything longer, or any take when the bridge is not configured, uses the
     // provider exactly as before. A bridge that fails or accepts without
@@ -143,8 +147,8 @@ function startBacking(env, job) {
     const t0 = Date.now();
     let bytes;
     try {
-      if (magentaConfigured(env) && backingSeconds <= MAGENTA_TRIAL_MAX_SECONDS) {
-        bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration: backingSeconds });
+      if (magentaConfigured(env) && (job.voiceDuration ?? 5) <= MAGENTA_TRIAL_MAX_SECONDS) {
+        bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration: bridgeSeconds });
         if (!bytes) throw new Error("backing_unavailable");
       } else {
         const url = await generateBacking(env, { style: job.style, duration: backingSeconds });
@@ -351,7 +355,7 @@ async function restartIfNeeded(env, job, execCtx) {
   }
   // A short backing on the trial bridge is polled again sooner than a provider
   // job; every other stage keeps its own timing.
-  const shortMagentaBacking = magentaConfigured(env) && job.stage === "backing_pending" && (job.duration_seconds ?? 30) + 2 <= MAGENTA_TRIAL_MAX_SECONDS;
+  const shortMagentaBacking = magentaConfigured(env) && job.stage === "backing_pending" && (job.duration_seconds ?? job.voiceDuration ?? 5) <= MAGENTA_TRIAL_MAX_SECONDS;
   const stale = job.stage === "backing_pending" ? ageMs > (shortMagentaBacking ? 5000 : 45000) : job.stage === "converting_pending" ? ageMs > 45000 : false;
   // The whole job has a wall-clock deadline: after it the visitor gets a
   // plain error to retry from, never a silent stall.
@@ -374,6 +378,9 @@ async function restartIfNeeded(env, job, execCtx) {
   // detached work when the isolate recycles, which is what left jobs stuck.
   let step;
   if (job.stage === "backing_pending") {
+    // A backing step that died (no kept wait, no bytes) is relaunched with the
+    // same take length the first attempt used.
+    step = startBacking(env, { id: job.id, style: job.style, voiceDuration: job.duration_seconds ?? job.voiceDuration ?? 5 });
   } else if (job.stage === "converting_pending") {
     step = startConvert(env, { id: job.id, style: job.style, voiceId: job.voice?.startsWith("lib:") ? job.voice.slice(4) : "" });
   }
