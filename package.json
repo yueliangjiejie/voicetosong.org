@@ -11,7 +11,7 @@
     "prebuild": "node scripts/prepare-speed-runtime.mjs && node scripts/copy-pdf-assets.mjs && node scripts/prepare-media-assets.mjs && node scripts/optimize-images.mjs && node scripts/emit-static-assets.mjs",
     "build": "next build --webpack",
     "test": "node --test checks/*.test.mjs",
-    "postbuild": "node scripts/flatten-rsc-payloads.mjs && node scripts/inject-adsense-head.mjs && node scripts/generate-csp-manifest.mjs && node scripts/emit-indexnow-key.mjs",
+    "postbuild": "node scripts/flatten-rsc-payloads.mjs && node scripts/inject-adsense-head.mjs && node scripts/inject-jsonld-head.mjs && node scripts/generate-csp-manifest.mjs && node scripts/emit-indexnow-key.mjs",
     "deploy": "npm run build && wrangler deploy --env production",
     "cf-build": "npm run build",
     "cf-preview": "npm run build && wrangler dev --env preview"
