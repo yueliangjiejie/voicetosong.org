@@ -74,7 +74,19 @@ export default function NotFound() {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         {/* A 404 is never indexable; links on it still are. */}
         <meta name="robots" content="noindex, follow" />
+        {/* The site's own icon set (source commit fb334cf), the same links
+            PageRenderer writes: browsers and home-screen installs ask for the
+            webmanifest and the apple-touch icon on every page. */}
+        <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
+        <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+        <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
+        <link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png" />
+        <link rel="icon" href="/favicon-192.png" sizes="192x192" type="image/png" />
+        <link rel="icon" href="/favicon-512.png" sizes="512x512" type="image/png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+        <link rel="manifest" href="/site.webmanifest" />
         {/* Next serializes this tree into every page's React data, so the
             recipe is linked as the same cached file PageRenderer links
             (Beat Maker, 2026-11-18). The page's look is the site's: the

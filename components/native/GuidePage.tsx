@@ -47,8 +47,8 @@ function Guide({ content }: { content: PageContent }) {
             <section className="guide-back" id="back-to-the-tool">
               <h2>Make your own song</h2>
               <p>
-                The tool is one page: record a line or upload a take, pick a style and get a
-                finished song with your voice in it.
+                The tool is one page: record a line or upload a take of up to 30 seconds, pick a
+                style and get a song clip, your original recording mixed with the AI arrangement.
               </p>
               <p>
                 <Link className="btn btn--primary" href="/">

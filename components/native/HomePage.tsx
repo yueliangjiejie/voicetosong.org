@@ -232,7 +232,7 @@ export default function HomePage({ content }: { content: PageContent }) {
                         <Link href="/voices/">The voice library and its licences</Link>
                       </li>
                       <li>
-                        <Link href="/usage-rights/">What a finished song may be used for</Link>
+                        <Link href="/usage-rights/">What you may do with the song clip you get</Link>
                       </li>
                       <li>
                         <Link href="/about/">Who runs the studio</Link>

@@ -257,7 +257,7 @@ const en: UiStrings = {
     source === "voice library" ? `${style}, sung in the ${voice} voice from the voice library.` : `${style}, sung in ${voice}.`,
   ownVoiceShort: "your own voice",
 
-  idleHint: "Your finished song plays here.",
+  idleHint: "Your song clip plays here: your recording mixed with the arrangement.",
   needVoice: "No voice yet. Record or upload yours to start.",
   needVoiceBody: "Record a line below, or drop a voice file, then press Make my song.",
   notConnectedTitle: "Arrangement engine in maintenance",

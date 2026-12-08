@@ -216,6 +216,8 @@ async function startConvert(env, job) {
   const key = `convert:${job.id}`;
   if (inflight.has(key)) return inflight.get(key);
   const p = (async () => {
+    const unavailable = () => Object.assign(new Error("backing_unavailable"), { status: 503 });
+    if (!musicfyConfigured(env) || !magentaConfigured(env)) throw unavailable();
     const obj = await audioStore(env).get(`jobs/${job.id}/mix.mp3`);
     if (!obj) throw new Error("mix_missing");
     const blob = new Blob([await obj.arrayBuffer()], { type: "audio/mpeg" });
@@ -236,7 +238,7 @@ async function startConvert(env, job) {
       await recordHealth(env, { kind: "generation", ok: false, reason, jobId: job.id, detail: "convert" });
       await recordEvent(env, "task_error", "/", { job_id: job.id, reason, operation: "convert" });
       await env.DB.prepare("UPDATE jobs SET status = 'error', error = ? WHERE id = ? AND stage = 'converting_pending'")
-        .bind(String(err?.message ?? "generation_failed").slice(0, 200), job.id)
+        .bind(err?.status === 503 ? "service_unavailable" : String(err?.message ?? "generation_failed").slice(0, 200), job.id)
         .run();
     })
     .finally(() => inflight.delete(key));
