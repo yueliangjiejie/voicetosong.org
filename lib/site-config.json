@@ -10,8 +10,8 @@
     {
       "path": "/",
       "contentKey": "home",
-      "title": "Voice to Song: Turn Your Voice Into a Song Free — Voicetosong",
-      "description": "Record your own voice for up to 3 minutes and get a finished song in the style you pick. One song free every day, no signup — preview free, MP3 on a paid plan.",
+      "title": "Voice to Song AI: Turn Your Voice Into a Song Free",
+      "description": "Turn your voice into a song online: record or upload up to 3 minutes, pick a style, and hear your finished song mixed with a backing track. Free, no signup.",
       "index": true,
       "canonical": "/",
       "navLabel": "Make a song",
@@ -43,12 +43,12 @@
       "copyContractRef": "copy:49e51ce3488fb4db20762e73130f87f3051e45ac3a8cdadf3c2672a97f4309e1",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-02"
+      "lastModified": "2026-12-08"
     },
     {
       "path": "/pricing/",
       "contentKey": "pricing",
-      "title": "Voicetosong Pricing: Free Song a Day, Paid Plans Coming Soon",
+      "title": "Voicetosong Pricing: Free Plan, Creator and Studio Plans",
       "description": "One song a day free, no signup: the complete song, unwatermarked, with a share link. Creator and Studio plans with MP3 download and commercial use are coming soon.",
       "index": true,
       "canonical": "/pricing/",
@@ -72,7 +72,7 @@
       "copyContractRef": "copy:49acaee9caadf4ca145c2cc23a69d5567f6595a7b013b97e5d91bc61f14588c5",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-11-30"
+      "lastModified": "2026-12-08"
     },
     {
       "path": "/contact/",
@@ -216,8 +216,8 @@
     {
       "path": "/turn-your-voice-into-a-song/",
       "contentKey": "turn-your-voice-into-a-song",
-      "title": "Turn Your Voice Into a Song: Record, Pick a Style, Download",
-      "description": "How Voicetosong turns a three-minute voice recording into a finished song: what to record, the three styles, what the mix contains, and when MP3 downloads start.",
+      "title": "Turn Your Voice Into a Song: Step-by-Step Guide (Free)",
+      "description": "How to turn your voice into a song: record one take of up to 3 minutes, pick Pop, Ballad or EDM, and Voicetosong mixes your voice over a backing track. Free to try.",
       "index": true,
       "canonical": "/turn-your-voice-into-a-song/",
       "navLabel": "Turn your voice into a song",
@@ -239,7 +239,7 @@
       "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-11-30"
+      "lastModified": "2026-12-08"
     },
     {
       "path": "/ai-song-cover-generator/",
@@ -300,8 +300,8 @@
     {
       "path": "/usage-rights/",
       "contentKey": "usage-rights",
-      "title": "Usage Rights: What You Can Do With a Song Made on Voicetosong",
-      "description": "What the free plan allows, what a Creator or Studio commercial licence adds, who owns the voice you recorded, and how share links work.",
+      "title": "Are AI Song Covers Legal? Usage Rights for Songs Made on Voicetosong",
+      "description": "Are AI song covers legal? What the free plan allows, what a Creator or Studio commercial licence adds, who owns the voice you recorded, and how share links work.",
       "index": true,
       "canonical": "/usage-rights/",
       "navLabel": "Usage rights",
@@ -323,7 +323,7 @@
       "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-11-30"
+      "lastModified": "2026-12-08"
     },
     {
       "path": "/about/",
