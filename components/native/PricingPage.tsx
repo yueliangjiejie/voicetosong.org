@@ -19,7 +19,7 @@ const PLANS: Plan[] = [
   {
     id: "free",
     name: "Free",
-    features: ["One song a day, no account", "Your take mixed with the full arrangement, unwatermarked", "One share link per song"],
+    features: ["One song a day, no account", "The complete song, unwatermarked", "One share link per song"],
   },
   {
     id: "creator",
