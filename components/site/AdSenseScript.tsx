@@ -7,7 +7,7 @@ import { useEffect } from "react";
 // async, crossOrigin="anonymous" — on every page's <head>, preview and
 // production alike.
 //
-// Authored JSX may not carry a <script> element (code admission), so the tag is
+// Authored JSX may not carry a script element element (code admission), so the tag is
 // created once by this component: document.createElement("script"), appended to
 // document.head, and reused when it already exists, so client-side navigation
 // never leaves a second copy. The static-export HTML also carries exactly one

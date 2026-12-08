@@ -86,7 +86,7 @@ export default function NotFound() {
             this route renders its own <html>/<head>, so the client component
             appends the one element to document.head after mount, and
             scripts/inject-adsense-head.mjs already wrote it into the built
-            head of this page. No <script> element is written in this JSX. */}
+            head of this page. No raw script element is written in this JSX. */}
         <AdSenseScript />
         {/* A starter 404 with the site's language: its skip link and its look are the site's to add.
             The brand link sits in a header, so a visitor can go on from it (shared/not-found-page.ts). */}
