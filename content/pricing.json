@@ -1,6 +1,6 @@
 {
   "title": "Voicetosong Pricing: One Free Song a Day",
-  "description": "One song a day free, no signup: the complete song, unwatermarked, with a share link. The paid song plans and Audio Tools PRO are coming soon; nothing is charged today.",
+  "description": "One mix a day free, no signup: your recording and the AI arrangement together, unwatermarked, with a share link. The paid song plans and Audio Tools PRO are coming soon; nothing is charged today.",
   "h1": "Voicetosong pricing",
   "heroText": "For people who make songs with their voice. Today one song a day is free and needs no account. The paid plans below are coming soon, so nothing can be bought yet.",
   "ctas": [],
@@ -72,17 +72,17 @@
           {
             "cells": [
               "Voice upload length",
-              "Up to 3 minutes",
-              "Planned: up to 3 minutes",
-              "Planned: up to 8 minutes"
+              "Up to 30 seconds",
+              "Planned: longer uploads",
+              "Planned: longer uploads"
             ]
           },
           {
             "cells": [
               "Song you hear",
-              "The complete song, unwatermarked",
-              "The complete song, unwatermarked",
-              "The complete song, unwatermarked"
+              "Your recording mixed with the arrangement, unwatermarked",
+              "Your recording mixed with the arrangement, unwatermarked",
+              "Your recording mixed with the arrangement, unwatermarked"
             ]
           },
           {
@@ -172,7 +172,7 @@
     "@context": "https://schema.org",
     "@type": "Product",
     "name": "Voicetosong",
-    "description": "Turn a recorded or uploaded voice into a finished song.",
+    "description": "Turn a recorded or uploaded voice into a song clip.",
     "image": "https://site.example/images/voicetosong-share-card.png",
     "brand": {
       "@type": "Brand",

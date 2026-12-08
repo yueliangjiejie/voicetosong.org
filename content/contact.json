@@ -18,7 +18,7 @@
       "items": [
         {
           "title": "A song that came out wrong",
-          "body": "Send the voice input you used: whether you recorded it or uploaded it, and under three minutes of audio. Name the style you picked (Pop, Ballad or EDM), the voice option, and the result you expected."
+          "body": "Send the voice input you used: whether you recorded it or uploaded it, and under 30 seconds of audio. Name the style you picked (Pop, Ballad or EDM), the voice option, and the result you expected."
         },
         {
           "title": "A voice that seems mislabeled",
@@ -45,7 +45,7 @@
         },
         {
           "title": "Did the audio end too soon?",
-          "body": "Recordings and uploads are cut at your plan's limit: three minutes on Free and Creator, eight on Studio. A longer file can still produce a song, but the part past the cut is not used."
+          "body": "Recordings and uploads are accepted up to 30 seconds. A longer request is rejected rather than cut, so re-upload a short take."
         },
         {
           "title": "Is the download missing?",

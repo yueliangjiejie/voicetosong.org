@@ -1,13 +1,13 @@
 {
   "title": "Turn Your Voice Into a Song: Step-by-Step Guide (Free)",
-  "description": "How to turn your voice into a song: record one take of up to 3 minutes, pick Pop, Ballad or EDM, and Voicetosong mixes your voice over a backing track. Free to try.",
+  "description": "How to turn your voice into a song: record one take of up to 30 seconds, pick Pop, Ballad or EDM, and Voicetosong mixes your recording with an AI arrangement. Free to try.",
   "h1": "Turn your voice into a song",
-  "heroText": "Sing or speak for up to three minutes, choose a style, and Voicetosong builds a backing track around the take and mixes the two together. No instrument, no editing, no session musician.",
+  "heroText": "Sing or speak for up to 30 seconds, choose a style, and Voicetosong writes an arrangement around the take and mixes the two together in your browser. No instrument, no editing, no session musician.",
   "sections": [
     {
       "id": "what-you-need",
       "title": "What you need",
-      "body": "A phone, a laptop or a USB microphone, and a room without a fan or a television in it. Record straight into the page or upload a file you already have: MP3, WAV and M4A all work. A take is capped at three minutes on the free plan and on Creator, and at eight minutes on Studio, because that is the length the backing track is written to."
+      "body": "A phone, a laptop or a USB microphone, and a room without a fan or a television in it. Record straight into the page or upload a file you already have: MP3, WAV and M4A all work. A take is capped at 30 seconds today, because that is the length the arrangement is written to; longer uploads for paid plans are only planned."
     },
     {
       "id": "the-steps",
@@ -27,7 +27,7 @@
     {
       "id": "where-to-go-next",
       "title": "Where to go next",
-      "body": "Read what the licensed voices are and how each one is credited, what you may do with a finished song on a free and a paid plan, and how an AI song cover differs from a voice conversion."
+      "body": "Read what the licensed voices are and how each one is credited, what you may do with a song clip on a free and a paid plan, and how an AI song cover differs from a voice conversion."
     }
   ]
 }

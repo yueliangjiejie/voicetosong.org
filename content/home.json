@@ -1,8 +1,8 @@
 {
   "title": "Voice to Song AI: Turn Your Voice Into a Song Free",
-  "description": "Turn your voice into a song online: record or upload up to 3 minutes, pick a style, and hear your finished song mixed with a backing track. Free, no signup.",
+  "description": "Record a short voice line of up to 30 seconds, pick a style, and hear your original recording mixed with a self-hosted AI arrangement. Free, no signup.",
   "h1": "Voicetosong: Turn Your Voice Into a Song",
-  "heroText": "Record a line, hum a melody or upload a voice memo, pick Pop, Ballad or EDM, and Voicetosong returns one finished song that sings in your voice — a voice to song in one take. Your first song each day costs nothing and needs no signup, and you hear the whole thing before anyone asks you for anything.",
+  "heroText": "Record a short line, hum a melody or upload a voice memo of up to 30 seconds, pick Pop, Ballad or EDM, and Voicetosong arranges a backing track around your take. Your browser then mixes your original recording with that arrangement, so what you hear is your own voice on top of a new backing — one take, one clip. Your first song each day costs nothing and needs no signup.",
   "ctas": [
     {
       "label": "Record my voice",
@@ -19,11 +19,11 @@
     {
       "id": "how-it-works",
       "title": "How the voice to song tool works",
-      "body": "Six steps from a recording to a song you can send, on a take of up to 3 minutes.",
+      "body": "Six steps from a short recording to a mix you can share.",
       "items": [
         {
           "title": "One song, not a credit",
-          "body": "The free run gives you a whole song, intro to end, not a shortened clip to judge."
+          "body": "The free run gives you the full mix of your own recording and the arrangement, both parts audible from the first listen."
         },
         {
           "title": "No signup on the first visit",
@@ -49,7 +49,7 @@
         },
         {
           "title": "Listen, then share or download",
-          "body": "The finished song plays in full on the result page, free on any plan — no account, no app, no download. Press share and you get a read-only link to the song's own page, so you can send your song to whoever should hear it."
+          "body": "The song clip plays in full on the result page, free on any plan — no account, no app, no download. Press share and you get a read-only link to the song's own page, so you can send your song to whoever should hear it."
         },
         {
           "title": "Take the MP3 after checkout",
@@ -72,7 +72,7 @@
         },
         {
           "title": "Where your recording goes",
-          "body": "A take of up to 3 minutes is uploaded to our server to make the song and kept there until you delete it. [The privacy policy](/privacy/) says how long it is kept and how to delete it, and [the terms](/terms/) set the licence for what you make."
+          "body": "A recording of up to 30 seconds is uploaded to our server to make the arrangement and kept there until you delete it. [The privacy policy](/privacy/) says how long it is kept and how to delete it, and [the terms](/terms/) set the licence for what you make."
         },
         {
           "title": "Every plan has a ceiling",
@@ -96,7 +96,7 @@
       "answer": "No. The style sets the beat and instruments, but the vocal stays the one you picked: your own recording, or a library voice. There is no option to swap in a named artist, which is why this song cover generator can stay open to anyone."
     },
     {
-      "question": "Where does the finished song go after I listen?",
+      "question": "Where does the song clip go after I listen?",
       "answer": "It waits in your history, and you can send its read-only link straight to a friend. The MP3 is a separate file you take once a Creator or Studio plan is active, which keeps the commercial-use copy you post covered. A cover image for it is drawn in [the song cover guide](/ai-song-cover-generator/)."
     },
     {
@@ -109,7 +109,7 @@
     },
     {
       "question": "How does a song I send to a friend open?",
-      "answer": "Every song gets a read-only link, free on any plan. The player loads the finished song, and the listener needs no account, no app and no download. The page is marked as made with Voicetosong, so nobody mistakes it for a released record."
+      "answer": "Every song gets a read-only link, free on any plan. The player loads the song clip, and the listener needs no account, no app and no download. The page is marked as made with Voicetosong, so nobody mistakes it for a released record."
     },
     {
       "question": "My song came out wrong — who do I tell?",
@@ -162,7 +162,7 @@
           },
           {
             "@type": "Question",
-            "name": "Where does the finished song go after I listen?",
+            "name": "Where does the song clip go after I listen?",
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "It waits in your history, and you can send its read-only link straight to a friend. The MP3 is a separate file you take once a Creator or Studio plan is active."

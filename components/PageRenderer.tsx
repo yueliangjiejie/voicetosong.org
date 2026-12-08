@@ -390,8 +390,15 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
         <link rel="canonical" href={canonical} />
         {alternates.map((alt) => <link key={alt.hrefLang} rel="alternate" hrefLang={alt.hrefLang} href={alt.href} />)}
         <meta name="robots" content={preview ? "noindex, nofollow" : route.index ? "index, follow" : "noindex, follow"} />
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="icon" href="/favicon.ico?v=20261208" sizes="16x16 32x32 48x48" />
+        <link rel="icon" href="/favicon.svg?v=20261208" type="image/svg+xml" />
+        <link rel="icon" href="/favicon-16.png?v=20261208" type="image/png" sizes="16x16" />
+        <link rel="icon" href="/favicon-32.png?v=20261208" type="image/png" sizes="32x32" />
+        <link rel="icon" href="/favicon-48.png?v=20261208" type="image/png" sizes="48x48" />
+        <link rel="icon" href="/favicon-96.png?v=20261208" type="image/png" sizes="96x96" />
+        <link rel="icon" href="/favicon-192.png?v=20261208" type="image/png" sizes="192x192" />
+        <link rel="icon" href="/favicon-512.png?v=20261208" type="image/png" sizes="512x512" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261208" sizes="180x180" />
         <link rel="manifest" href="/site.webmanifest" />
         <meta name="theme-color" content={v?.colors?.background ?? "#0f141a"} />
         {fontLinks.length ? <link rel="preconnect" href="https://fonts.googleapis.com" /> : null}

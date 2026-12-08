@@ -1,6 +1,6 @@
 {
   "title": "Voicetosong — turn your voice into a song",
-  "description": "Record or upload your voice, pick a voice and a style, and get a finished song you can play and share. First song free, no sign-up.",
+  "description": "Record or upload your voice, pick a voice and a style, and get a song clip you can play and share. First song free, no sign-up.",
   "brandName": "Voicetosong",
   "domain": "voicetosong.shipsite-preview.dev",
   "contactEmail": "hello@voicetosong.org",
@@ -11,7 +11,7 @@
       "path": "/",
       "contentKey": "home",
       "title": "Voice to Song AI: Turn Your Voice Into a Song Free",
-      "description": "Turn your voice into a song online: record or upload up to 3 minutes, pick a style, and hear your finished song mixed with a backing track. Free, no signup.",
+      "description": "Turn your voice into a song online: record or upload a short take of up to 30 seconds, pick a style, and hear your original recording mixed with an AI arrangement. Free, no signup.",
       "index": true,
       "canonical": "/",
       "navLabel": "Make a song",
@@ -49,7 +49,7 @@
       "path": "/pricing/",
       "contentKey": "pricing",
       "title": "Voicetosong Pricing: Free Plan, Creator and Studio Plans",
-      "description": "One song a day free, no signup: the complete song, unwatermarked, with a share link. Creator and Studio plans with MP3 download and commercial use are coming soon.",
+      "description": "One song a day free, no signup: your original take mixed with an AI arrangement, a share link included. Creator and Studio plans with MP3 download and commercial use are coming soon.",
       "index": true,
       "canonical": "/pricing/",
       "navLabel": "Pricing",
@@ -217,7 +217,7 @@
       "path": "/turn-your-voice-into-a-song/",
       "contentKey": "turn-your-voice-into-a-song",
       "title": "Turn Your Voice Into a Song: Step-by-Step Guide (Free)",
-      "description": "How to turn your voice into a song: record one take of up to 3 minutes, pick Pop, Ballad or EDM, and Voicetosong mixes your voice over a backing track. Free to try.",
+      "description": "How to turn your voice into a song: record one short take of up to 30 seconds, pick Pop, Ballad or EDM, and Voicetosong mixes your original recording with an AI arrangement. Free to try.",
       "index": true,
       "canonical": "/turn-your-voice-into-a-song/",
       "navLabel": "Turn your voice into a song",
@@ -533,7 +533,7 @@
     "firstScreenBrief": "",
     "brandVoice": {
       "headline": "Turn Your Voice Into a Song",
-      "lede": "Hum a line, choose who sings it, and get a whole song back in minutes."
+      "lede": "Hum a line, choose a style, and get your original recording back mixed with an AI arrangement of up to 30 seconds."
     },
     "signatureObject": "",
     "subjectInventory": []
@@ -1403,7 +1403,7 @@
     {
       "id": "voice-to-song",
       "title": "Voice to song",
-      "jtbd": "Generate one complete song that sings in the visitor's recorded or uploaded voice (up to 3 minutes), in the style they pick, and return it as a playable preview; MP3 downloads unlock only after the server verifies the plan.",
+      "jtbd": "Record or upload a short take (up to 30 seconds), pick a style, and get the visitor's original recording mixed with an AI arrangement of up to 30 seconds back as a playable preview; MP3 downloads unlock only after the server verifies the plan.",
       "inputs": [
         {
           "id": "take",
@@ -1412,7 +1412,7 @@
           "required": true,
           "typical": {
             "kind": "speech",
-            "profile": "a 20–60 second phone voice memo as MP3, M4A or WAV, under 10 MB, never longer than 3 minutes"
+            "profile": "a 10–30 second phone voice memo as MP3, M4A or WAV, under 10 MB, never longer than 30 seconds"
           }
         },
         {
@@ -1461,7 +1461,7 @@
         }
       ],
       "output": {
-        "label": "One finished song, its share link and a locked MP3",
+        "label": "One song clip, its share link and a locked MP3",
         "description": "A playable song with Play/Pause over a honey waveform and its length, a song card naming voice, style, length and date, a read-only share link that copies, and an MP3 download that stays locked until"
       },
       "acceptance": [
@@ -1567,7 +1567,7 @@
     "requiresCapability": true,
     "requiredCapabilityOperations": [],
     "toolPromises": [
-      "Generate one complete song that sings in the visitor's recorded or uploaded voice (up to 3 minutes), in the style they pick, and return it as a playable preview; MP3 downloads unlock only after the server verifies the plan."
+      "Record or upload a short take (up to 30 seconds), pick a style, and get the visitor's original recording mixed with an AI arrangement of up to 30 seconds back as a playable preview; MP3 downloads unlock only after the server verifies the plan."
     ],
     "requiresAuth": true,
     "requiresBilling": false
@@ -1619,7 +1619,7 @@
       "fallbackQuery": null,
       "treatment": "",
       "shape": "",
-      "caption": "The finished song puts a voice up front, with the band behind it."
+      "caption": "The song clip puts a voice up front, with the band behind it."
     },
     {
       "path": "/images/rights-microphone.png",

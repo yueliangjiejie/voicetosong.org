@@ -63,6 +63,21 @@ export function maxAudioSeconds(env) {
   return musicfyConfigured(env) ? 180 : MAX_VOICE_SECONDS;
 }
 
+// The legacy provider is off (source commit 2a1618a) and the self-hosted
+// arrangement bridge is the only engine. While the bridge is not configured
+// (MAGENTA_BACKING_URL / MAGENTA_BRIDGE_TOKEN missing) or declines a run, every
+// answer carries one readable, page-displayable state instead of a 500 or a
+// job that silently never finishes.
+export function serviceUnavailable() {
+  return {
+    error: "service_unavailable",
+    reason: "bridge_not_configured",
+    maintenance: true,
+    message:
+      "Song arrangement is temporarily unavailable: the studio is in maintenance while we connect the new arrangement engine. Recording and the five sound-effect tools still work, and nothing is charged.",
+  };
+}
+
 async function recordGeneration(env, ok, jobId, reason) {
   return recordEvent(env, ok ? "generation_succeeded" : "generation_failed", "/", { job_id: jobId, ok, reason_class: ok ? "success" : reasonClass(reason), reason: ok ? null : reason });
 }
@@ -154,7 +169,15 @@ function startBacking(env, job) {
         const url = await generateBacking(env, { style: job.style, duration: backingSeconds });
         bytes = await fetchAudio(url);
       }
+      if (!bytes) throw new Error("service_unavailable");
     } catch (err) {
+      // The legacy provider is off and the bridge is the only engine: a
+      // provider_disabled / backing_unavailable / not-configured failure is the
+      // one readable maintenance state, never a raw internal message.
+      const raw = String(err?.message ?? "generation_failed");
+      if (raw === "provider_disabled" || raw === "backing_unavailable" || !magentaConfigured(env)) {
+        err.message = "service_unavailable";
+      }
       const reason = String(err?.message ?? "generation_failed");
       if (err?.waiting) {
         // 202 (queued) or 503 (bridge full / moderation down): the job is not
@@ -228,7 +251,10 @@ function keepAlive(execCtx, step) {
 }
 
 async function generate(request, env, url, execCtx) {
-  if (!musicfyConfigured(env) && !magentaConfigured(env)) return json({ error: "api_key_missing" }, 503);
+  // The self-hosted arrangement bridge is the only engine: when it is not
+  // configured (or its token is missing) the studio says so in words the page
+  // can show, rather than failing later inside a job.
+  if (!magentaConfigured(env)) return json(serviceUnavailable(), 503);
   const ctx = await ownerContext(env, request);
   // Reclaim jobs past the deadline, then enforce the studio's cap: a song
   // asked for while 20 songs wait is refused with a plain reason, not queued
@@ -898,11 +924,18 @@ export async function handleApi(request, env, url, execCtx) {
             ? "musicfy"
             : null;
         const keyState = engine === "musicfy" ? await musicfyKeyState(env) : engine === "magenta" ? "accepted" : "missing";
+        // With no engine bound the tool shows one readable maintenance state
+        // (never a dead "not connected" run button): the reason and the words
+        // a visitor reads travel with the status.
+        const down = engine ? null : serviceUnavailable();
         return json({
           connected: Boolean(engine),
           engine,
           keyState,
           ready: keyState === "accepted",
+          maintenance: Boolean(down),
+          reason: down ? down.reason : null,
+          message: down ? down.message : null,
           max_audio_seconds: maxAudioSeconds(env),
           max_audio_bytes: MAX_VOICE_BYTES,
         });

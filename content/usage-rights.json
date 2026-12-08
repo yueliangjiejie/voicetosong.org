@@ -22,7 +22,7 @@
     {
       "id": "share-links",
       "title": "Share links",
-      "body": "Every finished song gets a link that plays the song, read-only, for anyone holding it. Nothing on that page needs an account. A link stops working when the song is deleted or the account is closed."
+      "body": "Every song clip gets a link that plays the song, read-only, for anyone holding it. Nothing on that page needs an account. A link stops working when the song is deleted or the account is closed."
     },
     {
       "id": "where-to-go-next",

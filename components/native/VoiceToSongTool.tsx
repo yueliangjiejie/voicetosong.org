@@ -81,7 +81,7 @@ type Me = {
 type LibraryVoice = { id: string; name: string; licence?: string; available?: boolean };
 type Msg = {
   kind: "error" | "info" | "notice";
-  variant?: "empty" | "not_connected" | "provider" | "quota" | "offline";
+  variant?: "empty" | "not_connected" | "maintenance" | "provider" | "quota" | "offline";
   title: string;
   body?: string;
   actions?: "upgrade" | "retry";
@@ -473,7 +473,8 @@ export default function VoiceToSongTool({
   const [offlineSince, setOfflineSince] = useState<number | null>(null);
   const [retrying, setRetrying] = useState(false);
   const canDownload = me?.plan === "creator" || me?.plan === "studio";
-  const songLimit = me?.limits?.upload_length_seconds ?? 180;
+  // The engine takes a short take only: the server caps every take at 30 s.
+  const songLimit = Math.min(me?.limits?.upload_length_seconds ?? 30, 30);
   // Ceiling the server enforces on the decoded take (from /api/generate/status); 28 s on the short-window engine.
   const [takeLimit, setTakeLimit] = useState<number>(0);
   const maxAudioSecondsRef = useRef(0);
@@ -677,6 +678,15 @@ export default function VoiceToSongTool({
       setMsg({ kind: "notice", title: strings.notConnectedTitle, body: strings.notConnectedBody });
       return;
     }
+    // The legacy provider is off and the arrangement bridge is not connected or
+    // is down: say so where the result would appear, never a 500 or a still
+    // button. The daily free song is not spent, so the press is not blocked.
+    if (err === "service_unavailable" || status === 503) {
+      setBlocker("service_unavailable");
+      reportEvent("task_error", { attempt_id: attemptId(), reason: "service_unavailable", operation: stepRef.current });
+      setMsg({ kind: "notice", variant: "maintenance", title: strings.maintenanceTitle, body: strings.maintenanceBody });
+      return;
+    }
     if (status === 429 || err === "site_daily_cap") {
       setMsg({ kind: "error", title: strings.siteCapTitle, body: strings.siteCapBody });
       return;
@@ -723,11 +733,14 @@ export default function VoiceToSongTool({
     let alive = true;
     fetch("/api/generate/status")
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: { connected?: boolean } | null) => {
+      .then((j: { connected?: boolean; reason?: string; max_audio_seconds?: number } | null) => {
         if (!alive || !j || typeof j.connected !== "boolean") return;
+        if (typeof j.max_audio_seconds === "number") setTakeLimit(j.max_audio_seconds);
         setConnected(j.connected);
+        // The self-hosted arrangement bridge is the only engine: while it is not
+        // connected the studio says it is in maintenance (never a dead button).
         if (!j.connected) {
-          setBlocker("api_key_missing");
+          setBlocker(j.reason === "bridge_not_configured" ? "service_unavailable" : "api_key_missing");
         }
       })
       .catch(() => {});
@@ -1029,21 +1042,32 @@ export default function VoiceToSongTool({
       if (connected === false) {
         const again = await fetch("/api/generate/status", { cache: "no-store" })
           .then((res) =>
-            res.ok ? (res.json() as Promise<{ connected?: boolean; max_audio_seconds?: number }>) : null,
+            res.ok
+              ? (res.json() as Promise<{ connected?: boolean; max_audio_seconds?: number; reason?: string }>)
+              : null,
           )
           .catch(() => null);
         if (again && typeof again.max_audio_seconds === "number") setTakeLimit(again.max_audio_seconds);
         if (!again || again.connected === false) {
-          reportEvent("task_error", { attempt_id: attemptId(), reason: "not_connected", operation: "preflight" });
-          await holdBusy(pressedAt);
-          setBlocker("api_key_missing");
-          setPhase("idle");
-          setMsg({
-            kind: "notice",
-            variant: "not_connected",
-            title: strings.notConnectedTitle,
-            body: strings.notConnectedBody,
+          const down = !again || again.reason === "bridge_not_configured";
+          reportEvent("task_error", {
+            attempt_id: attemptId(),
+            reason: down ? "service_unavailable" : "not_connected",
+            operation: "preflight",
           });
+          await holdBusy(pressedAt);
+          setBlocker(down ? "service_unavailable" : "api_key_missing");
+          setPhase("idle");
+          setMsg(
+            down
+              ? { kind: "notice", variant: "maintenance", title: strings.maintenanceTitle, body: strings.maintenanceBody }
+              : {
+                  kind: "notice",
+                  variant: "not_connected",
+                  title: strings.notConnectedTitle,
+                  body: strings.notConnectedBody,
+                },
+          );
           return;
         }
         setConnected(true);
@@ -1129,6 +1153,8 @@ export default function VoiceToSongTool({
             ? { kind: "error", title: strings.timeoutErrorTitle, body: strings.timeoutErrorBody, actions: "retry" }
             : reason === "mix_failed"
             ? { kind: "error", title: strings.mixErrorTitle, body: `${strings.mixErrorBody} ${mixDiagnostics()}.`, actions: "retry" }
+            : reason === "service_unavailable"
+            ? { kind: "notice", variant: "maintenance", title: strings.maintenanceTitle, body: strings.maintenanceBody }
             : { kind: "error", title: strings.providerErrorTitle, body: strings.providerErrorBody, actions: "retry" },
         );
       }
@@ -1478,8 +1504,8 @@ export default function VoiceToSongTool({
         </div>
         <p className="tool-limit" data-tool-limit="upload">
           {voice
-            ? strings.clipLimit(fmtTime(voice.seconds), `${Math.round(songLimit / 60)} minutes`)
-            : strings.uploadLimit(`${Math.round(songLimit / 60)} minutes`, songLimit > 180)}
+            ? strings.clipLimit(fmtTime(voice.seconds), `${songLimit} seconds`)
+            : strings.uploadLimit(`${songLimit} seconds`, false)}
         </p>
         <details className="tool-more">
           <summary>{strings.moreOptions}</summary>
