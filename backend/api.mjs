@@ -894,7 +894,9 @@ export async function handleApi(request, env, url, execCtx) {
       if (seg[1] === "me" && request.method === "GET") return auth.authMe(request, env);
       if (seg[1] === "logout" && request.method === "POST") return auth.authLogout(request, env);
     }
+    if (seg[0] === "audio-pro" && seg[1] === "webhook" && request.method === "POST") return pay.audioProWebhook(request, env);
     if (seg[0] === "pay") {
+      if (seg[1] === "status" && request.method === "GET") return pay.statusPayload(env);
       if (seg[1] === "plan") return pay.planPayload(request, env);
       if (seg[1] === "checkout") return pay.checkout(request, env, url);
       if (seg[1] === "return") return pay.payReturn(request, env, url);

@@ -1,0 +1,17 @@
+{
+  "_comment": "Waffo subscription product ids of this site's own store (WAFFO_STORE_ID), per environment. Waffo keeps one catalogue per store, so test and live keys list the same ids; the environment is chosen by the merchant key at checkout and the webhook key at /api/pay/webhook. Prices are fixed: Creator $9.99/mo (first month $3.49), $96/yr; Studio $24.99/mo, $240/yr. Never create or reprice a product here. audio-pro has no Waffo product: it stays unmapped and exposes no checkout until the owner creates it.",
+  "test": {
+    "creator": "PROD_2WdvK0ypUg0D0UJMdYu7kM",
+    "creator-annual": "PROD_5H9NOP7hAyaG7m9torT5Aq",
+    "studio": "PROD_6IRb8mRs90e47s07mfkYZL",
+    "studio-annual": "PROD_7O5mNDjwwcWdqmp80U5MjU",
+    "audio-pro": null
+  },
+  "production": {
+    "creator": "PROD_2WdvK0ypUg0D0UJMdYu7kM",
+    "creator-annual": "PROD_5H9NOP7hAyaG7m9torT5Aq",
+    "studio": "PROD_6IRb8mRs90e47s07mfkYZL",
+    "studio-annual": "PROD_7O5mNDjwwcWdqmp80U5MjU",
+    "audio-pro": null
+  }
+}
