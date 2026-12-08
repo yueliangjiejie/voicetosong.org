@@ -7,6 +7,7 @@ import { uiStringsFor } from "@/lib/ui-strings";
 import { BUILTIN_VOICES } from "@/lib/voices";
 import type { UiStrings } from "@/lib/ui-strings";
 import { renderCopy } from "./PageSections";
+import { encodeWav } from "@/lib/audio/exports";
 
 type Phase = "idle" | "working" | "success" | "error";
 
@@ -482,7 +483,9 @@ export default function VoiceToSongTool({
   // when it is known, never the plan's larger headline number.
   const songLimit = takeLimit > 0 ? Math.min(planLimit, takeLimit) : planLimit;
   const maxAudioSecondsRef = useRef(0);
+  const songLimitRef = useRef(28);
   maxAudioSecondsRef.current = takeLimit;
+  songLimitRef.current = songLimit;
 
   useEffect(() => {
     let alive = true;
@@ -535,20 +538,37 @@ export default function VoiceToSongTool({
         // MP3 is 8 s here rather than the decoder's fraction of it.
         const takeLength = buffer.takeSeconds;
         if (takeLength < 1) throw new Error("too-short");
-        const maxTake = maxAudioSecondsRef.current;
-        if (maxTake && takeLength > maxTake) throw new Error("too-long-decoded");
+        // A take longer than the engine's ceiling is not refused: its first
+        // maxTake seconds become the take (what the arrangement engine would
+        // use anyway), uploaded as WAV so the bytes and the measured length
+        // agree and the server never answers upload_duration_mismatch.
+        const maxTake = maxAudioSecondsRef.current || songLimitRef.current;
+        let upload: File = file;
+        let trimmedNote = false;
+        if (maxTake && takeLength > maxTake) {
+          const trimmed = withTakeSeconds(buffer, maxTake);
+          const channels = Array.from({ length: trimmed.numberOfChannels }, (_, c) => trimmed.getChannelData(c));
+          upload = new File([encodeWav(channels, trimmed.sampleRate)], `${file.name.replace(/\.[^.]+$/, "")}-first-${Math.round(maxTake)}s.wav`, {
+            type: "audio/wav",
+          });
+          trimmedNote = true;
+          reportEvent("trimmed_to_limit", { tool: "voice-to-song", original_seconds: Math.round(takeLength), kept_seconds: Math.round(maxTake) });
+        }
         reportEvent("upload", { tool: "voice-to-song", seconds: Math.round(takeLength), bytes: file.size });
         if (voiceUrlRef.current) URL.revokeObjectURL(voiceUrlRef.current);
-        const url = URL.createObjectURL(file);
+        const url = URL.createObjectURL(upload);
         voiceUrlRef.current = url;
         setVoice({
-          file,
-          name: file.name,
-          seconds: takeLength,
-          sizeMB: (file.size / 1048576).toFixed(1),
+          file: upload,
+          name: upload.name,
+          seconds: Math.min(takeLength, maxTake || takeLength),
+          sizeMB: (upload.size / 1048576).toFixed(1),
           url,
         });
         requestAnimationFrame(() => drawWaveform(voiceCanvasRef.current, buffer));
+        if (trimmedNote) {
+          setMsg({ kind: "info", title: strings.takeTooLongTitle, body: strings.tooLongNote(Math.round(maxTake)) });
+        }
       } catch (error) {
         reportEvent("task_error", {
           attempt_id: attemptId(),

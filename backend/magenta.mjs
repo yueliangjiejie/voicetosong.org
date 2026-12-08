@@ -121,7 +121,18 @@ export async function generateMagentaBacking(env, { jobId, style, duration }, fe
     err.retryAfter = Number(res.headers.get("Retry-After")) || 20;
     throw err;
   }
-  if (res.status === 400) throw Object.assign(new Error("magenta_http_400"), { code: "magenta_http_400", body });
+  if (res.status === 400) {
+    // Keep the diagnosis with the error: the body the Worker sent and what the
+    // bridge answered, so a contract mismatch is readable in the logs (D1
+    // service_log / task_error detail) instead of a bare status code.
+    let answer = "";
+    try {
+      answer = (await res.text()).slice(0, 300);
+    } catch {
+      answer = "";
+    }
+    throw Object.assign(new Error("magenta_http_400"), { code: "magenta_http_400", body, answer });
+  }
   if (res.status !== 200) throw new Error(`magenta_http_${res.status}`);
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (!looksLikeMp3(bytes)) throw new Error("magenta_http_200");

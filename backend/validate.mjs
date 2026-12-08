@@ -8,7 +8,14 @@ const MAX_SCAN_BYTES = 4 * 1024 * 1024;
 
 const BITRATES = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0];
 const BITRATES2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0];
-const RATES = [44100, 48000, 32000, 0];
+// One sample-rate table per MPEG version: MPEG1 (versionBits 3), MPEG2
+// (2, half rates) and MPEG2.5 (0, quarter rates). A 22050 Hz MP3 is MPEG2;
+// reading it against the MPEG1 table mis-indexes 44100 and mis-measures
+// every frame (an 8 s take read as ~3.7 s), so the table follows the header.
+const RATES_MPEG1 = [44100, 48000, 32000, 0];
+const RATES_MPEG2 = [22050, 24000, 16000, 0];
+const RATES_MPEG25 = [11025, 12000, 8000, 0];
+const RATES_BY_VERSION = { 3: RATES_MPEG1, 2: RATES_MPEG2, 0: RATES_MPEG25 };
 
 // Decodes the MP3 frame by frame and returns the played length in seconds, or
 // null when the bytes are not a decodable MPEG audio stream.
@@ -46,7 +53,7 @@ export function mp3Duration(bytes) {
       continue;
     }
     const mpeg1 = versionBits === 3;
-    const rate = RATES[(h2 >> 2) & 0x03];
+    const rate = (RATES_BY_VERSION[versionBits] ?? RATES_MPEG1)[(h2 >> 2) & 0x03];
     const bitrateIdx = (h2 >> 4) & 0x0f;
     const bitrateK = (mpeg1 ? BITRATES : BITRATES2)[bitrateIdx];
     if (!rate || !bitrateIdx || bitrateIdx === 15) {

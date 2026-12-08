@@ -59,8 +59,11 @@ export const MAX_VOICE_SECONDS = 28;
 export const MAX_VOICE_BYTES = 20 * 1024 * 1024;
 export const MAX_VOICE_BYTES_BASE64 = 28.5 * 1024 * 1024; // the Mac bridge request body cap, base64 of the 20 MiB take
 
-export function maxAudioSeconds(env) {
-  return musicfyConfigured(env) ? 180 : MAX_VOICE_SECONDS;
+export function maxAudioSeconds() {
+  // The legacy provider is off and the self-hosted bridge is the only engine:
+  // the published limit is the only limit, so the status endpoint, the upload
+  // check and every page statement name the same number.
+  return MAX_VOICE_SECONDS;
 }
 
 // The legacy provider is off (source commit 2a1618a) and the self-hosted
@@ -78,8 +81,8 @@ export function serviceUnavailable() {
   };
 }
 
-async function recordGeneration(env, ok, jobId, reason) {
-  return recordEvent(env, ok ? "generation_succeeded" : "generation_failed", "/", { job_id: jobId, ok, reason_class: ok ? "success" : reasonClass(reason), reason: ok ? null : reason });
+async function recordGeneration(env, ok, jobId, reason, detail = null) {
+  return recordEvent(env, ok ? "generation_succeeded" : "generation_failed", "/", { job_id: jobId, ok, reason_class: ok ? "success" : reasonClass(reason), reason: ok ? null : reason, detail });
 }
 
 // One voice as the picker needs it: whether it can be used right now, and a
@@ -198,11 +201,15 @@ function startBacking(env, job) {
     await recordHealth(env, { kind: "backing", ok: true, jobId: job.id, latencyMs: Date.now() - t0 });
   })()
     .catch(async (err) => {
-      console.error("backing_failed", job.id, err?.message ?? err);
+      console.error("backing_failed", job.id, err?.message ?? err, err?.body ?? "", err?.answer ?? "");
       const reason = String(err?.message ?? "generation_failed").slice(0, 80);
-      await recordEvent(env, "task_error", "/", { job_id: job.id, reason, operation: "backing" });
-      await recordGeneration(env, false, job.id, reason);
-      await recordHealth(env, { kind: "generation", ok: false, reason, jobId: job.id });
+      // A bridge contract failure carries its own diagnosis: what was sent and
+      // what the bridge answered, kept with the event so the 400s that used to
+      // log bare can be told apart.
+      const detail = [err?.body ? `sent ${err.body}` : "", err?.answer ? `answer ${err.answer}` : ""].filter(Boolean).join(" | ").slice(0, 400) || null;
+      await recordEvent(env, "task_error", "/", { job_id: job.id, reason, operation: "backing", detail });
+      await recordGeneration(env, false, job.id, reason, detail);
+      await recordHealth(env, { kind: "generation", ok: false, reason, jobId: job.id, detail });
       await env.DB.prepare("UPDATE jobs SET status = 'error', error = ? WHERE id = ? AND stage = 'backing_pending'")
         .bind(String(err?.message ?? "generation_failed").slice(0, 200), job.id)
         .run();
@@ -336,9 +343,9 @@ async function generate(request, env, url, execCtx) {
 
   const uploadLimit = (tiers[ctx.plan] ?? tiers.free).limits.upload_length_seconds ?? 180;
   const songDuration = Math.min(duration, uploadLimit);
-  // Without the provider key only the short trial path could make a song; a
-  // longer take is refused here instead of failing later as a half-made job.
-  if (!musicfyConfigured(env) && songDuration + 2 > MAGENTA_TRIAL_MAX_SECONDS) {
+  // Only the short bridge path can make a song; a longer take is refused here
+  // instead of failing later as a half-made job.
+  if (songDuration + 2 > MAGENTA_TRIAL_MAX_SECONDS) {
     return json({ error: "magenta_trial_duration_limit" }, 400, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
   }
   const id = randomToken(12);
