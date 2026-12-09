@@ -166,6 +166,8 @@ export type UiStrings = {
   voiceLibLabel: string;
   voiceLibEmpty: string;
   readingFile: string;
+  readingHint: string;
+  uploadBusy: string;
 };
 
 const en: UiStrings = {
@@ -338,6 +340,8 @@ const en: UiStrings = {
   voiceLibLabel: "Voice library (source and licence on each voice)",
   voiceLibEmpty: "Library voices unlock when the studio's engine key is connected.",
   readingFile: "Reading your recording…",
+  readingHint: "Processing your file: reading and checking it…",
+  uploadBusy: "Your song is still being made. Wait for it, or cancel it, before adding another file.",
 };
 
 const strings: Record<string, UiStrings> = { en };

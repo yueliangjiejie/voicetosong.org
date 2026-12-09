@@ -104,34 +104,70 @@ export async function generateMagentaBacking(env, { jobId, style, duration }, fe
   const id = await bridgeJobId(jobId);
   const url = bridgeUrl(env.MAGENTA_BACKING_URL);
   const body = bridgeRequestBody({ id, style, duration });
-  const res = await fetcher(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${String(env.MAGENTA_BRIDGE_TOKEN).trim()}`,
-      "Content-Type": "application/json",
-      Accept: "audio/mpeg",
-    },
-    body,
-  });
+  let res;
+  try {
+    res = await fetcher(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${String(env.MAGENTA_BRIDGE_TOKEN).trim()}`,
+        "Content-Type": "application/json",
+        Accept: "audio/mpeg",
+      },
+      body,
+      // No AbortSignal and no timeout: the render is slow (minutes): nothing here cuts it off. A Worker that
+      // is recycled underneath drops the fetch, and that is a retry, not a
+      // verdict on the job (the bridge keeps rendering and answers the same
+      // id with the finished MP3, or 202 while it is still working).
+    });
+  } catch (err) {
+    // Cut off (isolate recycled, tunnel reset): the job keeps waiting.
+    throw await bridgeAnswer("magenta_unreachable", null, err, { waiting: true, retryAfter: 5 });
+  }
+  const retryAfter = Number(res.headers.get("Retry-After")) || 0;
   if (res.status === 202) {
-    // A kept queue, not an error: the Worker retries soon (the bridge
-    // generates the instrumental in the background between 202s).
-    const err = new Error("magenta_bridge_queued");
-    err.waiting = true;
-    err.retryAfter = Number(res.headers.get("Retry-After")) || 8;
-    throw err;
+    // Still generating for this id: the bridge renders in its own thread and
+    // holds the result, so the same request is repeated after its Retry-After.
+    throw await bridgeAnswer("magenta_bridge_queued", res, null, { waiting: true, retryAfter: retryAfter || 8 });
   }
   if (res.status === 503) {
-    const err = new Error("magenta_bridge_busy");
-    err.waiting = true;
-    err.retryAfter = Number(res.headers.get("Retry-After")) || 20;
-    throw err;
+    throw await bridgeAnswer("magenta_bridge_busy", res, null, { waiting: true, retryAfter: retryAfter || 20 });
   }
-  if (res.status === 400) throw Object.assign(new Error("magenta_http_400"), { code: "magenta_http_400", body });
-  if (res.status !== 200) throw new Error(`magenta_http_${res.status}`);
+  if (res.status === 400) {
+    // A contract refusal is kept with the job (status and body) and retried
+    // per Retry-After; the wall-clock deadline, not this answer, ends the job.
+    throw await bridgeAnswer("magenta_http_400", res, null, { waiting: true, retryAfter: retryAfter || 30 });
+  }
+  if (res.status === 401 || res.status === 403 || res.status === 404) {
+    // Wrong path or token: final until the site's configuration changes.
+    throw await bridgeAnswer(`magenta_http_${res.status}`, res, null, { hard: true });
+  }
+  if (res.status !== 200) {
+    throw await bridgeAnswer(`magenta_http_${res.status}`, res, null, { waiting: true, retryAfter: retryAfter || 20 });
+  }
   const bytes = new Uint8Array(await res.arrayBuffer());
-  if (!looksLikeMp3(bytes)) throw new Error("magenta_http_200");
+  if (!looksLikeMp3(bytes)) throw await bridgeAnswer("magenta_http_200", res, bytes, { waiting: true, retryAfter: 15 });
   return bytes;
+}
+
+// The bridge's exact answer, kept on the error the caller stores with the job:
+// its HTTP status and the first characters of its body (text, or the bytes'
+// length when the body is not text), never more than 500 characters.
+export const ANSWER_MAX_CHARS = 500;
+async function bridgeAnswer(reason, res, bytes, flags) {
+  const err = new Error(reason);
+  err.code = reason;
+  err.status = res?.status ?? null;
+  let text = "";
+  try {
+    if (res) text = new TextDecoder().decode(new Uint8Array(await res.arrayBuffer()).slice(0, ANSWER_MAX_CHARS * 4));
+    else if (bytes) text = `non-MP3 body of ${bytes.length} bytes`;
+    else text = "";
+  } catch {
+    text = "";
+  }
+  err.body = String(text).slice(0, ANSWER_MAX_CHARS);
+  Object.assign(err, flags);
+  return err;
 }
 
 // Real MP3 audio, not an HTML error page or an empty body: an ID3 tag, or a

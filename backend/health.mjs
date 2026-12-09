@@ -29,7 +29,7 @@ export async function recordHealth(env, entry) {
     reason_class: reason ? reasonClass(reason) : null,
     latency_ms: Number.isFinite(entry.latencyMs) ? Math.round(entry.latencyMs) : null,
     job_id: entry.jobId ? String(entry.jobId).slice(0, 32) : null,
-    detail: entry.detail ? String(entry.detail).slice(0, 200) : null,
+    detail: entry.detail ? String(entry.detail).slice(0, 520) : null,
   };
   // The log line also reaches `wrangler tail` and the owner's log drain.
   console.log("service_health", JSON.stringify(row));

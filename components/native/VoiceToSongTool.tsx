@@ -224,6 +224,8 @@ export default function VoiceToSongTool({
   const [library, setLibrary] = useState<LibraryVoice[] | null>(LIBRARY_FALLBACK);
   const [voice, setVoice] = useState<VoiceFile | null>(null);
   const [reading, setReading] = useState(false);
+  // A rejected or ignored take, said beside the upload control itself.
+  const [fileError, setFileError] = useState<string | null>(null);
   const [demoLoading, setDemoLoading] = useState(false);
   const runningRef = useRef(false);
   const recordingRequestRef = useRef(false);
@@ -320,7 +322,12 @@ export default function VoiceToSongTool({
 
   const acceptFile = useCallback(
     async (file: File) => {
-      if (phaseRef.current === "working") return;
+      if (phaseRef.current === "working") {
+        // Never a silent click: the click is answered next to the control.
+        setFileError(strings.uploadBusy);
+        return;
+      }
+      setFileError(null);
       setMsg(null);
       setResult(null);
       setShared(false);
@@ -366,6 +373,7 @@ export default function VoiceToSongTool({
         } else {
           setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.readErrorBody });
         }
+        setFileError(strings.readErrorBody);
       } finally {
         setReading(false);
       }
@@ -628,6 +636,31 @@ export default function VoiceToSongTool({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Back on a hidden tab: the job and its state are still on screen (nothing
+  // is reset here), and the status is asked for at once instead of after the
+  // next slow background timer, so the run goes on without a lost step.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      const id = jobIdRef.current;
+      if (!id || phaseRef.current !== "working") return;
+      fetch(`/api/generate/${id}`)
+        .then((r) => r.json().then((j) => ({ r, j: j as JobView & ApiErr })))
+        .then(({ r, j }) => {
+          if (phaseRef.current !== "working" || jobIdRef.current !== id) return;
+          if (!r.ok) return;
+          setOfflineSince(null);
+          setWait(j.waiting ?? null);
+          if (j.result) finish(j.result);
+          else if (j.status === "error" || j.status === "failed") failFrom(500, { error: j.error || "provider_error" } as ApiErr);
+        })
+        .catch(() => {});
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // The visitor asks for the next try now instead of waiting for the timer.
   const retryNow = async () => {
     const id = jobIdRef.current;
@@ -1137,7 +1170,8 @@ export default function VoiceToSongTool({
                 ) : null}
               </button>
               <label
-                className={`dropzone${dragOver ? " is-over" : ""}${phase === "error" && !voice ? " is-missing" : ""}`}
+                className={`dropzone${dragOver ? " is-over" : ""}${reading ? " is-busy" : ""}${phase === "error" && !voice ? " is-missing" : ""}${fileError ? " has-error" : ""}`}
+                aria-busy={reading}
                 onDragOver={(e) => {
                   e.preventDefault();
                   setDragOver(true);
@@ -1159,12 +1193,22 @@ export default function VoiceToSongTool({
                   name="take" data-tool-input="take"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
+                    // Reset, so choosing the same file again is a new change.
+                    e.target.value = "";
                     if (f) void acceptFile(f);
+                    else if (!reading) setFileError(null);
                   }}
                 />
-                <strong>{strings.dropTitle}</strong>
-                <span className="field-hint">{reading ? strings.readingFile : strings.dropHint}</span>
+                <strong>{reading ? strings.readingFile : strings.dropTitle}</strong>
+                <span className="field-hint" role="status">
+                  {reading ? strings.readingHint : strings.dropHint}
+                </span>
                 <span className="dz-choose">{strings.dropChoose}</span>
+                {fileError ? (
+                  <span className="field-error" role="alert">
+                    {fileError}
+                  </span>
+                ) : null}
               </label>
             </>
           )}
