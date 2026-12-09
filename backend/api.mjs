@@ -6,7 +6,7 @@ import { audioStore } from "./audio.mjs";
 import tiers from "./tiers.json" with { type: "json" };
 import { musicfyConfigured, generateBacking, convertVoice, fetchAudio, listVoices } from "./musicfy.mjs";
 import { STYLES } from "./styles.mjs";
-import { MAGENTA_TRIAL_MAX_SECONDS, generateMagentaBacking, magentaConfigured } from "./magenta.mjs";
+import { ANSWER_MAX_CHARS, MAGENTA_TRIAL_MAX_SECONDS, generateMagentaBacking, magentaConfigured } from "./magenta.mjs";
 import {
   json,
   html,
@@ -86,6 +86,13 @@ async function getJob(env, id) {
     .first();
 }
 
+// The bridge's exact answer, as stored on a job and its health record: the
+// HTTP status and the first characters of the body.
+export function bridgeAnswerText(err) {
+  if (!err || (err.status == null && !err.body)) return "";
+  return `bridge ${err.status ?? "no response"}: ${String(err.body ?? "").slice(0, ANSWER_MAX_CHARS)}\n`;
+}
+
 function utcDayStart() {
   const now = new Date();
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
@@ -157,25 +164,30 @@ function startBacking(env, job) {
         bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration: bridgeSeconds });
         if (!bytes) throw new Error("backing_unavailable");
       } else {
-        const url = await generateBacking(env, { style: job.style, duration: backingSeconds });
-        bytes = await fetchAudio(url);
+        const url = await harden(() => generateBacking(env, { style: job.style, duration: backingSeconds }));
+        bytes = await harden(() => fetchAudio(url));
       }
     } catch (err) {
       const reason = String(err?.message ?? "generation_failed");
-      if (err?.waiting) {
-        // 202 (queued) or 503 (bridge full / moderation down): the job is not
-        // failed. The wait is kept with the job and the next poll retries.
-        const delay = err.retryAfter ?? 15;
-        await recordHealth(env, { kind: err.message.includes("busy") ? "moderation_or_bridge_wait" : "bridge_wait", ok: false, reason, jobId: job.id, latencyMs: Date.now() - t0, detail: `retry in ${delay}s` });
+      // Only a hard, final reason (a refused contract, a bad token, a provider
+      // failure) fails the job. A bridge that is queued, full, answering 400 or
+      // any other status, or cut off by the isolate being recycled, keeps the
+      // job waiting: the next status poll retries it.
+      const waiting = err?.waiting || !err?.hard;
+      if (waiting) {
+        const delay = err?.retryAfter ?? (err?.waiting ? 15 : 5);
+        const waitReason = err?.waiting ? reason : err?.status ? `bridge_http_${err.status}` : "bridge_unreachable";
+        const answer = bridgeAnswerText(err);
+        await recordHealth(env, { kind: err?.message?.includes?.("busy") ? "moderation_or_bridge_wait" : "bridge_wait", ok: false, reason: waitReason, jobId: job.id, latencyMs: Date.now() - t0, detail: `${answer}retry in ${delay}s` });
         await env.DB.prepare(
-          "UPDATE jobs SET bridge_state = ?, bridge_tries = bridge_tries + 1, bridge_since = COALESCE(bridge_since, ?), next_retry_at = ? WHERE id = ? AND status = 'working' AND stage = 'backing_pending'",
-        ).bind(reason, new Date().toISOString(), new Date(Date.now() + delay * 1000).toISOString(), job.id).run();
+          "UPDATE jobs SET bridge_state = ?, bridge_tries = bridge_tries + 1, bridge_since = COALESCE(bridge_since, ?), next_retry_at = ?, step_started_at = ?, last_error_status = ?, last_error_body = ? WHERE id = ? AND status = 'working' AND stage = 'backing_pending'",
+        ).bind(waitReason, new Date().toISOString(), new Date(Date.now() + delay * 1000).toISOString(), new Date().toISOString(), err?.status ?? null, err?.body ?? null, job.id).run();
         return;
       }
       throw err;
     }
     await putAudio(env, `jobs/${job.id}/backing.mp3`, bytes, "audio/mpeg");
-    await env.DB.prepare("UPDATE jobs SET stage = 'awaiting_mix', backing_key = ?, bridge_state = NULL, next_retry_at = NULL WHERE id = ? AND stage = 'backing_pending'")
+    await env.DB.prepare("UPDATE jobs SET stage = 'awaiting_mix', backing_key = ?, bridge_state = NULL, next_retry_at = NULL, last_error_status = NULL, last_error_body = NULL WHERE id = ? AND stage = 'backing_pending'")
       .bind(`jobs/${job.id}/backing.mp3`, job.id)
       .run();
     await recordHealth(env, { kind: "backing", ok: true, jobId: job.id, latencyMs: Date.now() - t0 });
@@ -185,9 +197,9 @@ function startBacking(env, job) {
       const reason = String(err?.message ?? "generation_failed").slice(0, 80);
       await recordEvent(env, "task_error", "/", { job_id: job.id, reason, operation: "backing" });
       await recordGeneration(env, false, job.id, reason);
-      await recordHealth(env, { kind: "generation", ok: false, reason, jobId: job.id });
-      await env.DB.prepare("UPDATE jobs SET status = 'error', error = ? WHERE id = ? AND stage = 'backing_pending'")
-        .bind(String(err?.message ?? "generation_failed").slice(0, 200), job.id)
+      await recordHealth(env, { kind: "generation", ok: false, reason, jobId: job.id, detail: bridgeAnswerText(err) || undefined });
+      await env.DB.prepare("UPDATE jobs SET status = 'error', error = ?, completed_at = ?, last_error_status = ?, last_error_body = ? WHERE id = ? AND stage = 'backing_pending'")
+        .bind(String(err?.message ?? "generation_failed").slice(0, 200), new Date().toISOString(), err?.status ?? null, err?.body ?? null, job.id)
         .run();
     })
     .finally(() => inflight.delete(key));
@@ -373,8 +385,10 @@ async function restartIfNeeded(env, job, execCtx) {
     return getJob(env, job.id);
   }
   // After MAX_RESTARTS relaunches the deadline decides, so a step running in
-  // another isolate is never started twice more.
-  if (!stale || job.attempts >= MAX_RESTARTS) return job;
+  // another isolate is never started twice more. A backing step is exempt: its
+  // render outlives the isolate that started it, so every poll that finds it
+  // dead relaunches it (the bridge is idempotent per job id) until the deadline.
+  if (!stale || (job.attempts >= MAX_RESTARTS && job.stage !== "backing_pending")) return job;
   const upd = await env.DB.prepare("UPDATE jobs SET attempts = attempts + 1 WHERE id = ? AND attempts = ? AND status = 'working'")
     .bind(job.id, job.attempts)
     .run();
@@ -883,7 +897,25 @@ export async function handleApi(request, env, url, execCtx) {
     if (url.pathname === "/api/_site/health" && request.method === "GET") {
       await sweepExpiredJobs(env);
       const full = env.HEALTH_TOKEN ? request.headers.get("Authorization") === `Bearer ${env.HEALTH_TOKEN}` : true;
-      return json({ ok: true, scope: full ? "full" : "summary", ...(await healthSummary(env, full ? 200 : 0)), now: new Date().toISOString() });
+      // The last 20 finished jobs, so a generation failure can be read here:
+      // id, stage, reason (with the bridge's answer), how long it ran.
+      const finished = full
+        ? await env.DB.prepare(
+            "SELECT id, status, stage, error, last_error_status, last_error_body, created_at, completed_at FROM jobs WHERE status != 'working' ORDER BY created_at DESC LIMIT 20",
+          ).all().then((r) => ({
+            recent_jobs: (r.results ?? []).map((row) => ({
+              id: row.id,
+              stage: row.stage,
+              status: row.status,
+              reason: row.error ?? null,
+              bridge_status: row.last_error_status ?? null,
+              bridge_body: row.last_error_body ?? null,
+              duration_ms: row.completed_at ? Math.max(0, Date.parse(row.completed_at) - Date.parse(row.created_at)) : null,
+              created_at: row.created_at,
+            })),
+          })).catch(() => ({}))
+        : {};
+      return json({ ok: true, scope: full ? "full" : "summary", ...(await healthSummary(env, full ? 200 : 0)), ...finished, now: new Date().toISOString() });
     }
     if (seg[0] === "generate") {
       if (seg.length === 1 && request.method === "POST") return generate(request, env, url, execCtx);

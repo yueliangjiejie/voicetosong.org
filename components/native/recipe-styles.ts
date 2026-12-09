@@ -343,6 +343,9 @@ textarea.input{min-height:140px;padding:12px;resize:vertical;line-height:1.5}
 .dropzone:hover{border-color:var(--mint);background:#13372F}
 .dropzone.is-over,.dropzone:focus-within{border-color:var(--accent)}
 .dropzone.is-missing{border-color:var(--danger);border-width:2px}
+.dropzone.is-busy{border-color:var(--accent);cursor:progress}
+.dropzone.is-busy .dz-choose{opacity:.55;pointer-events:none}
+.dropzone .field-error{color:var(--danger);font-size:.9rem;font-weight:600;text-align:center}
 .dz-choose{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:999px;background:var(--accent);color:#12241F;font-weight:600;font-size:.875rem}
 /* Reading pages (guides) */
 .guide-hero{padding-block:clamp(36px,6vw,64px) clamp(16px,2vw,24px)}
