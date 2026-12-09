@@ -148,15 +148,13 @@ function startBacking(env, job) {
     let bytes;
     try {
       if (magentaConfigured(env) && (job.voiceDuration ?? 5) <= MAGENTA_TRIAL_MAX_SECONDS) {
-        // The bridge mixes the visitor's own take under the instrumental it
-        // generates, so the take travels with the job: read it back from the
-        // store this job already has and hand it over base64-encoded.
-        const take = await audioStore(env).get(`jobs/${job.id}/voice`);
-        if (!take) throw Object.assign(new Error("voice_missing"), { code: "voice_missing" });
-        const takeBytes = new Uint8Array(await take.arrayBuffer());
-        let source = "";
-        for (let i = 0; i < takeBytes.length; i += 8192) source += btoa(String.fromCharCode(...takeBytes.subarray(i, i + 8192)));
-        bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration: bridgeSeconds, source });
+        // The bridge generates the instrumental only: its contract carries
+        // id, style and duration and nothing else. The visitor's own take is
+        // mixed under the instrumental by the visitor's browser once the job
+        // reaches `awaiting_mix`, then uploaded to /api/generate/:id/mix —
+        // the take never travels to the bridge (a base64 body of megabytes
+        // there was answered 400 on every call and made every song fail).
+        bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration: bridgeSeconds });
         if (!bytes) throw new Error("backing_unavailable");
       } else {
         const url = await generateBacking(env, { style: job.style, duration: backingSeconds });
