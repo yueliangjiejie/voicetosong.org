@@ -174,6 +174,10 @@ export async function generateMagentaBacking(env, { jobId, style, duration, sour
     // Wrong path or token: final until the site's configuration changes.
     throw await bridgeAnswer(`magenta_http_${res.status}`, res, null, { hard: true });
   }
+  if (res.status === 530 || res.status === 502 || res.status === 504 || res.status === 429) {
+    // The bridge's tunnel or proxy answers, the bridge itself does not (530: the tunnel is down).
+    throw await bridgeAnswer(`magenta_http_${res.status}`, res, null, { waiting: true, offline: true, retryAfter: retryAfter || 20 });
+  }
   if (res.status !== 200) {
     throw await bridgeAnswer(`magenta_http_${res.status}`, res, null, { waiting: true, retryAfter: retryAfter || 20 });
   }

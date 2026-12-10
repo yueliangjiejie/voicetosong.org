@@ -105,6 +105,8 @@ export type UiStrings = {
   timeoutErrorTitle: string;
   timeoutErrorBody: string;
   retryAction: string;
+  /** Why a run ended without a song, with what to do next, by error code. */
+  reason: (code: string) => string;
   allowanceLine: (used: number, limit: number, period: string) => string;
 
   // download gate
@@ -283,6 +285,34 @@ const en: UiStrings = {
   timeoutErrorTitle: "The song took too long",
   timeoutErrorBody: "The music engine did not answer in time, so nothing was charged. Try again in a moment; your recording is still here.",
   retryAction: "Try again",
+  reason: (code: string): string => {
+    const why: Record<string, string> = {
+      generation_timed_out:
+        "The music engine took too long to answer, so this take was not finished. Your allowance was not spent.",
+      voice_unavailable:
+        "The voice recording could not be read for this run. Record again or upload the file once more.",
+      audio_duration_mismatch:
+        "The finished song did not match the length of your take, so it was not delivered. Run the same take once more.",
+      magenta_trial_duration_limit:
+        "This take is longer than the engine accepts right now. Shorten the recording and try again.",
+      magenta_http_400:
+        "The engine refused this take, most often because the recording is silent or too short. Use a clean take of a few seconds or more.",
+      bridge_full:
+        "The song engine is busy at the moment. Nothing was spent: try again in about a minute.",
+      bridge_offline:
+        "The song engine is not answering right now. Nothing was spent: try again in a few minutes.",
+      store_failed:
+        "The result could not be saved. Nothing was spent: run the same take once more.",
+      audio_too_long: "This take is longer than the limit for your plan. Shorten it and try again.",
+      upload_too_long: "This upload is longer than the limit for your plan. Shorten it and try again.",
+      missing_voice: "No voice recording reached the song engine. Record again or upload the file once more.",
+      missing_duration: "The length of your recording could not be measured. Re-save it as MP3 or WAV and try again.",
+    };
+    return (
+      why[code] ??
+      "The music engine returned an error and your allowance wasn't spent. Check your recording (at least a few seconds of voice) and try again."
+    );
+  },
   allowanceLine: (used: number, limit: number, period: string) =>
     `${limit - used} of ${limit} free ${period === "day" ? "today" : "this month"}`,
 
