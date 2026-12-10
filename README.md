@@ -13,7 +13,7 @@ docs/            产品协作文档（市场机会报告、产品方案、设计
 
 ## 两个产品的关系
 
-- **网站**（本仓库）：完整 AI 成歌。录/传声音 → 后端 Musicfy API 生成带人声的整首歌 → 免费试听分享，付费下载 MP3。Freemium：匿名 1 首/日 → 登录 30 首/月 → Creator $9.99 → Studio $24.99。
+- **网站**（本仓库）：完整 AI 成歌。录/传声音 → 后端自托管 ACE-Step 1.5 桥（短录音 ≤28 秒 + AI 编曲）生成带人声的整首歌 → 免费试听分享，付费下载 MP3。Freemium：匿名 1 首/日 → 登录 30 首/月 → Creator $9.99 → Studio $24.99。
 - **微信小程序「音域测试」**：轻量音效工具箱（升调·高亢 / 降调·氛围 / 音域测试及乐器练耳工具）。效果在手机本地处理，零服务器成本，免注册免费。权威副本在微信开发者工具项目目录，独立开发、构建、发布。
 
 两产品共用 voicetosong 品牌，但目前独立运行；现阶段先让海外网站上线并验证使用数据，暂不从网站挂小程序入口。后续再依据数据决定是否及如何互相导流。
@@ -23,7 +23,7 @@ docs/            产品协作文档（市场机会报告、产品方案、设计
 ## 开发与发布
 
 - **网站**：GitHub Actions 中的 ShipSite 检查工作流负责构建与质量检查，不负责部署。上线由 ShipSite 的发布流程执行；本地 `npm run deploy` 目标为 Wrangler `production` 环境。
-- **生产密钥**：Cloudflare Worker production 环境须配置 `MUSICFY_API_KEY` 与至少 32 字符的 `DOWNLOAD_SIGNING_KEY`。缺少引擎密钥时 `/api/generate/status` 如实报告未连接、不接受新生成；缺少下载签名密钥时停用 MP3 下载。密钥只放 Worker secret，不提交仓库。
+- **生产配置**：Cloudflare Worker 环境须配置 `MAGENTA_BACKING_URL` 与 `MAGENTA_BRIDGE_TOKEN`（自托管 ACE-Step 1.5 歌曲引擎桥）及至少 32 字符的 `DOWNLOAD_SIGNING_KEY`。桥未配置时 `/api/generate/status` 如实报告未连接、不接受新生成；缺少下载签名密钥时停用 MP3 下载。密钥只放 Worker secret，不提交仓库。
 - **小程序**：微信开发者工具维护，开发者工具内上传发布；改动后如需归档，单独在小程序项目目录建 git 仓库。
 
 ## 合规边界

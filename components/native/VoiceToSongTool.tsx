@@ -23,7 +23,7 @@ const holdBusy = (since: number) =>
   });
 type Ticket = { cancelled: boolean };
 type Wait = {
-  reason: "bridge_busy" | "bridge_offline";
+  reason: "bridge_busy" | "bridge_offline" | "bridge_rendering";
   since: string;
   waited_ms: number;
   tries: number;
@@ -1364,7 +1364,7 @@ export default function VoiceToSongTool({
                 <div className="tool-wait" data-tool-wait data-wait-reason={wait.reason}>
                   <p>
                     <strong>
-                      {wait.reason === "bridge_busy" ? strings.waitBusyTitle : strings.waitOfflineTitle}
+                      {wait.reason === "bridge_busy" ? strings.waitBusyTitle : wait.reason === "bridge_rendering" ? strings.waitRenderingTitle : strings.waitOfflineTitle}
                     </strong>{" "}
                     {strings.waitLine(wait.tries, clock(Math.round(wait.waited_ms / 1000)), wait.next_retry_at)}
                   </p>

@@ -78,6 +78,7 @@ export type UiStrings = {
   ownVoiceShort: string;
   waitBusyTitle: string;
   waitOfflineTitle: string;
+  waitRenderingTitle: string;
   waitLine: (tries: number, waited: string, nextAt: string | null) => string;
   waitRetryNow: string;
   waitRetrying: string;
@@ -245,6 +246,7 @@ const en: UiStrings = {
   songOf: (style: string, voice: string) => `${style} song, sung in ${voice}`,
   waitBusyTitle: "The song studio is full",
   waitOfflineTitle: "The song studio can't be reached",
+  waitRenderingTitle: "The song studio is writing your backing track",
   waitLine: (tries: number, waited: string, nextAt: string | null) => {
     const next = nextAt ? Math.max(0, Math.round((Date.parse(nextAt) - Date.now()) / 1000)) : 0;
     return `Queued ${waited}, try ${tries}. Your take is kept and this page tries again by itself${next > 0 ? ` in about ${next} seconds` : " now"}${tries > 1 ? ", and every 20 seconds after that" : ""}. After 9 minutes without an answer the job stops and your free song is not spent.`;
@@ -262,9 +264,9 @@ const en: UiStrings = {
   needVoiceBody: "Record a line below, or drop a voice file, then press Make my song.",
   notConnectedTitle: "Not connected yet",
   notConnectedShort:
-    "the backing server is not linked to the site yet, so no song can be made until it is. Your take is kept on this device.",
+    "the song studio is not connected right now, so no song can be made until it is. Your take is kept on this device.",
   notConnectedBody:
-    "The song engine isn't connected yet: the backing server is not linked to this site. Your daily free song isn't spent, so try again later.",
+    "The song studio is not connected right now, so no song can be made at the moment. Your daily free song isn't spent, so try again later.",
   engineLine:
     "Songs are made by mixing your take with an AI arrangement from ACE-Step 1.5 Turbo, self-hosted on this site; an audio safety review with Google Gemini can hold a song back. Takes are up to 28 seconds on the free plan.",
   quotaAnonTitle: "That's today's free song",
@@ -338,7 +340,7 @@ const en: UiStrings = {
   voiceLabel: "Sing with",
   voiceOwn: "Your own voice",
   voiceLibLabel: "Voice library (source and licence on each voice)",
-  voiceLibEmpty: "Library voices unlock when the studio's engine key is connected.",
+  voiceLibEmpty: "Library voices are not available right now. Record or upload your own voice instead.",
   readingFile: "Reading your recording…",
   readingHint: "Processing your file: reading and checking it…",
   uploadBusy: "Your song is still being made. Wait for it, or cancel it, before adding another file.",

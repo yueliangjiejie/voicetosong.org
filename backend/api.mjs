@@ -60,7 +60,7 @@ export const MAX_VOICE_BYTES = 20 * 1024 * 1024;
 export const MAX_VOICE_BYTES_BASE64 = 28.5 * 1024 * 1024; // the Mac bridge request body cap, base64 of the 20 MiB take
 
 export function maxAudioSeconds(env) {
-  return musicfyConfigured(env) ? 180 : MAX_VOICE_SECONDS;
+  return MAX_VOICE_SECONDS;
 }
 
 async function recordGeneration(env, ok, jobId, reason) {
@@ -125,7 +125,7 @@ function waitingFacts(job) {
   const since = job.bridge_since ?? job.created_at;
   const next = job.next_retry_at ? Date.parse(job.next_retry_at) : null;
   return {
-    reason: job.bridge_state === "bridge_full" ? "bridge_busy" : "bridge_offline",
+    reason: job.bridge_state === "bridge_full" ? "bridge_busy" : job.bridge_state === "magenta_bridge_queued" ? "bridge_rendering" : "bridge_offline",
     since,
     waited_ms: Math.max(0, Date.now() - Date.parse(since)),
     tries: Number(job.bridge_tries) || 0,
@@ -143,9 +143,8 @@ function startBacking(env, job) {
   if (inflight.has(key)) return inflight.get(key);
   const p = (async () => {
     const takeSeconds = Number(job.voice_duration ?? job.voiceDuration ?? 5);
-    // Trial backing behind an authenticated bridge. Only short takes qualify;
-    // anything longer, or any take when the bridge is not configured, uses the
-    // provider exactly as before. A bridge that fails or accepts without
+    // The song engine is the authenticated ACE-Step bridge. Only short takes
+    // qualify; anything longer is refused before the job is created. A bridge that fails or accepts without
     // delivering bytes fails closed: no artifact, job error, nothing to play.
     const t0 = Date.now();
     let bytes;
@@ -167,8 +166,9 @@ function startBacking(env, job) {
         bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration: bridgeSecondsFor(takeSeconds), source, attempt: job.bridge_attempt });
         if (!bytes) throw new Error("backing_unavailable");
       } else {
-        const url = await harden(() => generateBacking(env, { style: job.style, duration: backingSeconds }));
-        bytes = await harden(() => fetchAudio(url));
+        const err = new Error("engine_unavailable");
+        err.hard = true;
+        throw err;
       }
     } catch (err) {
       const reason = String(err?.message ?? "generation_failed");
@@ -254,7 +254,7 @@ function keepAlive(execCtx, step) {
 }
 
 async function generate(request, env, url, execCtx) {
-  if (!musicfyConfigured(env) && !magentaConfigured(env)) return json({ error: "api_key_missing" }, 503);
+  if (!magentaConfigured(env)) return json({ error: "api_key_missing" }, 503);
   const ctx = await ownerContext(env, request);
   // Reclaim jobs past the deadline, then enforce the studio's cap: a song
   // asked for while 20 songs wait is refused with a plain reason, not queued
@@ -334,9 +334,9 @@ async function generate(request, env, url, execCtx) {
 
   const uploadLimit = (tiers[ctx.plan] ?? tiers.free).limits.upload_length_seconds ?? 180;
   const songDuration = Math.min(duration, uploadLimit);
-  // Without the provider key only the short trial path could make a song; a
-  // longer take is refused here instead of failing later as a half-made job.
-  if (!musicfyConfigured(env) && songDuration + 2 > MAGENTA_TRIAL_MAX_SECONDS) {
+  // The bridge renders short takes only: a longer one is refused here instead
+  // of failing later as a half-made job.
+  if (songDuration > MAGENTA_TRIAL_MAX_SECONDS) {
     return json({ error: "magenta_trial_duration_limit" }, 400, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
   }
   const id = randomToken(12);
@@ -545,7 +545,9 @@ async function mix(request, env, url, id, execCtx) {
 // Whether a library voice can be used right now, read from the engine's own
 // catalogue; unknown to the catalogue means unavailable, never a silent swap.
 async function libraryVoiceAvailability(env, voiceId) {
-  if (!musicfyConfigured(env)) return { available: false, unavailable_reason: "This voice is not available from the engine right now." };
+  // No provider catalogue is queried: every library voice this build ships is
+  // offered, and the song itself is always made by the ACE-Step bridge.
+  if (!musicfyConfigured(env)) return { available: true, unavailable_reason: null };
   try {
     const list = await listVoices(env);
     const v = list.find((x) => String(x?.voice_id ?? x?.id ?? x?.uuid ?? "") === String(voiceId));
@@ -865,7 +867,7 @@ const BUILTIN_VOICES = [
 ];
 
 async function voices(request, env) {
-  if (!musicfyConfigured(env)) return json({ voices: BUILTIN_VOICES });
+  return json({ voices: BUILTIN_VOICES });
   try {
     const list = await listVoices(env);
     const mapped = list
@@ -951,13 +953,10 @@ export async function handleApi(request, env, url, execCtx) {
       if (seg.length === 2 && seg[1] === "status" && request.method === "GET") {
         // "connected" only says a key is bound; "keyState" says whether the
         // engine accepted it, so a bound-but-rejected key is never reported
-        // as a working song engine. Musicfy is disabled: source takes go to
-        // the self-hosted ACE-Step bridge when it is configured.
+        // The song engine is the self-hosted ACE-Step bridge.
         const engine = magentaConfigured(env)
           ? "magenta"
-          : musicfyConfigured(env)
-            ? "musicfy"
-            : null;
+          : null;
         const keyState = engine === "magenta" ? "accepted" : "missing";
         return json({
           connected: Boolean(engine),
