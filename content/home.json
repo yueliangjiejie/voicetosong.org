@@ -89,7 +89,7 @@
   "faq": [
     {
       "question": "Do I need an account to make a song?",
-      "answer": "Not for the first one. Each day you can make one song without signing in, and you hear it in full before anything is asked of you. The paid plans are coming soon."
+      "answer": "Not for the first one. Each day you can make one song without signing in, and you hear it in full before anything is asked of you. The paid Creator and Studio plans are on [the pricing page](/pricing/)."
     },
     {
       "question": "Will my song sound like the artist I copied the tune from?",
@@ -101,7 +101,7 @@
     },
     {
       "question": "What happens when my free song for the day is used?",
-      "answer": "The tool says plainly that the free song for today is used and offers the next step: come back tomorrow, or read the pricing page for the paid plans that are coming soon."
+      "answer": "The tool says plainly that the free song for today is used and offers the next step: come back tomorrow, or read the pricing page for the paid plans."
     },
     {
       "question": "Can I use a cartoon voice instead of my own?",
@@ -149,7 +149,7 @@
             "name": "Do I need an account to make a song?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Not for the first one. Each day you can make one song without signing in, and you hear it in full before anything is asked of you. The paid plans are coming soon."
+              "text": "Not for the first one. Each day you can make one song without signing in, and you hear it in full before anything is asked of you. The paid Creator and Studio plans are on [the pricing page](/pricing/)."
             }
           },
           {
@@ -173,7 +173,7 @@
             "name": "What happens when my free song for the day is used?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The tool says plainly that the free song for today is used and offers the next step: come back tomorrow, or read the pricing page for the paid plans that are coming soon."
+              "text": "The tool says plainly that the free song for today is used and offers the next step: come back tomorrow, or read the pricing page for the paid plans."
             }
           },
           {

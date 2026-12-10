@@ -13,15 +13,22 @@ function safeReturn(value) {
   return value && /^\/(?!\/)/.test(value) ? value : "/";
 }
 
+// GET /api/auth/config — whether this Worker carries the site's own Google
+// sign-in pair. Read by pages and by QA; no secret is named.
+export function authConfig(env) {
+  const ready = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+  return json({
+    provider: "google",
+    sign_in_ready: ready,
+    login_url: "/api/auth/google/start",
+  });
+}
+
 export async function googleStart(request, env, url) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
     return wantsHtml(request)
-      ? html(
-          "Sign-in isn't connected yet",
-          "Google sign-in is not set up for this site yet. Free songs need no account — you can make your daily free song right now, and the tool will offer sign-in again when you need one.",
-          503,
-        )
-      : json({ error: "google_auth_not_configured" }, 503);
+      ? new Response(null, { status: 302, headers: { Location: "/?sign_in=google_auth_not_configured", "Cache-Control": "no-store" } })
+      : json({ error: "google_auth_not_configured" }, 409);
   }
   const returnTo = safeReturn(url.searchParams.get("return"));
   const state = randomToken(16);

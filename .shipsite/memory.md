@@ -41,7 +41,7 @@ An owner decision that relays your words reads `- date · intent — owner's wor
 - 2026-11-30 · 首页工具的时刻由 <html data-state> 驱动，六个值固定为 arrival / recording / working / result / playing / quota；结果、进度、额度三种活区都是卡内 #1B463B 面板，播放态是蜜金实心暂停 + 2px 薄荷播放头。 — why: 设计文档 §3、§8 与 design_system.variant_defaults 都按这套状态与明度台阶写好了；build 若换状态名或改回描边分隔，视觉与文档立刻不一致，质检的「操作控件后每个状态都看得见」「播放键能播放也能暂停」两条也会一起失守。 (from run_dfa3b2e6-79e)
 
 ## Open issues
-_(none yet)_
+- 2026-12-10 · 成歌链路 P0-1 未通：生产 Worker 仍是 2026-12-10T00:39Z 的旧版本（样例 72.8 s MP3 被拒 upload_duration_mismatch，修复在提交 9b5cc1f 未部署到生产）；且桥服务主机返回 Cloudflare 530 "error code: 1033"（tunnel 离线，站长本机/cloudflared 需上线）。生产 jobs 全部 error，无成功 job_id。 — why: 2026-12-10T01:07Z 在 https://voicetosong.org 真实跑样例 + 查生产 D1 jobs（最新 5acb752169f4a17437c26182，bridge_tries 78，530/1033）。开收费前必须先有一条真实成功 job。 (from run_bfbbbcf2-1e4)
 
 ## Lessons
 - 2026-12-09 · A slow backing render must never fail a job: the bridge call runs detached with no AbortSignal, 202/503/400 keep the job waiting with retry-after, and a status poll re-enters startBacking under the step lease. The previe — why: 272 jobs failed with 0 completions because every non-200 answer or an isolate cut-off was treated as final; the fix passed its build check on 2026-12-09 but no preview end-to-end run was possible. (from run_2a3d2383-c43)

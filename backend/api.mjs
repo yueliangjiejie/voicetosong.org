@@ -976,6 +976,7 @@ export async function handleApi(request, env, url, execCtx) {
       return json({ error: "not_found" }, 404);
     }
     if (seg[0] === "auth") {
+      if (seg.length === 2 && seg[1] === "config") return auth.authConfig(env);
       if (seg[1] === "google" && seg[2] === "start") return auth.googleStart(request, env, url);
       if (seg[1] === "google" && seg[2] === "callback") return auth.googleCallback(request, env, url);
       if (seg[1] === "me" && request.method === "GET") return auth.authMe(request, env);
