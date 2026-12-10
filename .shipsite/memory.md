@@ -46,4 +46,4 @@ An owner decision that relays your words reads `- date · intent — owner's wor
 _(none yet)_
 
 ## Lessons
-_(none yet)_
+- 2026-12-10 · components/PageIndex.tsx and lib/ui-strings.ts may hold English text only: the code check refuses any CJK label, even in an unused language map, on this "en" site. — why: This repair's first build check failed on wrong_language_ui_text for zh/ja/ko labels in PageIndex.tsx; fixed by keeping the English label alone. (from run_61f74a70-f64)
