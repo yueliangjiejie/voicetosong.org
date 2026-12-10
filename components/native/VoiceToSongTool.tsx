@@ -493,6 +493,7 @@ export default function VoiceToSongTool({
       return;
     }
     if (status === 401 || err === "login_required") {
+      reportEvent("paywall_shown", { where: "result", reason: "sign_in" });
       setMsg({
         kind: "error",
         title: strings.quotaAnonTitle,
@@ -515,7 +516,7 @@ export default function VoiceToSongTool({
     setMsg({
       kind: "error",
       title: strings.providerErrorTitle,
-      body: strings.providerErrorBody,
+      body: strings.reason(err || "provider_error"),
       actions: "retry",
     });
   };
@@ -547,6 +548,8 @@ export default function VoiceToSongTool({
     };
   }, [strings]);
 
+  // The job's own error code from a failed status poll, so the catch can say why.
+  const jobErrorCode = useRef<string | null>(null);
   const pollJob = async (
     id: string,
     ticket: Ticket,
@@ -587,7 +590,7 @@ export default function VoiceToSongTool({
       readAllowance(res);
       const j = (await res.json()) as JobView;
       setWait(j.waiting ?? null);
-      if (j.status === "failed" || j.status === "error") throw new Error(j.error ?? "provider_error");
+      if (j.status === "failed" || j.status === "error") { jobErrorCode.current = j.error ?? "provider_error"; throw new Error(jobErrorCode.current); }
       if (j.status === "done" && j.result) return j;
       if (j.stage === "awaiting_mix") return j;
     }
@@ -923,7 +926,8 @@ export default function VoiceToSongTool({
             ? error.message
             : stepRef.current === "mix"
               ? "mix_failed"
-              : "provider_error";
+              : jobErrorCode.current || "provider_error";
+        const why = reason === "timeout" || reason === "status_unreachable" ? "generation_timed_out" : reason;
         reportEvent("task_error", {
           attempt_id: attemptId(),
           reason,
@@ -938,7 +942,7 @@ export default function VoiceToSongTool({
             ? { kind: "error", title: strings.timeoutErrorTitle, body: strings.timeoutErrorBody, actions: "retry" }
             : reason === "mix_failed"
             ? { kind: "error", title: strings.mixErrorTitle, body: `${strings.mixErrorBody} ${mixDiagnostics()}.`, actions: "retry" }
-            : { kind: "error", title: strings.providerErrorTitle, body: strings.providerErrorBody, actions: "retry" },
+            : { kind: "error", title: strings.providerErrorTitle, body: strings.reason(why), actions: "retry" },
         );
       }
     } finally {

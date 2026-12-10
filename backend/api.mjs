@@ -4,7 +4,6 @@ import { audioStore } from "./audio.mjs";
 // the visitor's browser. Provider file_urls die after ~1h, so every artifact
 // lands in R2 as soon as it exists.
 import tiers from "./tiers.json" with { type: "json" };
-import { musicfyConfigured, generateBacking, convertVoice, fetchAudio, listVoices } from "./musicfy.mjs";
 import { STYLES } from "./styles.mjs";
 import { ANSWER_MAX_CHARS, MAGENTA_TRIAL_MAX_SECONDS, generateMagentaBacking, magentaConfigured, bridgeSource, bridgeSecondsFor } from "./magenta.mjs";
 import {
@@ -177,6 +176,17 @@ function startBacking(env, job) {
       // any other status, or cut off by the isolate being recycled, keeps the
       // job waiting: the next status poll retries it.
       const waiting = err?.waiting || !err?.hard;
+      const tries = Number(job.bridge_tries) || 0;
+      // A bridge that is not answering at all (offline, or every try cut off) is not a queue: after
+      // 10 minutes of tries it ends the job with a reason the page can show beside a Try again. The take is kept.
+      const silent = (err?.offline || !err?.status) && (job.bridge_state === null || job.bridge_state === "magenta_unreachable" || job.bridge_state === "bridge_unreachable" || String(job.bridge_state).startsWith("magenta_http_5"));
+      const sinceMs = Date.parse(job.bridge_since ?? job.created_at ?? Date.now());
+      if (silent && (tries >= 8 || Date.now() - sinceMs > 10 * 60 * 1000)) {
+        const offline = new Error("bridge_offline");
+        offline.hard = true;
+        offline.detail = bridgeAnswerText(err) || undefined;
+        throw offline;
+      }
       if (waiting) {
         const delay = err?.retryAfter ?? (err?.waiting ? 15 : 5);
         const waitReason = err?.waiting ? reason : err?.status ? `bridge_http_${err.status}` : "bridge_unreachable";
@@ -215,37 +225,6 @@ function startBacking(env, job) {
   return p;
 }
 
-async function startConvert(env, job) {
-  const key = `convert:${job.id}`;
-  if (inflight.has(key)) return inflight.get(key);
-  const p = (async () => {
-    const obj = await audioStore(env).get(`jobs/${job.id}/mix.mp3`);
-    if (!obj) throw new Error("mix_missing");
-    const blob = new Blob([await obj.arrayBuffer()], { type: "audio/mpeg" });
-    const url = await convertVoice(env, { audio: blob, filename: `voicetosong-${job.id}.mp3`, voiceId: job.voiceId });
-    const bytes = await fetchAudio(url);
-    await putAudio(env, `jobs/${job.id}/song.mp3`, bytes, "audio/mpeg");
-    await env.DB.prepare("UPDATE jobs SET stage = 'done', status = 'done', song_key = ?, completed_at = ? WHERE id = ? AND stage = 'converting_pending'")
-      .bind(`jobs/${job.id}/song.mp3`, new Date().toISOString(), job.id)
-      .run();
-    await recordGeneration(env, true, job.id, null);
-    await recordHealth(env, { kind: "generation", ok: true, jobId: job.id, latencyMs: Date.now() - Date.parse(job.created_at) });
-    await recordEvent(env, "task_complete", "/", { job_id: job.id, style: job.style, voice: "library" });
-  })()
-    .catch(async (err) => {
-      console.error("convert_failed", job.id, err?.message ?? err);
-      const reason = String(err?.message ?? "generation_failed").slice(0, 80);
-      await recordGeneration(env, false, job.id, reason);
-      await recordHealth(env, { kind: "generation", ok: false, reason, jobId: job.id, detail: "convert" });
-      await recordEvent(env, "task_error", "/", { job_id: job.id, reason, operation: "convert" });
-      await env.DB.prepare("UPDATE jobs SET status = 'error', error = ? WHERE id = ? AND stage = 'converting_pending'")
-        .bind(String(err?.message ?? "generation_failed").slice(0, 200), job.id)
-        .run();
-    })
-    .finally(() => inflight.delete(key));
-  inflight.set(key, p);
-  return p;
-}
 
 // A step is kept alive by the Worker after the response answers; without this
 // the isolate could drop it between polls, which left jobs stuck.
@@ -314,6 +293,10 @@ async function generate(request, env, url, execCtx) {
   if (!STYLES.includes(style)) return json({ error: "bad_style" }, 400);
   if (!duration) return json({ error: "missing_duration" }, 400);
   if (!["own", "library"].includes(voice)) return json({ error: "bad_voice" }, 400);
+  if (voice === "library" || /^lib:/.test(String(form.get("voiceId") ?? form.get("voice_id") ?? ""))) {
+    const availability = await libraryVoiceAvailability(env, String(form.get("voiceId") ?? form.get("voice_id") ?? "built-in"));
+    return json({ error: "voice_unavailable", message: availability.unavailable_reason, retry_with: "own" }, 409);
+  }
   if (file.size > MAX_VOICE_BYTES) {
     return json({ error: "too_large", message: "The recording is larger than 20 MB." }, 413, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
   }
@@ -360,7 +343,7 @@ async function generate(request, env, url, execCtx) {
 
 async function restartIfNeeded(env, job, execCtx) {
   if (job.status !== "working") return job;
-  const running = inflight.get(`backing:${job.id}`) ?? inflight.get(`convert:${job.id}`);
+  const running = inflight.get(`backing:${job.id}`);
   // A step already running is attached to THIS request as well: the Worker
   // keeps a step alive only while a request is waiting on it.
   if (running) {
@@ -409,8 +392,6 @@ async function restartIfNeeded(env, job, execCtx) {
     // A backing step that died (no kept wait, no bytes) is relaunched with the
     // same take length the first attempt used.
     step = startBacking(env, { id: job.id, style: job.style, voiceDuration: job.duration_seconds ?? job.voiceDuration ?? 5 });
-  } else if (job.stage === "converting_pending") {
-    step = startConvert(env, { id: job.id, style: job.style, voiceId: job.voice?.startsWith("lib:") ? job.voice.slice(4) : "" });
   }
   if (step) {
     keepAlive(execCtx, step);
@@ -538,24 +519,24 @@ async function mix(request, env, url, id, execCtx) {
   await env.DB.prepare("UPDATE jobs SET stage = 'converting_pending', mix_key = ?, duration_seconds = ? WHERE id = ?")
     .bind(mixKey, duration, id)
     .run();
-  keepAlive(execCtx, startConvert(env, { id, style: job.style, voiceId }));
-  return json({ status: "working", stage: "converting_pending" });
+  if (voiceId) {
+    // A built-in voice has no engine now (see libraryVoiceAvailability): a job
+    // that still asks for one ends with its reason instead of stalling.
+    await env.DB.prepare("UPDATE jobs SET status = 'error', error = 'voice_unavailable' WHERE id = ? AND status = 'working'").bind(id).run();
+    return json({ status: "error", error: "voice_unavailable", message: libraryVoiceAvailability().unavailable_reason, retry_with: "own" }, 409);
+  }
 }
 
-// Whether a library voice can be used right now, read from the engine's own
-// catalogue; unknown to the catalogue means unavailable, never a silent swap.
-async function libraryVoiceAvailability(env, voiceId) {
-  // No provider catalogue is queried: every library voice this build ships is
-  // offered, and the song itself is always made by the ACE-Step bridge.
-  if (!musicfyConfigured(env)) return { available: true, unavailable_reason: null };
-  try {
-    const list = await listVoices(env);
-    const v = list.find((x) => String(x?.voice_id ?? x?.id ?? x?.uuid ?? "") === String(voiceId));
-    if (!v) return { available: false, unavailable_reason: "This voice is not available from the engine right now." };
-    return voiceAvailability(v);
-  } catch {
-    return { available: true, unavailable_reason: null };
-  }
+// Whether a library voice can be used right now. The song's voice is the
+// visitor's own take: the self-hosted ACE-Step bridge makes the backing
+// (MAGENTA_BACKING_URL + MAGENTA_BRIDGE_TOKEN) and no voice-conversion
+// engine is configured, so a built-in voice cannot be produced and is
+// refused with a plain reason instead of a job that never ends in a song.
+function libraryVoiceAvailability(_env, voiceId) {
+  return Promise.resolve({
+    available: false,
+    unavailable_reason: `The ${voiceId} voice cannot be turned into a song right now. Choose your own voice and try again.`,
+  });
 }
 
 // Starts a failed song again from the recording the visitor already sent.
@@ -866,32 +847,8 @@ const BUILTIN_VOICES = [
   },
 ];
 
-async function voices(request, env) {
-  return json({ voices: BUILTIN_VOICES });
-  try {
-    const list = await listVoices(env);
-    const mapped = list
-      .map((v) => ({
-        id: String(v?.voice_id ?? v?.id ?? v?.uuid ?? ""),
-        name: String(v?.name ?? v?.title ?? v?.display_name ?? ""),
-      }))
-      .filter((v) => v.id && v.name)
-      .map((v) => {
-        const { available, unavailable_reason } = voiceAvailability(v);
-        return {
-          ...v,
-          available,
-          unavailable_reason,
-          source: "Engine provider's voice catalogue",
-          licence: "catalogue voice · subject to the provider's stated terms",
-          note: available ? "Read from the provider catalogue at request time." : unavailable_reason,
-        };
-      });
-    return json({ voices: [...BUILTIN_VOICES, ...mapped] });
-  } catch (err) {
-    console.error("voices_failed", err?.message ?? err);
-    return json({ voices: BUILTIN_VOICES });
-  }
+async function voices() {
+  return json({ voices: BUILTIN_VOICES.map((v) => ({ ...v, available: false })) });
 }
 
 // --- router -------------------------------------------------------------------
