@@ -72,9 +72,9 @@ export default function PricingPage({ content }: { content: PageContent }) {
                     ))}
                   </ul>
                   {plan.soon ? (
-                    <span className="tier-cta tier-cta--soon" aria-disabled="true">
+                    <a className="tier-cta tier-cta--soon" href={`/api/pay/checkout?plan=${plan.id}`} data-shipsite-checkout data-product={plan.id}>
                       Not on sale yet
-                    </span>
+                    </a>
                   ) : (
                     <a className="tier-cta tier-cta--free" href="/">
                       Make a free song
@@ -84,8 +84,8 @@ export default function PricingPage({ content }: { content: PageContent }) {
               ))}
             </div>
             <p className="tier-soon-note">
-              Nothing is charged today: payment is not connected yet, so the planned prices above are not
-              on sale and checkout has not opened. The free song plays and shares in the meantime.
+              Nothing is charged today: the planned prices above are not on sale yet, so
+              checkout has not opened. The free song plays and shares in the meantime.
             </p>
           </div>
         </section>

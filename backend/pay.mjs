@@ -88,8 +88,8 @@ export async function checkout(request, env, url) {
   if (!salesOpen()) {
     return wantsHtml(request)
       ? html(
-          "Sales open at launch",
-          "Plans are listed with their full prices on the pricing page. Checkout opens when the site launches — nothing is charged before then.",
+          "Plans are not on sale yet",
+          "Creator and Studio are listed with their planned prices on the pricing page. Checkout has not opened yet — nothing is charged before then, and the free song plays and shares in the meantime.",
           503,
         )
       : json({ error: "sales_closed" }, 503);

@@ -10,12 +10,10 @@
 // only and returns those MP3 bytes; the visitor's own take is mixed under it
 // afterwards, by the visitor's browser, and uploaded to /api/generate/:id/mix.
 //
-// A 400 from it therefore means one of exactly four things (a body over 256
-// bytes, a bad id, a bad style, a bad duration), and every one of them is
-// derived in one place below so a job that cannot satisfy the contract never
-// reaches the bridge. (The client once sent the take base64-encoded as a
-// `source` field, a body of megabytes the bridge answered 400 on every time;
-// that field is not in the script's contract and is never sent again.)
+// Since 2026-12-08 the deployed bridge (the ACE-Step cover bridge) also
+// requires `source`: the visitor's take as base64, and it measures that take
+// and refuses it with 400 when it is longer than `duration`. A request without
+// `source` was answered 400 on every song (magenta_http_400) until 2026-12-09.
 // The addressed URL is composed by joining the path onto the configured base
 // with URL semantics (not `new URL("/v1/backing", base)`, which drops a path
 // prefix such as a tunnel path and sends the POST to a URL the bridge answers
@@ -62,8 +60,11 @@ async function sha256Hex(text) {
 // A job id the bridge accepts: 8-32 lowercase hex characters, stable for one
 // D1 job id. D1 ids are random tokens (base64url, mixed case), so the D1 id is
 // never sent as is.
-export async function bridgeJobId(jobId) {
-  const hex = await sha256Hex(`magenta:${String(jobId ?? "")}`);
+export async function bridgeJobId(jobId, attempt = 0) {
+  // One id per attempt: the bridge keeps a failed render as an error for its
+  // id and answers 503 to that id for good, so a retry after a failed render
+  // asks under the next attempt's id.
+  const hex = await sha256Hex(`magenta:${String(jobId ?? "")}:${Number(attempt) || 0}`);
   if (!/^[a-f0-9]{8,32}$/.test(hex.slice(0, 16))) throw new Error("magenta_bad_request");
   return hex.slice(0, 16);
 }
@@ -87,23 +88,48 @@ function bridgeStyle(style) {
   return BRIDGE_STYLE[key];
 }
 
-// The exact JSON body the bridge validates, as a string of at most 256 bytes
-// (the script rejects a longer body with 400 before it reads any field). It
-// carries the three fields and only the three fields: id, style, duration.
-export function bridgeRequestBody({ id, style, duration }) {
-  const body = JSON.stringify({ id, style: bridgeStyle(style), duration: bridgeDuration(duration) });
-  if (new TextEncoder().encode(body).length > 256) throw Object.assign(new Error("magenta_body_too_large"), { code: "magenta_body_too_large" });
+// The JSON body the running bridge validates (the ACE-Step cover bridge,
+// server.py of 2026-12-08): id, style, an integer duration of 5..30 that must
+// not be shorter than the take it measures itself, and `source`, the visitor's
+// take as base64 (at most 28,000 characters). A body without `source` is
+// refused with 400 before it reads any field: that was magenta_http_400 on
+// every song until 2026-12-09.
+export const BRIDGE_SOURCE_MAX_CHARS = 28_000_000;
+const BRIDGE_BODY_MAX_BYTES = 28_500_000;
+
+export function bridgeRequestBody({ id, style, duration, source }) {
+  const sourceChars = typeof source === "string" ? source : "";
+  if (!sourceChars || sourceChars.length > BRIDGE_SOURCE_MAX_CHARS) {
+    throw Object.assign(new Error("magenta_body_too_large"), { code: "magenta_body_too_large" });
+  }
+  const body = JSON.stringify({ id, style: bridgeStyle(style), duration: bridgeDuration(duration), source: sourceChars });
+  if (new TextEncoder().encode(body).length > BRIDGE_BODY_MAX_BYTES) throw Object.assign(new Error("magenta_body_too_large"), { code: "magenta_body_too_large" });
   return body;
+}
+
+// A take as the bridge's `source`: base64 of the whole uploaded file.
+export function bridgeSource(bytes) {
+  if (!(bytes instanceof Uint8Array) || !bytes.byteLength) return "";
+  let binary = "";
+  for (let i = 0; i < bytes.byteLength; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+// The bridge measures the take itself and fails it when the take is longer
+// than `duration`, so the ask is the take's own length rounded up plus one
+// second of room, inside the bridge's 5..30 window.
+export function bridgeSecondsFor(duration) {
+  return Math.min(MAGENTA_TRIAL_MAX_SECONDS, Math.max(5, Math.ceil(Number(duration) || 5) + 1));
 }
 
 // Generate one instrumental backing on the trial bridge. 200 answers the MP3
 // bytes, 202 a kept wait (still generating), 503 a bridge that is full or
 // holds an error for this id, anything else a hard failure that fails closed.
-export async function generateMagentaBacking(env, { jobId, style, duration }, fetcher = fetch) {
+export async function generateMagentaBacking(env, { jobId, style, duration, source, attempt }, fetcher = fetch) {
   if (!magentaConfigured(env)) throw Object.assign(new Error("magenta_not_configured"), { code: "magenta_not_configured" });
-  const id = await bridgeJobId(jobId);
+  const id = await bridgeJobId(jobId, attempt);
   const url = bridgeUrl(env.MAGENTA_BACKING_URL);
-  const body = bridgeRequestBody({ id, style, duration });
+  const body = bridgeRequestBody({ id, style, duration, source });
   let res;
   try {
     res = await fetcher(url, {
@@ -129,8 +155,15 @@ export async function generateMagentaBacking(env, { jobId, style, duration }, fe
     // holds the result, so the same request is repeated after its Retry-After.
     throw await bridgeAnswer("magenta_bridge_queued", res, null, { waiting: true, retryAfter: retryAfter || 8 });
   }
+  if (res.status === 409) {
+    // The same id is still rendering under other parameters: a kept wait.
+    throw await bridgeAnswer("magenta_bridge_queued", res, null, { waiting: true, retryAfter: retryAfter || 8 });
+  }
   if (res.status === 503) {
-    throw await bridgeAnswer("magenta_bridge_busy", res, null, { waiting: true, retryAfter: retryAfter || 20 });
+    // The bridge is full, or holds a failed render for this id: either way the
+    // job waits, and the next attempt goes out under a new id (the caller
+    // counts it) so a failed render is retried, never asked of its error.
+    throw await bridgeAnswer("magenta_bridge_busy", res, null, { waiting: true, retryAfter: retryAfter || 20, newAttempt: true });
   }
   if (res.status === 400) {
     // A contract refusal is kept with the job (status and body) and retried

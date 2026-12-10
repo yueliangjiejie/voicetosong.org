@@ -242,3 +242,10 @@ main h3{font-size:clamp(19px,1.6vw,22px);line-height:1.25;letter-spacing:-.005em
 .btn-spinner{display:inline-block;width:14px;height:14px;margin-right:8px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;vertical-align:-2px;animation:btn-spin .8s linear infinite}
 @keyframes btn-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){.btn-spinner{animation-duration:2.4s}}
+
+/* Header account area (sign in, signed-in email and plan, sign out) */
+.account-area{display:flex;align-items:center;gap:.5rem;flex-wrap:nowrap;min-width:0;font-size:.875rem}
+.account-area[aria-busy="true"]{min-width:2.5rem}
+.account-who{max-width:14rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-plan{opacity:.8}
+@media (max-width:820px){.account-who{display:none}.account-area .btn{padding:.5rem .75rem}}

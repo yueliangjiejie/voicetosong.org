@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generateMagentaBacking, bridgeDuration, bridgeJobId, bridgeRequestBody, bridgeUrl } from "../backend/magenta.mjs";
+import { generateMagentaBacking, bridgeDuration, bridgeJobId, bridgeRequestBody, bridgeUrl, bridgeSource } from "../backend/magenta.mjs";
 
 const env = { MAGENTA_BACKING_URL: "https://backing.example.test", MAGENTA_BRIDGE_TOKEN: "private-token-0123456789abcdef" };
-const args = { jobId: "abcdef123456", style: "pop", duration: 8 };
+const args = { jobId: "abcdef123456", style: "pop", duration: 8, source: bridgeSource(new Uint8Array([1, 2, 3])) };
 // Real MPEG-1 Layer III frame header (0xFF 0xFB) plus filler: what the bridge's
 // 128k MP3 really starts with, past any ID3 tag.
 const mp3Bytes = () => {
@@ -24,7 +24,7 @@ test("an 8 s take asks the bridge for its own length and gets real MP3 bytes", a
     const body = JSON.parse(raw);
     assert.match(body.id, /^[a-f0-9]{8,32}$/);
     assert.equal(body.id.length, 16);
-    assert.deepEqual({ ...body, id: undefined }, { id: undefined, style: "pop", duration: 8 });
+    assert.deepEqual({ ...body, id: undefined }, { id: undefined, style: "pop", duration: 8, source: bridgeSource(new Uint8Array([1, 2, 3])) });
     calls += 1;
     return calls === 1 ? new Response(null, { status: 202 }) : mp3();
   };
@@ -61,8 +61,10 @@ test("the request body satisfies scripts/magenta-backing-server.py's checks", as
   assert.equal(bridgeDuration(8.4), 8);
   assert.equal(bridgeDuration(8.6), 9);
   const id = await bridgeJobId("YTQxYz-UUID_mixed+Case");
-  const body = JSON.parse(bridgeRequestBody({ id, style: "pop", duration: 8 }));
+  const body = JSON.parse(bridgeRequestBody({ id, style: "pop", duration: 8, source: bridgeSource(new Uint8Array([1, 2, 3])) }));
+  assert.equal(body.source, "AQID");
+  assert.notEqual(await bridgeJobId("a", 0), await bridgeJobId("a", 1));
   assert.equal(Number.isInteger(body.duration), true);
-  assert.equal(new TextEncoder().encode(JSON.stringify(body)).length <= 256, true);
+  assert.equal(Object.keys(body).sort().join(","), "duration,id,source,style");
   assert.equal(bridgeUrl("https://tunnel.example.test/backing/").href, "https://tunnel.example.test/backing/v1/backing");
 });
