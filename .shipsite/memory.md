@@ -8,6 +8,7 @@ One line per entry: `- date · what — why: reason (from where)`.
 An owner decision that relays your words reads `- date · intent — owner's words: "…" — examples, not rules: … — why: …`: your words kept verbatim, the intent in one sentence, and what you named only as an example.
 
 ## Owner decisions
+- 2026-12-10 · Voicetosong 不使用 Musicfy，主人永远不会提供 MUSICFY_API_KEY：任何表面（聊天、卡片、站内）都不要再索取或提及它，它不得作为必需依赖。成歌引擎是自有、受保护的 ACE-Step 1.5 bridge（Worker 配置名 MAGENTA_BACKING_URL、MAGENTA_BRIDGE_TOKEN），Worker 在该 bridge 已配置时必须走这条链路，再完成歌曲合成与审核。核实只用现有配置，不 — owner's words: "Voicetosong 已决定不使用 Musicfy，也不会提供 Musicfy API key。请不要再向用户索要 MUSICFY_API_KEY。项目目标生成链路是 Cloudflare Worker 调用我们自有、受保护的 ACE-Step 1.5 服务（Mac 上的 Magenta/ACE-Step bridge；配置名按仓库现状 MAGENTA_BACKING_URL、MAGENTA_BRIDGE_TOKEN），再完成歌曲合成与审核。" — why: 主人 2026-12-10 的重要纠正；此前的例行检查曾错误地发出 Musicfy 密钥卡片。 (from dijiang:turn_9d1007ecb6474421a475)
 - 2026-12-08 · scripts/magenta-backing-server.py 及其独立测试当前由 Codex 唯一写入（任务持久化、过期回收、实际时长校验）；Shipsite 的工程师不改这个脚本，只做页面文案、导航和移动端界面；后台 api/moderation 的改动要先读新上线的源码，避免覆盖。需要接口变化先同步契约，拿到 SHA 前不要从线上或旧快照重写这两项。 — owner's words: "为加速并减少重叠，Codex现在接手本机生成bridge可靠性：仅scripts/magenta-backing-server.py及独立测试，处理任务持久化/过期回收、实际时长验证。你集中页面文案导航/移动UI，暂不要改此脚本；后台api/moderation后续我会先读你新上线源码再改，避免覆盖。" (from dijiang:turn_96c06b88856242e19a35)
 - 2026-12-04 · GitHub yueliangjiejie/voicetosong.org 是唯一源码；Codex 已提交的功能（音效工具等）必须经 Git 合并进 ShipSite 工作树，保留双方有效修改，禁止凭描述重新生成同功能；同一批文件一次只有一方写；每次发布前记录源 SHA、预览版本、QA 与生产版本，等站长确认后才发布。 — owner's words: "分工：Codex 负责定点代码修复、工具实现与审阅；ShipSite 负责同步同一 Git 提交、预览构建、质检和唯一生产发布；同一批文件一次只有一方写。保留 ShipSite 后续有效修改，采用 Git 合并已有代码，禁止凭描述重新生成同功能。发布前记录源 SHA、预览版本、QA 和生产版本，待站长确认。" — why: 站长要求 Codex 与 ShipSite 协调，避免重复耗费模型额度和旧版覆盖新版（2026-12-04 站长原话）。 (from dijiang:turn_e074512cc7be4f2ab503)
 
@@ -41,8 +42,7 @@ An owner decision that relays your words reads `- date · intent — owner's wor
 - 2026-11-30 · 首页工具的时刻由 <html data-state> 驱动，六个值固定为 arrival / recording / working / result / playing / quota；结果、进度、额度三种活区都是卡内 #1B463B 面板，播放态是蜜金实心暂停 + 2px 薄荷播放头。 — why: 设计文档 §3、§8 与 design_system.variant_defaults 都按这套状态与明度台阶写好了；build 若换状态名或改回描边分隔，视觉与文档立刻不一致，质检的「操作控件后每个状态都看得见」「播放键能播放也能暂停」两条也会一起失守。 (from run_dfa3b2e6-79e)
 
 ## Open issues
-- 2026-12-10 · 成歌链路 P0-1 未通：生产 Worker 仍是 2026-12-10T00:39Z 的旧版本（样例 72.8 s MP3 被拒 upload_duration_mismatch，修复在提交 9b5cc1f 未部署到生产）；且桥服务主机返回 Cloudflare 530 "error code: 1033"（tunnel 离线，站长本机/cloudflared 需上线）。生产 jobs 全部 error，无成功 job_id。 — why: 2026-12-10T01:07Z 在 https://voicetosong.org 真实跑样例 + 查生产 D1 jobs（最新 5acb752169f4a17437c26182，bridge_tries 78，530/1033）。开收费前必须先有一条真实成功 job。 (from run_bfbbbcf2-1e4)
+_(none yet)_
 
 ## Lessons
 - 2026-12-09 · A slow backing render must never fail a job: the bridge call runs detached with no AbortSignal, 202/503/400 keep the job waiting with retry-after, and a status poll re-enters startBacking under the step lease. The previe — why: 272 jobs failed with 0 completions because every non-200 answer or an isolate cut-off was treated as final; the fix passed its build check on 2026-12-09 but no preview end-to-end run was possible. (from run_2a3d2383-c43)
-- 2026-12-08 · The trial bridge (scripts/magenta-backing-server.py, owned elsewhere, never edit) accepts only POST /v1/backing with Bearer token and JSON {id: 8-32 lowercase hex, style: pop|ballad|edm, duration: int 5..30}; any other i — why: The magenta_http_400 finding: the Worker sent a D1 base64url id and a 3.7 s float duration; verified all rejected shapes against the real bridge 2026-12. (from run_63c199bd-c98)

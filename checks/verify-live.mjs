@@ -1,8 +1,8 @@
 // The site's own functional gate: what a visitor does on the deployed site.
 // Runs on the built preview (SHIPSITE_URL) in Chromium and WebKit.
 //
-// The voice-to-song engine is a paid third-party API the owner has not connected
-// yet: until MUSICFY_API_KEY is on the Worker the tool answers 503
+// The song engine is the self-hosted ACE-Step 1.5 bridge (configured on the Worker
+// with the bridge URL and token): until it is configured the tool answers 503
 // api_key_missing. This script drives the real path either way and reports which
 // one it met; it never pretends a song came back when none did.
 
