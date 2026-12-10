@@ -22,7 +22,8 @@ function forwardToAnalytics(name: string, props?: EventProps): void {
   try {
     if (typeof w.gtag === "function") w.gtag("event", name, { ...props });
     if (typeof w.plausible === "function") w.plausible(name, { props: { ...props } });
-    if (typeof w.clarity === "function") w.clarity("set", name, JSON.stringify(props ?? {}), true);
+    w.clarity?.("event", name);
+    w.clarity?.("set", "funnel_step", name);
   } catch {
     /* never an error for the visitor */
   }

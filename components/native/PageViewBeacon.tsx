@@ -3,30 +3,18 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
+import reportEvent from "@/lib/events";
+
 /**
- * One page-view event per URL, fired when a page first mounts. The site's own
- * Worker keeps it in D1 (POST /api/_site/events); an event that cannot be sent
- * is dropped quietly, never shown to the visitor.
+ * One page-view event per URL, fired when a page first mounts, through the
+ * site's one event helper (lib/events.ts): the in-page record, the owner's
+ * analytics and the site's own Worker (POST /api/_site/events) all get it.
  */
 export function PageViewBeacon() {
   const pathname = usePathname();
   useEffect(() => {
     if (!pathname) return;
-    const body = JSON.stringify({ name: "page_view", path: pathname, entrance: true });
-    try {
-      if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
-        navigator.sendBeacon("/api/_site/events", new Blob([body], { type: "application/json" }));
-        return;
-      }
-      void fetch("/api/_site/events", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body,
-        keepalive: true,
-      }).catch(() => {});
-    } catch {
-      /* never an error for the visitor */
-    }
+    reportEvent("page_view", { entrance: true });
   }, [pathname]);
   return null;
 }
