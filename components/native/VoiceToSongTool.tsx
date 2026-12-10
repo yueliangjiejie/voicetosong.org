@@ -1052,11 +1052,14 @@ export default function VoiceToSongTool({
   const loadDemoFile = async () => {
     setMsg(null);
     try {
-      const res = await fetch("/sounds/sample-voice.mp3");
+      // The 8 second cut (scripts/make-sample-wav.mjs): the full 161 second
+      // recording is longer than any plan's take limit, so it could never be
+      // made into a song from this button.
+      const res = await fetch("/sounds/sample-voice-8s.wav");
       if (!res.ok) throw new Error("demo");
       const blob = await res.blob();
       sourceRef.current = "example";
-      await acceptFile(new File([blob], "librivox-gettysburg-address.mp3", { type: "audio/mpeg" }));
+      await acceptFile(new File([blob], "librivox-gettysburg-address-8s.wav", { type: "audio/wav" }));
     } catch {
       setPhase("error");
       setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.readErrorBody });
