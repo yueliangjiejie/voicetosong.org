@@ -1570,9 +1570,9 @@
       "Generate one song mix that sings in the visitor's recorded or uploaded voice (up to 28 seconds free), in the style they pick, and return it as a playable preview; MP3 downloads unlock only after the server verifies the plan."
     ],
     "requiresAuth": true,
-    "requiresBilling": false
+    "requiresBilling": true
   },
-  "publicSalesAllowed": false,
+  "publicSalesAllowed": true,
   "runtimePrivacy": {
     "analytics": "aggregate",
     "requiresConsent": false
@@ -1976,12 +1976,6 @@
   ],
   "footerNote": "Voicetosong is an independent site, not affiliated with any artist, label or record company; songs use your own take or a library voice with its licence shown. On a phone, open voicetosong.org in your browser and choose Add to Home Screen to run it full screen.",
   "attribution": false,
-  "freeFirstLaunch": {
-    "reason": "owner_chose",
-    "deferred": [
-      "google_sign_in"
-    ]
-  },
   "analyticsTags": {
     "ga4": "G-L8252R7H78",
     "clarity": "zo8s05p8f6",

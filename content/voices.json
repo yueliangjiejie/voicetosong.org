@@ -12,7 +12,29 @@
     {
       "id": "voice-catalogue",
       "title": "The voices in the library right now",
-      "body": "Every voice the tool offers, where it comes from and what its licence lets you do with the song. Your own voice is the default. Cartoon, Monster and Crooner are built-in synthetic voice styles of unspecified, non-real characters. They are not impersonations of public figures or comedy figures, and not recordings supplied or endorsed by any such person. You must still hold the necessary rights to any recording you upload. Voices the engine provider's catalogue adds are listed separately and are subject to the provider's stated terms, shown on each card. Each card names its source, its licence class and the date that was last reviewed, and opens the tool on that voice."
+      "body": "Every voice the tool offers, where it comes from and what its licence lets you do with the song. Your own voice is the default.\n",
+      "items": [
+        {
+          "title": "Built-in styles",
+          "body": "Cartoon, Monster and Crooner are built-in synthetic voice styles of unspecified, non-real characters."
+        },
+        {
+          "title": "No impersonations",
+          "body": "They are not impersonations of public figures or comedy figures, and not recordings supplied or endorsed by any such person."
+        },
+        {
+          "title": "Your uploads",
+          "body": "You must still hold the necessary rights to any recording you upload."
+        },
+        {
+          "title": "Catalogue voices",
+          "body": "Voices the engine provider's catalogue adds are listed separately and are subject to the provider's stated terms, shown on each card."
+        },
+        {
+          "title": "Each card",
+          "body": "Each card names its source, its licence class and the date that was last reviewed, and opens the tool on that voice."
+        }
+      ]
     },
     {
       "id": "provider-catalogue",
@@ -22,7 +44,7 @@
     {
       "id": "how-the-library-is-licensed",
       "title": "How the library is licensed",
-      "body": "The library is listed in two parts. The built-in styles are synthetic and modelled on no real person: no third-party licence sits behind them and none is claimed, and what you may do with a song made in one follows [the terms](/terms/) and your plan. Voices from the engine provider's catalogue are listed only as the provider describes them and are subject to the provider's stated terms, shown on each card; Voicetosong guarantees no rights in them. A voice whose terms stop allowing this use is taken off the list."
+      "body": "The library is listed in two parts. The built-in styles are synthetic and modelled on no real person: no third-party licence sits behind them and none is claimed, and what you may do with a song made in one follows [the terms](/terms/) and your plan.\n\nVoices from the engine provider's catalogue are listed only as the provider describes them and are subject to the provider's stated terms, shown on each card; Voicetosong guarantees no rights in them.\n\n A voice whose terms stop allowing this use is taken off the list."
     },
     {
       "id": "what-the-library-is-for",

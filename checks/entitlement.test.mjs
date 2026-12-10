@@ -94,8 +94,10 @@ test("a valid signature is accepted and grants the plan with a valid-until date"
 test("verifyWebhookSignature follows Waffo's scheme (t, v1 = RSA-SHA256 over t.body)", async () => {
   const raw = JSON.stringify(event("order.completed"));
   const pem = env().WAFFO_TEST_WEBHOOK_PUBLIC_KEY;
-  const { v1 } = Object.fromEntries(signed(raw).headers.get("x-waffo-signature").split(",").map((p) => { const i = p.indexOf("="); return [p.slice(0, i), p.slice(i + 1)]; }));
-  const t = JSON.parse(JSON.stringify(signed(raw).headers.get("x-waffo-signature")).match(/t=(\d+)/)[1]);
+  // One signature for both t and v1: two calls to signed() may land in different milliseconds.
+  const header = signed(raw).headers.get("x-waffo-signature");
+  const { v1 } = Object.fromEntries(header.split(",").map((p) => { const i = p.indexOf("="); return [p.slice(0, i), p.slice(i + 1)]; }));
+  const t = header.match(/t=(\d+)/)[1];
   assert.equal(await verifyWebhookSignature(raw, `t=${t},v1=${v1}`, pem), true);
   assert.equal(await verifyWebhookSignature(raw + " ", `t=${t},v1=${v1}`, pem), false);
   assert.equal(await verifyWebhookSignature(raw, "", pem), false);

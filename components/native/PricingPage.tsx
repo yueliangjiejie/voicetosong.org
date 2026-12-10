@@ -10,9 +10,13 @@ type Plan = {
   id: string;
   name: string;
   features: string[];
-  soon?: boolean;
-  /** The pricing contract's planned monthly price (backend/tiers.json), shown while the plan is not on sale. */
-  plannedPrice?: string;
+  /** First-period price for new customers (backend/tiers.json intro_offer). */
+  introPrice?: string;
+  /** The pricing contract's monthly price (backend/tiers.json). */
+  price?: string;
+  /** The same plan billed yearly (backend/tiers.json), with its own checkout link. */
+  annualId?: string;
+  annualPrice?: string;
 };
 
 const PLANS: Plan[] = [
@@ -24,16 +28,19 @@ const PLANS: Plan[] = [
   {
     id: "creator",
     name: "Creator",
-    soon: true,
-    plannedPrice: "$9.99",
-    features: ["More songs a month", "MP3 download of every song", "Commercial use"],
+    price: "$9.99",
+    introPrice: "$3.49",
+    annualId: "creator-annual",
+    annualPrice: "$96",
+    features: ["60 songs a month", "Voice uploads up to 3 minutes", "MP3 download of every song", "Commercial use"],
   },
   {
     id: "studio",
     name: "Studio",
-    soon: true,
-    plannedPrice: "$24.99",
-    features: ["The largest monthly allowance", "Longer voice uploads", "Priority generation queue"],
+    price: "$24.99",
+    annualId: "studio-annual",
+    annualPrice: "$240",
+    features: ["120 songs a month", "Voice uploads up to 8 minutes", "MP3 download and commercial use", "Priority generation queue"],
   },
 ];
 
@@ -50,7 +57,7 @@ export default function PricingPage({ content }: { content: PageContent }) {
             <div className="tier-grid">
               {PLANS.map((plan) => (
                 <article
-                  className={plan.id === "free" ? "tier tier--popular" : "tier tier--soon"}
+                  className={plan.id === "free" ? "tier tier--popular" : "tier"}
                   id={`plan-${plan.id}`}
                   key={plan.id}
                 >
@@ -58,11 +65,25 @@ export default function PricingPage({ content }: { content: PageContent }) {
                   <h3 className="tier-name">{plan.name}</h3>
                   <div className="tier-price-block" data-billing="monthly">
                     <p className="tier-price">
-                      <span className="tier-figure">{plan.soon ? "Coming soon" : "$0"}</span>
+                      <span className="tier-figure">{plan.price ?? "$0"}</span>
+                      {plan.price ? <span className="tier-figure-unit"> / month</span> : null}
                     </p>
                     <p className="tier-meta">
-                      {plan.soon
-                        ? `planned at ${plan.plannedPrice} a month; not on sale yet`
+                      {plan.id === "creator"
+                        ? "$3.49 for your first month as a new customer, once; then $9.99 a month"
+                        : plan.price
+                          ? "billed monthly; cancel any time from this page"
+                          : "no card, no account"}
+                    </p>
+                  </div>
+                  <div className="tier-price-block" data-billing="yearly">
+                    <p className="tier-price">
+                      <span className="tier-figure">{plan.annualPrice ?? "$0"}</span>
+                      {plan.annualPrice ? <span className="tier-figure-unit"> / year</span> : null}
+                    </p>
+                    <p className="tier-meta">
+                      {plan.annualPrice
+                        ? `billed once a year ($${plan.annualId === "creator-annual" ? "8" : "20"} a month); cancel any time from this page`
                         : "no card, no account"}
                     </p>
                   </div>
@@ -71,10 +92,21 @@ export default function PricingPage({ content }: { content: PageContent }) {
                       <li key={feature}>{feature}</li>
                     ))}
                   </ul>
-                  {plan.soon ? (
-                    <span className="tier-cta tier-cta--soon" aria-disabled="true">
-                      Not on sale yet
-                    </span>
+                  {plan.price ? (
+                    <>
+                      <p className="tier-meta">Monthly</p>
+                      <a className="tier-cta tier-cta--paid" href={`/api/pay/checkout?plan=${plan.id}`} data-shipsite-checkout data-product={plan.id}>
+                        Get {plan.name} monthly
+                      </a>
+                    </>
+                  ) : null}
+                  {plan.annualId ? (
+                    <>
+                      <p className="tier-meta">Yearly</p>
+                      <a className="tier-cta tier-cta--paid" href={`/api/pay/checkout?plan=${plan.annualId}`} data-shipsite-checkout data-product={plan.annualId}>
+                        Get {plan.name} yearly
+                      </a>
+                    </>
                   ) : (
                     <a className="tier-cta tier-cta--free" href="/">
                       Make a free song
@@ -84,8 +116,12 @@ export default function PricingPage({ content }: { content: PageContent }) {
               ))}
             </div>
             <p className="tier-soon-note">
-              Nothing is charged today: payment is not connected yet, so the planned prices above are not
-              on sale and checkout has not opened. The free song plays and shares in the meantime.
+              Subscriptions are managed from this page: the{" "}
+              <a href="/api/pay/portal" data-shipsite-billing-portal>
+                manage or cancel a subscription
+              </a>{" "}
+              link opens the plan's billing page, where payment details are changed and a
+              subscription is cancelled; it asks you to sign in first if you are not.
             </p>
           </div>
         </section>

@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { PageViewBeacon } from "@/components/native/PageViewBeacon";
 import { AppHook } from "@/components/native/AppHook";
+import { AccountArea } from "@/components/AccountArea";
 import type { SiteConfig } from "@/lib/site-config";
 
 export function SiteHeader({
@@ -118,6 +119,8 @@ export function SiteHeader({
             Start free
           </Link>
         </nav>
+
+        <AccountArea />
       </div>
     </header>
   );

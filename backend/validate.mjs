@@ -9,6 +9,8 @@ const MAX_SCAN_BYTES = 4 * 1024 * 1024;
 const BITRATES = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0];
 const BITRATES2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0];
 const RATES = [44100, 48000, 32000, 0];
+const RATES2 = [22050, 24000, 16000, 0];
+const RATES25 = [11025, 12000, 8000, 0];
 
 // Decodes the MP3 frame by frame and returns the played length in seconds, or
 // null when the bytes are not a decodable MPEG audio stream.

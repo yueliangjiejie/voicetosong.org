@@ -1,8 +1,8 @@
 {
   "title": "Voicetosong Pricing: One Free Song a Day",
-  "description": "One song a day free, no signup: the complete song, unwatermarked, with a share link. The paid song plans and Audio Tools PRO are coming soon; nothing is charged today.",
+  "description": "One song a day free, no signup: the complete song, unwatermarked, with a share link. Creator is $9.99 a month and Studio $24.99 a month, each with a cheaper yearly option.",
   "h1": "Voicetosong pricing",
-  "heroText": "For people who make songs with their voice. Today one song a day is free and needs no account. The paid plans below are coming soon, so nothing can be bought yet.",
+  "heroText": "For people who make songs with their voice. One song a day is free and needs no account. Creator and Studio below add more songs, MP3 downloads and commercial use.",
   "ctas": [],
   "sections": [
     {
@@ -16,28 +16,28 @@
         },
         {
           "title": "Creator",
-          "body": "Coming soon: a paid plan for people posting a few short videos a week, planned at $9.99 a month. It is not on sale yet, so no price is charged today."
+          "body": "A paid plan for people posting a few short videos a week: $9.99 a month, or $3.49 for your first month if you are a new customer. Paid every month until you cancel."
         },
         {
           "title": "Creator, billed yearly",
-          "body": "The same Creator plan, planned to be paid once a year. It opens together with the monthly plan and cannot be bought yet."
+          "body": "The same Creator plan, paid once a year: $96 for 12 months, which comes to $8 a month. Paid once a year until you cancel."
         },
         {
           "title": "Studio",
-          "body": "Coming soon: a plan for people making songs every day, with the longest voice uploads and priority in the queue. It is not on sale yet."
+          "body": "A plan for people making songs every day: $24.99 a month, with the longest voice uploads and priority in the queue. Paid every month until you cancel."
         },
         {
           "title": "Studio, billed yearly",
-          "body": "The same Studio plan, planned to be paid once a year. It opens together with the monthly plan and cannot be bought yet."
+          "body": "The same Studio plan, paid once a year: $240 for 12 months, which comes to $20 a month."
         }
       ]
     },
     {
       "id": "comparison",
       "title": "What separates the plans",
-      "body": "The rows below are the planned differences. Only the Free column can be used today.",
+      "body": "The rows below show what each plan includes.",
       "table": {
-        "caption": "Free today, Creator and Studio as planned",
+        "caption": "Free, Creator and Studio compared",
         "columns": [
           "Plan",
           "Free",
@@ -49,32 +49,32 @@
             "cells": [
               "Price",
               "$0",
-              "Coming soon",
-              "Coming soon"
+              "$9.99 / month",
+              "$24.99 / month"
             ]
           },
           {
             "cells": [
               "Billed yearly",
               "—",
-              "Coming soon",
-              "Coming soon"
+              "$96 / year ($8 / month)",
+              "$240 / year ($20 / month)"
             ]
           },
           {
             "cells": [
               "Songs",
               "One song a day",
-              "Planned: more songs a month",
-              "Planned: the most songs a month"
+              "60 songs a month",
+              "120 songs a month"
             ]
           },
           {
             "cells": [
               "Voice upload length",
-              "Up to 28 seconds",
-              "Planned: longer takes",
-              "Planned: the longest takes"
+              "Up to 28 seconds (3 minutes on the full engine)",
+              "Same as Free",
+              "Up to 8 minutes"
             ]
           },
           {
@@ -97,16 +97,16 @@
             "cells": [
               "MP3 download",
               "No",
-              "Planned",
-              "Planned"
+              "Yes",
+              "Yes"
             ]
           },
           {
             "cells": [
               "Commercial use",
               "No",
-              "Planned",
-              "Planned"
+              "Yes",
+              "Yes"
             ]
           },
           {
@@ -114,7 +114,7 @@
               "Generation queue",
               "Standard",
               "Standard",
-              "Planned: priority"
+              "Priority"
             ]
           }
         ]
@@ -161,11 +161,15 @@
   "faq": [
     {
       "question": "Can I download the song and post it?",
-      "answer": "Posting starts with a share link, which is free: anyone can listen. The MP3 file and commercial use are planned for the Creator and Studio plans, which are coming soon and not on sale yet. Until then, [what you may do with a song](/usage-rights/) applies."
+      "answer": "Posting starts with a share link, which is free: anyone can listen. The MP3 file and commercial use come with the Creator and Studio plans; [what you may do with a song](/usage-rights/) applies in the meantime."
     },
     {
       "question": "Which plan includes the audio effect tools?",
       "answer": "All five sound-effect tools (Change Audio Speed, Change Audio Pitch, Sped Up, Nightcore and Slowed + Reverb) are planned for Audio Tools PRO. It is coming soon, and until it opens every tool is free to use in your browser."
+    },
+    {
+      "question": "How do I manage or cancel my subscription?",
+      "answer": "From the [manage or cancel a subscription](/pricing/#plans) link in the plans section of this page. It opens your plan's billing page, where you change payment details or cancel; you are asked to sign in with the account that bought the plan first."
     }
   ],
   "schema": {

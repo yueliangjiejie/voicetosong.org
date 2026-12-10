@@ -88,8 +88,8 @@ export async function checkout(request, env, url) {
   if (!salesOpen()) {
     return wantsHtml(request)
       ? html(
-          "Sales open at launch",
-          "Plans are listed with their full prices on the pricing page. Checkout opens when the site launches — nothing is charged before then.",
+          "Plans are not on sale yet",
+          "Creator and Studio are listed with their planned prices on the pricing page. Checkout has not opened yet — nothing is charged before then, and the free song plays and shares in the meantime.",
           503,
         )
       : json({ error: "sales_closed" }, 503);
@@ -383,7 +383,71 @@ export async function portal(request, env) {
       ? html("Billing opens at launch", "There are no subscriptions to manage yet — checkout opens when the site launches.", 503)
       : json({ error: "sales_closed" }, 503);
   }
-  const ctx = await ownerContext(env, request);
-  if (ctx.kind === "anon") return json({ error: "login_required" }, 401);
-  return json({ error: "portal_not_configured" }, 503);
+  const session = await sessionFor(env, request);
+  if (!session) {
+    const back = encodeURIComponent("/api/pay/portal");
+    return wantsHtml(request)
+      ? new Response(null, { status: 302, headers: { Location: `/api/auth/google/start?return=${back}`, "Cache-Control": "no-store" } })
+      : json({ error: "login_required", sign_in: { url: `/api/auth/google/start?return=${back}` } }, 401);
+  }
+  const merchant = waffoMerchant(env);
+  const key = waffoKey(env);
+  if (!merchant || !key) {
+    return wantsHtml(request)
+      ? html("Billing isn't connected yet", "The site owner still needs to connect the payment account. Nothing is charged.", 503)
+      : json({ error: "billing_not_configured" }, 503);
+  }
+  // Waffo customer portal SSO (docs.waffo.ai, issue-session-token): a signed
+  // request with the buyer's identity returns a one-time token; the portal page
+  // then shows that buyer's subscriptions, where they are changed or cancelled.
+  const body = JSON.stringify({ storeId: merchant, buyerIdentity: session.user_sub, purpose: "portal" });
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const signature = await signWaffoRequest(key, "POST", "/v1/actions/auth/issue-session-token", timestamp, body);
+  if (!signature) {
+    return wantsHtml(request) ? html("Billing is unavailable", "The billing page could not be opened. Try again in a moment.", 502) : json({ error: "billing_unavailable" }, 502);
+  }
+  const res = await fetch("https://api.waffo.ai/v1/actions/auth/issue-session-token", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Merchant-Id": merchant,
+      "X-Timestamp": timestamp,
+      "X-Signature": signature,
+    },
+    body,
+  });
+  const data = res.ok ? await res.json().catch(() => null) : null;
+  const target = data?.portalUrl ?? data?.portal_url ?? data?.url;
+  if (!target || !/^https:\/\//.test(String(target))) {
+    return wantsHtml(request)
+      ? html("Billing is unavailable", "The payment provider did not open the billing page. Try again in a moment, or write in through the contact form.", 502)
+      : json({ error: "billing_unavailable" }, 502);
+  }
+  return new Response(null, { status: 302, headers: { Location: String(target), "Cache-Control": "no-store" } });
+}
+
+function waffoMerchant(env) {
+  const isTest = env.SHIPSITE_ENVIRONMENT !== "production";
+  return isTest ? env.PAYMENT_TEST_MERCHANT_ID : env.PAYMENT_MERCHANT_ID;
+}
+
+function waffoKey(env) {
+  const isTest = env.SHIPSITE_ENVIRONMENT !== "production";
+  return isTest ? env.PAYMENT_TEST_PRIVATE_KEY : env.PAYMENT_PRIVATE_KEY;
+}
+
+// RSA-SHA256 over "<METHOD>\n<path>\n<timestamp>\n<base64 sha256(body)>" with the
+// merchant's private key (PEM or bare Base64 DER), Base64 output.
+async function signWaffoRequest(key, method, path, timestamp, body) {
+  try {
+    let pem = String(key).trim().replace(/\\n/g, "\n");
+    if (!pem.includes("-----BEGIN")) pem = `-----BEGIN PRIVATE KEY-----\n${pem.replace(/\s+/g, "").match(/.{1,64}/g).join("\n")}\n-----END PRIVATE KEY-----`;
+    const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----|\s/g, "")), (c) => c.charCodeAt(0));
+    const cryptoKey = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+    const digest = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body)))));
+    const signed = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", cryptoKey, new TextEncoder().encode(`${method}\n${path}\n${timestamp}\n${digest}`));
+    return btoa(String.fromCharCode(...new Uint8Array(signed)));
+  } catch {
+    return null;
+  }
 }

@@ -6,7 +6,7 @@ import { audioStore } from "./audio.mjs";
 import tiers from "./tiers.json" with { type: "json" };
 import { musicfyConfigured, generateBacking, convertVoice, fetchAudio, listVoices } from "./musicfy.mjs";
 import { STYLES } from "./styles.mjs";
-import { ANSWER_MAX_CHARS, MAGENTA_TRIAL_MAX_SECONDS, generateMagentaBacking, magentaConfigured } from "./magenta.mjs";
+import { ANSWER_MAX_CHARS, MAGENTA_TRIAL_MAX_SECONDS, generateMagentaBacking, magentaConfigured, bridgeSource, bridgeSecondsFor } from "./magenta.mjs";
 import {
   json,
   html,
@@ -142,11 +142,7 @@ function startBacking(env, job) {
   const key = `backing:${job.id}`;
   if (inflight.has(key)) return inflight.get(key);
   const p = (async () => {
-    const backingSeconds = Math.max(10, Math.ceil((job.voiceDuration ?? 30) + 2));
-    // The trial bridge takes an integer 5..30 s (scripts/magenta-backing-server.py
-    // rejects anything else with a 400). The take's own length is the fit; only a
-    // take below the bridge's floor is padded up to 5 s.
-    const bridgeSeconds = Math.min(MAGENTA_TRIAL_MAX_SECONDS, Math.max(5, Math.ceil(job.voiceDuration || 5)));
+    const takeSeconds = Number(job.voice_duration ?? job.voiceDuration ?? 5);
     // Trial backing behind an authenticated bridge. Only short takes qualify;
     // anything longer, or any take when the bridge is not configured, uses the
     // provider exactly as before. A bridge that fails or accepts without
@@ -154,14 +150,21 @@ function startBacking(env, job) {
     const t0 = Date.now();
     let bytes;
     try {
-      if (magentaConfigured(env) && (job.voiceDuration ?? 5) <= MAGENTA_TRIAL_MAX_SECONDS) {
-        // The bridge generates the instrumental only: its contract carries
-        // id, style and duration and nothing else. The visitor's own take is
-        // mixed under the instrumental by the visitor's browser once the job
-        // reaches `awaiting_mix`, then uploaded to /api/generate/:id/mix —
-        // the take never travels to the bridge (a base64 body of megabytes
-        // there was answered 400 on every call and made every song fail).
-        bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration: bridgeSeconds });
+      if (magentaConfigured(env) && takeSeconds <= MAGENTA_TRIAL_MAX_SECONDS) {
+        // The bridge that runs today (deployed 2026-12-08) generates the
+        // instrumental from the visitor's take: its contract requires a base64
+        // `source` (the take's audio) beside id, style and duration, and
+        // answers 400 without it. The privacy page says so: the recording
+        // leaves the device when the visitor turns it into a song. The
+        // visitor's browser still mixes the take under the instrumental once
+        // the job reaches `awaiting_mix`, then uploads it to /mix.
+        // The first launch passes id, style and length only: the row has the key.
+        if (!job.voice_key) job = (await getJob(env, job.id)) ?? job;
+        if (!job.voice_key) throw new Error("voice_missing");
+        const voice = await audioStore(env).get(job.voice_key);
+        if (!voice) throw new Error("voice_missing");
+        const source = bridgeSource(new Uint8Array(await voice.arrayBuffer()));
+        bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration: bridgeSecondsFor(takeSeconds), source, attempt: job.bridge_attempt });
         if (!bytes) throw new Error("backing_unavailable");
       } else {
         const url = await harden(() => generateBacking(env, { style: job.style, duration: backingSeconds }));
@@ -182,6 +185,11 @@ function startBacking(env, job) {
         await env.DB.prepare(
           "UPDATE jobs SET bridge_state = ?, bridge_tries = bridge_tries + 1, bridge_since = COALESCE(bridge_since, ?), next_retry_at = ?, step_started_at = ?, last_error_status = ?, last_error_body = ? WHERE id = ? AND status = 'working' AND stage = 'backing_pending'",
         ).bind(waitReason, new Date().toISOString(), new Date(Date.now() + delay * 1000).toISOString(), new Date().toISOString(), err?.status ?? null, err?.body ?? null, job.id).run();
+        if (err?.newAttempt) {
+          // The bridge holds a failed render under this id: the next try asks under the next one.
+          await env.DB.prepare("UPDATE jobs SET bridge_attempt = COALESCE(bridge_attempt, 0) + 1 WHERE id = ?").bind(job.id).run().catch(() => {});
+        }
+        console.warn(`backing wait ${job.id} attempt=${job.bridge_attempt ?? 0} ${waitReason} status=${err?.status ?? "-"} answer=${String(answer || "").replace(/\s+/g, " ").slice(0, 200)}`);
         return;
       }
       throw err;
@@ -442,10 +450,24 @@ async function jobStatus(request, env, url, id, execCtx) {
   const payload = mine
     ? {
         id,
+        job_id: id,
         status: job.status,
         stage: job.stage,
         error: job.error ?? null,
         result,
+        // What can be checked from outside: when it started and finished, and
+        // the accompaniment service's own last answer (status and text) while
+        // the song waits on it.
+        started_at: job.created_at ?? null,
+        finished_at: job.completed_at ?? null,
+        accompaniment: {
+          service: "magenta_bridge",
+          state: job.bridge_state ?? null,
+          attempt: Number(job.bridge_attempt) || 0,
+          last_error_status: job.last_error_status ?? null,
+          last_error_text: job.last_error_body ?? null,
+        },
+        output_url: job.status === "done" ? `/api/generate/${id}/audio?stem=song` : null,
         ...facts,
         style: job.style ?? null,
         // What the song was made from: the voice and style named plainly.
@@ -954,6 +976,7 @@ export async function handleApi(request, env, url, execCtx) {
       return json({ error: "not_found" }, 404);
     }
     if (seg[0] === "auth") {
+      if (seg.length === 2 && seg[1] === "config") return auth.authConfig(env);
       if (seg[1] === "google" && seg[2] === "start") return auth.googleStart(request, env, url);
       if (seg[1] === "google" && seg[2] === "callback") return auth.googleCallback(request, env, url);
       if (seg[1] === "me" && request.method === "GET") return auth.authMe(request, env);
