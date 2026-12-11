@@ -4,7 +4,7 @@
 // launch" state and no provider products, prices or webhooks are created.
 import siteConfig from "../lib/site-config.json" with { type: "json" };
 import tiers from "./tiers.json" with { type: "json" };
-import { html, json, ownerContext, allowanceFor, sessionFor } from "./store.mjs";
+import { html, json, ownerContext, allowanceFor, sessionFor, recordEvent } from "./store.mjs";
 import { WAFFO_WEBHOOK_PUBLIC_KEYS } from "./waffo-webhook-keys.mjs";
 import productMap from "./product-map.json" with { type: "json" };
 
@@ -305,6 +305,18 @@ async function applyEventToEntitlements(env, info) {
     )
       .bind(info.account || info.email, info.email || null, String(plan), info.orderId || null, info.orderId || null, validUntil, new Date().toISOString())
       .run();
+    // A paid plan granted by a verified provider event is the checkout's success
+    // moment: recorded once here, at the root of the payment flow, with the tier
+    // and the amount the provider reports. Nothing about selling changes.
+    await recordEvent(env, "checkout_completed", "/api/pay/webhook", {
+      plan: String(plan),
+      tier: info.tier || String(plan),
+      amount_usd: typeof info.amountUsd === "number" ? info.amountUsd : null,
+      currency: info.currency || null,
+      period: info.period || null,
+      event_type: info.type,
+      order_id: info.orderId || null,
+    });
     return { applied: true, plan: String(plan), valid_until: validUntil };
   }
   if (END_EVENTS.has(info.type)) {

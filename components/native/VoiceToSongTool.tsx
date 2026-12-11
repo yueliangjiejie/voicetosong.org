@@ -7,6 +7,7 @@ import { uiStringsFor } from "@/lib/ui-strings";
 import { BUILTIN_VOICES } from "@/lib/voices";
 import type { UiStrings } from "@/lib/ui-strings";
 import { renderCopy } from "./PageSections";
+import { UpgradePrompt } from "./UpgradePrompt";
 
 type Phase = "idle" | "working" | "success" | "error";
 
@@ -459,6 +460,10 @@ export default function VoiceToSongTool({
     return "Free";
   };
 
+  // The upgrade prompt (the growth action of 2026-12-11): shown where a visitor
+  // stops without a result, or when a free plan limit is hit. It records
+  // paywall_shown itself, once per show, with its reason and the page path.
+  const [paywall, setPaywall] = useState<{ reason: string; code?: string } | null>(null);
   const attemptId = () => {
     if (!attemptIdRef.current) {
       if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
@@ -493,7 +498,7 @@ export default function VoiceToSongTool({
       return;
     }
     if (status === 401 || err === "login_required") {
-      reportEvent("paywall_shown", { where: "result", reason: "sign_in" });
+      reportEvent("paywall_shown", { where: "result", reason: "sign_in", page: typeof window === "undefined" ? "/" : window.location.pathname });
       setMsg({
         kind: "error",
         title: strings.quotaAnonTitle,
@@ -503,7 +508,9 @@ export default function VoiceToSongTool({
       return;
     }
     if (status === 402 || err === "quota_exhausted") {
-      reportEvent("paywall_shown", { where: "result", reason: "limit" });
+      // The free plan's songs per period are used up (anonymous: one a day, signed in: 30 a month).
+      // The prompt records paywall_shown (reason free_limit_usage) with the page path.
+      setPaywall({ reason: "free_limit_usage" });
       setMsg({
         kind: "error",
         title: strings.quotaUserTitle,
@@ -513,6 +520,8 @@ export default function VoiceToSongTool({
       return;
     }
     reportEvent("task_error", { attempt_id: attemptId(), reason: err || "provider_error", operation: stepRef.current });
+    // The run stopped before a result: the upgrade prompt is shown here, beside the reason and the retry.
+    setPaywall({ reason: "result_step", code: err || "provider_error" });
     setMsg({
       kind: "error",
       title: strings.providerErrorTitle,
@@ -937,6 +946,8 @@ export default function VoiceToSongTool({
         });
         await holdBusy(pressedAt);
         setPhase("error");
+        // Stopped before a result: the upgrade prompt goes beside the reason and the retry.
+        setPaywall({ reason: "result_step", code: reason });
         setMsg(
           reason === "timeout"
             ? { kind: "error", title: strings.timeoutErrorTitle, body: strings.timeoutErrorBody, actions: "retry" }
@@ -999,8 +1010,8 @@ export default function VoiceToSongTool({
         setDl({ state: "ready" });
         return;
       }
-      reportEvent("paywall_shown", { where: "download", reason: "export" });
       setDl({ state: "locked", note: body?.message || strings.downloadGateBody });
+      setPaywall({ reason: "free_limit_downloads" });
     } catch {
       setDl({ state: "locked", note: strings.downloadGateBody });
     }
@@ -1410,6 +1421,7 @@ export default function VoiceToSongTool({
               ) : null}
             </div>
           ) : null}
+          {paywall ? <UpgradePrompt reason={paywall.reason} /> : null}
           {phase === "success" && result ? (
             <div className="tool-result" ref={resultRef}>
               <div className="result-title">
@@ -1468,7 +1480,9 @@ export default function VoiceToSongTool({
                     {dl.state === "busy" ? strings.downloadPreparing : dl.state === "ready" ? strings.downloadReady : strings.downloadLocked}
                   </button>
                 ) : (
-                  <a className="link-quiet" href={pricingHref}>{strings.upgradeCta}</a>
+                  <button type="button" className="btn btn--secondary tool-download-locked" onClick={() => setPaywall({ reason: "free_limit_downloads" })}>
+                    {strings.downloadLocked}
+                  </button>
                 )}
                 <button type="button" className="btn btn--secondary" onClick={() => void share()}>
                   {shared ? strings.shareCopied : strings.shareAction}
