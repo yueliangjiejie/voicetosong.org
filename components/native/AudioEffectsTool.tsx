@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { decodeAudio } from "@/lib/audio/decode";
 import { encodeAudio, type ExportFormat } from "@/lib/audio/exports";
 import { localStore, type SavedPreset, type LibraryItem, type EffectSettings } from "@/lib/audio/local-store";
 import SpeedLivePreview from "./SpeedLivePreview";
@@ -124,8 +125,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
     let cancelled = false;
     setPreviewUrl(url);
     setPeaks([]); setDuration(0); setDecodedBuffer(null); setPosition(0); setOriginal(false); setReading(true);
-    const context = new AudioContext();
-    void file.arrayBuffer().then((data) => context.decodeAudioData(data)).then((buffer) => {
+    void file.arrayBuffer().then((data) => decodeAudio(data)).then(({ buffer }) => {
       if (cancelled) return;
       if (buffer.duration > maxMinutes * 60) {
         setError(`This audio is ${(buffer.duration / 60).toFixed(1)} minutes long. Choose a file up to ${maxMinutes} minutes and 30 MB.`);
@@ -142,7 +142,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
         return peak;
       }));
     }).catch(() => { if (!cancelled) { setInvalidFile(true); setPreviewUrl(null); setError("This file could not be decoded. Try an MP3 or WAV."); } })
-      .finally(() => { if (!cancelled) setReading(false); void context.close(); });
+      .finally(() => { if (!cancelled) setReading(false); }).catch(() => { if (!cancelled) { setReading(false); } });
     return () => { cancelled = true; URL.revokeObjectURL(url); };
   }, [file, mode, maxMinutes, hasLivePreview]);
 
@@ -240,9 +240,10 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
   const processFile = async (input: File, signal: AbortSignal, full = false) => {
     if (input.size >= 30_000_000) throw new Error("Please use a file under 30 MB.");
     setPhase("Reading audio"); setProgress(0);
-    const context = new AudioContext();
+    const data = await input.arrayBuffer();
+    signal.throwIfAborted();
     let decoded: AudioBuffer;
-    try { decoded = await context.decodeAudioData(await input.arrayBuffer()); } finally { void context.close(); }
+    try { ({ buffer: decoded } = await decodeAudio(data)); } catch { throw new Error("This file could not be decoded. Try an MP3, WAV, M4A or OGG file."); }
     signal.throwIfAborted();
     if (decoded.duration > maxMinutes * 60) throw new Error(`Please use a file up to ${maxMinutes} minutes.`);
     const start = full ? 0 : trimStart;
@@ -428,7 +429,14 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
           {busy ? <button type="button" onClick={cancel}>Cancel processing</button> : null}
           <p role="status">{busy ? `${phase}${phase === "Encoding MP3" ? ` · ${progress}%` : "…"}` : phase}</p>
           {mode === "pitch" ? <p>Preview and export shift pitch at the original speed. Start with small changes and listen for artifacts before downloading.</p> : null}
-          {error ? <p className="effects-error" role="alert">{error}</p> : null}
+          {error ? <div className="effects-error-block" role="alert">
+            <p className="effects-error">{error}</p>
+            <button className="effects-retry" type="button" onClick={() => {
+              setError("");
+              if (invalidFile || !file) { setInvalidFile(false); setFile(null); document.getElementById("effects-file")?.click(); return; }
+              void runEffect();
+            }}>Try again</button>
+          </div> : null}
         </div>
       </div>
       <div className="effects-result" aria-live="polite" hidden={hasLivePreview && !resultUrl}>

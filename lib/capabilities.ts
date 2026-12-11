@@ -6,7 +6,7 @@ export const capabilityContracts: CapabilityContract[] = [
   {
     "id": "contact-message",
     "title": "Message the owner",
-    "summary": "整理访客写下的内容（去首尾空白、合并多余空格、统计字数）并在字段旁说明将要发送什么；消息本身由站点自己的联系表单端点发出。",
+    "summary": "Tidies what the visitor writes (trims ends, collapses extra spaces, counts characters) and says beside the field what will be sent; the message itself goes out through the site's own contact form endpoint.",
     "operation": "text-transform",
     "params": {
       "pipeline": [
@@ -18,7 +18,7 @@ export const capabilityContracts: CapabilityContract[] = [
     },
     "execution": "client",
     "privacy": "in-browser",
-    "privacyNote": "消息只进入站点自己的联系端点与站长信箱，不做分析、不转给第三方。",
+    "privacyNote": "The message goes only to the site's own contact endpoint and the owner's inbox: no analytics, no third parties.",
     "inputs": [
       {
         "id": "full-name",
@@ -70,26 +70,26 @@ export const capabilityContracts: CapabilityContract[] = [
       }
     ],
     "states": {
-      "idle": "空表单，主题未选。",
-      "working": "输入时实时去空白并显示字数。",
-      "success": "站点联系表单给出已发送状态与回复顺序。",
-      "error": "缺失字段在其输入框上方点名，不发送。",
-      "empty": "尚未输入：不显示字数与状态。"
+      "idle": "Empty form, no topic chosen.",
+      "working": "Whitespace is removed and the character count shown as the visitor types.",
+      "success": "The site's contact form shows a sent state and the reply order.",
+      "error": "Missing fields are named above their inputs and nothing is sent.",
+      "empty": "Nothing typed yet: no count and no state shown."
     },
     "validation": [
       {
         "id": "message-min",
-        "rule": "去空白后至少 30 个字符",
+        "rule": "At least 30 characters once trimmed",
         "message": "Add a sentence or two about what happened so the reply can be acted on."
       },
       {
         "id": "email-shape",
-        "rule": "含一个 @，且 @ 之后有句点",
+        "rule": "Contains one @ followed by a dot",
         "message": "That email address is missing something."
       }
     ],
     "limits": {
-      "notes": "超过 2,000 字符的部分在末尾截断并提示。"
+      "notes": "Text beyond 2,000 characters is cut at the end with a notice."
     },
     "telemetry": [
       "contact-message-sent"
