@@ -956,6 +956,7 @@ export async function handleApi(request, env, url, execCtx) {
       if (seg[1] === "return") return pay.payReturn(request, env, url);
       if (seg[1] === "webhook" && request.method === "POST") return pay.webhook(request, env);
       if (seg[1] === "portal") return pay.portal(request, env);
+      if (seg[1] === "recover" && request.method === "GET") return pay.recover(request, env);
     }
     if (seg[0] === "_site") {
       if (seg[1] === "contact" && request.method === "POST") return contact(request, env, url);

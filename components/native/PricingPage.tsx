@@ -5,6 +5,7 @@ import { siteConfig } from "@/lib/site-config";
 import { Paragraphs, DataTable } from "@/components/native/Sections";
 import type { PageContent, PageSection } from "@/lib/content";
 import { renderCopy } from "./PageSections";
+import { RecoveryNotice } from "./RecoveryNotice";
 
 type Plan = {
   id: string;
@@ -131,6 +132,7 @@ export default function PricingPage({ content }: { content: PageContent }) {
                 </article>
               ))}
             </div>
+            <RecoveryNotice />
             <p className="tier-soon-note">
               Subscriptions are managed from this page: the{" "}
               <a href="/api/pay/portal" data-shipsite-billing-portal>
