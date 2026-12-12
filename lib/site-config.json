@@ -10,8 +10,8 @@
     {
       "path": "/",
       "contentKey": "home",
-      "title": "Voice to Song AI: Turn Your Voice Into a Song Free",
-      "description": "Turn your voice into a song online: record or upload up to 28 seconds, pick a style, and hear your song mixed with a backing track. Free, no signup.",
+      "title": "Voice to Song AI – Turn Your Voice Into a Song | Voicetosong",
+      "description": "Turn your voice into a full song with AI. Upload a recording, pick a style and get a finished track — works right in your browser.",
       "index": true,
       "canonical": "/",
       "navLabel": "Make a song",
@@ -216,7 +216,7 @@
     {
       "path": "/turn-your-voice-into-a-song/",
       "contentKey": "turn-your-voice-into-a-song",
-      "title": "Turn Your Voice Into a Song: Step-by-Step Guide (Free)",
+      "title": "Voice to Song: How to Turn Your Voice Into a Song (Free Guide)",
       "description": "How to turn your voice into a song: record one take of up to 28 seconds, pick Pop, Ballad or EDM, and Voicetosong mixes your voice over a backing track. Free to try.",
       "index": true,
       "canonical": "/turn-your-voice-into-a-song/",
