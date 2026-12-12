@@ -17,6 +17,8 @@ type Plan = {
   /** The same plan billed yearly (backend/tiers.json), with its own checkout link. */
   annualId?: string;
   annualPrice?: string;
+  /** The yearly plan's monthly equivalent (annualPrice / 12), shown as its big figure. */
+  annualMonthly?: string;
 };
 
 const PLANS: Plan[] = [
@@ -32,6 +34,7 @@ const PLANS: Plan[] = [
     introPrice: "$3.49",
     annualId: "creator-annual",
     annualPrice: "$96",
+    annualMonthly: "$8",
     features: ["60 songs a month", "Voice uploads up to 3 minutes", "MP3 download of every song", "Commercial use"],
   },
   {
@@ -40,6 +43,7 @@ const PLANS: Plan[] = [
     price: "$24.99",
     annualId: "studio-annual",
     annualPrice: "$240",
+    annualMonthly: "$20",
     features: ["120 songs a month", "Voice uploads up to 8 minutes", "MP3 download and commercial use", "Priority generation queue"],
   },
 ];
@@ -65,25 +69,35 @@ export default function PricingPage({ content }: { content: PageContent }) {
                   <h3 className="tier-name">{plan.name}</h3>
                   <div className="tier-price-block" data-billing="monthly">
                     <p className="tier-price">
-                      <span className="tier-figure">{plan.price ?? "$0"}</span>
-                      {plan.price ? <span className="tier-figure-unit"> / month</span> : null}
+                      <span className="tier-figure">{plan.introPrice ?? plan.price ?? "$0"}</span>
+                      {plan.introPrice && plan.price ? (
+                        <>
+                          <s className="tier-was">{plan.price}</s>
+                          <span className="tier-figure-unit"> / first month</span>
+                        </>
+                      ) : plan.price ? (
+                        <span className="tier-figure-unit"> / month</span>
+                      ) : null}
                     </p>
                     <p className="tier-meta">
                       {plan.id === "creator"
-                        ? "$3.49 for your first month as a new customer, once; then $9.99 a month"
+                        ? "then $9.99/mo — the intro price is your first month, once, as a new customer"
                         : plan.price
-                          ? "billed monthly; cancel any time from this page"
+                          ? <>
+                              billed monthly; refunds are described in{" "}
+                              <a href="/refund-policy/">the refund policy</a>
+                            </>
                           : "no card, no account"}
                     </p>
                   </div>
                   <div className="tier-price-block" data-billing="yearly">
                     <p className="tier-price">
-                      <span className="tier-figure">{plan.annualPrice ?? "$0"}</span>
-                      {plan.annualPrice ? <span className="tier-figure-unit"> / year</span> : null}
+                      <span className="tier-figure">{plan.annualMonthly ?? plan.annualPrice ?? "$0"}</span>
+                      {plan.annualPrice ? <span className="tier-figure-unit"> / month</span> : null}
                     </p>
                     <p className="tier-meta">
                       {plan.annualPrice
-                        ? `billed once a year ($${plan.annualId === "creator-annual" ? "8" : "20"} a month); cancel any time from this page`
+                        ? `billed ${plan.annualPrice} yearly; save 20% against paying monthly`
                         : "no card, no account"}
                     </p>
                   </div>
