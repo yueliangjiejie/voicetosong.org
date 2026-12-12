@@ -316,6 +316,8 @@ export default function VoiceToSongTool({
   // The job a failed run keeps, so its retry resumes the same job (poll or mix
   // upload) instead of generating a second one and spending the allowance again.
   const mixJobRef = useRef<{ id: string; songSeconds: number } | null>(null);
+  // The quota prompt (and its paywall_shown report) fires once per show, not on every press.
+  const quotaShownRef = useRef<string | null>(null);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -576,6 +578,7 @@ export default function VoiceToSongTool({
       // The refusal names the real allowance when it can; otherwise ask for it.
       readAllowance(status === 401 ? new Response() : new Response(), body as { allowance?: Me["allowance"] } | undefined);
       if (!body?.allowance) refreshAllowance();
+      quotaShownRef.current = "sign_in";
       reportEvent("paywall_shown", { where: "result", reason: "sign_in", page: typeof window === "undefined" ? "/" : window.location.pathname });
       setMsg({
         kind: "error",
@@ -590,6 +593,7 @@ export default function VoiceToSongTool({
       // The prompt records paywall_shown (reason free_limit_usage) with the page path.
       if (body?.allowance) readAllowance(new Response(), body as { allowance?: Me["allowance"] });
       else refreshAllowance();
+      quotaShownRef.current = "free_limit_usage";
       setPaywall({ reason: "free_limit_usage" });
       setMsg({
         kind: "error",
@@ -666,6 +670,11 @@ export default function VoiceToSongTool({
         continue;
       }
       if (!res.ok) {
+        // A gone job is terminal: stop the poll instead of looping to timeout.
+        if (res.status === 404) {
+          jobErrorCode.current = "job-gone";
+          throw new Error("job-gone");
+        }
         if (res.status >= 500 || res.status === 429) {
           const since = offlineSince ?? Date.now();
           if (offlineSince == null) setOfflineSince(since);
@@ -857,6 +866,8 @@ export default function VoiceToSongTool({
     used?: { voice?: string; style?: string; voice_source?: string } | null;
   }) => {
     clearSavedJob();
+    // The song is finished: nothing is left to resume.
+    mixJobRef.current = null;
     setResult({ url: r.audio_url, seconds: r.duration_seconds, used: r.used ?? null });
     setSongDur(r.duration_seconds);
     setSongAt(0);
@@ -891,6 +902,40 @@ export default function VoiceToSongTool({
       setMsg({ kind: "error", variant: "empty", title: strings.needVoice, body: strings.needVoiceBody });
       return;
     }
+    // A kept job (a mix failure or a lost response held it) resumes first:
+    // resuming never spends a new allowance unit, so the exhausted-quota guard
+    // below must not block it.
+    const resume = mixJobRef.current;
+    if (allowance && allowance.used < allowance.limit) quotaShownRef.current = null;
+    if (!resume && allowance && allowance.used >= allowance.limit) {
+      // The quota is used up and there is no resumable job: the finished song
+      // and the kept recording stay on screen, no POST is sent and no
+      // paywall_shown is reported twice — the exhausted state is shown in
+      // place, next to the button, with the sign-in or wait path. A failure
+      // elsewhere refreshes /api/auth/me, so this never locks for good.
+      const quotaKey = me?.signed_in ? "free_limit_usage" : "sign_in";
+      if (quotaShownRef.current !== quotaKey) {
+        quotaShownRef.current = quotaKey;
+        if (me?.signed_in) setPaywall({ reason: "free_limit_usage" });
+        else
+          reportEvent("paywall_shown", {
+            where: "result",
+            reason: "sign_in",
+            page: typeof window === "undefined" ? "/" : window.location.pathname,
+          });
+      }
+      setMsg({
+        kind: "error",
+        title: me?.signed_in ? strings.quotaUserTitle : strings.quotaAnonTitle,
+        body: me?.signed_in
+          ? `${strings.quotaUserBody(planName(), allowance.limit)} ${strings.quotaWaitBody}`
+          : strings.quotaAnonBody(allowance.limit),
+        actions: "upgrade",
+      });
+      return;
+    }
+    // Stop a double press before the working state has rendered.
+    phaseRef.current = "working";
     const pressedAt = Date.now();
     const startedAt = pressedAt;
     const ticket: Ticket = { cancelled: false };
@@ -923,54 +968,63 @@ export default function VoiceToSongTool({
     const tick = window.setInterval(() => setElapsed(Math.round((Date.now() - startedAt) / 1000)), 1000);
     const songSeconds = Math.min(Math.round(voice.seconds), songLimit);
     try {
-      // The engine may have been connected after this page loaded, so a press
-      // asks it once more before spending the visitor's take on an upload. If it
-      // is still away, the visitor gets the same honest notice — shown after the
-      // working state has been visible for a beat. An unknown state counts as
-      // away too: the first-screen /status may not have answered yet.
-      if (connected !== true) {
-        const again = await fetch("/api/generate/status", { cache: "no-store" })
-          .then((res) =>
-            res.ok ? (res.json() as Promise<{ connected?: boolean; max_audio_seconds?: number; max_upload_bytes?: number }>) : null,
-          )
-          .catch(() => null);
-        if (again && typeof again.max_audio_seconds === "number") setTakeLimit(again.max_audio_seconds);
-        if (again && typeof again.max_upload_bytes === "number") setMaxBytes(again.max_upload_bytes);
-        if (!again || again.connected === false) {
-          reportEvent("task_error", { attempt_id: attemptId(), reason: "not_connected", operation: "preflight" });
+      // A resumable job skips creation entirely: poll the same job id — never a
+      // second POST, which would spend another allowance unit. A fresh job asks
+      // the engine once more before spending the visitor's take on an upload (the
+      // preflight); if it is still away, the visitor gets the same honest notice —
+      // shown after the working state has been visible for a beat. An unknown
+      // state counts as away too: the first-screen /status may not have answered yet.
+      let id = resume?.id ?? "";
+      if (!resume) {
+        if (connected !== true) {
+          const again = await fetch("/api/generate/status", { cache: "no-store" })
+            .then((res) =>
+              res.ok ? (res.json() as Promise<{ connected?: boolean; max_audio_seconds?: number; max_upload_bytes?: number }>) : null,
+            )
+            .catch(() => null);
+          if (again && typeof again.max_audio_seconds === "number") setTakeLimit(again.max_audio_seconds);
+          if (again && typeof again.max_upload_bytes === "number") setMaxBytes(again.max_upload_bytes);
+          if (!again || again.connected === false) {
+            reportEvent("task_error", { attempt_id: attemptId(), reason: "not_connected", operation: "preflight" });
+            await holdBusy(pressedAt);
+            setBlocker("api_key_missing");
+            setPhase("idle");
+            setMsg({
+              kind: "notice",
+              variant: "not_connected",
+              title: strings.notConnectedTitle,
+              body: strings.notConnectedBody,
+            });
+            return;
+          }
+          setConnected(true);
+        }
+        const fd = new FormData();
+        fd.append("source", voice.file);
+        fd.append("style", style);
+        fd.append("voice", voiceChoice);
+        fd.append("duration", String(songSeconds));
+        if (planCode.trim()) fd.append("plan_code", planCode.trim());
+        const res = await fetch("/api/generate", { method: "POST", body: fd });
+        const body = (await res.json().catch(() => ({}))) as ApiErr & { job?: { id?: string } };
+        readAllowance(res);
+        if (!res.ok) {
           await holdBusy(pressedAt);
-          setBlocker("api_key_missing");
-          setPhase("idle");
-          setMsg({
-            kind: "notice",
-            variant: "not_connected",
-            title: strings.notConnectedTitle,
-            body: strings.notConnectedBody,
-          });
+          failFrom(res.status, body);
           return;
         }
-        setConnected(true);
+        const created = body?.job?.id ? String(body.job.id) : "";
+        if (!created) throw new Error("no-job");
+        id = created;
       }
-      const fd = new FormData();
-      fd.append("source", voice.file);
-      fd.append("style", style);
-      fd.append("voice", voiceChoice);
-      fd.append("duration", String(songSeconds));
-      if (planCode.trim()) fd.append("plan_code", planCode.trim());
-      const res = await fetch("/api/generate", { method: "POST", body: fd });
-      const body = (await res.json().catch(() => ({}))) as ApiErr & { job?: { id?: string } };
-      readAllowance(res);
-      if (!res.ok) {
-        await holdBusy(pressedAt);
-        failFrom(res.status, body);
-        return;
-      }
-      const id = body?.job?.id ? String(body.job.id) : "";
-      if (!id) throw new Error("no-job");
       stepRef.current = "backing";
       setChipNow(1);
       setJobId(id);
       jobIdRef.current = id;
+      // Keep the job (its id and its song length) in the resumable ref: a mix
+      // failure, a lost response or a retry resumes this same job instead of
+      // generating a second one and spending a second allowance unit.
+      mixJobRef.current = { id, songSeconds };
       // The job is kept on this device, so a refresh or a bridge drop does not lose it.
       saveJob({ id, startedAt: Date.now() });
       setWait(null);
@@ -1018,6 +1072,17 @@ export default function VoiceToSongTool({
               ? "mix_failed"
               : jobErrorCode.current || "provider_error";
         const why = reason === "timeout" || reason === "status_unreachable" ? "generation_timed_out" : reason;
+        // A transient fault (a lost poll, an unreachable bridge, a mix that
+        // failed once) keeps the job resumable: the retry polls the same id and
+        // never spends a second allowance unit. A terminal server failure ends
+        // the job: the ref is dropped, and the allowance is re-read either way.
+        const transient =
+          reason === "timeout" ||
+          reason === "status_unreachable" ||
+          reason === "backing-missing" ||
+          reason === "mix_failed";
+        if (!transient) mixJobRef.current = null;
+        refreshAllowance();
         reportEvent("task_error", {
           attempt_id: attemptId(),
           reason,
@@ -1041,7 +1106,7 @@ export default function VoiceToSongTool({
     } finally {
       window.clearInterval(tick);
     }
-  }, [voice, style, voiceChoice, planCode, songLimit, strings, connected]);
+  }, [voice, style, voiceChoice, planCode, songLimit, strings, connected, allowance, me]);
 
   const onPrimary = () => {
     if (phaseRef.current === "working") return;
@@ -1094,29 +1159,25 @@ export default function VoiceToSongTool({
         setDl({ state: "error", note: strings.downloadRetryBody });
         return;
       }
-      {
-        const blob = await fileRes.blob();
-        const href = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = href;
-        a.download = `voicetosong-${style}-${jobId.slice(0, 8)}.mp3`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        reportEvent("export", {
-          attempt_id: attemptId(),
-          song_id: jobId,
-          plan: planCodeNow(),
-          format: "mp3",
-        });
-        window.setTimeout(() => URL.revokeObjectURL(href), 4000);
-        setDl({ state: "ready" });
-        return;
-      }
-      setDl({ state: "locked", note: body?.message || strings.downloadGateBody });
-      setPaywall({ reason: "free_limit_downloads" });
+      const blob = await fileRes.blob();
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = `voicetosong-${style}-${jobId.slice(0, 8)}.mp3`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      reportEvent("export", {
+        attempt_id: attemptId(),
+        song_id: jobId,
+        plan: planCodeNow(),
+        format: "mp3",
+      });
+      window.setTimeout(() => URL.revokeObjectURL(href), 4000);
+      setDl({ state: "ready" });
     } catch {
-      setDl({ state: "locked", note: strings.downloadGateBody });
+      // A network fault is a retryable technical error, never a paywall.
+      setDl({ state: "error", note: strings.downloadRetryBody });
     }
   };
 
@@ -1152,6 +1213,8 @@ export default function VoiceToSongTool({
     setJobId(null);
     jobIdRef.current = null;
     clearSavedJob();
+    // The job is dropped with the result: a fresh start makes a fresh job.
+    mixJobRef.current = null;
     setChipNow(-1);
     setPct(0);
     setDl({ state: "locked" });
