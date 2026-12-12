@@ -10,13 +10,18 @@ import tiers from "@/backend/tiers.json";
 // is 1 song a day. It records paywall_shown itself, through the same channel as
 // the tool's task events, once each time it is shown, with its reason and the
 // page path.
-type Tier = { name?: string; limits?: Record<string, number> };
+type Tier = { name?: string; price_usd?: number; intro_offer?: { price_usd?: number }; limits?: Record<string, number> };
 const contract = tiers as unknown as Record<string, Tier>;
 const lim = (id: string, key: string, fallback: number) => contract[id]?.limits?.[key] ?? fallback;
 
 const FREE_SONGS = lim("free", "songs_per_month", 30);
 const CREATOR_SONGS = lim("creator", "songs_per_month", 60);
 const CREATOR_DOWNLOADS = lim("creator", "downloads_per_month", 60);
+const CREATOR_INTRO = contract.creator?.intro_offer?.price_usd ?? 3.49;
+const CREATOR_PRICE = contract.creator?.price_usd ?? 9.99;
+// Every paid control leads with the entry offer, in the contract's numbers
+// (owner request: 每个付费按钮先给入门价).
+const creatorCta = `Get Creator — $${CREATOR_INTRO.toFixed(2)} first month, then $${CREATOR_PRICE.toFixed(2)}/month`;
 
 export function UpgradePrompt({ reason, onClose }: { reason: string; onClose?: () => void }) {
   const salesOpen = siteConfig.publicSalesAllowed === true;
@@ -46,9 +51,14 @@ export function UpgradePrompt({ reason, onClose }: { reason: string; onClose?: (
       <p className="tool-message__body">{why}</p>
       <div className="tool-message__actions">
         {salesOpen ? (
-          <a className="btn btn--secondary" href="/pricing/">
-            See plans on the pricing page
-          </a>
+          <>
+            <a className="btn btn--primary" href="/api/pay/checkout?plan=creator" data-shipsite-checkout data-product="creator">
+              {creatorCta}
+            </a>
+            <a className="btn btn--secondary" href="/pricing/">
+              See plans on the pricing page
+            </a>
+          </>
         ) : (
           <>
             <span className="tool-message__body">Paid plans are coming soon: buying is not open yet.</span>
@@ -62,6 +72,35 @@ export function UpgradePrompt({ reason, onClose }: { reason: string; onClose?: (
             Not now
           </button>
         ) : null}
+      </div>
+    </div>
+  );
+}
+
+// One strong card with the entry offer, right after the result — the moment the
+// visitor has just felt the value (owner request). It records paywall_shown
+// once per show with where "result" and reason "after_result".
+export function ResultOffer({ paidPlan }: { paidPlan?: string | null }) {
+  const salesOpen = siteConfig.publicSalesAllowed === true;
+  const shown = useRef(false);
+  useEffect(() => {
+    if (shown.current || !salesOpen || paidPlan === "creator" || paidPlan === "studio") return;
+    shown.current = true;
+    reportEvent("paywall_shown", { where: "result", reason: "after_result", page: window.location.pathname });
+  }, [salesOpen, paidPlan]);
+  if (!salesOpen || paidPlan === "creator" || paidPlan === "studio") return null;
+  return (
+    <div className="tool-message tool-message--offer" role="region" aria-label="Creator plan" data-upgrade-reason="after_result">
+      <p className="tool-message__title">
+        Free plan: {FREE_SONGS} songs a month, 0 downloads. Creator: {CREATOR_SONGS} songs and {CREATOR_DOWNLOADS} downloads a month.
+      </p>
+      <div className="tool-message__actions">
+        <a className="btn btn--primary" href="/api/pay/checkout?plan=creator" data-shipsite-checkout data-product="creator">
+          {creatorCta}
+        </a>
+        <a className="link-quiet" href="/pricing/">
+          See plans on the pricing page
+        </a>
       </div>
     </div>
   );

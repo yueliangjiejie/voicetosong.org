@@ -8,6 +8,7 @@ One line per entry: `- date · what — why: reason (from where)`.
 An owner decision that relays your words reads `- date · intent — owner's words: "…" — examples, not rules: … — why: …`: your words kept verbatim, the intent in one sentence, and what you named only as an example.
 
 ## Owner decisions
+- 2026-12-11 · 主人要求立即接管 Voicetosong 的 P0（成歌流程与五个音效工具真实文件验收、支付审计），不要把项目标为闲置或转去增长优先；P0 未收尾前不做增长类工作。 — owner's words: "现在就做这一项：请立即接管 Voicetosong 的 P0，不要把项目标为闲置/增长优先" — examples, not rules: 成歌流程验收; 五音效工具真实文件验收; Waffo 支付审计 — why: 项目处于 P0 修复验收期，主人的优先级是先交付可用的 P0，而不是增长 [seen 3×] (from dijiang:turn_4defc4434a904021af13)
 - 2026-12-10 · Voicetosong 不使用 Musicfy，主人永远不会提供 MUSICFY_API_KEY：任何表面（聊天、卡片、站内）都不要再索取或提及它，它不得作为必需依赖。成歌引擎是自有、受保护的 ACE-Step 1.5 bridge（Worker 配置名 MAGENTA_BACKING_URL、MAGENTA_BRIDGE_TOKEN），Worker 在该 bridge 已配置时必须走这条链路，再完成歌曲合成与审核。核实只用现有配置，不 — owner's words: "Voicetosong 已决定不使用 Musicfy，也不会提供 Musicfy API key。请不要再向用户索要 MUSICFY_API_KEY。项目目标生成链路是 Cloudflare Worker 调用我们自有、受保护的 ACE-Step 1.5 服务（Mac 上的 Magenta/ACE-Step bridge；配置名按仓库现状 MAGENTA_BACKING_URL、MAGENTA_BRIDGE_TOKEN），再完成歌曲合成与审核。" — why: 主人 2026-12-10 的重要纠正；此前的例行检查曾错误地发出 Musicfy 密钥卡片。 (from dijiang:turn_9d1007ecb6474421a475)
 - 2026-12-08 · scripts/magenta-backing-server.py 及其独立测试当前由 Codex 唯一写入（任务持久化、过期回收、实际时长校验）；Shipsite 的工程师不改这个脚本，只做页面文案、导航和移动端界面；后台 api/moderation 的改动要先读新上线的源码，避免覆盖。需要接口变化先同步契约，拿到 SHA 前不要从线上或旧快照重写这两项。 — owner's words: "为加速并减少重叠，Codex现在接手本机生成bridge可靠性：仅scripts/magenta-backing-server.py及独立测试，处理任务持久化/过期回收、实际时长验证。你集中页面文案导航/移动UI，暂不要改此脚本；后台api/moderation后续我会先读你新上线源码再改，避免覆盖。" (from dijiang:turn_96c06b88856242e19a35)
 - 2026-12-04 · GitHub yueliangjiejie/voicetosong.org 是唯一源码；Codex 已提交的功能（音效工具等）必须经 Git 合并进 ShipSite 工作树，保留双方有效修改，禁止凭描述重新生成同功能；同一批文件一次只有一方写；每次发布前记录源 SHA、预览版本、QA 与生产版本，等站长确认后才发布。 — owner's words: "分工：Codex 负责定点代码修复、工具实现与审阅；ShipSite 负责同步同一 Git 提交、预览构建、质检和唯一生产发布；同一批文件一次只有一方写。保留 ShipSite 后续有效修改，采用 Git 合并已有代码，禁止凭描述重新生成同功能。发布前记录源 SHA、预览版本、QA 和生产版本，待站长确认。" — why: 站长要求 Codex 与 ShipSite 协调，避免重复耗费模型额度和旧版覆盖新版（2026-12-04 站长原话）。 (from dijiang:turn_e074512cc7be4f2ab503)
@@ -46,4 +47,4 @@ An owner decision that relays your words reads `- date · intent — owner's wor
 _(none yet)_
 
 ## Lessons
-- 2026-12-10 · components/PageIndex.tsx and lib/ui-strings.ts may hold English text only: the code check refuses any CJK label, even in an unused language map, on this "en" site. — why: This repair's first build check failed on wrong_language_ui_text for zh/ja/ko labels in PageIndex.tsx; fixed by keeping the English label alone. (from run_61f74a70-f64)
+_(none yet)_

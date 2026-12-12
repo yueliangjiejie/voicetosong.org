@@ -208,7 +208,9 @@ const en: UiStrings = {
   tooLongNote: (limit: number) =>
     `That recording is longer than ${Math.round(limit / 60)} minutes, so the song uses its first ${Math.round(limit / 60)} minutes.`,
   uploadLimit: (limit: string, paid: boolean) =>
-    paid ? `Up to ${limit} per take on your plan.` : `Up to ${limit} per take on the free plan.`,
+    paid
+      ? `Mixed on this site's own ACE-Step 1.5 Turbo engine, self-hosted; up to ${limit} per take on your plan.`
+      : `Mixed on this site's own ACE-Step 1.5 Turbo engine, self-hosted; up to ${limit} per take on the free plan.`,
   clipLimit: (length: string, limit: string) => `Your clip: ${length} of ${limit} per take.`,
 
   styleLabel: "Pick a style",
@@ -270,7 +272,7 @@ const en: UiStrings = {
   notConnectedBody:
     "The song studio is not connected right now, so no song can be made at the moment. Your daily free song isn't spent, so try again later.",
   engineLine:
-    "Songs are made by mixing your take with an AI arrangement from ACE-Step 1.5 Turbo, self-hosted on this site; an audio safety review with Google Gemini can hold a song back. Takes are up to 28 seconds on the free plan.",
+    "Mixed on this site's own ACE-Step 1.5 Turbo engine, self-hosted; an audio safety review with Google Gemini can hold a song back.",
   quotaAnonTitle: "That's today's free song",
   quotaAnonBody: (n: number) => `You've used your ${n} free song for today. It comes back at midnight UTC.`,
   quotaUserTitle: "Monthly songs used up",
