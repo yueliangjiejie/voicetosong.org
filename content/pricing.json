@@ -165,11 +165,11 @@
     },
     {
       "question": "Which plan includes the audio effect tools?",
-      "answer": "All five sound-effect tools (Change Audio Speed, Change Audio Pitch, Sped Up, Nightcore and Slowed + Reverb) are planned for Audio Tools PRO. It is coming soon, and until it opens every tool is free to use in your browser."
+      "answer": "None of the voice-to-song plans include them; they stand under their own plan. The [Audio Tools PRO](#audio-tools-pro) section above is where that is described."
     },
     {
       "question": "How do I manage or cancel my subscription?",
-      "answer": "From the [manage or cancel a subscription](/pricing/#plans) link in the plans section of this page. It opens your plan's billing page, where you change payment details or cancel; you are asked to sign in with the account that bought the plan first."
+      "answer": "In the plans section at the top of this page, under the plan cards. You may be asked to sign in with the account that bought the plan first."
     }
   ],
   "schema": {

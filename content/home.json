@@ -19,7 +19,7 @@
     {
       "id": "how-it-works",
       "title": "How the voice to song tool works",
-      "body": "Six steps from a recording to a song you can send, on a take of up to 28 seconds.",
+      "body": "Six steps from a recording to a song you can send.",
       "items": [
         {
           "title": "One song, not a credit",
@@ -33,11 +33,11 @@
       "steps": [
         {
           "title": "Pick who sings",
-          "body": "My voice is the default: your own recording is what the song sings in. Below it sits the [voice library](/voices/) of built-in synthetic voice styles — Cartoon, Monster and Crooner, voices of unspecified, non-real characters — each labelled with its source and its licence so you know what you are singing with."
+          "body": "My voice is the default: your recording is what the song sings in. The [voice library](/voices/) holds built-in synthetic voice styles — Cartoon, Monster and Crooner, voices of unspecified, non-real characters — each labelled with its source and licence."
         },
         {
           "title": "Choose a style",
-          "body": "Pop, Ballad or EDM. The style sets the tempo, the beat and the instrumentation ([how the tool works](/turn-your-voice-into-a-song/)); your voice stays the lead, and no option turns it into another singer."
+          "body": "Pop, Ballad or EDM. The style sets the tempo, the beat and the instrumentation ([how the tool works](/turn-your-voice-into-a-song/)); your voice stays the lead."
         },
         {
           "title": "Record or upload",
@@ -49,7 +49,7 @@
         },
         {
           "title": "Listen, then share or download",
-          "body": "The finished song plays in full on the result page, free on any plan — no account, no app, no download. Press share and you get a read-only link to the song's own page, so you can send your song to whoever should hear it."
+          "body": "The finished song plays in full on the result page, free on any plan. Press share and you get a read-only link to the song's own page."
         },
         {
           "title": "Take the MP3 after checkout",
@@ -64,19 +64,19 @@
       "items": [
         {
           "title": "Your voice, or a library voice",
-          "body": "We do not convert one voice into another or clone anyone. A voice you upload or record must be your own or one you have permission to use; the other singers on the menu are library voices, each with its licence shown."
+          "body": "We do not convert one voice into another or clone anyone. What you upload must be your own or one you have permission to use; the other singers are library voices with their licences shown."
         },
         {
           "title": "Not for impersonating real people",
-          "body": "Songs made to sound like a named artist, a celebrity or anyone who did not agree to it are outside what this site offers, and accounts that try are closed. This is the line the recording industry is drawing now: see what happened to [the AI Drake and Weeknd track](https://en.wikipedia.org/wiki/Heart_on_My_Sleeve_(Ghostwriter_song)) in 2023."
+          "body": "Songs made to sound like a named artist, a celebrity or anyone who did not agree to it are outside what this site offers. See what happened to [the AI Drake and Weeknd track](https://en.wikipedia.org/wiki/Heart_on_My_Sleeve_(Ghostwriter_song)) in 2023."
         },
         {
           "title": "Where your recording goes",
-          "body": "A take of up to 28 seconds is uploaded to our server to make the song and kept there until you delete it. [The privacy policy](/privacy/) says how long it is kept and how to delete it, and [the terms](/terms/) set the licence for what you make."
+          "body": "Your take is uploaded to our server to make the song and kept until you delete it. [The privacy policy](/privacy/) says how long, and [the terms](/terms/) set the licence for what you make."
         },
         {
           "title": "Every plan has a ceiling",
-          "body": "A song is one completed generation, and [Free, Creator and Studio](/pricing/) each cap how many you make in a month. Nothing here runs without a count."
+          "body": "A song is one completed generation, and [Free, Creator and Studio](/pricing/) each cap how many you make a month."
         }
       ]
     },

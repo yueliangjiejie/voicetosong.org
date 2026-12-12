@@ -212,35 +212,6 @@ export default function HomePage({ content }: { content: PageContent }) {
                       </div>
                     ))}
                   </dl>
-                  <aside className="aside-note">
-                    <h3>Before you record</h3>
-                    <p>
-                      Use your own voice. If you want another timbre, pick a library voice in the tool and read its
-                      licence first.
-                    </p>
-                    <p>
-                      <Link href="/pricing/">What the free run includes</Link>
-                      <br />
-                      <Link href="/privacy/">How recordings are kept</Link>
-                    </p>
-                    <ul className="closing-links">
-                      <li>
-                        <Link href="/turn-your-voice-into-a-song/">The steps of turning a voice into a song</Link>
-                      </li>
-                      <li>
-                        <Link href="/ai-song-cover-generator/">How song covers work</Link>
-                      </li>
-                      <li>
-                        <Link href="/voices/">The voice library and its licences</Link>
-                      </li>
-                      <li>
-                        <Link href="/usage-rights/">What a finished song may be used for</Link>
-                      </li>
-                      <li>
-                        <Link href="/about/">Who runs the studio</Link>
-                      </li>
-                    </ul>
-                  </aside>
                 </div>
               </section>
             );
@@ -253,6 +224,15 @@ export default function HomePage({ content }: { content: PageContent }) {
             </section>
           );
         })}
+
+        <section className="section section--closing" aria-label="Make your song">
+          <div className="shell closing-row">
+            <h2>A take, a style, one press — your song is free to hear and share.</h2>
+            <a className="btn btn--primary" href="#take">
+              Make my song
+            </a>
+          </div>
+        </section>
       </main>
       <SiteFooter config={siteConfig} />
     </>

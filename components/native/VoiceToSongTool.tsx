@@ -1684,17 +1684,15 @@ export default function VoiceToSongTool({
             </div>
           ) : null}
         </div>
-        <div className="demo-block">
-          <p className="demo-row">
-            {strings.demoTitle}{" "}
-            <button type="button" className="demo-btn" data-shipsite-example disabled={demoLoading} aria-busy={demoLoading} onClick={() => void loadDemo()}>
-              {demoLoading ? strings.readingFile : strings.demoAction}
-            </button>{" "}
-            {strings.demoNote}
-          </p>
-          <p className="demo-credit" data-shipsite-example-credit>{strings.demoCredit}</p>
-        </div>
       </section>
+      <div className="demo-block">
+        <p className="demo-title">{strings.demoTitle}</p>
+        <button type="button" className="demo-btn" data-shipsite-example disabled={demoLoading} aria-busy={demoLoading} onClick={() => void loadDemo()}>
+          {demoLoading ? strings.readingFile : strings.demoAction}
+        </button>
+        <p className="demo-note">{strings.demoNote}</p>
+        <p className="demo-credit" data-shipsite-example-credit>{strings.demoCredit}</p>
+      </div>
     </div>
   );
 }
