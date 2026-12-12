@@ -427,7 +427,7 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
         {pageGraph ? (
           <meta
             name="shipsite-page-graph"
-            content={JSON.stringify(pageGraph).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}
+            content={JSON.stringify(pageGraph)}
           />
         ) : null}
         {/* PageRenderer owns <head>, so Next never injects app/globals.css.

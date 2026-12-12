@@ -2,7 +2,7 @@
   "title": "Sped Up Audio Maker | Voicetosong",
   "description": "Create sped up audio in your browser. Upload a song, choose a faster speed, then preview and download your MP3. Speed and pitch rise together.",
   "h1": "Sped Up Song Maker",
-  "heroText": "Create sped up audio in your browser. Upload a song, choose a faster speed, then preview and download your MP3. Speed and pitch rise together.",
+  "heroText": "Create sped up audio in your browser. Upload a song, choose a faster speed, then preview and download your MP3.",
   "ctas": [],
   "sections": [
     {
@@ -58,7 +58,7 @@
     },
     {
       "question": "Why does my audio not play automatically?",
-      "answer": "Browsers often require a click before audio can play. After choosing a file, press play in Live audio preview. The speed slider then updates playback without starting the song over."
+      "answer": "Browsers often require a click before audio can play. Once audio is playing, the speed slider updates playback without starting the song over."
     },
     {
       "question": "Why was my file rejected?",
