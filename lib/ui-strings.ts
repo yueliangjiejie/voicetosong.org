@@ -324,6 +324,8 @@ const en: UiStrings = {
     "Listening and sharing are free forever. The MP3 download unlocks when the server verifies your plan: a Creator or Studio subscription, or the plan code from your plan email.",
   downloadGatePlanBad: "That plan code isn't recognised, so the MP3 stays locked. Codes come with a Creator or Studio plan email.",
   downloadGateLocked: "The download needs a verified plan. This song stays playable and shareable either way.",
+  downloadLockedPaid: "Download MP3 (paid plan)",
+  downloadRetryBody: "The download could not start. Check your connection and try again in a moment.",
   upgradeCta: "Upgrade to Creator",
   pricingLink: "See plans",
 
