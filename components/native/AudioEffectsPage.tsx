@@ -29,7 +29,7 @@ export default function AudioEffectsPage({ content, mode }: { content: PageConte
             <p>Choose an audio file from your device, preview the result, and keep your MP3. The file is processed in your browser.</p>
           </div>
         </section>
-        {mode === "sped-up" || (mode === "speed" || mode === "pitch") ? <section className="shell effects-guide" aria-label="Audio editing guide">
+        {mode !== "nightcore" ? <section className="shell effects-guide" aria-label="Audio editing guide">
           {content.sections.slice(1).map((section) => <article key={section.id}>
             <h2 id={section.id}>{section.title}</h2><p>{renderCopy(section.body)}</p>
           </article>)}

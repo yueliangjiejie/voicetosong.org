@@ -1,14 +1,39 @@
 {
-  "title": "Slowed + Reverb Audio Editor, Vaporwave Style | Voicetosong",
-  "description": "Slow an audio file, lower its pitch and add soft reverb for a Vaporwave-style mood. Preview and download an MP3 locally in your browser.",
-  "h1": "Slowed + Reverb Song Maker",
-  "heroText": "Slow the pace. Give your track more space. Upload audio, preview live, adjust speed and reverb, then export an MP3 in your browser.",
+  "title": "Slowed Reverb Maker: Make Slowed and Reverb Songs | Voicetosong",
+  "description": "A slowed reverb maker with ready-made presets: upload a song, pick a slowed and reverb preset, listen live and export your MP3 free in your browser.",
+  "h1": "Slowed Reverb Maker",
+  "heroText": "Ready-made slowed and reverb presets. Upload audio, tap a preset, listen live and export your slowed reverb song as an MP3 — all in your browser.",
   "ctas": [],
   "sections": [
     {
-      "id": "how-slowed-reverb-works",
-      "title": "Slowed + Reverb, with room to breathe",
-      "body": "Choose a speed from 50% to 95%, starting at 80%. Pitch falls with speed. A soft low-pass filter and adjustable convolution reverb add a spacious feel. This is an audio effect, not a full Vaporwave production."
+      "id": "what-is-slowed-reverb",
+      "title": "What the slowed and reverb sound is",
+      "body": "Slowed and reverb is a remix style built on two moves: the song plays at 50–95% of its original speed, so the pitch drops with it, and a convolution reverb adds space around every note. That combination is the warm, drifting sound behind most slowed reverb songs online. On this page the effect is a soft low-pass filter that rounds the highs, plus a 2.2-second reverb tail — an audio effect, not a full vaporwave production."
+    },
+    {
+      "id": "when-to-use-slowed-reverb",
+      "title": "When to use it: mood, slow songs, late-night feel",
+      "body": "Slowed reverb suits mood more than message: slow songs, ambient loops, late-night edits, and anything where the vibe matters more than the tempo. If a recording already feels rushed, 85–90% gives it room without turning it into a different song. On spoken word or fast dance tracks expect the words to drag and the beat to lose its drive — that is the style, not a fault."
+    },
+    {
+      "id": "speed-reverb-balance",
+      "title": "How to set it: pairing speed with reverb",
+      "body": "Speed and reverb work against each other: the slower the playback, the more the reverb tail stands out. A good default pairing is 80% speed with a 28% reverb mix. Go slower than 70% and lower the mix to about 15–25%, or the tail will smear the words. Stay near 90% and you can raise the mix toward 40% for a wide, airy feel without losing them. Pitch always falls with speed here — that is the sound of slowed and reverb, not a setting you can turn off."
+    },
+    {
+      "id": "slowed-reverb-presets",
+      "title": "Try it now: ready-made slow + reverb presets",
+      "body": "This slowed reverb maker ships four ready-made presets in the tool above — tap one, upload your audio, and export on the spot. **Classic** sets 80% speed and 28% reverb, the default slowed reverb sound. **Deep** sets 70% and 40% for heavy, drowned-out moods. **Subtle** sets 90% and 15% when the song should stay recognizable. **Night** sets 60% and 45% for the deepest late-night drift. Every preset keeps the output volume at 100%, and you can still fine-tune the sliders after you pick one."
+    },
+    {
+      "id": "export-and-name",
+      "title": "Export and name your own version",
+      "body": "When your version sounds right, choose MP3 at 128 or 320 kbps or PCM 16-bit WAV and press Create. The download keeps your file's name with the effect and speed added, like mysong-slowed-reverb-80pct.mp3, so slowed reverb songs stay easy to tell apart in your folder. Slowing playback makes the result longer: at 80%, a 3-minute song becomes about 3 minutes 45 seconds, plus the 2.2-second reverb tail."
+    },
+    {
+      "id": "try-nightcore",
+      "title": "Switch the effect: nightcore",
+      "body": "If your track would rather be faster and brighter than slower and wider, the same editor has a nightcore mode: 125% speed with a light high-frequency boost, plus volume, bass and reverb on top. Open [our nightcore maker](/nightcore/) for the opposite direction — nightcore speeds songs up while slowed and reverb slows them down, and both export an MP3 in your browser."
     }
   ],
   "faq": [
