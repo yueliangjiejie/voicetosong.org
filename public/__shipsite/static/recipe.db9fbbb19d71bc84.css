@@ -688,8 +688,8 @@ body{letter-spacing:0;line-height:1.65}
 .effects-home{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-block:clamp(36px,5vw,64px);padding-block:30px;border-top:1px solid #D6E0F3;border-bottom:1px solid #D6E0F3}
 .effects-home h2{margin:8px 0 10px}.effects-home p:not(.effects-eyebrow){max-width:60ch;color:#425674}
 .effects-home-links{display:grid;gap:10px;min-width:260px}
-.effects-home-links a{display:flex;justify-content:space-between;gap:20px;padding:12px 16px;border:1px solid #CCD8EF;border-radius:999px;background:#EAF0FF;color:#193D68;font-weight:600;text-decoration:none}
-.effects-home-links a:hover{border-color:#245BFF;background:#EEF3FF}
+.effects-home-links a{display:flex;justify-content:space-between;gap:20px;padding:12px 16px;border:1px solid #D8E3EF;border-radius:12px;background:#EAF1F9;color:#2F4B6C;font-weight:600;text-decoration:none}
+.effects-home-links a:hover{background:#DEEAF7;color:#193D68}
 @media(max-width:760px){.effects-workspace,.effects-info{grid-template-columns:1fr}.effects-hero-inner{padding-block:28px 40px}.effects-hero h1{font-size:clamp(36px,9vw,48px)}.effects-input,.effects-settings{min-height:0}.effects-result,.effects-home{display:grid}.effects-result-actions{min-width:0}.effects-result-actions audio{min-width:0}.effects-home-links{min-width:0}}
 @media(max-width:760px){.effects-hero-inner{padding-block:22px 32px}.effects-hero h1{margin:8px 0;font-size:clamp(34px,8vw,42px)}.effects-lead{font-size:15px;line-height:1.45}.effects-tool{margin-top:18px}.effects-workspace{gap:10px}.effects-input,.effects-settings{padding:18px 20px;border-radius:20px}.effects-input{display:flex;flex-direction:column}.effects-input h2,.effects-settings h2{display:none}.effects-input p{order:4;margin:8px 0 0;font-size:13px}.effects-file-button{order:2;align-self:flex-start;margin-top:14px}.effects-file-name{order:3;margin-top:8px;font-size:12px}.effects-settings label{margin:14px 0 6px}.effects-settings>p{min-height:0;margin:8px 0 14px;font-size:13px}.effects-render{width:100%}}
 
@@ -861,17 +861,16 @@ body{letter-spacing:0;line-height:1.65}
 .btn--primary,.tool-primary-zone .btn--primary,.play-btn{background:#2878E8;color:#fff;border:1px solid #2878E8}
 .btn--primary:hover,.play-btn:hover{background:#1769D6;color:#fff}
 .btn--primary[aria-disabled="true"],.btn--primary:disabled{background:#2878E8;color:#fff;border-color:#2878E8;opacity:.6;transform:none}
-.btn--secondary,.record-btn,.dz-choose{background:#EAF1F9;color:#2F4B6C;border:1px solid #D8E3EF}
-.btn--secondary:hover,.record-btn:hover,.dz-choose:hover{background:#DEEAF7;color:#193D68}
+.btn--secondary,.record-btn,.dz-choose,.demo-btn{background:#EAF1F9;color:#2F4B6C;border:1px solid #D8E3EF}
+.btn--secondary:hover,.record-btn:hover,.dz-choose:hover,.demo-btn:hover{background:#DEEAF7;color:#193D68}
 .btn--quiet{background:transparent;border-color:transparent;text-decoration:underline;text-underline-offset:4px;border-radius:8px}
 .btn--quiet:hover{background:transparent;border-color:transparent;color:#193D68}
-.demo-btn{border-radius:8px}
 .effects-settings button[aria-pressed="true"]{background:#2878E8;border-color:#2878E8;color:#fff}
 .menu-toggle{background:#EAF1F9;border:1px solid #D8E3EF;border-radius:12px}
 .tier-cta--soon{border-radius:12px;background:#EAF1F9;color:#2F4B6C;border:1px solid #D8E3EF}
 .effects-settings button[aria-pressed="true"],.effects-speed-studio button[aria-pressed="true"],.billing-toggle label,.billing-toggle button{border-radius:8px}
-.nav-cta,.tier-cta--free{background:#2878E8;color:#fff;border:1px solid #2878E8;border-radius:12px;box-shadow:0 4px 14px rgba(40,120,232,.2)}
-.nav-cta:hover,.tier-cta--free:hover{background:#1769D6;color:#fff;filter:none;transform:none}
+.nav-cta,.tier-cta--free,.tier-cta--paid{background:#2878E8;color:#fff;border:1px solid #2878E8;border-radius:12px;box-shadow:0 4px 14px rgba(40,120,232,.2)}
+.nav-cta:hover,.tier-cta--free:hover,.tier-cta--paid:hover{background:#1769D6;color:#fff;filter:none;transform:none}
 .effects-render,.effects-result-actions a,.speed-preview .speed-play{background:#2878E8;color:#fff;border:1px solid #2878E8;border-radius:12px}
 .effects-render:hover,.effects-result-actions a:hover,.speed-preview .speed-play:hover{background:#1769D6;color:#fff}
 .effects-render:disabled{background:#2878E8;border-color:#2878E8;color:#fff;opacity:.6}
