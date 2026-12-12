@@ -387,7 +387,13 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
             <input id="slowed-room" type="range" min="0" max="0.5" step="0.01" value={room} disabled={busy} onChange={e => { setRoom(Number(e.target.value)); clearResult(); }} />
             <label htmlFor="slowed-volume">Output volume <strong>{Math.round(volume * 100)}%</strong></label>
             <input id="slowed-volume" type="range" min="0" max="1" step="0.01" value={volume} disabled={busy} onChange={e => { setVolume(Number(e.target.value)); clearResult(); }} />
-            <div className="effects-quick-controls"><button type="button" disabled={busy} onClick={() => { setRate(0.8); setRoom(0.28); setVolume(1); if (!invalidFile) clearResult(); }}>Reset effect</button></div>
+            <div className="effects-quick-controls" role="group" aria-label="Slowed + Reverb presets">
+              {([[0.9, 0.15, "Subtle 90%"], [0.8, 0.28, "Classic 80%"], [0.7, 0.4, "Deep 70%"], [0.6, 0.45, "Night 60%"]] as const).map(([presetRate, presetRoom, presetLabel]) => (
+                <button key={presetLabel} type="button" disabled={busy} aria-pressed={rate === presetRate && room === presetRoom}
+                  onClick={() => { setRate(presetRate); setRoom(presetRoom); setVolume(1); setOriginal(false); if (!invalidFile) clearResult(); }}>{presetLabel}</button>
+              ))}
+              <button type="button" disabled={busy} onClick={() => { setRate(0.8); setRoom(0.28); setVolume(1); if (!invalidFile) clearResult(); }}>Reset effect</button>
+            </div>
             {duration > 0 ? <p>Original {timeLabel(duration)} · Export about {timeLabel(duration / rate + 2.2)}</p> : null}
             <p>Lower speed also lowers pitch. A soft low-pass filter rounds the highs; reverb adds a 2.2-second tail.</p>
           </div> : null}
