@@ -71,7 +71,7 @@ type JobView = {
   can_retry?: boolean;
   used?: { voice?: string; style?: string; voice_source?: string } | null;
 };
-type ApiErr = { error?: string; message?: string };
+type ApiErr = { error?: string; message?: string; allowance?: { used: number; limit: number; period: string } | null };
 type Me = {
   signed_in?: boolean;
   email?: string;
@@ -313,6 +313,9 @@ export default function VoiceToSongTool({
   // Which server step the current job is in, so an error names where it broke.
   const stepRef = useRef<string>("upload");
   const jobIdRef = useRef<string | null>(null);
+  // The job a failed run keeps, so its retry resumes the same job (poll or mix
+  // upload) instead of generating a second one and spending the allowance again.
+  const mixJobRef = useRef<{ id: string; songSeconds: number } | null>(null);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -333,6 +336,9 @@ export default function VoiceToSongTool({
   const [maxBytes, setMaxBytes] = useState<number>(0);
   const maxBytesRef = useRef(0);
   maxBytesRef.current = maxBytes;
+  // What the tool really enforces per take (the stricter of the engine's 28 s
+  // window and the plan's limit), shown as it is enforced, not the nominal plan.
+  const takeCap = takeLimit > 0 ? Math.min(songLimit, takeLimit) : 28;
 
   useEffect(() => {
     let alive = true;
@@ -343,15 +349,6 @@ export default function VoiceToSongTool({
           setMe(j);
           if (j.allowance) setAllowance({ used: j.allowance.used, limit: j.allowance.limit, period: j.allowance.period });
         }
-      })
-      .catch(() => {});
-    fetch("/api/generate/voices")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: { voices?: LibraryVoice[] } | null) => {
-        // A voice the engine marks unavailable is not offered at all (the Worker
-        // would refuse it with its reason), so nobody picks a voice that cannot sing.
-        const usable = ((j && j.voices) || []).filter((v) => (v as { available?: boolean }).available !== false);
-        if (alive && usable.length) setLibrary(usable);
       })
       .catch(() => {});
     return () => {
@@ -380,6 +377,12 @@ export default function VoiceToSongTool({
       setShared(false);
       setShareLink(null);
       setDl({ state: "locked" });
+      // A new file starts a new run: clear the old paywall and anything kept
+      // from a failed attempt, so no stale wall or old job survives the change.
+      setPaywall(null);
+      mixJobRef.current = null;
+      jobIdRef.current = null;
+      mixBufferRef.current = null;
       setPhase("idle");
       setReading(true);
       try {
@@ -488,13 +491,31 @@ export default function VoiceToSongTool({
     }
   }, [strings, takeLimit, stopRecording, acceptFile]);
 
-  const readAllowance = (res: Response) => {
-    const used = res.headers.get("X-Allowance-Used");
+  // The store writes Remaining/Limit/Period headers (never Used), so derive
+  // used from them; a JSON body may carry the allowance directly (401/402).
+  const readAllowance = (res: Response, body?: { allowance?: Me["allowance"] | null } | null) => {
+    if (body?.allowance && typeof body.allowance.used === "number") {
+      setAllowance({ used: body.allowance.used, limit: body.allowance.limit, period: body.allowance.period });
+      return;
+    }
+    const remaining = res.headers.get("X-Allowance-Remaining");
     const lim = res.headers.get("X-Allowance-Limit");
     const period = res.headers.get("X-Allowance-Period");
-    if (used !== null && lim !== null) {
-      setAllowance({ used: Number(used), limit: Number(lim), period: period || "day" });
+    if (remaining !== null && lim !== null) {
+      const limit = Number(lim);
+      setAllowance({ used: Math.max(0, limit - Number(remaining)), limit, period: period || "day" });
     }
+  };
+
+  // After a failure, ask the server for the current allowance again, so the
+  // tool's counters and its repeat-submit guard follow the real state.
+  const refreshAllowance = () => {
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: Me | null) => {
+        if (j?.allowance) setAllowance({ used: j.allowance.used, limit: j.allowance.limit, period: j.allowance.period });
+      })
+      .catch(() => {});
   };
 
   const loadDemo = async () => {
@@ -552,6 +573,9 @@ export default function VoiceToSongTool({
       return;
     }
     if (status === 401 || err === "login_required") {
+      // The refusal names the real allowance when it can; otherwise ask for it.
+      readAllowance(status === 401 ? new Response() : new Response(), body as { allowance?: Me["allowance"] } | undefined);
+      if (!body?.allowance) refreshAllowance();
       reportEvent("paywall_shown", { where: "result", reason: "sign_in", page: typeof window === "undefined" ? "/" : window.location.pathname });
       setMsg({
         kind: "error",
@@ -564,6 +588,8 @@ export default function VoiceToSongTool({
     if (status === 402 || err === "quota_exhausted") {
       // The free plan's songs per period are used up (anonymous: one a day, signed in: 30 a month).
       // The prompt records paywall_shown (reason free_limit_usage) with the page path.
+      if (body?.allowance) readAllowance(new Response(), body as { allowance?: Me["allowance"] });
+      else refreshAllowance();
       setPaywall({ reason: "free_limit_usage" });
       setMsg({
         kind: "error",
@@ -576,6 +602,7 @@ export default function VoiceToSongTool({
     reportEvent("task_error", { attempt_id: attemptId(), reason: err || "provider_error", operation: stepRef.current });
     // A technical failure (bridge offline, 5xx, timeout, an engine code like
     // 524/950/1014) is never a sales moment: show the reason and the retry only.
+    refreshAllowance();
     setMsg({
       kind: "error",
       title: strings.providerErrorTitle,
@@ -583,14 +610,6 @@ export default function VoiceToSongTool({
       actions: "retry",
     });
   };
-
-  useEffect(() => {
-    // /?voice=<id>#take arrives from the library page: preselect that voice.
-    const wanted = new URLSearchParams(window.location.search).get("voice");
-    if (!wanted) return;
-    const id = wanted.replace(/^lib:/, "");
-    setVoiceChoice(!id || id === "own" || id === "my-voice" ? "own" : `lib:${id}`);
-  }, []);
 
   // Is the song engine connected? Ask before anyone records, so a visitor is
   // told once, up front, instead of watching a run fail a second after it starts.
@@ -1053,8 +1072,29 @@ export default function VoiceToSongTool({
         body: JSON.stringify({ code: planCode.trim() || undefined }),
       });
       const body = (await res.json().catch(() => ({}))) as ApiErr & { url?: string };
-      if (res.ok && body?.url) {
-        const fileRes = await fetch(body.url);
+      // Only the server's explicit entitlement refusal (402 download_requires_plan)
+      // opens the upgrade prompt. A 5xx, a login miss or any other fault is a
+      // technical failure: retryable, never a paywall, never an export event.
+      if (res.status === 402 && body?.error === "download_requires_plan") {
+        readAllowance(res, body);
+        setDl({ state: "locked", note: body?.message || strings.downloadGateLocked });
+        setPaywall({ reason: "free_limit_downloads" });
+        return;
+      }
+      if (!res.ok || !body?.url) {
+        setDl({ state: "error", note: strings.downloadRetryBody });
+        refreshAllowance();
+        return;
+      }
+      // The signed file must really arrive as audio before anything is saved or
+      // reported: a 503 error page is never written out as an MP3.
+      const fileRes = await fetch(body.url);
+      const fileType = fileRes.headers.get("Content-Type") || "";
+      if (!fileRes.ok || !fileType.startsWith("audio/")) {
+        setDl({ state: "error", note: strings.downloadRetryBody });
+        return;
+      }
+      {
         const blob = await fileRes.blob();
         const href = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -1339,19 +1379,11 @@ export default function VoiceToSongTool({
           </div>
           <div className="field">
             <label htmlFor="vts-voice">{strings.voiceLabel}</label>
+            {/* The generation endpoint sings with the visitor's own recording
+                only: no library catalogue is offered, and no URL preselects one. */}
             <select id="vts-voice" className="select" data-tool-input="voice" value={voiceChoice} onChange={(e) => setVoiceChoice(e.target.value)}>
               <option value="own">{strings.voiceOwn}</option>
-              {library?.length ? (
-                <optgroup label={strings.voiceLibLabel}>
-                  {library.filter((v) => v.available !== false).map((v) => (
-                    <option key={v.id} value={`lib:${v.id}`}>
-                      {v.name}{v.licence ? ` — ${v.licence}` : ""}
-                    </option>
-                  ))}
-                </optgroup>
-              ) : null}
             </select>
-            {library?.length ? null : <p className="field-hint">{strings.voiceLibEmpty}</p>}
           </div>
         </div>
         <div className="tool-primary-zone capability-actions">
@@ -1375,8 +1407,14 @@ export default function VoiceToSongTool({
         </div>
         <p className="tool-limit" data-tool-limit="upload">
           {voice
-            ? strings.clipLimit(fmtTime(voice.seconds), `${Math.round(songLimit / 60)} minutes`)
-            : strings.uploadLimit(`${Math.round(songLimit / 60)} minutes`, songLimit > 180)}
+            ? strings.clipLimit(
+                fmtTime(voice.seconds),
+                takeCap < 60 ? `${Math.round(takeCap)} seconds` : `${Math.round(takeCap / 60)} minutes`,
+              )
+            : strings.uploadLimit(
+                `${takeCap < 60 ? `${Math.round(takeCap)} seconds` : `${Math.round(takeCap / 60)} minutes`} / ${Math.max(1, Math.round((maxBytes || 20 * 1024 * 1024) / 1048576))} MB`,
+                songLimit > 180,
+              )}
         </p>
         <details className="tool-more">
           <summary>{strings.moreOptions}</summary>
@@ -1491,7 +1529,7 @@ export default function VoiceToSongTool({
                 <p className="result-facts">
                   {result.used?.voice && result.used?.style
                     ? strings.usedLine(result.used.style, result.used.voice, String(result.used.voice_source ?? "your recording"))
-                    : strings.songOf(styleLabel, voiceChoice === "own" ? strings.ownVoiceShort : ((library ?? []).find((v) => `lib:${v.id}` === voiceChoice)?.name ?? voiceChoice))}, {fmtTime(result.seconds)}
+                    : strings.songOf(styleLabel, strings.ownVoiceShort)}, {fmtTime(result.seconds)}
                 </p>
               </div>
               <div className="player">
@@ -1541,14 +1579,17 @@ export default function VoiceToSongTool({
                   <button type="button" className="btn btn--secondary" onClick={() => void download()} disabled={dl.state === "busy"}>
                     {dl.state === "busy" ? strings.downloadPreparing : dl.state === "ready" ? strings.downloadReady : strings.downloadLocked}
                   </button>
-                ) : (
-                  <button type="button" className="btn btn--secondary tool-download-locked" onClick={() => setPaywall({ reason: "free_limit_downloads" })}>
-                    {strings.downloadLocked}
-                  </button>
-                )}
+                ) : null}
                 <button type="button" className="btn btn--secondary" onClick={() => void share()}>
                   {shared ? strings.shareCopied : strings.shareAction}
                 </button>
+                {canDownload || planCode.trim() ? null : (
+                  // Free: the share link is the first action; the MP3 download is
+                  // a paid capability and is labelled as one, plainly.
+                  <button type="button" className="btn btn--secondary tool-download-locked" onClick={() => setPaywall({ reason: "free_limit_downloads" })}>
+                    {strings.downloadLockedPaid}
+                  </button>
+                )}
                 <button type="button" className="link-quiet" onClick={reset}>
                   {strings.resetAction}
                 </button>

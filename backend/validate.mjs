@@ -116,6 +116,18 @@ export function decodedAudio(bytes, mime = "") {
     const d = wavDuration(bytes);
     return d ? { format: "wav", ...d } : null;
   }
+  // Non-MPEG containers must never reach the MP3 frame scanner: a byte-scan
+  // over WebM/EBML, MP4/M4A or Ogg finds stray 0xFF-sync bytes and reports a
+  // bogus tiny duration. Their magic bytes decide: not MP3 -> undecodable.
+  const v = new DataView(bytes);
+  const startsWith = (sig, at = 0) =>
+    bytes.byteLength >= at + sig.length && sig.every((c, i) => v.getUint8(at + i) === c);
+  // EBML (WebM/MKV): 1A 45 DF A3
+  if (startsWith([0x1a, 0x45, 0xdf, 0xa3])) return null;
+  // ISO-BMFF (MP4/M4A/MOV): "ftyp" at offset 4
+  if (startsWith([0x66, 0x74, 0x79, 0x70], 4)) return null;
+  // Ogg: "OggS"
+  if (startsWith([0x4f, 0x67, 0x67, 0x53])) return null;
   const m = mp3Duration(bytes);
   return m ? { format: "mp3", ...m } : null;
 }
