@@ -209,10 +209,7 @@ const en: UiStrings = {
     "Your voice take and the generated backing could not be mixed cleanly. Measured on this take:",
   tooLongNote: (limit: number) =>
     `That recording is longer than ${Math.round(limit / 60)} minutes, so the song uses its first ${Math.round(limit / 60)} minutes.`,
-  uploadLimit: (limit: string, paid: boolean) =>
-    paid
-      ? `Mixed on this site's own ACE-Step 1.5 Turbo engine, self-hosted; up to ${limit} per take on your plan.`
-      : `Mixed on this site's own ACE-Step 1.5 Turbo engine, self-hosted; up to ${limit} per take on the free plan.`,
+  uploadLimit: (limit: string, paid: boolean) => `Max ${limit.replace(" / ", " · ")}`,
   clipLimit: (length: string, limit: string) => `Your clip: ${length} of ${limit} per take.`,
 
   styleLabel: "Pick a style",
