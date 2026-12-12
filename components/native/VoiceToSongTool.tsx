@@ -140,6 +140,48 @@ async function decodeAudio(file: Blob): Promise<AudioBuffer> {
   }
 }
 
+// Encode a decoded AudioBuffer as a real PCM16 WAV Blob: a recording or an
+// upload the browser can decode is normalized to WAV before it goes to the
+// server, so the server's strict WAV validation measures real bytes.
+function encodeWavPcm16(buffer: AudioBuffer): Blob {
+  const channels = Math.min(2, buffer.numberOfChannels);
+  const rate = buffer.sampleRate;
+  const frames = buffer.length;
+  const bytesPerSample = 2;
+  const blockAlign = channels * bytesPerSample;
+  const dataBytes = frames * blockAlign;
+  const out = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(out);
+  const writeStr = (off: number, s: string) => {
+    for (let i = 0; i < s.length; i += 1) view.setUint8(off + i, s.charCodeAt(i));
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + dataBytes, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, channels, true);
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate * blockAlign, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, dataBytes, true);
+  const chans: Float32Array[] = [];
+  for (let c = 0; c < channels; c += 1) chans.push(buffer.getChannelData(c));
+  let off = 44;
+  for (let i = 0; i < frames; i += 1) {
+    for (let c = 0; c < channels; c += 1) {
+      let s = chans[c][i];
+      s = s < -1 ? -1 : s > 1 ? 1 : s;
+      view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      off += 2;
+    }
+  }
+  return new Blob([out], { type: "audio/wav" });
+}
+
 function floatToInt16(input: Float32Array): Int16Array {
   const out = new Int16Array(input.length);
   for (let i = 0; i < input.length; i += 1) {
@@ -343,15 +385,23 @@ export default function VoiceToSongTool({
         // Limit by the decoded take, not the file header (ACE-Step window: 28 s solo voice).
         const maxTake = maxAudioSecondsRef.current;
         if (maxTake && buffer.duration > maxTake) throw new Error("too-long-decoded");
-        reportEvent("upload", { tool: "voice-to-song", seconds: Math.round(buffer.duration), bytes: file.size });
+        // Everything the engine receives is a real PCM16 WAV re-encoded from
+        // the decoded AudioBuffer — correct extension, MIME and duration — so
+        // the server's strict validation decodes exactly what was measured
+        // here. The original file stays for local playback.
+        const wavBlob = encodeWavPcm16(buffer);
+        const byteLimit = maxBytesRef.current || 20 * 1024 * 1024;
+        if (wavBlob.size > byteLimit) throw new Error("too-big");
+        const wavFile = new File([wavBlob], `${file.name.replace(/\.[^.]+$/, "") || "voice"}.wav`, { type: "audio/wav" });
+        reportEvent("upload", { tool: "voice-to-song", seconds: Math.round(buffer.duration), bytes: wavBlob.size });
         if (voiceUrlRef.current) URL.revokeObjectURL(voiceUrlRef.current);
         const url = URL.createObjectURL(file);
         voiceUrlRef.current = url;
         setVoice({
-          file,
+          file: wavFile,
           name: file.name,
           seconds: buffer.duration,
-          sizeMB: (file.size / 1048576).toFixed(1),
+          sizeMB: (wavBlob.size / 1048576).toFixed(1),
           url,
         });
         requestAnimationFrame(() => drawWaveform(voiceCanvasRef.current, buffer));
@@ -847,14 +897,16 @@ export default function VoiceToSongTool({
       // The engine may have been connected after this page loaded, so a press
       // asks it once more before spending the visitor's take on an upload. If it
       // is still away, the visitor gets the same honest notice — shown after the
-      // working state has been visible for a beat.
-      if (connected === false) {
+      // working state has been visible for a beat. An unknown state counts as
+      // away too: the first-screen /status may not have answered yet.
+      if (connected !== true) {
         const again = await fetch("/api/generate/status", { cache: "no-store" })
           .then((res) =>
-            res.ok ? (res.json() as Promise<{ connected?: boolean; max_audio_seconds?: number }>) : null,
+            res.ok ? (res.json() as Promise<{ connected?: boolean; max_audio_seconds?: number; max_upload_bytes?: number }>) : null,
           )
           .catch(() => null);
         if (again && typeof again.max_audio_seconds === "number") setTakeLimit(again.max_audio_seconds);
+        if (again && typeof again.max_upload_bytes === "number") setMaxBytes(again.max_upload_bytes);
         if (!again || again.connected === false) {
           reportEvent("task_error", { attempt_id: attemptId(), reason: "not_connected", operation: "preflight" });
           await holdBusy(pressedAt);
@@ -946,8 +998,9 @@ export default function VoiceToSongTool({
         });
         await holdBusy(pressedAt);
         setPhase("error");
-        // Stopped before a result: the upgrade prompt goes beside the reason and the retry.
-        setPaywall({ reason: "result_step", code: reason });
+        // A technical failure is never a sales moment: the reason and the retry
+        // stand alone. Only a real allowance refusal (402 quota_exhausted, 401
+        // login_required) opens the upgrade prompt, in failFrom below.
         setMsg(
           reason === "timeout"
             ? { kind: "error", title: strings.timeoutErrorTitle, body: strings.timeoutErrorBody, actions: "retry" }

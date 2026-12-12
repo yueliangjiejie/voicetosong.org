@@ -310,12 +310,21 @@ async function generate(request, env, url, execCtx) {
   if (uploaded.ok && uploaded.info?.seconds != null && uploaded.info.seconds > audioMax) {
     return json({ error: "upload_too_long", message: `The recording plays for ${uploaded.info.seconds.toFixed(1)} seconds, over the ${audioMax} second limit.` }, 400, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
   }
-  if (!uploaded.ok && uploaded.error !== "audio_too_short") {
+  if (!uploaded.ok) {
     if (uploaded.error === "audio_too_long") return json({ error: "upload_too_long", message: uploaded.message }, 400, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
-    return json({ error: ["audio_duration_mismatch","audio_undecodable"].includes(uploaded.error) ? "upload_duration_mismatch" : "upload_invalid", message: uploaded.message }, 400, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
+    // A take too short to sing over is refused on its own terms — it is never
+    // waved through (a container misread as a tiny MP3 used to pass here).
+    if (uploaded.error === "audio_too_short") return json({ error: "upload_too_short", message: uploaded.message }, 400, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
+    // Bytes the server cannot decode (WebM/Opus, MP4/AAC, a corrupt file) are
+    // a broken upload, not a duration mismatch: each failure names itself.
+    if (uploaded.error === "audio_undecodable") return json({ error: "upload_invalid", message: uploaded.message }, 400, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
+    return json({ error: "upload_duration_mismatch", message: uploaded.message }, 400, newCookieHeader ? { "Set-Cookie": newCookieHeader } : {});
   }
 
-  const uploadLimit = (tiers[ctx.plan] ?? tiers.free).limits.upload_length_seconds ?? 180;
+  // The strict limit wins: the shorter of the plan's upload length and the
+  // engine window /api/generate/status publishes, never the plan's longer
+  // 3 minutes that the engine would refuse anyway.
+  const uploadLimit = Math.min(maxAudioSeconds(env), (tiers[ctx.plan] ?? tiers.free).limits.upload_length_seconds ?? maxAudioSeconds(env));
   const songDuration = Math.min(duration, uploadLimit);
   // The bridge renders short takes only: a longer one is refused here instead
   // of failing later as a half-made job.
