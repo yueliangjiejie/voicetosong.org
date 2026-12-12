@@ -12,7 +12,7 @@ import { reportEvent } from "@/lib/events";
 export type EffectMode = "sped-up" | "nightcore" | "slowed-reverb" | "speed" | "pitch";
 
 const presets = {
-  "sped-up": { rate: 1.25, filename: "sped-up", heading: "More pace. More energy.", detail: "Speed and pitch rise together." },
+  "sped-up": { rate: 1.25, filename: "sped-up", heading: "More pace. More energy.", detail: "Pitch rises in proportion to speed: about 3.9 semitones at 125%, about 7 at 150%." },
   nightcore: { rate: 1.25, filename: "nightcore", heading: "Faster. Brighter. Higher.", detail: "Speed and pitch rise together, with a light brightness boost." },
   "slowed-reverb": { rate: 0.8, filename: "slowed-reverb", heading: "Slower. Deeper. Wider.", detail: "Speed and pitch fall together, with a soft reverb." },
   speed: { rate: 1, filename: "speed-changed", heading: "Set your own pace.", detail: "This speed control also changes pitch." },
@@ -347,7 +347,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
           </> : null}
           <audio key={previewUrl} onTimeUpdate={e => { const audio = e.currentTarget; setPosition(audio.currentTime); if (trimEnd > 0 && audio.currentTime >= trimEnd) { audio.pause(); audio.currentTime = trimStart; } }} onSeeking={e => { if (e.currentTarget.currentTime < trimStart) e.currentTarget.currentTime = trimStart; }} ref={previewRef} onPlay={() => { flushRef.current("play"); if (previewRef.current && previewRef.current.currentTime < trimStart) previewRef.current.currentTime = trimStart; void previewContext.current?.resume(); }} controls src={previewUrl} preload="metadata" aria-label="Live audio effect preview"
             onLoadedMetadata={() => { if (previewRef.current) { previewRef.current.preservesPitch = false; previewRef.current.playbackRate = original ? 1 : rate; } }} />
-          <p>{mode === "nightcore" ? "Press play, then adjust speed, volume, bass and reverb in real time. Pitch rises with speed; a light brightness boost is included." : mode === "slowed-reverb" ? "Press play, then adjust the slower speed and reverb mix while listening." : "Press play, then move the speed slider to hear changes immediately. Speed and pitch rise together."}</p>
+          <p>{mode === "nightcore" ? "Press play, then adjust speed, volume, bass and reverb in real time. Pitch rises with speed; a light brightness boost is included." : mode === "slowed-reverb" ? "Press play, then adjust the slower speed and reverb mix while listening." : "Press play, then move the speed slider to hear changes immediately."}</p>
         </div> : null}
         <div className="effects-settings">
           <fieldset className="audio-settings-fields" disabled={busy}>
@@ -420,7 +420,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
             <select id="audio-format" value={format} onChange={e => { setFormat(e.target.value as ExportFormat); clearResult(); }}>
               <option value="mp3-128">MP3 · 128 kbps</option><option value="mp3-320">MP3 · 320 kbps</option><option value="wav">WAV · PCM 16-bit</option>
             </select>
-            {mode !== "speed" ? <p>New features are free to test. Higher bitrate and WAV cannot restore quality missing from the source.</p> : null}
+            {mode !== "speed" ? <p>New features are free to test.</p> : null}
             {duration > 0 ? <p>Estimated size: {((format === "wav" ? decodedRate * 2 * 2 : format === "mp3-320" ? 40000 : 16000) * ((Math.max(0, (trimEnd || duration) - trimStart)) / (mode === "pitch" ? 1 : rate) + ((mode === "nightcore" || mode === "slowed-reverb") && room > 0 ? 2.2 : 0)) / 1048576).toFixed(1)} MB</p> : null}
             <details className="audio-trim" hidden={mode === "speed" && !file}><summary>Trim a section (optional)</summary>
               <label htmlFor="trim-start">Trim start (seconds)</label><input id="trim-start" type="number" min="0" max={duration || undefined} step="0.1" value={trimStart} onChange={e => { setTrimStart(Number(e.target.value)); clearResult(); }} />
@@ -434,7 +434,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
           </button>
           {busy ? <button type="button" onClick={cancel}>Cancel processing</button> : null}
           <p role="status">{busy ? `${phase}${phase === "Encoding MP3" ? ` · ${progress}%` : "…"}` : phase}</p>
-          {mode === "pitch" ? <p>Preview and export shift pitch at the original speed. Start with small changes and listen for artifacts before downloading.</p> : null}
+          {mode === "pitch" ? <p>Start with small changes and listen for artifacts before downloading.</p> : null}
           {error ? <div className="effects-error-block" role="alert">
             <p className="effects-error">{error}</p>
             <button className="effects-retry" type="button" onClick={() => {

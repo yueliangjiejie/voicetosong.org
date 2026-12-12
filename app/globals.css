@@ -240,6 +240,7 @@ main h3{font-size:clamp(19px,1.6vw,22px);line-height:1.25;letter-spacing:-.005em
 .voice-card__facts{margin:0;display:grid;grid-template-columns:1fr;gap:2px;font-size:14px;line-height:1.4}
 .voice-card__facts dt{color:var(--muted);margin:6px 0 0;font-weight:600}
 .voice-card__facts dd{margin:0 0 4px;overflow-wrap:break-word}
+.voice-catalogue__shared{margin:0 0 14px}
 .voice-card__note{margin:0;font-size:14px;color:var(--muted)}
 .voice-card__cta{margin-top:auto;align-self:flex-start}
 @media (max-width:480px){.voice-card__facts{grid-template-columns:1fr;gap:2px}
