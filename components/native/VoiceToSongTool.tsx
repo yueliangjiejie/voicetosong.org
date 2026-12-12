@@ -71,7 +71,7 @@ type JobView = {
   can_retry?: boolean;
   used?: { voice?: string; style?: string; voice_source?: string } | null;
 };
-type ApiErr = { error?: string; message?: string };
+type ApiErr = { error?: string; message?: string; allowance?: { used: number; limit: number; period: string } | null };
 type Me = {
   signed_in?: boolean;
   email?: string;

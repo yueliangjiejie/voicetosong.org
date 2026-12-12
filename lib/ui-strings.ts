@@ -114,6 +114,8 @@ export type UiStrings = {
   downloadGateBody: string;
   downloadGatePlanBad: string;
   downloadGateLocked: string;
+  downloadLockedPaid: string;
+  downloadRetryBody: string;
   upgradeCta: string;
   pricingLink: string;
 
