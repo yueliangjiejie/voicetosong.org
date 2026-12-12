@@ -24,9 +24,11 @@ export function AccountArea() {
     return () => controller.abort();
   }, []);
 
-  if (!me) return <div className="account-area" aria-busy="true" />;
-
-  if (!me.signed_in) {
+  // A signed-out visitor gets the Sign in control straight away — including in
+  // the exported HTML, before /api/auth/me answers (or if it fails) — because
+  // signing in is the site's front door. A signed-in visitor's view swaps in
+  // once the session check answers, so nothing is shown that is not true.
+  if (!me || !me.signed_in) {
     return (
       <div className="account-area" role="group" aria-label="Account">
         <a className="btn btn--secondary account-signin" href="/api/auth/google/start" data-shipsite-google-login>

@@ -85,6 +85,12 @@ export async function checkout(request, env, url) {
   const plan = url.searchParams.get("plan") ?? "";
   const badPlan = !PURCHASABLE.includes(plan);
   if (badPlan) return wantsHtml(request) ? html("Plan not found", "That plan link isn't valid — pick a plan on the pricing page.", 404) : json({ error: "unknown_plan" }, 404);
+  // A valid buy click is a checkout event, whoever clicked it and wherever it
+  // then goes (sign-in, sales-closed, the provider). Recording never breaks
+  // the checkout itself.
+  try {
+    await recordEvent(env, "checkout", url.pathname, { plan });
+  } catch {}
   if (!salesOpen()) {
     return wantsHtml(request)
       ? html(
