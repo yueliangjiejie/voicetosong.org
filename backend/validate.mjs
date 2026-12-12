@@ -96,6 +96,9 @@ export function wavDuration(bytes) {
       rate = v.getUint32(pos + 12, true);
       byteRate = v.getUint32(pos + 16, true);
     } else if (id === 0x64617461) {
+      // A truncated or corrupt file claims more data than it carries: refuse
+      // it instead of measuring the length from a header that lies.
+      if (size > bytes.byteLength - (pos + 8)) return null;
       // The duration comes from the data chunk's own size, not the fmt chunk's.
       return rate && byteRate ? { seconds: size / byteRate, sampleRate: rate, bytes: bytes.byteLength } : null;
     }
@@ -132,9 +135,12 @@ export function validateAudio(bytes, { mime, label = "audio", minSeconds = 0.5, 
     if (expectSeconds != null && Math.abs(info.seconds - expectSeconds) > tolerance) {
       return { ok: false, error: "audio_duration_mismatch", message: `${label} plays for ${info.seconds.toFixed(1)} seconds, not the ${expectSeconds} seconds requested.` };
     }
-  } else if (expectSeconds != null) {
-    // The bytes are not a stream this check can decode, and a length was promised.
-    return { ok: false, error: "audio_undecodable", message: `${label} is not a playable audio file.` };
+  } else {
+    // The bytes are not a stream this check can decode (WebM/Opus, MP4/AAC,
+    // M4A, OGG, a corrupt WAV, or random data). There is no measured duration
+    // to vouch for, so the upload is refused instead of passed through as a
+    // container of unknown length. Senders normalize to WAV/MP3 first.
+    return { ok: false, error: "audio_undecodable", message: `${label} is not a playable audio file. Send WAV or MP3.` };
   }
-  return { ok: true, info: info ?? { format: "container", seconds: null, sampleRate: null, bytes: size } };
+  return { ok: true, info };
 }
