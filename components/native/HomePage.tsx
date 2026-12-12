@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 import VoiceToSongTool from "@/components/native/VoiceToSongTool";
+import { RecoveryNotice } from "./RecoveryNotice";
 import { Inline, Paragraphs } from "@/components/native/Sections";
 import { siteConfig } from "@/lib/site-config";
 import type { PageContent, PageSection } from "@/lib/content";
@@ -82,6 +83,7 @@ export default function HomePage({ content }: { content: PageContent }) {
             </div>
             <div className="hero-tool" id="take">
               <VoiceToSongTool pricingHref="/pricing/" />
+              <RecoveryNotice />
             </div>
             <div className="hero-foot">
               {content.heroText ? <p className="hero-lead">{renderCopy(content.heroText)}</p> : null}
