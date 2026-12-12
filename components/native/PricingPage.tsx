@@ -96,7 +96,9 @@ export default function PricingPage({ content }: { content: PageContent }) {
                     <>
                       <p className="tier-meta">Monthly</p>
                       <a className="tier-cta tier-cta--paid" href={`/api/pay/checkout?plan=${plan.id}`} data-shipsite-checkout data-product={plan.id}>
-                        Get {plan.name} monthly
+                        {plan.introPrice
+                          ? `Get ${plan.name} — ${plan.introPrice} first month, then ${plan.price}/month`
+                          : `Get ${plan.name} — ${plan.price}/month`}
                       </a>
                     </>
                   ) : null}
@@ -104,7 +106,7 @@ export default function PricingPage({ content }: { content: PageContent }) {
                     <>
                       <p className="tier-meta">Yearly</p>
                       <a className="tier-cta tier-cta--paid" href={`/api/pay/checkout?plan=${plan.annualId}`} data-shipsite-checkout data-product={plan.annualId}>
-                        Get {plan.name} yearly
+                        {`Get ${plan.name} yearly — ${plan.annualPrice} a year ($${plan.annualId === "creator-annual" ? "8" : "20"} a month)`}
                       </a>
                     </>
                   ) : (

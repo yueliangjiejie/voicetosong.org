@@ -7,7 +7,7 @@ import { uiStringsFor } from "@/lib/ui-strings";
 import { BUILTIN_VOICES } from "@/lib/voices";
 import type { UiStrings } from "@/lib/ui-strings";
 import { renderCopy } from "./PageSections";
-import { UpgradePrompt } from "./UpgradePrompt";
+import { UpgradePrompt, ResultOffer } from "./UpgradePrompt";
 
 type Phase = "idle" | "working" | "success" | "error";
 
@@ -1309,7 +1309,6 @@ export default function VoiceToSongTool({
           {allowance ? (
             <p className="tool-allowance">{strings.allowanceLine(allowance.used, allowance.limit, allowance.period)}</p>
           ) : null}
-          <p className="tool-allowance tool-engine">{strings.engineLine}</p>
         </div>
         <p className="tool-limit" data-tool-limit="upload">
           {voice
@@ -1492,6 +1491,8 @@ export default function VoiceToSongTool({
                 </button>
               </div>
               {dl.note ? <p className="tool-note">{dl.note}</p> : null}
+              <p className="tool-note">{strings.engineLine}</p>
+              <ResultOffer paidPlan={canDownload ? me?.plan ?? "creator" : null} />
               {dl.state === "ready" ? <AppHook variant="download" /> : null}
               <AppHook variant="result" />
               {shareLink ? (
