@@ -163,6 +163,19 @@ footer button {
   line-height:1.6;
   color:var(--muted);
 }
+.recovery-note{
+  margin:var(--space-4) 0 0;
+  max-width:66ch;
+  font-size:15px;
+  line-height:1.6;
+  color:var(--muted);
+  padding:var(--space-3) var(--space-4);
+  border:1px solid var(--line);
+  border-radius:8px;
+}
+.recovery-note p{
+  margin:0 0 var(--space-2);
+}
 
 
 /* --- measured layout fixes --- */

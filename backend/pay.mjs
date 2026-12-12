@@ -4,7 +4,7 @@
 // launch" state and no provider products, prices or webhooks are created.
 import siteConfig from "../lib/site-config.json" with { type: "json" };
 import tiers from "./tiers.json" with { type: "json" };
-import { html, json, ownerContext, allowanceFor, sessionFor, recordEvent } from "./store.mjs";
+import { html, json, ownerContext, allowanceFor, sessionFor, recordEvent, parseCookies, randomToken, anonCookie, planFor } from "./store.mjs";
 import { WAFFO_WEBHOOK_PUBLIC_KEYS } from "./waffo-webhook-keys.mjs";
 import productMap from "./product-map.json" with { type: "json" };
 
@@ -79,19 +79,145 @@ export function productMapFor(env) {
   return map;
 }
 
+// --- abandoned checkouts (conversion recovery) -------------------------------
+// A visitor who clicked buy but did not pay leaves one row behind: who he is
+// (signed-in sub or the vts_anon cookie), which tier he left, and a real
+// expiry timestamp. The row is what /api/pay/recover reads, and it is cleared
+// when a verified provider event grants the plan.
+const ABANDONED_TTL_MS = 14 * 86400000;
+
+function checkoutIdentity(request, session) {
+  if (session) return { ownerKey: `user:${session.user_sub}`, sub: session.user_sub, email: session.user_email ?? null, anonId: null };
+  const anonId = parseCookies(request).vts_anon ?? null;
+  return { ownerKey: `anon:${anonId ?? ""}`, sub: null, email: null, anonId };
+}
+
+async function saveAbandoned(env, plan, identity) {
+  const now = new Date().toISOString();
+  const expires = new Date(Date.now() + ABANDONED_TTL_MS).toISOString();
+  try {
+    await env.DB.prepare(
+      "INSERT INTO abandoned_checkouts (owner_key, sub, email, anon_id, plan, tier_id, created_at, updated_at, expires_at, shown_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL) ON CONFLICT(owner_key) DO UPDATE SET plan = excluded.plan, tier_id = excluded.tier_id, updated_at = excluded.updated_at, expires_at = excluded.expires_at, shown_at = NULL",
+    )
+      .bind(identity.ownerKey, identity.sub, identity.email, identity.anonId, plan, plan, now, now, expires)
+      .run();
+  } catch (err) {
+    console.warn("abandoned_checkout_save_failed", err?.message ?? err);
+  }
+}
+
+export async function clearAbandoned(env, { sub, email } = {}) {
+  try {
+    if (sub) {
+      await env.DB.prepare("DELETE FROM abandoned_checkouts WHERE sub = ? OR owner_key = ?").bind(String(sub), `user:${sub}`).run();
+    } else if (email) {
+      await env.DB.prepare("DELETE FROM abandoned_checkouts WHERE email = ?").bind(String(email)).run();
+    }
+  } catch (err) {
+    console.warn("abandoned_checkout_clear_failed", err?.message ?? err);
+  }
+}
+
+// Outbound recovery email: never sent on this release. It is prepared behind
+// the owner's explicit consent flag only — no message leaves the site until
+// the owner turns this flag on, and no code path here sends anything.
+export function recoveryEmailConsented(env) {
+  return env.RECOVERY_EMAIL_CONSENT === "1";
+}
+
+// GET /api/pay/recover — the returning visitor's reminder of the plan he left.
+// One-time per abandonment (shown_at marks it), suppressed once a verified
+// provider event grants the plan, answered with the tier's real stored price
+// only. Never a countdown, never an invented price.
+export async function recover(request, env) {
+  const session = await sessionFor(env, request);
+  const ownerKey = session ? `user:${session.user_sub}` : `anon:${parseCookies(request).vts_anon ?? ""}`;
+  let row = null;
+  try {
+    row = await env.DB.prepare("SELECT plan, tier_id, expires_at, shown_at FROM abandoned_checkouts WHERE owner_key = ?")
+      .bind(ownerKey)
+      .first();
+  } catch {
+    row = null;
+  }
+  if (!row) return json({ recover: null });
+  if (row.expires_at && Date.parse(row.expires_at) <= Date.now()) {
+    await clearAbandoned(env, { sub: session?.user_sub });
+    return json({ recover: null });
+  }
+  // Shown once already: a quiet reminder does not nag.
+  if (row.shown_at) return json({ recover: null });
+  // Already paying: nothing to recover.
+  if (session) {
+    const current = await planFor(env, session.user_sub);
+    if (current === "creator" || current === "studio") {
+      await clearAbandoned(env, { sub: session.user_sub });
+      return json({ recover: null });
+    }
+  }
+  const tier = tiers[row.tier_id] ?? null;
+  if (!tier || typeof tier.price_usd !== "number" || tier.price_usd <= 0) {
+    await clearAbandoned(env, { sub: session?.user_sub });
+    return json({ recover: null });
+  }
+  try {
+    await env.DB.prepare("UPDATE abandoned_checkouts SET shown_at = ? WHERE owner_key = ?")
+      .bind(new Date().toISOString(), ownerKey)
+      .run();
+  } catch {}
+  try {
+    await recordEvent(env, "checkout_recovered_shown", "/api/pay/recover", { plan: row.plan, tier_id: row.tier_id });
+  } catch {}
+  const yearly = tier.period === "year";
+  const price = yearly ? `$${tier.price_usd}/year` : `$${tier.price_usd.toFixed(2)}/mo`;
+  return json({
+    recover: {
+      plan: row.plan,
+      tier_id: row.tier_id,
+      tier_name: tier.name,
+      price_usd: tier.price_usd,
+      period: yearly ? "year" : "month",
+      message: `You were looking at ${tier.name} — ${price}`,
+      checkout_url: `/api/pay/checkout?plan=${row.tier_id}`,
+    },
+  });
+}
+
 // GET /api/pay/checkout?plan=<tier id> — the pricing page's buy links land
 // here. Signed-out browser navigations go to sign-in first; scripts get JSON.
+// Every path between a buy click and the payment page is measured: "checkout"
+// on the click, "checkout_opened" once the provider's page is actually
+// reached, "checkout_error" on every failure, "checkout_login_required" when
+// a signed-out visitor is sent to sign-in first. Tracking never breaks the
+// checkout itself: every record sits in its own try/catch.
 export async function checkout(request, env, url) {
   const plan = url.searchParams.get("plan") ?? "";
   const badPlan = !PURCHASABLE.includes(plan);
   if (badPlan) return wantsHtml(request) ? html("Plan not found", "That plan link isn't valid — pick a plan on the pricing page.", 404) : json({ error: "unknown_plan" }, 404);
+  const session = await sessionFor(env, request);
+  // A visitor with no identity yet (no session, no vts_anon cookie) mints one
+  // here so the recovery step can recognize him when he comes back.
+  const identity = checkoutIdentity(request, session);
+  let mintedCookie = null;
+  if (!session && !identity.anonId) {
+    const anonId = randomToken(16);
+    identity.anonId = anonId;
+    identity.ownerKey = `anon:${anonId}`;
+    mintedCookie = anonCookie(anonId);
+  }
   // A valid buy click is a checkout event, whoever clicked it and wherever it
   // then goes (sign-in, sales-closed, the provider). Recording never breaks
-  // the checkout itself.
+  // the checkout itself, and it leaves the abandonment row recovery reads.
   try {
     await recordEvent(env, "checkout", url.pathname, { plan });
   } catch {}
+  try {
+    await saveAbandoned(env, plan, identity);
+  } catch {}
   if (!salesOpen()) {
+    try {
+      await recordEvent(env, "checkout_error", url.pathname, { plan, reason: "sales_closed" });
+    } catch {}
     return wantsHtml(request)
       ? html(
           "Plans are not on sale yet",
@@ -100,20 +226,33 @@ export async function checkout(request, env, url) {
         )
       : json({ error: "sales_closed" }, 503);
   }
-  const session = await sessionFor(env, request);
   if (!session) {
     const back = encodeURIComponent(`/api/pay/checkout?plan=${plan}`);
+    try {
+      await recordEvent(env, "checkout_login_required", url.pathname, { plan });
+    } catch {}
+    const cookieHeader = mintedCookie ? { "Set-Cookie": mintedCookie } : {};
     return wantsHtml(request)
-      ? new Response(null, { status: 302, headers: { Location: `/api/auth/google/start?return=${back}`, "Cache-Control": "no-store" } })
-      : json({ error: "login_required", sign_in: { url: `/api/auth/google/start?return=${back}` } }, 401);
+      ? new Response(null, { status: 302, headers: { Location: `/api/auth/google/start?return=${back}`, "Cache-Control": "no-store", ...cookieHeader } })
+      : json({ error: "login_required", sign_in: { url: `/api/auth/google/start?return=${back}` } }, 401, cookieHeader);
   }
+  const failCheckout = async (reason, extra = {}) => {
+    try {
+      await recordEvent(env, "checkout_error", url.pathname, { plan, reason, ...extra });
+    } catch {}
+    try {
+      await saveAbandoned(env, plan, identity);
+    } catch {}
+  };
   const productId = productMapFor(env)[plan];
   if (!productId) {
+    await failCheckout("checkout_not_configured");
     return wantsHtml(request)
       ? html("Checkout isn't connected yet", "This plan has no product on the payment platform yet. Nothing is charged.", 503)
       : json({ error: "checkout_not_configured" }, 503);
   }
   if (!env.PAYMENT_MERCHANT_ID) {
+    await failCheckout("checkout_not_configured");
     return wantsHtml(request)
       ? html("Checkout isn't connected yet", "The site owner still needs to connect the payment account. Nothing is chargeable yet.", 503)
       : json({ error: "checkout_not_configured" }, 503);
@@ -121,24 +260,50 @@ export async function checkout(request, env, url) {
   const isTest = env.SHIPSITE_ENVIRONMENT !== "production";
   const merchant = isTest ? env.PAYMENT_TEST_MERCHANT_ID : env.PAYMENT_MERCHANT_ID;
   const key = isTest ? env.PAYMENT_TEST_PRIVATE_KEY : env.PAYMENT_PRIVATE_KEY;
-  const res = await fetch("https://api.waffo.ai/v1/actions/checkout/create-session", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Store-Slug": merchant ?? "",
-      Authorization: `Bearer ${key ?? ""}`,
-    },
-    body: JSON.stringify({
-      productId,
-      productType: "subscription",
-      currency: "USD",
-      metadata: { tier: plan, account: session.user_sub },
-    }),
-  });
-  if (!res.ok) return html("Checkout failed", "The payment provider did not accept this checkout. Try again in a moment.", 502);
+  let res;
+  try {
+    res = await fetch("https://api.waffo.ai/v1/actions/checkout/create-session", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Store-Slug": merchant ?? "",
+        Authorization: `Bearer ${key ?? ""}`,
+      },
+      body: JSON.stringify({
+        productId,
+        productType: "subscription",
+        currency: "USD",
+        metadata: { tier: plan, account: session.user_sub },
+      }),
+    });
+  } catch {
+    await failCheckout("provider_fetch_failed");
+    return wantsHtml(request)
+      ? html("Checkout failed", "The payment provider did not accept this checkout. Try again in a moment.", 502)
+      : json({ error: "checkout_failed" }, 502);
+  }
+  if (!res.ok) {
+    await failCheckout("provider_error", { provider_status: res.status });
+    return wantsHtml(request)
+      ? html("Checkout failed", "The payment provider did not accept this checkout. Try again in a moment.", 502)
+      : json({ error: "checkout_failed" }, 502);
+  }
   const data = await res.json().catch(() => null);
   const target = data?.checkoutUrl ?? data?.checkout_url ?? data?.url;
-  if (!target) return html("Checkout failed", "The payment provider did not return a checkout page. Try again in a moment.", 502);
+  if (!target) {
+    await failCheckout("missing_checkout_url");
+    return wantsHtml(request)
+      ? html("Checkout failed", "The payment provider did not return a checkout page. Try again in a moment.", 502)
+      : json({ error: "checkout_failed" }, 502);
+  }
+  // The payment page is actually open: record the open and refresh the
+  // abandonment row so recovery knows this is the latest attempt.
+  try {
+    await recordEvent(env, "checkout_opened", url.pathname, { plan, tier_id: plan, product_id: productId });
+  } catch {}
+  try {
+    await saveAbandoned(env, plan, identity);
+  } catch {}
   return new Response(null, { status: 302, headers: { Location: target, "Cache-Control": "no-store" } });
 }
 
@@ -323,6 +488,9 @@ async function applyEventToEntitlements(env, info) {
       event_type: info.type,
       order_id: info.orderId || null,
     });
+    // The plan is paid: the abandonment reminder has done its job and is
+    // cleared, so a returning buyer is never asked to recover a paid plan.
+    await clearAbandoned(env, { sub: info.account || undefined, email: info.email || undefined });
     return { applied: true, plan: String(plan), valid_until: validUntil };
   }
   if (END_EVENTS.has(info.type)) {
