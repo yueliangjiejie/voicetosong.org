@@ -999,6 +999,11 @@ export default function VoiceToSongTool({
           }
           setConnected(true);
         }
+        // A fresh job starts a fresh step: mark the upload step and drop any
+        // error code a previous attempt left, so the catch never mislabels
+        // this run with the last one's failure.
+        stepRef.current = "upload";
+        jobErrorCode.current = null;
         const fd = new FormData();
         fd.append("source", voice.file);
         fd.append("style", style);
@@ -1037,6 +1042,10 @@ export default function VoiceToSongTool({
       if (!job.result) {
         setChipNow(2);
         setPct(60);
+        // Mark the mix step before the fetch: if the browser drops the
+        // response (fetch rejects), the catch below must know the mix was
+        // already sent, keep mixJobRef and let a retry resume the same job.
+        stepRef.current = "mix";
         const mixBlob = await buildMix(id, songSeconds, (p) => setPct(p));
         if (ticket.cancelled) return;
         const fd2 = new FormData();
@@ -1213,6 +1222,8 @@ export default function VoiceToSongTool({
     setJobId(null);
     jobIdRef.current = null;
     clearSavedJob();
+    // A fresh start clears any standing paywall with the job it belonged to.
+    setPaywall(null);
     // The job is dropped with the result: a fresh start makes a fresh job.
     mixJobRef.current = null;
     setChipNow(-1);
@@ -1332,6 +1343,9 @@ export default function VoiceToSongTool({
                 name="take" data-tool-input="take"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
+                  // Allow re-picking the same file: clear the input's value
+                  // so the browser fires change for an identical selection.
+                  e.target.value = "";
                   if (f) void acceptFile(f);
                 }}
               />
