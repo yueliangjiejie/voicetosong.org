@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import Link from "next/link";
 
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
@@ -82,7 +83,10 @@ export default function HomePage({ content }: { content: PageContent }) {
               <MusicEqualizer />
             </div>
             <div className="hero-tool" id="take">
-              <VoiceToSongTool pricingHref="/pricing/" />
+              <VoiceToSongTool
+                pricingHref="/pricing/"
+                hasExampleSong={existsSync("public/sounds/sample-voice-8s.wav") && existsSync("public/sounds/sample-song-8s.mp3")}
+              />
               <RecoveryNotice />
             </div>
             <div className="hero-foot">

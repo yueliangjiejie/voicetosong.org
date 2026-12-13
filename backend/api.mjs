@@ -11,6 +11,7 @@ import {
   html,
   randomToken,
   ownerContext,
+  parseCookies,
   anonCookie,
   allowanceFor,
   allowanceHeaders,
@@ -422,11 +423,21 @@ function publicVoiceLabel(voice) {
   return PUBLIC_VOICE_LABELS[id] ?? "A library voice";
 }
 
+// Signing in leaves the same HttpOnly guest credential in this browser.
+// Recognize it for the finished song only. Do not move the quota or grant
+// access to stems, in-progress work or the other account's private jobs.
+function ownsFinishedTake(request, ctx, job) {
+  if (ctx.ownerKey === job.owner_key) return true;
+  if (ctx.kind !== "user" || job.status !== "done") return false;
+  const token = parseCookies(request).vts_anon;
+  return !!token && /^[a-f0-9]{32}$/.test(token) && job.owner_key === `anon:${token}`;
+}
+
 async function jobStatus(request, env, url, id, execCtx) {
   let job = await getJob(env, id);
   if (!job) return json({ error: "not_found" }, 404);
   const ctx = await ownerContext(env, request);
-  const mine = ctx.ownerKey === job.owner_key;
+  const mine = ownsFinishedTake(request, ctx, job);
   if (!mine && !job.shared) return json({ error: "not_found" }, 404);
   if (mine) job = await restartIfNeeded(env, job, execCtx);
   const result =
@@ -629,7 +640,7 @@ async function audio(request, env, url, id) {
   const sig = url.searchParams.get("sig");
   const dl = url.searchParams.get("dl") === "1";
   const ctx = await ownerContext(env, request);
-  const mine = ctx.ownerKey === job.owner_key;
+  const mine = ctx.ownerKey === job.owner_key || (stem === "song" && !dl && ownsFinishedTake(request, ctx, job));
   const signedOk = exp ? await verifyDownload(env, id, exp, sig, dl) : false;
   const publicListen = job.shared === 1 && stem === "song" && !dl;
   if (!mine && !signedOk && !publicListen) return json({ error: "not_found" }, 404);
@@ -664,7 +675,7 @@ async function download(request, env, url, id) {
   const job = await getJob(env, id);
   if (!job) return json({ error: "not_found" }, 404);
   const ctx = await ownerContext(env, request);
-  if (ctx.ownerKey !== job.owner_key) return json({ error: "not_found" }, 404);
+  if (!ownsFinishedTake(request, ctx, job)) return json({ error: "not_found" }, 404);
   if (job.status !== "done" || !job.song_key) return json({ error: "not_ready" }, 409);
   let body = {};
   try {
@@ -728,7 +739,7 @@ async function share(request, env, url, id) {
   const job = await getJob(env, id);
   if (!job) return json({ error: "not_found" }, 404);
   const ctx = await ownerContext(env, request);
-  if (ctx.ownerKey !== job.owner_key) return json({ error: "not_found" }, 404);
+  if (!ownsFinishedTake(request, ctx, job)) return json({ error: "not_found" }, 404);
   if (job.status !== "done") return json({ error: "not_ready" }, 409);
   if (!job.shared) {
     await env.DB.prepare("UPDATE jobs SET shared = 1 WHERE id = ?").bind(id).run();

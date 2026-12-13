@@ -185,11 +185,7 @@ export async function recover(request, env) {
 
 // GET /api/pay/checkout?plan=<tier id> — the pricing page's buy links land
 // here. Signed-out browser navigations go to sign-in first; scripts get JSON.
-// Every path between a buy click and the payment page is measured: "checkout"
-// on the click, "checkout_opened" once the provider's page is actually
-// reached, "checkout_error" on every failure, "checkout_login_required" when
-// a signed-out visitor is sent to sign-in first. Tracking never breaks the
-// checkout itself: every record sits in its own try/catch.
+// A checkout link issued by the provider does not confirm a page view or payment.
 export async function checkout(request, env, url) {
   const plan = url.searchParams.get("plan") ?? "";
   const badPlan = !PURCHASABLE.includes(plan);
@@ -205,12 +201,15 @@ export async function checkout(request, env, url) {
     identity.ownerKey = `anon:${anonId}`;
     mintedCookie = anonCookie(anonId);
   }
-  // A valid buy click is a checkout event, whoever clicked it and wherever it
-  // then goes (sign-in, sales-closed, the provider). Recording never breaks
-  // the checkout itself, and it leaves the abandonment row recovery reads.
-  try {
-    await recordEvent(env, "checkout", url.pathname, { plan });
-  } catch {}
+  const moment = ["result", "limit", "export", "return", "page"].find(m => m === url.searchParams.get("moment")) || "page";
+  const ref = url.searchParams.get("sfr");
+  const attribution = {
+    plan, plan_id: plan, offer_id: plan, moment, variant: url.searchParams.get("variant") === "mp3" ? "mp3" : "default",
+    ...(/^[a-f0-9]{16}$/.test(ref ?? "") ? { ref } : {}),
+  };
+  if (!session || url.searchParams.get("resume") !== "login") {
+    try { await recordEvent(env, "checkout_requested", url.pathname, attribution); } catch {}
+  }
   try {
     await saveAbandoned(env, plan, identity);
   } catch {}
@@ -227,9 +226,11 @@ export async function checkout(request, env, url) {
       : json({ error: "sales_closed" }, 503);
   }
   if (!session) {
-    const back = encodeURIComponent(`/api/pay/checkout?plan=${plan}`);
+    const params = new URLSearchParams({ plan, moment, variant: attribution.variant, resume: "login" });
+    if (attribution.ref) params.set("sfr", attribution.ref);
+    const back = encodeURIComponent(`/api/pay/checkout?${params}`);
     try {
-      await recordEvent(env, "checkout_login_required", url.pathname, { plan });
+      await recordEvent(env, "checkout_login_required", url.pathname, attribution);
     } catch {}
     const cookieHeader = mintedCookie ? { "Set-Cookie": mintedCookie } : {};
     return wantsHtml(request)
@@ -238,7 +239,7 @@ export async function checkout(request, env, url) {
   }
   const failCheckout = async (reason, extra = {}) => {
     try {
-      await recordEvent(env, "checkout_error", url.pathname, { plan, reason, ...extra });
+      await recordEvent(env, "checkout_error", url.pathname, { ...attribution, reason, ...extra });
     } catch {}
     try {
       await saveAbandoned(env, plan, identity);
@@ -290,16 +291,15 @@ export async function checkout(request, env, url) {
   }
   const data = await res.json().catch(() => null);
   const target = data?.checkoutUrl ?? data?.checkout_url ?? data?.url;
-  if (!target) {
+  if (typeof target !== "string" || !URL.canParse(target) || new URL(target).protocol !== "https:") {
     await failCheckout("missing_checkout_url");
     return wantsHtml(request)
       ? html("Checkout failed", "The payment provider did not return a checkout page. Try again in a moment.", 502)
       : json({ error: "checkout_failed" }, 502);
   }
-  // The payment page is actually open: record the open and refresh the
-  // abandonment row so recovery knows this is the latest attempt.
   try {
-    await recordEvent(env, "checkout_opened", url.pathname, { plan, tier_id: plan, product_id: productId });
+    await recordEvent(env, "checkout_started", url.pathname, attribution);
+    await recordEvent(env, "checkout_opened", url.pathname, { ...attribution, tier_id: plan, product_id: productId });
   } catch {}
   try {
     await saveAbandoned(env, plan, identity);

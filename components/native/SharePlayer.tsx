@@ -1,5 +1,6 @@
 "use client";
 
+import { reportEvent } from "@/lib/events";
 import { useEffect, useRef, useState } from "react";
 
 // The public side of a shared song: /s/?id=<job id> fetches the job, and
@@ -18,7 +19,7 @@ const COPY = {
   missing: "That link doesn't point to a shared song. Ask your friend for a fresh link, or make your own below.",
   working: "This song is still being made — try the link again in a minute.",
   error: "This song can't be played right now.",
-  make: "Make your own song — the first one each day is free",
+  make: "Make a song with your own voice",
   facts: "Song facts",
 };
 
@@ -34,6 +35,7 @@ export function SharePlayer() {
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const heard = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -142,6 +144,10 @@ export function SharePlayer() {
             src={shared.result.audio_url}
             preload="metadata"
             onPlay={() => setPlaying(true)}
+            onPlaying={() => {
+              if (!heard.current) reportEvent("shared_song_play");
+              heard.current = true;
+            }}
             onPause={() => setPlaying(false)}
             onEnded={() => setPlaying(false)}
             onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
@@ -149,7 +155,7 @@ export function SharePlayer() {
           />
         </div>
       )}
-      <a className="btn btn--primary share-back" href="/">
+      <a className="btn btn--primary share-back" href="/?from=share#take" onClick={() => reportEvent("share_to_tool")}>
         {COPY.make}
       </a>
       <p className="share-made">Made with Voicetosong — turn your voice into a song.</p>
