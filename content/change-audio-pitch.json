@@ -7,37 +7,37 @@
   "sections": [
     {
       "id": "what-a-key-is",
-      "title": "What changing a key means (semitones)",
+      "title": "What changing the key means (semitones)",
       "body": "A key is the set of notes a song is built on, and moving it happens in semitones — the smallest step in Western music. Twelve semitones make one octave: shift +12 and every note sits an octave higher, shift −3 and it lands a minor third below. Musicians call this transposing. The melody, the lyrics and the timing all stay exactly as they were; only the pitch of every note moves by the same amount, which is why a shifted song still sounds like the same song."
     },
     {
       "id": "upload-your-audio",
       "title": "Upload your audio",
-      "body": "Choose or drop an audio file into the tool above. MP3 and WAV are the most reliable; M4A and OGG depend on your browser's decoding support, with files up to 10 minutes and under 30 MB. Your file is uploaded to Voicetosong's own server and is kept there until you delete it; the tool is free."
+      "body": "Choose or drop an audio file into the tool above. MP3 and WAV are the most reliable; M4A and OGG depend on your browser's decoding support, with files up to 10 minutes and under 30 MB. Your file is decoded, processed, previewed and encoded locally in your browser — it is not uploaded to a server — and the tool is free."
     },
     {
       "id": "up-or-down",
-      "title": "Choose up or down (± semitones)",
+      "title": "Choose up or down (±semitones)",
       "body": "The pitch control runs from −12 to +12 semitones. Moving a song up brightens it and can lift a high backing track into a comfortable range; moving it down suits a deeper voice. Start small — one or two semitones usually sound most natural — and use the −1 and +1 buttons for whole steps, the slider for 0.1-semitone fine-tuning, and Reset to return to the original pitch."
     },
     {
       "id": "pitch-not-speed",
-      "title": "Only the key changes, not the speed: the difference between the two",
+      "title": "Pitch only, not speed: the difference",
       "body": "Changing the key and changing the speed are two different jobs. On this page the tempo, length and rhythm of your file stay exactly as they were; only the pitch moves. If you want the pace to change as well — a sped-up or slowed edit where the pitch follows the speed — use our separate Change Audio Speed tool, which also has a keep-pitch switch for the opposite choice."
     },
     {
       "id": "preview-vs-original",
-      "title": "Listen to the result against the original",
+      "title": "Preview against the original",
       "body": "Press Play preview and move the slider while it plays: the pitch changes live, without starting the file over. The original player sits beside it for comparison. Check a vocal phrase and a busy section, and use the waveform and position slider to jump around; if the edges sound metallic or bubbly, step the shift back toward the original key."
     },
     {
       "id": "export-mp3",
-      "title": "Export your MP3",
+      "title": "Export MP3",
       "body": "When the preview sounds right, export the processed audio as MP3 at 128 or 320 kbps, or as an uncompressed 16-bit stereo WAV, and download it. The export uses the semitone value on the slider at the moment you render it. A higher bitrate or WAV cannot restore detail that was missing from the source."
     },
     {
       "id": "faq",
-      "title": "FAQ: does pitch shifting cause distortion?",
+      "title": "FAQ: does pitch shifting distort the audio?",
       "body": "Short answers to the questions visitors ask most about changing the pitch of a song or a voice."
     }
   ],
@@ -64,11 +64,11 @@
     },
     {
       "question": "Which files can I use?",
-      "answer": "Use audio you own or have permission to edit, up to 10 minutes and under 30 MB. MP3 and WAV are the most reliable; M4A and OGG depend on browser decoding support. Processing capacity depends on your device."
+      "answer": "Use audio you own or have permission to edit, up to 10 minutes and under 30 MB. Processing capacity depends on your device; a file that will not decode is worth re-exporting from your audio editor first."
     },
     {
       "question": "Is my audio uploaded?",
-      "answer": "Yes. Your file is uploaded to Voicetosong's own server and is kept there until you delete it. Saved presets and library files stay in this browser and do not sync across devices."
+      "answer": "No. The file is decoded, processed, previewed and encoded locally in your browser and never leaves your device. Saved presets and library files stay in this browser and do not sync across devices."
     },
     {
       "question": "What can I download?",
@@ -81,10 +81,6 @@
     {
       "question": "Is an account required?",
       "answer": "No. These audio tools are currently free to use. A current browser with AudioWorklet support is needed over HTTPS or localhost."
-    },
-    {
-      "question": "Is Change Audio Pitch part of a paid plan?",
-      "answer": "Yes: Change Audio Pitch is one of the five sound-effect tools covered by Audio Tools PRO, together with Change Audio Speed, Sped Up, Nightcore, Slowed + Reverb. That plan is coming soon; until it opens, Change Audio Pitch is free to use with no account. See [the pricing page](/pricing/#audio-tools-pro)."
     }
   ]
 }

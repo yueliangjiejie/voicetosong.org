@@ -16,17 +16,17 @@
     },
     {
       "id": "composition-vs-recording",
-      "title": "The original song's copyright: composition and recording are two different things",
+      "title": "Original song rights: composition vs recording are two things",
       "body": "Every released song carries two separate copyrights: the composition (the words and the melody, owned by the writers or their publisher) and the sound recording (the specific performance, owned by the label or artist who made it).\n\nAn AI cover makes a new recording, so the recording copyright of the original usually does not block it. The composition copyright does: recording your own version of someone's song — by AI or in a garage — still needs permission to use the words and music. Private listening is one thing; publishing a cover, putting it on streaming services or monetising a video with it is public use of the composition.\n\nThis is also why the licence that comes with Creator and Studio covers what the engine made — the backing track it wrote and the mix it produced — and not third-party material you added yourself. If you layer in someone else's recording, a sample or an instrumental you did not license, that material stays under its own rights, and no plan on this site can clear it for you."
     },
     {
       "id": "platform-rules",
-      "title": "The key points of the platforms' current rules",
+      "title": "Key points of current platform rules",
       "body": "Policies are moving quickly, so treat this as the shape of the rules rather than legal advice, and check the platform you target before you release.\n\nYouTube requires creators to disclose realistic AI-generated content, runs a synthetic-singing detection tool that lets artists flag AI covers of their own voice, and keeps its normal Content ID system for the composition. Spotify, following its 2023 removal of tens of thousands of tracks over artificial streaming, bans vocals cloned from named artists without consent and requires distributors to disclose AI-generated music. Major distributors (DistroKid, CD Baby and similar) ask you to declare AI involvement at upload, and streaming's industry bodies are moving toward credits that mark AI-generated vocals and instrumentation. Apple Music accepts AI-assisted releases through distributors with AI-credit fields for vocals, instrumentation and post-production. The rule that runs through all of them: declare that AI was used, and never release a voice that sounds like a specific real artist."
     },
     {
       "id": "self-check",
-      "title": "A self-check before you publish",
+      "title": "Pre-release checklist",
       "body": "Before a song leaves your drafts, walk down this list:\n\nThe voice. You recorded it yourself, or it is one of the built-in synthetic voice styles of non-real characters — not a clone of a named artist or anyone who did not agree.\n\nThe material. Everything in the mix is either made by the tool or material you own or have licensed. The commercial licence on Creator and Studio covers the engine's backing track and mix, not third-party audio you added.\n\nThe composition. If you covered someone else's words or melody and you are publishing (not just listening at home), the composition needs a licence from its writer or publisher.\n\nThe plan. A free song is for listening and sharing by link; selling, publishing or a monetised video needs the commercial licence that comes with Creator or Studio.\n\nThe disclosure. The platform you publish on gets an honest AI declaration, and the release credits say an AI tool made the vocals and backing.\n\nYour files. Keep the originals: a share link stops working when the song is deleted or the account is closed, so anything you want to hold on to should be downloaded on a plan that includes MP3s."
     },
     {
@@ -36,7 +36,7 @@
     },
     {
       "id": "try-a-cover",
-      "title": "Try a cover with our tool",
+      "title": "Try an AI cover with our tool",
       "body": "The easiest way to understand these rules is to make one song and watch what each step does. Record a line of your own voice, let the engine build the backing, and you will have a finished song you can listen to and share for free — with a clear line to the licence that publishing would need.\n\n[Open the AI song cover generator](/ai-song-cover-generator/)"
     }
   ],
@@ -51,7 +51,7 @@
     },
     {
       "question": "Who owns the voice I record?",
-      "answer": "You do. Voicetosong uses the take to make the song and to keep it in your history until you delete it or close the account, and does not sell the recording or use your voice to make songs for other visitors. Deleting a song removes its share link with it."
+      "answer": "You do. Voicetosong uses the take to make the song and does not sell the recording or use your voice to make songs for other visitors. Deleting a song removes its share link with it."
     },
     {
       "question": "How do share links work?",
