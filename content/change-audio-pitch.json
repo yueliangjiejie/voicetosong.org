@@ -13,7 +13,7 @@
     {
       "id": "upload-your-audio",
       "title": "Upload your audio",
-      "body": "Choose or drop an audio file into the tool above. MP3 and WAV are the most reliable; M4A and OGG depend on your browser's decoding support, with files up to 10 minutes and under 30 MB. Decoding, shifting and encoding all happen locally in your browser — nothing is uploaded to a server."
+      "body": "Choose or drop an audio file into the tool above. MP3 and WAV are the most reliable; M4A and OGG depend on your browser's decoding support, with files up to 10 minutes and under 30 MB. Your file is uploaded to Voicetosong's own server and is kept there until you delete it; the tool is free."
     },
     {
       "id": "up-or-down",
@@ -68,7 +68,7 @@
     },
     {
       "question": "Is my audio uploaded?",
-      "answer": "No. Decoding, preview, pitch shifting and encoding happen locally in your browser. Saved presets and library files stay in this browser and do not sync across devices."
+      "answer": "Yes. Your file is uploaded to Voicetosong's own server and is kept there until you delete it. Saved presets and library files stay in this browser and do not sync across devices."
     },
     {
       "question": "What can I download?",
@@ -80,7 +80,7 @@
     },
     {
       "question": "Is an account required?",
-      "answer": "No. These local audio features are currently free to use. A current browser with AudioWorklet support is needed over HTTPS or localhost."
+      "answer": "No. These audio tools are currently free to use. A current browser with AudioWorklet support is needed over HTTPS or localhost."
     },
     {
       "question": "Is Change Audio Pitch part of a paid plan?",
