@@ -98,7 +98,7 @@ button{font:inherit}
 
 /* ---------- hero / home ---------- */
 .hero-band{padding-block:clamp(26px,3.4vw,46px) clamp(28px,3.2vw,44px)}
-.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);grid-template-areas:"head tool" "foot tool";grid-template-rows:max-content max-content;gap:clamp(20px,2.6vw,40px) clamp(24px,3.6vw,44px);align-items:start}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);grid-template-areas:"head tool" "foot foot";grid-template-rows:max-content max-content;gap:clamp(20px,2.6vw,40px) clamp(24px,3.6vw,44px);align-items:start}
 .hero-head{grid-area:head;padding-top:6px}
 .hero-tool{grid-area:tool;min-width:0}
 .hero-foot{grid-area:foot}
