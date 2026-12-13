@@ -1437,7 +1437,7 @@ export default function VoiceToSongTool({
                 <span>{recording ? strings.recordStop : strings.recordStart}</span>
                 {recording ? (
                   <span className="record-timer">
-                    {strings.recordTimerLabel} {fmtTime(recordSecs)}
+                    <span>{strings.recordTimerLabel} </span><span translate="no">{fmtTime(recordSecs)}</span>
                   </span>
                 ) : null}
               </button>
@@ -1619,9 +1619,9 @@ export default function VoiceToSongTool({
                 ))}
               </div>
               <p className="stage-line">
-                {stageLine}
-                {stageLine ? " " : ""}
-                {strings.elapsedLine(elapsed)}
+                {/* Translators can replace text nodes. Keep the stage and timer in stable elements. */}
+                <span>{stageLine ? `${stageLine} ` : ""}</span>
+                <span>{strings.elapsedLine(elapsed)}</span>
               </p>
               {offlineSince ? (
                 <p className="stage-line" data-tool-offline>
@@ -1634,7 +1634,7 @@ export default function VoiceToSongTool({
                     <strong>
                       {wait.reason === "bridge_busy" ? strings.waitBusyTitle : wait.reason === "bridge_rendering" ? strings.waitRenderingTitle : strings.waitOfflineTitle}
                     </strong>{" "}
-                    {strings.waitLine(wait.tries, clock(Math.round(wait.waited_ms / 1000)), wait.next_retry_at)}
+                    <span>{strings.waitLine(wait.tries, clock(Math.round(wait.waited_ms / 1000)), wait.next_retry_at)}</span>
                   </p>
                   <button
                     type="button"
