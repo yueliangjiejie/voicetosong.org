@@ -2,9 +2,11 @@ const {chromium}=require(process.env.PLAYWRIGHT_PATH || 'playwright')
 const fs=require('fs'),dir=process.cwd(),esbuild=require(dir+'/node_modules/esbuild')
 const bundle=esbuild.buildSync({stdin:{contents:'import {createRoot} from "react-dom/client";import Tool from "./components/native/VoiceToSongTool";createRoot(document.getElementById("root")).render(<Tool pricingHref="/pricing/" />)',resolveDir:dir,loader:'tsx'},bundle:true,write:false,jsx:'automatic',tsconfig:'tsconfig.json',define:{'process.env.NODE_ENV':'"production"','process.env.NEXT_PUBLIC_BUILD_ENV':'"test"'},alias:{'next/link':'react'}}).outputFiles[0].text
 ;(async()=>{
-const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-background-networking']})
-try{await Promise.all(['race','reload','paid','error','reading','quota','mixrestore','return','share'].map(async mode=>{
-const p=await browser.newPage({viewport:{width:390,height:640},serviceWorkers:'block'})
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-background-networking','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
+try{await Promise.all(['race','reload','paid','error','reading','quota','mixrestore','return','share','translated'].map(async mode=>{
+const p=await browser.newPage({viewport:{width:390,height:640},locale:mode==='translated'?'fr-FR':'en-US',serviceWorkers:'block'})
+let releaseUpload
+const uploading=new Promise(resolve=>{releaseUpload=resolve})
 let starts=0,polls=0,err=[],id='1234567890abcdef12345678'
 p.setDefaultTimeout(6500)
 p.on('pageerror',e=>err.push(e.message))
@@ -14,7 +16,7 @@ await p.route('**/*',async r=>{
  if(r.request().resourceType()==='document')return r.fulfill({contentType:'text/html',body:'<style>.tool-result{margin-top:1500px} [data-upgrade-reason]{margin-top:850px}</style><div id="root"></div>'})
  if(s==='/api/generate/status')return send({connected:true,ready:true,max_audio_seconds:28,max_upload_bytes:20971520})
  if(s==='/api/auth/me')return send({plan:mode==='paid'?'creator':'anonymous',signed_in:mode==='paid',allowance:{used:mode==='quota'?1:0,limit:1,period:'day'}})
- if(s==='/api/generate'){starts++;return mode==='error'?send({error:'provider_error'},503):send({job:{id,status:'working'}})}
+ if(s==='/api/generate'){starts++;if(mode==='translated')await uploading;return mode==='error'?send({error:'provider_error'},503):send({job:{id,status:'working'}})}
  if(s.endsWith('/audio'))return r.fulfill({contentType:'audio/wav',body:fs.readFileSync('public/sounds/sample-voice-8s.wav')})
  if(s.endsWith('/mix'))return send({status:'done',result:{audio_url:'/output.mp3',duration_seconds:8}})
  if(s==='/api/generate/'+id){polls++;if(mode==='mixrestore')return send({status:'working',stage:'awaiting_mix'}); if(mode==='reload'&&polls===1)return r.abort();await new Promise(ok=>setTimeout(ok,160));return send({status:'done',result:{audio_url:'/output.mp3',duration_seconds:8}})}
@@ -29,7 +31,31 @@ if(mode==='reload')await p.evaluate(id=>localStorage.setItem('voicetosong.job',J
 if(mode==='reading')await p.evaluate(()=>{const org=File.prototype.arrayBuffer;File.prototype.arrayBuffer=async function(){await new Promise(ok=>setTimeout(ok,900));return org.call(this)}})
 await p.addScriptTag({content:bundle})
 const btn=p.locator('[data-tool-primary]'),events=()=>p.evaluate(()=>window.__shipsiteEvents?.map(e=>e.name)||[])
-if(!['reload','return'].includes(mode)){
+if(mode==='translated'){
+ // A translator can replace an existing elapsed text node while the POST is in flight.
+ await p.locator('.record-btn').click()
+ await p.locator('.record-btn.is-recording').waitFor()
+ await p.waitForTimeout(1600)
+ await p.locator('.record-btn').click()
+ await p.locator('.dropzone--swap').waitFor()
+ await btn.click()
+ await p.locator('.stage-line').first().waitFor()
+ await p.evaluate(()=>{
+   const text=document.createTreeWalker(document.querySelector('.stage-line'),NodeFilter.SHOW_TEXT)
+   const nodes=[]
+   while(text.nextNode())if(text.currentNode.textContent.trim()&&!text.currentNode.parentElement.closest('[translate=no]'))nodes.push(text.currentNode)
+   if(!nodes.length)throw Error("Missing timer for translation test")
+   for(const node of nodes){
+     const translated=document.createElement("font")
+     translated.textContent=node.textContent.replace("so far","écoulées")
+     node.replaceWith(translated)
+   }
+ })
+ releaseUpload()
+ await p.waitForFunction(()=>/Writing the backing track.*0:0[1-9]/.test(document.querySelector('.stage-line')?.textContent||''),null,{timeout:2800})
+}
+if(!['reload','return','translated'].includes(mode)){
+
  await p.locator('input[type=file]').first().setInputFiles('public/sounds/sample-voice-8s.wav')
  if(mode==='reading'){await p.waitForTimeout(100);if(await btn.isEnabled())err.push('early submit');return}
  await p.waitForTimeout(380);await btn.evaluate(b=>{b.click();b.click()})
@@ -67,6 +93,6 @@ if(mode==='race'){
  await p.locator('.tool-download-locked').click();await p.waitForTimeout(150)
  if(await p.locator('[data-upgrade-reason]').count()!==1||(await events()).filter(n=>n==='paywall_shown').length!==1)err.push('repeat wall')
 }
-}catch(e){err.push(e.message.slice(0,110))}finally{console.log(mode,starts,polls,err);if(err.length)process.exitCode=1;await p.close()}
+}catch(e){err.push(e.message.slice(0,110))}finally{releaseUpload();console.log(mode,starts,polls,err);if(err.length)process.exitCode=1;await p.close()}
 }))}finally{await browser.close()}
 })()
