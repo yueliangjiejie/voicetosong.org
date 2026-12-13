@@ -26,7 +26,7 @@ const PLANS: Plan[] = [
   {
     id: "free",
     name: "Free",
-    features: ["One song a day, no account", "The complete song, unwatermarked", "One share link per song"],
+    features: ["1 song a day as a guest", "30 songs a month when signed in", "Free listening and sharing", "No MP3 downloads"],
   },
   {
     id: "creator",
@@ -36,7 +36,7 @@ const PLANS: Plan[] = [
     annualId: "creator-annual",
     annualPrice: "$96",
     annualMonthly: "$8",
-    features: ["60 songs a month", "Voice uploads up to 3 minutes", "MP3 download of every song", "Commercial use"],
+    features: ["60 songs a month", "60 MP3 downloads a month", "Commercial use"],
   },
   {
     id: "studio",
@@ -45,7 +45,7 @@ const PLANS: Plan[] = [
     annualId: "studio-annual",
     annualPrice: "$240",
     annualMonthly: "$20",
-    features: ["120 songs a month", "Voice uploads up to 8 minutes", "MP3 download and commercial use", "Priority generation queue"],
+    features: ["120 songs a month", "120 MP3 downloads a month", "Commercial use", "Priority generation queue"],
   },
 ];
 
@@ -110,7 +110,7 @@ export default function PricingPage({ content }: { content: PageContent }) {
                   {plan.price ? (
                     <>
                       <p className="tier-meta">Monthly</p>
-                      <a className="tier-cta tier-cta--paid" href={`/api/pay/checkout?plan=${plan.id}`} data-shipsite-checkout data-product={plan.id}>
+                      <a className="tier-cta tier-cta--paid" href={`/api/pay/checkout?plan=${plan.id}`} data-shipsite-checkout data-shipsite-cta data-shipsite-moment="page" data-shipsite-variant="mp3" data-shipsite-offer={plan.id} data-product={plan.id}>
                         {plan.introPrice
                           ? `Get ${plan.name} — ${plan.introPrice} first month, then ${plan.price}/month`
                           : `Get ${plan.name} — ${plan.price}/month`}
@@ -120,7 +120,7 @@ export default function PricingPage({ content }: { content: PageContent }) {
                   {plan.annualId ? (
                     <>
                       <p className="tier-meta">Yearly</p>
-                      <a className="tier-cta tier-cta--paid" href={`/api/pay/checkout?plan=${plan.annualId}`} data-shipsite-checkout data-product={plan.annualId}>
+                      <a className="tier-cta tier-cta--paid" href={`/api/pay/checkout?plan=${plan.annualId}`} data-shipsite-checkout data-shipsite-cta data-shipsite-moment="page" data-shipsite-variant="mp3" data-shipsite-offer={plan.annualId} data-product={plan.annualId}>
                         {`Get ${plan.name} yearly — ${plan.annualPrice} a year ($${plan.annualId === "creator-annual" ? "8" : "20"} a month)`}
                       </a>
                     </>

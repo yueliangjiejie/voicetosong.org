@@ -1,0 +1,72 @@
+const {chromium}=require(process.env.PLAYWRIGHT_PATH || 'playwright')
+const fs=require('fs'),dir=process.cwd(),esbuild=require(dir+'/node_modules/esbuild')
+const bundle=esbuild.buildSync({stdin:{contents:'import {createRoot} from "react-dom/client";import Tool from "./components/native/VoiceToSongTool";createRoot(document.getElementById("root")).render(<Tool pricingHref="/pricing/" />)',resolveDir:dir,loader:'tsx'},bundle:true,write:false,jsx:'automatic',tsconfig:'tsconfig.json',define:{'process.env.NODE_ENV':'"production"','process.env.NEXT_PUBLIC_BUILD_ENV':'"test"'},alias:{'next/link':'react'}}).outputFiles[0].text
+;(async()=>{
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-background-networking']})
+try{await Promise.all(['race','reload','paid','error','reading','quota','mixrestore','return','share'].map(async mode=>{
+const p=await browser.newPage({viewport:{width:390,height:640},serviceWorkers:'block'})
+let starts=0,polls=0,err=[],id='1234567890abcdef12345678'
+p.setDefaultTimeout(6500)
+p.on('pageerror',e=>err.push(e.message))
+await p.route('**/*',async r=>{
+ const url=new URL(r.request().url()),s=url.pathname
+ const send=(json,status=200)=>r.fulfill({json,status})
+ if(r.request().resourceType()==='document')return r.fulfill({contentType:'text/html',body:'<style>.tool-result{margin-top:1500px} [data-upgrade-reason]{margin-top:850px}</style><div id="root"></div>'})
+ if(s==='/api/generate/status')return send({connected:true,ready:true,max_audio_seconds:28,max_upload_bytes:20971520})
+ if(s==='/api/auth/me')return send({plan:mode==='paid'?'creator':'anonymous',signed_in:mode==='paid',allowance:{used:mode==='quota'?1:0,limit:1,period:'day'}})
+ if(s==='/api/generate'){starts++;return mode==='error'?send({error:'provider_error'},503):send({job:{id,status:'working'}})}
+ if(s.endsWith('/audio'))return r.fulfill({contentType:'audio/wav',body:fs.readFileSync('public/sounds/sample-voice-8s.wav')})
+ if(s.endsWith('/mix'))return send({status:'done',result:{audio_url:'/output.mp3',duration_seconds:8}})
+ if(s==='/api/generate/'+id){polls++;if(mode==='mixrestore')return send({status:'working',stage:'awaiting_mix'}); if(mode==='reload'&&polls===1)return r.abort();await new Promise(ok=>setTimeout(ok,160));return send({status:'done',result:{audio_url:'/output.mp3',duration_seconds:8}})}
+ if(s==='/output.mp3')return r.fulfill({contentType:'audio/wav',body:fs.readFileSync('public/sounds/sample-voice-8s.wav')})
+ if(s.endsWith('/share'))return send({url:'/share/abc'})
+ return send({})
+})
+try{
+await p.goto('https://vts.test/')
+if(mode==='return')await p.evaluate(id=>sessionStorage.setItem('vts.checkout.song',JSON.stringify({id,completed:true,startedAt:Date.now()-65000,at:Date.now()})),id)
+if(mode==='reload')await p.evaluate(id=>localStorage.setItem('voicetosong.job',JSON.stringify({id,startedAt:Date.now()-65000,at:Date.now()})),id)
+if(mode==='reading')await p.evaluate(()=>{const org=File.prototype.arrayBuffer;File.prototype.arrayBuffer=async function(){await new Promise(ok=>setTimeout(ok,900));return org.call(this)}})
+await p.addScriptTag({content:bundle})
+const btn=p.locator('[data-tool-primary]'),events=()=>p.evaluate(()=>window.__shipsiteEvents?.map(e=>e.name)||[])
+if(!['reload','return'].includes(mode)){
+ await p.locator('input[type=file]').first().setInputFiles('public/sounds/sample-voice-8s.wav')
+ if(mode==='reading'){await p.waitForTimeout(100);if(await btn.isEnabled())err.push('early submit');return}
+ await p.waitForTimeout(380);await btn.evaluate(b=>{b.click();b.click()})
+ if(mode==='mixrestore'){
+  await p.waitForFunction(()=>!!localStorage.getItem('voicetosong.job'))
+  await p.reload()
+  await p.addScriptTag({content:bundle})
+  await p.getByText("Your backing track is ready").waitFor()
+  await p.locator('input[type=file]').first().setInputFiles('public/sounds/sample-voice-8s.wav')
+  await p.locator('.dropzone--swap').waitFor()
+  await btn.click()
+  await p.locator('.tool-result').waitFor({timeout:12000})
+  if(starts!==1||polls!==2)err.push("extra task")
+  return
+ }
+ if(mode==='race'){await p.waitForTimeout(850);await p.evaluate(()=>{for(let i=0;i<4;i++)document.dispatchEvent(new Event('visibilitychange'))})}
+}
+if(['quota','error'].includes(mode)){await p.waitForTimeout(1350);if((await events()).includes('paywall_shown')||starts!==(mode==='quota'?0:1))err.push('false wall or duplicate');return}
+await p.waitForTimeout(4350)
+const ev=await events()
+if(mode==='return'){if(!ev.includes('song_restored')||ev.includes('task_complete'))err.push('repeat result');return}
+if(mode==='share'){
+ await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{}}}))
+ await p.locator('.result-actions button').first().click();await p.waitForTimeout(450)
+ const log=await events()
+ if(!log.includes('share_link_copied')||log.includes('export'))err.push('share counted as mp3')
+ return
+}
+if(!await p.locator('.tool-result').count()||polls!==(mode==='reload'?2:1)||starts!==(mode==='reload'?0:1)||ev.filter(n=>n==='task_complete').length!==1)err.push('result or duplicate')
+if(ev.includes('paywall_shown'))err.push('invisible wall')
+if(mode==='paid'){if(await p.locator('[data-upgrade-reason]').count())err.push('paid wall');return}
+if(mode==='race'){
+ await p.locator('[data-upgrade-reason]').first().scrollIntoViewIfNeeded()
+ await p.waitForTimeout(1250)
+ await p.locator('.tool-download-locked').click();await p.waitForTimeout(150)
+ if(await p.locator('[data-upgrade-reason]').count()!==1||(await events()).filter(n=>n==='paywall_shown').length!==1)err.push('repeat wall')
+}
+}catch(e){err.push(e.message.slice(0,110))}finally{console.log(mode,starts,polls,err);if(err.length)process.exitCode=1;await p.close()}
+}))}finally{await browser.close()}
+})()

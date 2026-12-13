@@ -34,7 +34,8 @@ function forwardToAnalytics(name: string, props?: EventProps): void {
 
 export function reportEvent(name: string, props?: EventProps): void {
   if (typeof window === "undefined") return;
-  forwardToAnalytics(name, props);
+  if (navigator.webdriver) props = { ...props, probe: 1 };
+  else forwardToAnalytics(name, props);
   const path = window.location.pathname;
   const at = new Date().toISOString();
   // 1. The in-page record QA's event observer reads (preview and production).

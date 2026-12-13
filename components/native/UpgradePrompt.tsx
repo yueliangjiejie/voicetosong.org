@@ -23,15 +23,46 @@ const CREATOR_PRICE = contract.creator?.price_usd ?? 9.99;
 // (owner request: 每个付费按钮先给入门价).
 const creatorCta = `Get Creator — $${CREATOR_INTRO.toFixed(2)} first month, then $${CREATOR_PRICE.toFixed(2)}/month`;
 
+function useOfferView(reason: string, enabled: boolean) {
+  const card = useRef<HTMLDivElement>(null);
+  const recorded = useRef("");
+  useEffect(() => {
+    const el = card.current;
+    if (!enabled || !el || recorded.current === reason || !("IntersectionObserver" in window)) return;
+    let timer: number | undefined;
+    let visible = false;
+    const update = () => {
+      window.clearTimeout(timer);
+      if (!visible || document.hidden || recorded.current === reason) return;
+      timer = window.setTimeout(() => {
+        if (document.hidden || !visible || recorded.current === reason) return;
+        recorded.current = reason;
+        const moment = reason === "after_result" ? "result" : reason === "free_limit_downloads" ? "export" : "limit";
+        reportEvent("paywall_shown", {
+          reason, moment, where: moment === "result" ? "result" : "tool", page: location.pathname,
+          plan_id: "creator", offer_id: "creator", variant: "mp3",
+        });
+      }, 1000);
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= 0.5;
+      update();
+    }, { threshold: [0, 0.5] });
+    observer.observe(el);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [reason, enabled]);
+  return card;
+}
+
 export function UpgradePrompt({ reason, onClose }: { reason: string; onClose?: () => void }) {
   const salesOpen = siteConfig.publicSalesAllowed === true;
-  const shownFor = useRef<string>("");
-
-  useEffect(() => {
-    if (shownFor.current === reason) return;
-    shownFor.current = reason;
-    reportEvent("paywall_shown", { where: "tool", reason, page: window.location.pathname });
-  }, [reason]);
+  const card = useOfferView(reason, salesOpen);
+  const moment = reason === "free_limit_downloads" ? "export" : "limit";
 
   const facts = `Free plan: ${FREE_SONGS} songs a month, 0 downloads. Creator: ${CREATOR_SONGS} a month, ${CREATOR_DOWNLOADS} downloads.`;
   const why =
@@ -46,13 +77,13 @@ export function UpgradePrompt({ reason, onClose }: { reason: string; onClose?: (
             : "A plan gives more songs and downloads.";
 
   return (
-    <div className="tool-message tool-message--paywall" role="region" aria-label="Upgrade" data-upgrade-reason={reason}>
+    <div ref={card} className="tool-message tool-message--paywall" role="region" aria-label="Upgrade" data-upgrade-reason={reason}>
       <p className="tool-message__title">{facts}</p>
       <p className="tool-message__body">{why}</p>
       <div className="tool-message__actions">
         {salesOpen ? (
           <>
-            <a className="btn btn--primary" href="/api/pay/checkout?plan=creator" data-shipsite-checkout data-product="creator">
+            <a className="btn btn--primary" href={`/api/pay/checkout?plan=creator&moment=${moment}`} data-shipsite-cta data-shipsite-offer="creator" data-shipsite-moment={moment} data-shipsite-variant="mp3" data-shipsite-checkout data-product="creator">
               {creatorCta}
             </a>
             <a className="btn btn--secondary" href="/pricing/">
@@ -77,30 +108,24 @@ export function UpgradePrompt({ reason, onClose }: { reason: string; onClose?: (
   );
 }
 
-// One strong card with the entry offer, right after the result — the moment the
-// visitor has just felt the value (owner request). It records paywall_shown
-// once per show with where "result" and reason "after_result".
-export function ResultOffer({ paidPlan }: { paidPlan?: string | null }) {
-  const salesOpen = siteConfig.publicSalesAllowed === true;
-  const shown = useRef(false);
-  useEffect(() => {
-    if (shown.current || !salesOpen || paidPlan === "creator" || paidPlan === "studio") return;
-    shown.current = true;
-    reportEvent("paywall_shown", { where: "result", reason: "after_result", page: window.location.pathname });
-  }, [salesOpen, paidPlan]);
-  if (!salesOpen || paidPlan === "creator" || paidPlan === "studio") return null;
+export function ResultOffer({ paidPlan, signedIn, keepSong }: { keepSong: () => void; paidPlan?: string | null; signedIn: boolean }) {
+  const enabled = siteConfig.publicSalesAllowed === true && !paidPlan;
+  const card = useOfferView("after_result", enabled);
+  if (!enabled) return null;
   return (
-    <div className="tool-message tool-message--offer" role="region" aria-label="Creator plan" data-upgrade-reason="after_result">
-      <p className="tool-message__title">
-        Free plan: {FREE_SONGS} songs a month, 0 downloads. Creator: {CREATOR_SONGS} songs and {CREATOR_DOWNLOADS} downloads a month.
+    <div ref={card} tabIndex={-1} className="tool-message tool-message--offer" role="region" aria-label="Creator plan" data-upgrade-reason="after_result">
+      <h4 className="tool-message__title">Keep this song as an MP3</h4>
+      <p className="tool-message__body">
+        Listen and share for free. Creator includes {CREATOR_SONGS} songs and {CREATOR_DOWNLOADS} MP3 downloads a month.
       </p>
       <div className="tool-message__actions">
-        <a className="btn btn--primary" href="/api/pay/checkout?plan=creator" data-shipsite-checkout data-product="creator">
-          {creatorCta}
+        <a className="btn btn--primary" onClick={keepSong} href="/api/pay/checkout?plan=creator&moment=result" data-shipsite-checkout data-product="creator"
+           data-shipsite-cta data-shipsite-moment="result" data-shipsite-offer="creator" data-shipsite-variant="mp3">
+          Get Creator — ${CREATOR_INTRO.toFixed(2)} first month
         </a>
-        <a className="link-quiet" href="/pricing/">
-          See plans on the pricing page
-        </a>
+        <p className="tool-note">New customers only, once. Renews at ${CREATOR_PRICE.toFixed(2)}/month until canceled.
+          {!signedIn && " Sign in with Google before checkout."}</p>
+        <a className="link-quiet" onClick={keepSong} href="/pricing/">Compare plans</a>
       </div>
     </div>
   );
