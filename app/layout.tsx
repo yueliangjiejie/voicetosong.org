@@ -9,6 +9,7 @@ import "./globals.css";
 
 import { SiteAnalytics } from "@/components/site/SiteAnalytics";
 import AdSenseScript from "@/components/site/AdSenseScript";
+import SiteCtaEvents from "@/components/site/SiteCtaEvents";
 
 export const metadata = {
   title: "Voicetosong",
@@ -26,6 +27,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           client component for every page, preview and production alike. It
           appends the one element to document.head and never adds a second. */}
       <AdSenseScript />
+      {/* The site's own cta_click reporter: a buy press (data-shipsite-cta /
+          data-shipsite-checkout) always reaches the site's own event record,
+          even when the measurement kit's delivery is gated (DNT, consent). */}
+      <SiteCtaEvents />
     </>
   );
 }
