@@ -283,6 +283,10 @@ export async function checkout(request, env, url) {
       buyerEmail: session.user_email ?? undefined,
       metadata: { tier: plan, account: session.user_sub },
       withTrial: false,
+      // Creator monthly only, production only (owner 2026-12-13): the NewUser
+      // coupon (first month US$3.49) is prefilled there; test mode and every
+      // other tier check out at full price with no promotion code.
+      promotionCode: plan === "creator" && !isTest ? "FSAKQZSD" : undefined,
       successUrl: `${origin}/api/pay/return`,
     });
     // Map to the shape the code below already accepts.
