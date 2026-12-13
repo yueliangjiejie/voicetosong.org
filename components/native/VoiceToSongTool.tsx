@@ -1241,6 +1241,14 @@ export default function VoiceToSongTool({
       document.body.appendChild(a);
       a.click();
       a.remove();
+      // The file is genuinely saved: report the export itself (the key event the
+      // owner's record reads), not only the MP3 download diagnostic.
+      reportEvent("export", {
+        attempt_id: attemptId(),
+        song_id: jobId,
+        plan: planCodeNow(),
+        format: "mp3",
+      });
       reportEvent("mp3_download_started", {
         attempt_id: attemptId(),
         song_id: jobId,
