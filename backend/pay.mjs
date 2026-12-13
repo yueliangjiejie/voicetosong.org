@@ -1,3 +1,4 @@
+import { WaffoPancake } from "@waffo/pancake-ts";
 // Payment routes on the owner's payment provider (Waffo). While
 // lib/site-config.json keeps publicSalesAllowed false, nothing is sold: the
 // checkout, return, webhook and portal routes answer an honest "sales open at
@@ -252,45 +253,33 @@ export async function checkout(request, env, url) {
       ? html("Checkout isn't connected yet", "This plan has no product on the payment platform yet. Nothing is charged.", 503)
       : json({ error: "checkout_not_configured" }, 503);
   }
-  if (!env.PAYMENT_MERCHANT_ID) {
+  const live = env.SHIPSITE_ENVIRONMENT === "production";
+  const merchantId = live ? env.PAYMENT_MERCHANT_ID : env.PAYMENT_TEST_MERCHANT_ID;
+  const key = live ? env.PAYMENT_PRIVATE_KEY : env.PAYMENT_TEST_PRIVATE_KEY;
+  if (!merchantId || !key) {
     await failCheckout("checkout_not_configured");
     return wantsHtml(request)
-      ? html("Checkout isn't connected yet", "The site owner still needs to connect the payment account. Nothing is chargeable yet.", 503)
+      ? html("Checkout unavailable", "Checkout is temporarily unavailable.", 503)
       : json({ error: "checkout_not_configured" }, 503);
   }
-  const isTest = env.SHIPSITE_ENVIRONMENT !== "production";
-  const merchant = isTest ? env.PAYMENT_TEST_MERCHANT_ID : env.PAYMENT_MERCHANT_ID;
-  const key = isTest ? env.PAYMENT_TEST_PRIVATE_KEY : env.PAYMENT_PRIVATE_KEY;
-  let res;
+  let target;
   try {
-    res = await fetch("https://api.waffo.ai/v1/actions/checkout/create-session", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Store-Slug": merchant ?? "",
-        Authorization: `Bearer ${key ?? ""}`,
-      },
-      body: JSON.stringify({
-        productId,
-        productType: "subscription",
-        currency: "USD",
-        metadata: { tier: plan, account: session.user_sub },
-      }),
+    const client = new WaffoPancake({
+      merchantId, privateKey: key.replace(/\\n/g, "\n"), environment: live ? "prod" : "test",
     });
-  } catch {
-    await failCheckout("provider_fetch_failed");
+    const result = await client.checkout.authenticated.create({
+      productId, productType: "subscription", currency: "USD", withTrial: false,
+      buyerIdentity: session.user_sub, buyerEmail: session.user_email || undefined,
+      metadata: { tier: plan, account: session.user_sub },
+      successUrl: url.origin + "/api/pay/return",
+    });
+    target = result.checkoutUrl;
+  } catch (error) {
+    await failCheckout("provider_error", Number.isInteger(error?.status) ? { provider_status: error.status } : {});
     return wantsHtml(request)
       ? html("Checkout failed", "The payment provider did not accept this checkout. Try again in a moment.", 502)
       : json({ error: "checkout_failed" }, 502);
   }
-  if (!res.ok) {
-    await failCheckout("provider_error", { provider_status: res.status });
-    return wantsHtml(request)
-      ? html("Checkout failed", "The payment provider did not accept this checkout. Try again in a moment.", 502)
-      : json({ error: "checkout_failed" }, 502);
-  }
-  const data = await res.json().catch(() => null);
-  const target = data?.checkoutUrl ?? data?.checkout_url ?? data?.url;
   if (typeof target !== "string" || !URL.canParse(target) || new URL(target).protocol !== "https:") {
     await failCheckout("missing_checkout_url");
     return wantsHtml(request)
