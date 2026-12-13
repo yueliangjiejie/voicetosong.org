@@ -30,12 +30,12 @@ export default function AudioEffectsPage({ content, mode }: { content: PageConte
           </div>
         </section>
         {mode !== "nightcore" ? <section className="shell effects-guide" aria-label="Audio editing guide">
-          {content.sections.slice(1).map((section) => <article key={section.id}>
+          {content.sections.slice(1).filter((section) => section.id !== "faq").map((section) => <article key={section.id}>
             <h2 id={section.id}>{section.title}</h2><p>{renderCopy(section.body)}</p>
           </article>)}
         </section> : null}
         <section className="shell effects-faq" aria-label="Common questions">
-          <h2>Good to know</h2>
+          <h2>{content.sections.find((section) => section.id === "faq")?.title ?? "Good to know"}</h2>
           <div>
             {(content.faq ?? []).map((item) => (
               <details key={item.question}>

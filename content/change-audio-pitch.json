@@ -6,19 +6,39 @@
   "ctas": [],
   "sections": [
     {
-      "id": "how-it-works",
-      "title": "Change pitch in three steps",
-      "body": "Choose or drop your audio, press Play preview and move the pitch slider. Export when it sounds right. Your file stays in this browser."
+      "id": "what-a-key-is",
+      "title": "What changing a key means (semitones)",
+      "body": "A key is the set of notes a song is built on, and moving it happens in semitones — the smallest step in Western music. Twelve semitones make one octave: shift +12 and every note sits an octave higher, shift −3 and it lands a minor third below. Musicians call this transposing. The melody, the lyrics and the timing all stay exactly as they were; only the pitch of every note moves by the same amount, which is why a shifted song still sounds like the same song."
     },
     {
-      "id": "semitones",
-      "title": "Find the right range for your voice",
-      "body": "Try one or two semitones down for a high backing track, or up for a lower one. Twelve semitones make an octave. The slider supports 0.1-semitone adjustments; the buttons move one semitone at a time."
+      "id": "upload-your-audio",
+      "title": "Upload your audio",
+      "body": "Choose or drop an audio file into the tool above. MP3 and WAV are the most reliable; M4A and OGG depend on your browser's decoding support, with files up to 10 minutes and under 30 MB. Decoding, shifting and encoding all happen locally in your browser — nothing is uploaded to a server."
     },
     {
-      "id": "practice",
-      "title": "Transpose without changing the pace",
-      "body": "Keep the original tempo for singing practice, instrumental play-along or voice experiments. Need a different tempo instead? Use our separate Change Audio Speed tool."
+      "id": "up-or-down",
+      "title": "Choose up or down (± semitones)",
+      "body": "The pitch control runs from −12 to +12 semitones. Moving a song up brightens it and can lift a high backing track into a comfortable range; moving it down suits a deeper voice. Start small — one or two semitones usually sound most natural — and use the −1 and +1 buttons for whole steps, the slider for 0.1-semitone fine-tuning, and Reset to return to the original pitch."
+    },
+    {
+      "id": "pitch-not-speed",
+      "title": "Only the key changes, not the speed: the difference between the two",
+      "body": "Changing the key and changing the speed are two different jobs. On this page the tempo, length and rhythm of your file stay exactly as they were; only the pitch moves. If you want the pace to change as well — a sped-up or slowed edit where the pitch follows the speed — use our separate Change Audio Speed tool, which also has a keep-pitch switch for the opposite choice."
+    },
+    {
+      "id": "preview-vs-original",
+      "title": "Listen to the result against the original",
+      "body": "Press Play preview and move the slider while it plays: the pitch changes live, without starting the file over. The original player sits beside it for comparison. Check a vocal phrase and a busy section, and use the waveform and position slider to jump around; if the edges sound metallic or bubbly, step the shift back toward the original key."
+    },
+    {
+      "id": "export-mp3",
+      "title": "Export your MP3",
+      "body": "When the preview sounds right, export the processed audio as MP3 at 128 or 320 kbps, or as an uncompressed 16-bit stereo WAV, and download it. The export uses the semitone value on the slider at the moment you render it. A higher bitrate or WAV cannot restore detail that was missing from the source."
+    },
+    {
+      "id": "faq",
+      "title": "FAQ: does pitch shifting cause distortion?",
+      "body": "Short answers to the questions visitors ask most about changing the pitch of a song or a voice."
     }
   ],
   "faq": [
