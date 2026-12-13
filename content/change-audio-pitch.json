@@ -13,7 +13,7 @@
     {
       "id": "upload-your-audio",
       "title": "Upload your audio",
-      "body": "Choose or drop an audio file into the tool above. MP3 and WAV are the most reliable; M4A and OGG depend on your browser's decoding support, with files up to 10 minutes and under 30 MB. Your file is uploaded to Voicetosong's own server and is kept there until you delete it; the tool is free."
+      "body": "Choose or drop an audio file into the tool above. Which formats work best, how large a file can be and where your file is kept are answered under the questions below."
     },
     {
       "id": "up-or-down",
