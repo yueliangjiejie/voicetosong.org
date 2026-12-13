@@ -7,6 +7,9 @@ import tiers from "./tiers.json" with { type: "json" };
 import { html, json, ownerContext, allowanceFor, sessionFor, recordEvent, parseCookies, randomToken, anonCookie, planFor } from "./store.mjs";
 import { WAFFO_WEBHOOK_PUBLIC_KEYS } from "./waffo-webhook-keys.mjs";
 import productMap from "./product-map.json" with { type: "json" };
+// Official SDK. Checkout sessions are created through WaffoPancake, whose RSA
+// request signing works on Workers (wrangler.toml sets nodejs_compat).
+import { WaffoPancake } from "@waffo/pancake-ts";
 
 export function salesOpen() {
   return siteConfig.publicSalesAllowed === true;
@@ -261,35 +264,37 @@ export async function checkout(request, env, url) {
   const isTest = env.SHIPSITE_ENVIRONMENT !== "production";
   const merchant = isTest ? env.PAYMENT_TEST_MERCHANT_ID : env.PAYMENT_MERCHANT_ID;
   const key = isTest ? env.PAYMENT_TEST_PRIVATE_KEY : env.PAYMENT_PRIVATE_KEY;
-  let res;
+  let data;
   try {
-    res = await fetch("https://api.waffo.ai/v1/actions/checkout/create-session", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Store-Slug": merchant ?? "",
-        Authorization: `Bearer ${key ?? ""}`,
-      },
-      body: JSON.stringify({
-        productId,
-        productType: "subscription",
-        currency: "USD",
-        metadata: { tier: plan, account: session.user_sub },
-      }),
+    // Stored keys are single-line PEM: unwrap quoting and restore real newlines.
+    const normalizedPem = String(key ?? "").trim().replace(/^"|"$/g, "").replace(/\\n/g, "\n");
+    const waffo = new WaffoPancake({
+      merchantId: merchant,
+      privateKey: normalizedPem,
+      environment: isTest ? "test" : "prod",
     });
-  } catch {
-    await failCheckout("provider_fetch_failed");
+    const origin = env.NEXT_PUBLIC_SITE_URL
+      ? new URL(env.NEXT_PUBLIC_SITE_URL).origin
+      : new URL(request.url).origin;
+    const result = await waffo.checkout.authenticated.create({
+      productId,
+      currency: "USD",
+      buyerIdentity: session.user_sub,
+      buyerEmail: session.user_email ?? undefined,
+      metadata: { tier: plan, account: session.user_sub },
+      withTrial: false,
+      successUrl: `${origin}/api/pay/return`,
+    });
+    // Map to the shape the code below already accepts.
+    data = { checkoutUrl: result?.checkoutUrl };
+  } catch (err) {
+    const provider_status = typeof err?.status === "number" ? err.status : undefined;
+    await failCheckout(provider_status !== undefined ? "provider_error" : "provider_fetch_failed",
+      provider_status !== undefined ? { provider_status } : {});
     return wantsHtml(request)
       ? html("Checkout failed", "The payment provider did not accept this checkout. Try again in a moment.", 502)
       : json({ error: "checkout_failed" }, 502);
   }
-  if (!res.ok) {
-    await failCheckout("provider_error", { provider_status: res.status });
-    return wantsHtml(request)
-      ? html("Checkout failed", "The payment provider did not accept this checkout. Try again in a moment.", 502)
-      : json({ error: "checkout_failed" }, 502);
-  }
-  const data = await res.json().catch(() => null);
   const target = data?.checkoutUrl ?? data?.checkout_url ?? data?.url;
   if (typeof target !== "string" || !URL.canParse(target) || new URL(target).protocol !== "https:") {
     await failCheckout("missing_checkout_url");
