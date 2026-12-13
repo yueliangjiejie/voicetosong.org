@@ -77,6 +77,50 @@ async function send(ev, e = env()) {
 }
 const count = (e, table) => e.DB.raw.prepare(`SELECT COUNT(*) AS c FROM ${table}`).get().c;
 
+test("signed prod subscription events grant once, record the charged USD string and accept cancellation", async () => {
+  const live = env({ SHIPSITE_ENVIRONMENT: "production", WAFFO_STORE_ID: "our-store", WAFFO_WEBHOOK_PUBLIC_KEY: env().WAFFO_TEST_WEBHOOK_PUBLIC_KEY });
+  const paid = {
+    ...event("subscription.payment_succeeded", {
+      productMetadata: {}, orderMetadata: { account: ACCOUNT, tier: "creator" },
+      currency: "USD", chargedAmount: "3.49", amount: "9.99",
+    }),
+    mode: "prod", storeId: "our-store", eventId: "payment-1",
+  };
+  const first = await send(paid, live);
+  assert.equal(first.status, 200);
+  assert.equal(await planFor(live, ACCOUNT), "creator");
+  assert.equal((await send({ ...paid, id: "retry" }, live)).body.duplicate, true);
+  await send({ ...paid, eventType: "subscription.activated", eventId: "order-1" }, live);
+  const rows = live.DB.raw.prepare("SELECT props FROM shipsite_events WHERE name='checkout_completed'").all();
+  assert.equal(rows.length, 1);
+  assert.equal(JSON.parse(rows[0].props).amount_usd, 3.49);
+  await send({ ...paid, eventType: "subscription.canceled", eventId: "order-1" }, live);
+  assert.equal(await planFor(live, ACCOUNT), "free");
+});
+
+test("an older cancellation cannot revoke a newer order on the same account", async () => {
+  const e = env();
+  await send(event("subscription.activated", { orderId: "current" }), e);
+  await send(event("subscription.canceled", { orderId: "prior" }), e);
+  assert.equal(await planFor(e, ACCOUNT), "studio");
+});
+
+test("payment without billing dates keeps the confirmed annual end date", async () => {
+  const e = env();
+  const end = new Date(Date.now() + 365 * DAY).toISOString();
+  await send(event("subscription.activated", { currentPeriodEnd: end, billingPeriod: "yearly" }), e);
+  await send(event("subscription.payment_succeeded", { currentPeriodEnd: undefined, billingPeriod: undefined }), e);
+  assert.equal(e.DB.raw.prepare("SELECT valid_until FROM entitlements").get().valid_until, end);
+});
+
+test("signed prod events require the configured store and cannot enter preview", async () => {
+  const live = env({ SHIPSITE_ENVIRONMENT: "production", WAFFO_STORE_ID: "our-store", WAFFO_WEBHOOK_PUBLIC_KEY: env().WAFFO_TEST_WEBHOOK_PUBLIC_KEY });
+  const other = { ...event("subscription.payment_succeeded"), mode: "prod", storeId: "other-store" };
+  assert.equal((await send(other, live)).body.error, "store_mismatch");
+  assert.equal((await send(other)).body.error, "mode_mismatch");
+  assert.equal(count(live, "webhook_events"), 0);
+});
+
 test("a valid signature is accepted and grants the plan with a valid-until date", async () => {
   const ev = event("order.completed");
   const { status, body, env: e } = await send(ev);
