@@ -34,7 +34,7 @@ type Wait = {
 };
 // The one job this device last started (kept across a refresh).
 const SAVED_JOB_KEY = "voicetosong.job";
-type SavedJob = { id: string; startedAt: number; take?: string; completed?: boolean; source?: "record" | "upload" | "example" };
+type SavedJob = { id: string; startedAt: number; elapsedFrom?: number; take?: string; completed?: boolean; source?: "record" | "upload" | "example" };
 async function takeHash(file: File) {
   const bytes = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
@@ -62,7 +62,7 @@ const loadSavedJob = (): SavedJob | null => {
     if (!j?.id || typeof j.id !== "string") return null;
     // A job older than an hour is closed on the server; do not chase it.
     if (!j.at || Date.now() - j.at > 60 * 60 * 1000) { clearSavedJob(); return null; }
-    return { id: j.id, startedAt: j.startedAt || j.at, take: j.take, completed: j.completed, source: j.source };
+    return { id: j.id, startedAt: j.startedAt || j.at, elapsedFrom: j.elapsedFrom, take: j.take, completed: j.completed, source: j.source };
   } catch {
     return null;
   }
@@ -283,6 +283,7 @@ export default function VoiceToSongTool({
       if ((err as Error).name !== "AbortError") setPreviewTrack("unavailable");
     }
   };
+  const [mounted, setMounted] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [style, setStyle] = useState("pop");
   const [planCode, setPlanCode] = useState("");
@@ -335,6 +336,11 @@ export default function VoiceToSongTool({
   const attemptIdRef = useRef<string | null>(null);
   const startCountRef = useRef(0);
   const startedAtRef = useRef(0);
+  // Keep the displayed duration across retries without changing attempt metrics or poll deadlines.
+  const elapsedFromRef = useRef(0);
+  const updateElapsed = useCallback(() => {
+    setElapsed(Math.max(0, Math.round((Date.now() - elapsedFromRef.current) / 1000)));
+  }, []);
   const sourceRef = useRef<"record" | "upload" | "example">("upload");
   // Which server step the current job is in, so an error names where it broke.
   const stepRef = useRef<string>("upload");
@@ -347,7 +353,10 @@ export default function VoiceToSongTool({
 
   useEffect(() => {
     phaseRef.current = phase;
-  }, [phase]);
+    if (phase !== "working") return;
+    const tick = window.setInterval(updateElapsed, 1000);
+    return () => window.clearInterval(tick);
+  }, [phase, updateElapsed]);
 
   const [me, setMe] = useState<Me | null>(null);
   const [connected, setConnected] = useState<boolean | null>(null);
@@ -746,6 +755,7 @@ export default function VoiceToSongTool({
       if (lostAt) { lostAt = 0; setOfflineSince(null); }
       readAllowance(res);
       setWait(j.waiting ?? null);
+      if (j.status === "working" && (j.stage === "backing_pending" || j.waiting)) setChipNow(1);
       if (j.status === "failed" || j.status === "error") {
         jobErrorCode.current = j.error || "provider_error";
         throw new Error(jobErrorCode.current);
@@ -761,6 +771,9 @@ export default function VoiceToSongTool({
     setJobId(saved.id);
     jobIdRef.current = saved.id;
     startedAtRef.current = saved.startedAt;
+    elapsedFromRef.current = saved.elapsedFrom ?? saved.startedAt;
+    updateElapsed();
+    setChipNow(-1);
     sourceRef.current = saved.source ?? "upload";
     phaseRef.current = "working";
     setPhase("working");
@@ -768,10 +781,7 @@ export default function VoiceToSongTool({
     setOfflineSince(null);
     jobErrorCode.current = null;
     try {
-      const job = await pollJob(saved.id, ticket, Date.now(), w => {
-        setPct(Math.min(55, 14 + w * 0.6));
-        setElapsed(Math.round((Date.now() - saved.startedAt) / 1000));
-      }, true);
+      const job = await pollJob(saved.id, ticket, Date.now(), w => setPct(Math.min(55, 14 + w * 0.6)), true);
       if (!job || ticket.cancelled) return;
       if (job.result) {
         finish(job.result, saved.completed);
@@ -801,6 +811,7 @@ export default function VoiceToSongTool({
   };
 
   useEffect(() => {
+    setMounted(true);
     const saved = loadSavedJob();
     if (saved) void restore(saved);
     const onShow = (e: PageTransitionEvent) => {
@@ -1027,9 +1038,9 @@ export default function VoiceToSongTool({
     });
     setPhase("working");
     setPct(8);
-    setChipNow(0);
-    setElapsed(0);
-    const tick = window.setInterval(() => setElapsed(Math.round((Date.now() - startedAt) / 1000)), 1000);
+    setChipNow(resume ? -1 : 0);
+    if (!resume) elapsedFromRef.current = startedAt;
+    updateElapsed();
     const songSeconds = resume?.songSeconds ?? Math.min(Math.round(voice.seconds), songLimit);
     try {
       // A resumable job skips creation entirely: poll the same job id — never a
@@ -1094,7 +1105,7 @@ export default function VoiceToSongTool({
         id = created;
       }
       stepRef.current = "backing";
-      setChipNow(1);
+      if (!resume) setChipNow(1);
       setJobId(id);
       jobIdRef.current = id;
       // Keep the job (its id and its song length) in the resumable ref: a mix
@@ -1102,7 +1113,7 @@ export default function VoiceToSongTool({
       // generating a second one and spending a second allowance unit.
       mixJobRef.current = { id, songSeconds };
       // The job is kept on this device, so a refresh or a bridge drop does not lose it.
-      saveJob({ id, startedAt: Date.now(), take, source: sourceRef.current });
+      saveJob({ id, startedAt: Date.now(), elapsedFrom: elapsedFromRef.current, take, source: sourceRef.current });
       setWait(null);
       setOfflineSince(null);
       setPct(14);
@@ -1183,10 +1194,8 @@ export default function VoiceToSongTool({
             : { kind: "error", title: strings.providerErrorTitle, body: strings.reason(why), actions: "retry" },
         );
       }
-    } finally {
-      window.clearInterval(tick);
     }
-  }, [voice, style, voiceChoice, planCode, songLimit, strings, connected, allowance, me, reading, demoLoading, fileError]);
+  }, [voice, style, voiceChoice, planCode, songLimit, strings, connected, allowance, me, reading, demoLoading, fileError, updateElapsed]);
 
   const onPrimary = () => { void run(); };
 
@@ -1375,19 +1384,20 @@ export default function VoiceToSongTool({
         ? strings.stageLineMixing
         : chipNow === 3 && voiceChoice !== "own"
           ? strings.stageLineConverting
-          : "";
+          : chipNow === -1 ? strings.primaryWorking : "";
 
+  const controlsDisabled = !mounted || reading || demoLoading || phase === "working";
   const primaryLabel =
-    reading ? strings.readingFile : phase === "working" ? strings.primaryWorking : voice ? strings.primaryReady : strings.primaryNotReady;
+    !mounted ? "Loading song maker…" : reading ? strings.readingFile : phase === "working" ? strings.primaryWorking : voice ? strings.primaryReady : strings.primaryNotReady;
 
   return (
-    <div className="tool-zone">
+    <div className="tool-zone" translate={mounted ? undefined : "no"}>
       <section
         className="tool-card"
         data-capability="voice-to-song"
         data-operation="tool-spec"
         data-state={phase}
-        aria-busy={phase === "working" ? true : undefined}
+        aria-busy={!mounted || phase === "working" ? true : undefined}
         data-tool-blocker={blocker ?? undefined}
         data-tool-implementation={blocker ? "unsupported" : undefined}
       >
@@ -1395,8 +1405,8 @@ export default function VoiceToSongTool({
           <div className="take-comparison">
             <audio ref={previewAudio} preload="none" onPause={() => setPreviewTrack("")} />
             <p>8-second preview · No credits used</p>
-            <button type="button" className="btn btn--secondary" onClick={() => void preview("original")}>{previewTrack === "original" ? "Pause" : "Play"} original</button>
-            <button type="button" className="btn btn--secondary" onClick={() => void preview("song")}>{previewTrack === "song" ? "Pause" : "Play"} song</button>
+            <button type="button" className="btn btn--secondary" disabled={!mounted} onClick={() => void preview("original")}>{previewTrack === "original" ? "Pause" : "Play"} original</button>
+            <button type="button" className="btn btn--secondary" disabled={!mounted} onClick={() => void preview("song")}>{previewTrack === "song" ? "Pause" : "Play"} song</button>
             {previewTrack === "unavailable" && <p role="status">Preview unavailable. You can still record or upload.</p>}
           </div>
         )}
@@ -1440,9 +1450,9 @@ export default function VoiceToSongTool({
                 type="button"
                 className={`record-btn${recording ? " is-recording" : ""}`}
                 onClick={recording ? stopRecording : startRecording}
-                disabled={reading || demoLoading || phase === "working"}
+                disabled={controlsDisabled}
               >
-                <span>{recording ? strings.recordStop : strings.recordStart}</span>
+                <span>{!mounted ? "Loading recorder…" : recording ? strings.recordStop : strings.recordStart}</span>
                 {recording ? (
                   <span className="record-timer">
                     <span>{strings.recordTimerLabel} </span><span translate="no">{fmtTime(recordSecs)}</span>
@@ -1451,7 +1461,7 @@ export default function VoiceToSongTool({
               </button>
               <label
                 className={`dropzone${dragOver ? " is-over" : ""}${reading ? " is-busy" : ""}${phase === "error" && !voice ? " is-missing" : ""}${fileError ? " has-error" : ""}`}
-                aria-busy={reading}
+                aria-busy={!mounted || reading}
                 onDragOver={(e) => {
                   e.preventDefault();
                   setDragOver(true);
@@ -1468,6 +1478,7 @@ export default function VoiceToSongTool({
                 <input
                   ref={fileRef}
                   type="file"
+                  disabled={!mounted}
                   className="vh-input"
                   accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm"
                   name="take" data-tool-input="take"
@@ -1483,7 +1494,7 @@ export default function VoiceToSongTool({
                 <span className="field-hint" role="status">
                   {reading ? strings.readingHint : strings.dropHint}
                 </span>
-                <span className="dz-choose">{strings.dropChoose}</span>
+                <span className="dz-choose">{mounted ? strings.dropChoose : "Loading…"}</span>
                 {fileError ? (
                   <span className="field-error" role="alert">
                     {fileError}
@@ -1551,9 +1562,9 @@ export default function VoiceToSongTool({
             className="btn btn--primary btn--big primary"
             data-tool-primary
             data-jtbd-action="generate-song"
-            data-tool-state={phase === "working" ? "working" : "ready"}
-            disabled={reading || demoLoading || phase === "working"}
-            aria-busy={reading || phase === "working" ? true : undefined}
+            data-tool-state={!mounted ? "loading" : phase === "working" ? "working" : "ready"}
+            disabled={controlsDisabled}
+            aria-busy={controlsDisabled || undefined}
             aria-disabled={reading || !voice || phase === "working" ? true : undefined}
             onClick={onPrimary}
           >
@@ -1782,7 +1793,7 @@ export default function VoiceToSongTool({
       </section>
       <div className="demo-block">
         <p className="demo-title">{strings.demoTitle}</p>
-        <button type="button" className="demo-btn" data-shipsite-example disabled={demoLoading || reading || phase === "working"} aria-busy={demoLoading} onClick={() => void loadDemo()}>
+        <button type="button" className="demo-btn" data-shipsite-example disabled={controlsDisabled} aria-busy={demoLoading} onClick={() => void loadDemo()}>
           {demoLoading ? strings.readingFile : strings.demoAction}
         </button>
         <p className="demo-note">{strings.demoNote}</p>
