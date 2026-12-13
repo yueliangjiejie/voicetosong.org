@@ -42,6 +42,14 @@ function Guide({ content }: { content: PageContent }) {
                   ? section.body.split(/\n{2,}/).map((para, i) => <p key={i}>{renderCopy(para)}</p>)
                   : null}
                 {section.id === "voice-catalogue" ? <VoiceCatalogue /> : null}
+                {section.id === "faq" && content.faq?.length ? (
+                  content.faq.map((item) => (
+                    <details key={item.question}>
+                      <summary>{item.question}</summary>
+                      <p>{renderCopy(item.answer)}</p>
+                    </details>
+                  ))
+                ) : null}
               </section>
             ))}
             <section className="guide-back" id="back-to-the-tool">
