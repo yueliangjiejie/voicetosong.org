@@ -272,3 +272,14 @@ main h3{font-size:clamp(19px,1.6vw,22px);line-height:1.25;letter-spacing:-.005em
 .tool-result .tool-message--offer .btn { white-space:normal; min-height:44px; height:auto; text-align:center }
 .tool-result .tool-message--offer .tool-note { margin:0; font-size:13px; color:#465770 }
 .tool-result .tool-message--offer:focus { outline:2px solid #2c58df }
+
+/* Constrain the song player before its waveform can widen the tool grid. */
+.tool-zone:has(> [data-capability="voice-to-song"]) { grid-template-columns:minmax(0,1fr) }
+.tool-card[data-capability="voice-to-song"] { min-width:0; max-width:100%; overflow-wrap:anywhere }
+.tool-card .tool-result, .tool-card .tool-message, .tool-card .tool-message__actions, .tool-card .tool-message__actions > * { min-width:0; max-width:100% }
+.tool-card .result-actions .btn { white-space:normal; max-width:100%; height:auto }
+@media(max-width:480px) {
+  .hero-tool .tool-zone { padding:8px }
+  .hero-tool .tool-card, .hero-tool .tool-result, .hero-tool .tool-message { padding:12px }
+  .tool-card .result-actions .btn { width:100% }
+}
