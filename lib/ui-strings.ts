@@ -242,7 +242,7 @@ const en: UiStrings = {
   downloadLocked: "Download MP3",
   downloadReady: "Download MP3",
   downloadPreparing: "Preparing download…",
-  shareAction: "Copy share link",
+  shareAction: "Copy free share link",
   shareCopied: "Share link copied",
   shareFailed: "Could not copy. Select the link and copy it.",
   resetAction: "Make another song",

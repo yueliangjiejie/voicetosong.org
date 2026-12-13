@@ -20,12 +20,20 @@ type Recover = {
 };
 
 export function RecoveryNotice() {
+  const [back, setBack] = useState(false);
+  useEffect(() => {
+    try {
+      const song = JSON.parse(sessionStorage.getItem("vts.checkout.song") || "null");
+      setBack(!!song?.id && Date.now() - song.at < 3600000 && location.pathname.startsWith("/pricing"));
+    } catch { /* private mode */ }
+  }, []);
   const [recover, setRecover] = useState<Recover | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
+        if (sessionStorage.getItem("vts.checkout.song") && location.pathname.startsWith("/pricing")) return;
         if (sessionStorage.getItem("vts-recovery-seen") === "1") return;
         const res = await fetch("/api/pay/recover", { headers: { Accept: "application/json" } });
         if (!res.ok) return;
@@ -42,11 +50,12 @@ export function RecoveryNotice() {
     };
   }, []);
 
+  if (back) return <a className="btn btn--secondary" href="/#take">Back to my song</a>;
   if (!recover) return null;
   return (
     <aside className="recovery-note" data-recovery-plan={recover.tier_id}>
       <p>{recover.message}</p>
-      <a href={recover.checkout_url} data-shipsite-checkout data-product={recover.tier_id}>
+      <a href={recover.checkout_url} data-shipsite-cta data-shipsite-moment="return" data-shipsite-offer={recover.tier_id} data-shipsite-variant="mp3" data-shipsite-checkout data-product={recover.tier_id}>
         Resume checkout
       </a>
     </aside>
