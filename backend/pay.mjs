@@ -276,8 +276,13 @@ export async function checkout(request, env, url) {
     const origin = env.NEXT_PUBLIC_SITE_URL
       ? new URL(env.NEXT_PUBLIC_SITE_URL).origin
       : new URL(request.url).origin;
+    // Expired and refunded subscriptions still have a Waffo entitlement row.
+    const firstMonth = !isTest && plan === "creator" && !await env.DB.prepare(
+      "SELECT 1 AS paid FROM entitlements WHERE provider = 'waffo' AND (sub = ? OR email = ?) LIMIT 1",
+    ).bind(session.user_sub, session.user_email ?? null).first();
     const result = await waffo.checkout.authenticated.create({
       productId,
+      promotionCode: firstMonth ? "FSAKQZSD" : undefined,
       currency: "USD",
       buyerIdentity: session.user_sub,
       buyerEmail: session.user_email ?? undefined,
@@ -285,8 +290,8 @@ export async function checkout(request, env, url) {
       withTrial: false,
       successUrl: `${origin}/api/pay/return`,
     });
-    // Map to the shape the code below already accepts.
-    data = { checkoutUrl: result?.checkoutUrl };
+    // The SDK also builds a URL when the provider omits the buyer token.
+    data = { checkoutUrl: result?.token ? result.checkoutUrl : undefined };
   } catch (err) {
     const provider_status = typeof err?.status === "number" ? err.status : undefined;
     await failCheckout(provider_status !== undefined ? "provider_error" : "provider_fetch_failed",
