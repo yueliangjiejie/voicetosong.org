@@ -18,6 +18,7 @@ import {
   periodWindow,
   putAudio,
   recordEvent,
+  updateFulfillmentUsage,
   signDownload,
   verifyDownload,
   sha256Hex,
@@ -94,6 +95,12 @@ export async function recordEntitlementUsage(env, userId, jobId, entitlementKey,
       job_id: jobId ?? null,
       plan,
     });
+    // The same fact lands on the fulfillment ledger: the sold promise this
+    // event names gains used_count + 1, a last_used_at stamp and a status
+    // past 'pending' (store.mjs's updateFulfillmentUsage). Rows never hit by
+    // an event keep 'pending' — the paid-but-never-used mark. Best-effort:
+    // bookkeeping never blocks the visitor's action.
+    await updateFulfillmentUsage(env, userId, row.provider_order_id ?? null, entitlementKey);
   } catch (err) {
     console.warn("entitlement_usage_event_failed", err?.message ?? err);
   }
