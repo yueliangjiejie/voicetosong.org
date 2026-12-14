@@ -68,6 +68,37 @@ async function recordGeneration(env, ok, jobId, reason) {
   return recordEvent(env, ok ? "generation_succeeded" : "generation_failed", "/", { job_id: jobId, ok, reason_class: ok ? "success" : reasonClass(reason), reason: ok ? null : reason });
 }
 
+// Post-purchase entitlement usage: one entitlement_usage event (the same
+// shipsite_events table the platform's reader windows by occurred_at) each
+// time a sold entitlement is actually consumed, so the fulfillment ledger can
+// reconcile every promise of an order as used or unused per user. Only a
+// currently valid paid plan emits — the free and anonymous lanes keep their
+// exact behavior and cost (no extra read, no write, no event). An entitlement
+// whose key never appears in these events is unused: the ledger row alone
+// decides. A failed lookup or write drops the usage fact quietly (recordEvent
+// already does): usage bookkeeping never blocks the visitor's action.
+export async function recordEntitlementUsage(env, userId, jobId, entitlementKey, action) {
+  if (!userId) return;
+  try {
+    const row = await env.DB.prepare("SELECT plan, valid_until, provider_order_id FROM entitlements WHERE sub = ?")
+      .bind(userId)
+      .first();
+    const plan = String(row?.plan ?? "");
+    // An expired period is the free plan (planFor's rule): it consumes nothing.
+    if ((plan !== "creator" && plan !== "studio") || (row?.valid_until && Date.parse(row.valid_until) <= Date.now())) return;
+    await recordEvent(env, "entitlement_usage", "/api/generate", {
+      user_id: userId,
+      order_id: row.provider_order_id ?? null,
+      entitlement_key: entitlementKey,
+      action,
+      job_id: jobId ?? null,
+      plan,
+    });
+  } catch (err) {
+    console.warn("entitlement_usage_event_failed", err?.message ?? err);
+  }
+}
+
 // One voice as the picker needs it: whether it can be used right now, and a
 // plain reason when it cannot.
 function voiceAvailability(v) {
@@ -535,6 +566,9 @@ async function mix(request, env, url, id, execCtx) {
     await recordGeneration(env, true, id, null);
     await recordHealth(env, { kind: "generation", ok: true, jobId: id, latencyMs: Date.now() - Date.parse(job.created_at), detail: "own voice mix" });
     await recordEvent(env, "task_complete", "/", { job_id: id, style: job.style, voice: "own" });
+    // The song a paid plan promised is delivered: one usage event against the
+    // sold songs_per_month entitlement (anon and free mixes emit none).
+    await recordEntitlementUsage(env, ctx.kind === "user" ? ctx.sub : null, id, "songs_per_month", "song_generated");
     return json({
       status: "done",
       stage: "done",
@@ -671,6 +705,16 @@ async function audio(request, env, url, id) {
     headers["Content-Length"] = String(range.length);
     return new Response(slice.body, { status: 206, headers });
   }
+  // A signed download served whole (a range play returns above) completes the
+  // export the paid plan promised. The link outlives the buyer's session, so
+  // the owner is the job's user when this browser carries none.
+  if (signedOk && dl) {
+    const ownerSub =
+      ctx.kind === "user" ? ctx.sub
+      : String(job.owner_key ?? "").startsWith("user:") ? String(job.owner_key).slice(5)
+      : null;
+    await recordEntitlementUsage(env, ownerSub, id, "downloads_per_month", "export");
+  }
   headers["Content-Length"] = String(obj.size);
   return new Response(obj.body, { status: 200, headers });
 }
@@ -737,6 +781,9 @@ async function download(request, env, url, id) {
   const exp = Math.floor(Date.now() / 1000) + 600;
   const sig = await signDownload(env, id, exp, true);
   await recordEvent(env, "export", "/", { job_id: id, plan: ctx.plan });
+  // The gated MP3 download is issued: one usage event against the sold
+  // downloads_per_month entitlement, carrying the buyer and the order id.
+  await recordEntitlementUsage(env, ctx.kind === "user" ? ctx.sub : null, id, "downloads_per_month", "mp3_downloaded");
   return json({
     url: `/api/generate/${id}/audio?stem=song&exp=${exp}&sig=${sig}&dl=1`,
     expires_at: new Date(exp * 1000).toISOString(),

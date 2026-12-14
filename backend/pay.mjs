@@ -4,7 +4,7 @@
 // launch" state and no provider products, prices or webhooks are created.
 import siteConfig from "../lib/site-config.json" with { type: "json" };
 import tiers from "./tiers.json" with { type: "json" };
-import { html, json, ownerContext, allowanceFor, sessionFor, recordEvent, parseCookies, randomToken, anonCookie, planFor } from "./store.mjs";
+import { html, json, ownerContext, allowanceFor, sessionFor, recordEvent, parseCookies, randomToken, anonCookie, planFor, recordFulfillment } from "./store.mjs";
 import { WAFFO_WEBHOOK_PUBLIC_KEYS } from "./waffo-webhook-keys.mjs";
 import productMap from "./product-map.json" with { type: "json" };
 // Official SDK. Checkout sessions are created through WaffoPancake, whose RSA
@@ -514,6 +514,18 @@ async function applyEventToEntitlements(env, info) {
     // The plan is paid: the abandonment reminder has done its job and is
     // cleared, so a returning buyer is never asked to recover a paid plan.
     await clearAbandoned(env, { sub: info.account || undefined, email: info.email || undefined });
+    // Fulfillment ledger: one row per sold promise (backend/tiers.json limits
+    // only) for this order, with the billing period's target date and a
+    // conservative cost estimate. A replayed event stops earlier in
+    // applyBillingEvent, and a second notification for the same order updates
+    // its rows instead of duplicating them.
+    await recordFulfillment(env, {
+      sub: info.account || info.email,
+      orderId: info.orderId || null,
+      tierId: info.tier || null,
+      plan: String(plan),
+      targetDate: validUntil,
+    });
     return { applied: true, plan: String(plan), valid_until: validUntil };
   }
   if (END_EVENTS.has(info.type)) {
