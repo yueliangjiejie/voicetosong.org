@@ -25,8 +25,8 @@
           "body": "Say which library voice you chose and what its licence label said. The built-in library voices each carry their own source and licence label, and a catalogue voice carries its provider's stated terms, so a label that reads wrong is worth reporting."
         },
         {
-          "title": "Billing and the paid plans",
-          "body": "Give the plan name (Creator or Studio, monthly or yearly) and the email address you signed in with. Do not send card numbers or passwords; billing runs through the checkout provider's own page."
+          "title": "Billing and refunds",
+          "body": "[Check refund times and status](/refund-policy/#refund-timing). To trace a refund, include the account email, plan, order ID, charge date, amount and currency. Add the refund date, status and reference if available. Never share card numbers, security codes, passwords or one-time codes."
         },
         {
           "title": "Privacy and deletions",
