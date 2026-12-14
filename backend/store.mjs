@@ -290,3 +290,30 @@ export async function fulfillmentRecords(env, { sub, orderId } = {}) {
     return [];
   }
 }
+
+// Ledger write-back for one post-purchase usage event (the write side of
+// api.mjs's recordEntitlementUsage): the sold promise the event names gains
+// used_count + 1 and a last_used_at stamp, and leaves 'pending' — 'in_use'
+// while part of the sold quantity is still unclaimed, 'fulfilled' once
+// used_count reaches the quantity the tier sold. Rows whose entitlement key
+// never appears in a usage event keep 'pending': that is the visible "paid
+// but never used" state. The order id is matched null-safe (IS), so a
+// renewal's usage updates only that period's rows. Best-effort like every
+// usage write: a failed update is logged and never blocks the visitor.
+export async function updateFulfillmentUsage(env, sub, orderId, entitlementKey) {
+  if (!sub || !entitlementKey) return false;
+  try {
+    const now = new Date().toISOString();
+    const res = await env.DB.prepare(
+      "UPDATE fulfillment_ledger SET used_count = used_count + 1, last_used_at = ?, updated_at = ?, " +
+        "status = CASE WHEN used_count + 1 >= quantity THEN 'fulfilled' ELSE 'in_use' END " +
+        "WHERE sub = ? AND entitlement_key = ? AND order_id IS ?",
+    )
+      .bind(now, now, sub, entitlementKey, orderId ?? null)
+      .run();
+    return Boolean(res.meta?.changes);
+  } catch (err) {
+    console.warn("fulfillment_usage_update_failed", err?.message ?? err);
+    return false;
+  }
+}
