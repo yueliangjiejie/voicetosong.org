@@ -75,6 +75,17 @@ footer button {
 .record-btn:hover{background:#DCE7FF;border-color:var(--mint)}
 .record-btn:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 .record-btn.is-recording{background:var(--accent);color:#FFFFFF;border-color:var(--accent)}
+.tool-card .take-guidance,.tool-primary-zone .stage-line{font-size:14px;line-height:1.5;color:var(--text);text-align:center;margin:0}
+.tool-card [data-quota-note]{margin-bottom:14px}
+.tool-card [data-quota-note] a{display:block}
+.tool-card [data-mic-state]{margin-top:-10px}
+.take-guidance .link-quiet{min-height:44px;padding-inline:14px}
+.take-guidance a,.take-guidance .link-quiet{color:var(--accent);text-decoration:underline}
+.take-guidance p,.tool-primary-zone .stage-line p{margin:0}
+.tool-primary-zone .stage-line p{color:var(--muted)}
+.tool-primary-zone .stage-line span:last-of-type{white-space:nowrap}
+.voice-ready__actions,.voice-ready__actions .icon-btn{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+.voice-ready__actions button{min-height:44px;padding-inline:8px}
 
 /* --- Share page --- */
 .share-page{max-width:var(--shell);padding-bottom:64px}

@@ -5,8 +5,8 @@ const bundle=build('import {createRoot,hydrateRoot} from "react-dom/client";if(r
 const prerender=build('import {renderToString} from "react-dom/server";root.innerHTML=renderToString(tool)')
 ;(async()=>{
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-background-networking','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
-try{await Promise.all(['race','reload','paid','error','reading','quota','mixrestore','autoMix','offline','return','share','translated','progress','retry','hydration','micRace'].map(async mode=>{
-const p=await browser.newPage({viewport:{width:390,height:640},locale:mode==='translated'?'fr-FR':'en-US',serviceWorkers:'block'})
+try{await Promise.all(['race','reload','paid','error','reading','quota','mixrestore','autoMix','offline','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
+const p=await browser.newPage({viewport:{width:390,height:640},locale:mode==='translated'?'fr-FR':mode==='micPT'?'pt-BR':'en-US',serviceWorkers:'block'})
 let releaseUpload
 const uploading=new Promise(resolve=>{releaseUpload=resolve})
 let starts=0,polls=0,mixes=0,err=[],id='1234567890abcdef12345678'
@@ -57,6 +57,7 @@ if(mode==='hydration'){
  if(!await controls.evaluateAll(nodes=>nodes.every(n=>!n.disabled&&!n.closest('[translate=no]'))))err.push('controls or translation blocked after hydration')
  await p.locator('.record-btn').click()
  await p.locator('.record-btn.is-recording').waitFor()
+ await p.waitForFunction(()=>window.__shipsiteEvents?.some(e=>e.name==='mic_granted'&&e.props.wait_ms>=0))
  if(!await p.locator('input[type=file]').first().isDisabled()||!await p.locator('[data-tool-primary]').isDisabled())err.push('conflicting controls during recording')
  return
 }
@@ -65,6 +66,39 @@ if(mode==='reload')await p.evaluate(id=>localStorage.setItem('voicetosong.job',J
 if(mode==='reading')await p.evaluate(()=>{const org=File.prototype.arrayBuffer;File.prototype.arrayBuffer=async function(){await new Promise(ok=>setTimeout(ok,900));return org.call(this)}})
 await p.addScriptTag({content:bundle})
 const btn=p.locator('[data-tool-primary]'),events=()=>p.evaluate(()=>window.__shipsiteEvents?.map(e=>e.name)||[])
+if(mode==='micErrors'||mode==='micPT'){
+ const mic=p.locator('.record-btn')
+ for(const [name,reason] of [['NotAllowedError','denied'],['NotFoundError','missing'],['NotReadableError','busy']]){
+  await p.evaluate(n=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('private device',n)}},name)
+  await mic.click()
+  await p.locator('.tool-row [data-mic-state="'+reason+'"]').waitFor({timeout:1600})
+  if(await p.locator('.is-missing,.has-error').count()||await p.locator('input[name=take]').isDisabled())err.push('false upload error')
+ }
+ if(mode==='micPT'&&(!/Grave sua voz/.test(await mic.innerText())||!/microfone/.test(await p.locator('[data-mic-state]').innerText())))err.push('Portuguese missing')
+ if(!(await events()).includes('mic_denied')||await p.evaluate(()=>JSON.stringify(window.__shipsiteEvents).includes('private device')))err.push('permission events')
+ return
+}
+if(mode==='micCancel'){
+ await p.evaluate(()=>{window.grants=[];navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>window.grants.push(()=>resolve({getTracks:()=>[{stop(){window.released=true}}]})))})
+ const mic=p.locator('.record-btn')
+ await mic.evaluate(b=>{b.click();b.click()})
+ await p.getByRole('button',{name:'Cancel'}).waitFor({timeout:1800})
+ if(await p.locator('[data-mic-state=waiting]').count())err.push('hint appeared early')
+ await p.locator('[data-mic-state=waiting]').waitFor({timeout:4300})
+ if(await p.evaluate(()=>window.grants.length)!==1||!(await events()).includes('mic_waiting'))err.push('duplicate request or missing wait')
+ await p.getByRole('button',{name:'Cancel'}).click()
+ await mic.click()
+ await p.evaluate(()=>window.grants[0]())
+ await p.waitForFunction(()=>window.released)
+ if(!await mic.isDisabled()||!(await events()).includes('mic_cancelled'))err.push('late permission reset new request')
+ await p.getByRole('button',{name:'Cancel'}).click()
+ if(!await mic.isEnabled()||(await events()).includes('mic_granted'))err.push('cancel did not clear')
+ return
+}
+if(mode==='quota'){
+ await p.locator('[data-quota-note] a[href*="auth/google"]').waitFor({timeout:1800})
+ if((await events()).includes('sign_in_prompt'))err.push('preemptive login event')
+}
 if(mode==='micRace'){
  await p.evaluate(()=>{
   navigator.mediaDevices.getUserMedia=async()=>new Promise(resolve=>window.grant=()=>resolve({getTracks:()=>[{stop(){window.released=true}}]}))
@@ -73,6 +107,7 @@ if(mode==='micRace'){
  await p.waitForFunction(()=>!!window.grant)
  await p.locator('input[type=file]').first().setInputFiles('public/sounds/sample-voice-8s.wav')
  await p.locator('.dropzone--swap').waitFor()
+ if(!(await events()).includes('mic_cancelled'))err.push('upload did not cancel prompt')
  await p.evaluate(()=>window.grant())
  await p.waitForFunction(()=>window.released)
  if(!await p.locator('.dropzone--swap').count())err.push('late microphone permission replaced upload')
@@ -118,6 +153,7 @@ if(!['reload','return','translated'].includes(mode)){
   await p.waitForFunction(()=>/0:0[2-9]/.test(document.querySelector('.stage-line')?.textContent||''))
   const before=await seconds()
   if(mode==='progress'){
+   if(!/minute/.test(await p.locator('.tool-primary-zone').innerText()))err.push('no estimate near button')
    if(await p.getByText('Voice uploaded',{exact:true}).count())err.push('reported success before upload response')
    releaseUpload()
    await p.waitForFunction(()=>!!localStorage.getItem('voicetosong.job'))
