@@ -8,7 +8,7 @@ import "./gift.css";
 
 export const metadata = {
   title: "Personalized Music Gift | Voicetosong",
-  description: "Turn your song into a personal gift with photos and a note. Preview your gift for free.",
+  description: "Turn a memory into lyrics, hear an AI singer or record your own voice, then send a music gift with photos and a note.",
   alternates: { canonical: "https://voicetosong.org/music-gift/" },
   robots: { index: !isPreviewDeployment(), follow: true },
 };

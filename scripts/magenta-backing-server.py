@@ -1,4 +1,4 @@
-"""Local authenticated ACE-Step backing service. Binds to loopback only."""
+"""Local authenticated ACE-Step backing and gift vocal service. Binds to loopback only."""
 
 import base64
 import hmac
@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+import time
 import tempfile
 import threading
 import wave
@@ -23,6 +24,93 @@ STYLES = {
 JOBS = {}
 LOCK = threading.Lock()
 SLOT = threading.Semaphore(1)
+
+
+GIFT_STYLES = {
+    "warm": "rhythmic acoustic guitar strumming, warm pop drums and piano",
+    "quiet": "gentle piano ballad with warm strings",
+    "bright": "bright guitar pop with handclaps and lively drums",
+    "retro": "vintage soul with electric piano and mellow bass",
+}
+GIFTS = {}
+GIFT_STARTS = {}
+
+
+def sing(job_id, style, lyrics, version):
+    try:
+        language = "zh" if re.search(r"[一-鿿]", lyrics) else "en"
+        voice = "Mandarin" if language == "zh" else "English"
+        lines = [line.strip() for line in lyrics.splitlines() if line.strip()]
+        split = lyrics.strip().split("\n\n", 1)
+        if len(split) == 1 and len(lines) > 2:
+            middle = (len(lines) + 1) // 2
+            split = ["\n".join(lines[:middle]), "\n".join(lines[middle:])]
+        text = "[Verse]\n" + "\n\n[Chorus]\n".join(split)
+        spec = {
+            "task_type": "text2music", "lyrics": text, "vocal_language": language,
+            "caption": f"{voice} pop, clear female lead vocalist, catchy melody, {GIFT_STYLES[style]}, upbeat, vocals throughout, intimate clean mix",
+            "duration": 48 if len(lines)<=8 else 60, "seed": 222 if not version else 251,
+            "inference_steps": 8, "bpm": 106,
+        }
+        with SLOT, tempfile.TemporaryDirectory(prefix="gift-song-") as temp:
+            root = Path(temp)
+            request = root / "request.json"
+            request.write_text(json.dumps(spec,ensure_ascii=False))
+            subprocess.run([os.environ["ACE_SYNTH_BIN"], "--models", os.environ["ACE_MODELS"],
+                            "--request", str(request)], check=True, timeout=240,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            # Shorten dead air at the end only. Preserve pauses inside the song.
+            data = subprocess.run([FFMPEG, "-v", "error", "-i", str(root / "request0.mp3"),
+                                   "-af", "areverse,silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.25,areverse",
+                                   "-b:a", "160k", "-f", "mp3", "-"], check=True, timeout=30, stdout=subprocess.PIPE).stdout
+            if not 100000 < len(data) < 10000000:
+                raise ValueError()
+        result = ("done",data)
+    except Exception as error:
+        print("Gift vocal render failed:", type(error).__name__, flush=True)
+        result = ("error",None)
+    with LOCK:
+        GIFTS[job_id] = (*result,time.monotonic())
+    def expire():
+        with LOCK:
+            if job_id in GIFTS and time.monotonic()-GIFTS[job_id][2]>=900:
+                del GIFTS[job_id]
+    threading.Timer(900, expire).start()
+
+
+def gift_request(handler, request):
+    if not isinstance(request, dict):
+        return handler.send_error(400)
+    job, style, lyrics, version, bucket = (request.get(k) for k in ("id","style","lyrics","version","bucket"))
+    if (not isinstance(job,str) or not re.fullmatch("[0-9a-f]{32}",job)
+            or not isinstance(style,str) or style not in GIFT_STYLES or version not in (0,1)
+            or not isinstance(lyrics,str) or not 0 < len(lyrics.strip()) <= 480 or "[" in lyrics or "]" in lyrics
+            or not isinstance(bucket,str) or not re.fullmatch("[0-9a-f]{64}",bucket)):
+        return handler.send_error(400)
+    now = time.monotonic()
+    with LOCK:
+        for key, (state, _, created) in list(GIFTS.items()):
+            if state != "pending" and now-created > 900:
+                del GIFTS[key]
+        for key, starts in list(GIFT_STARTS.items()):
+            if now-starts[-1] > 3600:
+                del GIFT_STARTS[key]
+        if job not in GIFTS:
+            starts = [t for t in GIFT_STARTS.get(bucket,[]) if now-t<3600]
+            if len(starts)>=6 or len(GIFTS)>=20 or sum(v[0]=="pending" for v in GIFTS.values())>=2:
+                return handler.send_error(429)
+            GIFT_STARTS[bucket] = starts + [now]
+            GIFTS[job] = ("pending",None,now)
+            threading.Thread(target=sing,args=(job,style,lyrics,version),daemon=True).start()
+        state,data,_ = GIFTS[job]
+    handler.send_response({"pending":202,"error":503,"done":200}[state])
+    handler.send_header("Cache-Control","no-store")
+    if data:
+        handler.send_header("Content-Type","audio/mpeg")
+        handler.send_header("Content-Length",str(len(data)))
+    handler.end_headers()
+    if data:
+        handler.wfile.write(data)
 
 
 def produce(job_id, style, seconds, source):
@@ -54,11 +142,15 @@ def produce(job_id, style, seconds, source):
 
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
-        if self.path != "/v1/backing" or not hmac.compare_digest(self.headers.get("Authorization", ""), f"Bearer {TOKEN}"):
+        if self.path not in ("/v1/backing","/v1/gift-song") or not hmac.compare_digest(self.headers.get("Authorization", ""), f"Bearer {TOKEN}"):
             self.send_error(404)
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
+            if self.path == "/v1/gift-song":
+                if not 0 < length <= 8192:
+                    return self.send_error(413)
+                return gift_request(self,json.loads(self.rfile.read(length)))
             if not 0 < length <= 28_500_000:
                 self.send_error(413)
                 return
@@ -117,4 +209,4 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     if len(TOKEN) < 32:
         raise SystemExit("MAGENTA_BRIDGE_TOKEN must contain at least 32 characters")
-    ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
+    ThreadingHTTPServer(("127.0.0.1", int(os.environ.get("ACE_PORT", "8765"))), Handler).serve_forever()

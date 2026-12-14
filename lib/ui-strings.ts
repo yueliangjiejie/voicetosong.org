@@ -298,7 +298,7 @@ const en: UiStrings = {
   notConnectedBody:
     "Your recording is still in this tab. Keep it open and try again in a few minutes. No credit was used.",
   engineLine:
-    "Mixed on this site's own ACE-Step 1.5 Turbo engine, self-hosted; an audio safety review with Google Gemini can hold a song back.",
+    "Our self-hosted ACE-Step 1.5 Turbo engine makes the backing. Listen to your mix before sharing.",
   quotaAnonTitle: "You’ve used today’s free song.",
   quotaAnonBody: (n: number) => `You've used your ${n} free song for today. It comes back at midnight UTC.`,
   quotaUserTitle: "Monthly songs used up",

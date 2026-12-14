@@ -11,11 +11,16 @@ export function openLetter(root, data, preview = false) {
       <small><span class="credit"></span>Made with <a href="https://voicetosong.org/" target="_blank" rel="noopener noreferrer">Voicetosong</a></small>
     </div></article>`;
   const get = selector => root.querySelector(selector);
-  get(".credit").textContent = data.builtIn ? "AI vocals · " : "";
-  get("h1").textContent = "For " + data.to;
+  const zh=data.sung&&/[一-鿿]/.test(data.lines.join(""));
+  if(zh){
+    get(".letter").lang="zh-CN";
+    get(".unseal").textContent="打开这首歌　▶";
+  }
+  get(".credit").textContent = data.builtIn || data.sung ? "AI vocals · " : "";
+  get("h1").textContent = (zh?"写给":"For ") + data.to;
   get(".message").textContent = data.note;
-  get(".sender").textContent = "With love, " + data.from;
-  get(".words-title").textContent=data.builtIn?"Song lyrics":"A verse for you";
+  get(".sender").textContent = (zh?"来自":"With love, ") + data.from;
+  get(".words-title").textContent=zh?"歌词":data.builtIn||data.sung?"Song lyrics":"A verse for you";
   if(data.dedication?.length){
     get(".dedication").hidden=false;
     get(".dedication").open=true;
@@ -65,7 +70,10 @@ export function openLetter(root, data, preview = false) {
   audio.ontimeupdate=()=>{
     if(preview && audio.currentTime>=15){audio.pause();audio.currentTime=0;}
     if(pictures.length>1 && Number.isFinite(audio.duration) && audio.duration>0){
-      const frame=Math.min(pictures.length-1,Math.floor(audio.currentTime/audio.duration*pictures.length));
+      const fraction=data.sung&&data.times.length>=pictures.length
+        ? Math.max(0,data.times.filter(t=>t<=audio.currentTime).length-1)/data.times.length
+        : audio.currentTime/audio.duration;
+      const frame=Math.min(pictures.length-1,Math.floor(fraction*pictures.length));
       if(frame!==lastPhoto){show(frame);lastPhoto=frame;}
     }
     sync();

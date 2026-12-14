@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 456 348">
+<defs><pattern id="rain" width="57" height="65" patternUnits="userSpaceOnUse"><path d="M16 4l-5 13M46 37l-6 16" stroke="#5f968d" stroke-width="2" stroke-linecap="round" opacity=".55"/></pattern><g id="bird"><path d="M-30 7Q-23-14-19-21C-7-38 17-36 22-10Q24 6 43 14Q15 36-12 29Q-33 22-30 7" fill="currentColor"/><path d="M-31-6l-11 7 13 3" fill="#b75b36"/><circle cx="-12" cy="-12" r="3" fill="#183a35"/><path d="M-5 30v10m-6 0h6m18-11v11h-6" stroke="#27473e" fill="none" stroke-width="3"/><path d="M-2 6q10 18 29 8" stroke="#fff7da" fill="none" stroke-width="4" stroke-linecap="round"/></g></defs>
+<rect x="3" y="3" width="450" height="342" rx="2" fill="#fffef7" stroke="#e2ddcc"/><rect x="17" y="17" width="422" height="279" fill="#dceae0"/><path d="M17 17H439V296H365L337 158 124 149 91 296H17Z" fill="url(#rain)"/>
+<ellipse cx="224" cy="263" rx="141" ry="12" fill="#adcec3"/><path d="M217 55V225q0 22 21 18t14-22" fill="none" stroke="#854833" stroke-width="7" stroke-linecap="round"/>
+<path d="M69 169Q103 61 217 65Q333 64 382 160Q330 134 293 166Q217 125 141 168Q117 143 69 169" fill="#edb43e"/>
+<path d="M141 168Q168 70 217 65Q281 94 293 166Q217 125 141 168" fill="#ffcf61"/>
+<path d="M293 166Q303 128 281 89Q361 97 398 172Q348 136 293 166" fill="#f8c655" stroke="#a66c35" stroke-width="1.5" stroke-dasharray="6 5"/>
+<path d="M270 101l38-8 6 18-40 7z" fill="#fff3c3" opacity=".8"/><use href="#bird" transform="translate(263 207) scale(1.34)" color="#528476"/><use href="#bird" transform="translate(179 226) scale(-.91 .91)" color="#d68051"/>
+<path fill="#b75639" d="M218 183c-16-10-10-22 0-14 9-9 16 3 0 14"/><text x="228" y="327" font-size="18" fill="#476c5b" text-anchor="middle" font-family="Georgia,serif" font-style="italic">A little closer, Mom.</text></svg>

@@ -1,3 +1,4 @@
+import { canSing, giftSong } from "./gift-song.mjs";
 import { Buffer } from "node:buffer";
 import { WaffoPancake } from "@waffo/pancake-ts";
 import { anonCookie, parseCookies, sha256Hex, json, randomToken, sessionFor, getAudio, recordEvent } from "./store.mjs";
@@ -68,9 +69,15 @@ async function saveDraft(request, env, session, id, ownsSong, sharing = false) {
   const personal = lyrics.split("\n").map(s=>s.trim()).filter(Boolean);
   const builtIn=!!track && !track.instrumental;
   const lines = builtIn ? track.lines : personal;
-  const times = builtIn ? track.times : lines.map((_,i)=>length*i/lines.length);
+  let times = builtIn ? track.times : lines.map((_,i)=>length*i/lines.length);
   const dedication=builtIn && verse ? personal : undefined;
-  const details = JSON.stringify({to,from,note,lines,times,verse,builtIn,dedication,asset:sharing && track ? track.file : undefined});
+  const sung=source==="upload" && form.get("sung")==="1";
+  if(sung&&form.has("times")){
+    try{times=JSON.parse(form.get("times"));}catch{return invalid();}
+    if(!Array.isArray(times)||times.length!==lines.length||times.length>12||
+      !times.every((t,i)=>Number.isFinite(t)&&t>=0&&t<length&&(!i||t>times[i-1])))return invalid();
+  }
+  const details = JSON.stringify({to,from,note,lines,times,verse,builtIn,sung,dedication,asset:sharing && track ? track.file : undefined});
   const token=sharing?randomToken(24):null;
   const writes = [env.DB.prepare("INSERT INTO music_gifts(id,owner,product,details,created,expires,state,token) VALUES(?,?,?,?,?,?,?,?)")
     .bind(id,session.user_sub,product,details,now,now+DAY,sharing?"shared":"pending",token)];
@@ -128,10 +135,11 @@ export async function gifts(request,env,url,enabled,ownsSong) {
       if(tables.n!==2)return json({enabled:false,sharing:false,offline,price,orders,signedIn:!!session});
       if(owner)orders=(await env.DB.prepare("SELECT id, created, state, json_extract(details,'$.to') AS recipient FROM music_gifts WHERE (owner=? OR (state='shared' AND owner=?)) AND expires>? ORDER BY created DESC LIMIT 30").bind(owner,guestOwner,Date.now()).all()).results;
     }
-    return json({enabled,sharing,price,signedIn:!!session,orders,offline});
+    return json({enabled,sharing,local:env.SHIPSITE_ENVIRONMENT==="local",singing:canSing(env),price,signedIn:!!session,orders,offline});
   }
   if (request.method!=="POST" || request.headers.get("Origin")!==url.origin) return missing();
   const id = request.headers.get("X-Gift-Id") || "";
+  if (action==="sing") return giftSong(request,env,id);
   if (action==="open") {
     if (!/^[a-f0-9]{48}$/.test(id)) return missing();
     const row = await env.DB.prepare("SELECT id,details,expires FROM music_gifts WHERE token=? AND state IN ('paid','shared') AND expires>?").bind(id,Date.now()).first();

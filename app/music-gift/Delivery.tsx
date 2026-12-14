@@ -6,7 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { dataURL, saveGift, type Letter } from "./files";
 import { openLetter } from "./letter";
 
-export type Offer = {enabled:boolean;sharing:boolean;price:string;signedIn:boolean;offline:boolean;orders:{id:string;created:number;state:string;recipient:string}[]};
+export type Offer = {local?:boolean;singing?:boolean;enabled:boolean;sharing:boolean;price:string;signedIn:boolean;offline:boolean;orders:{id:string;created:number;state:string;recipient:string}[]};
 type Assets = {css:string;js:string;cover:string};
 export const songUrl = (id:string)=>"/api/generate/"+id+"/audio";
 
@@ -123,6 +123,7 @@ async function packageLetter(letter:Letter,source:string){
   const form=new FormData();
   for(const key of ["to","from","note"] as const)form.set(key,letter[key]);
   form.set("source",source);
+  if(letter.sung){form.set("sung","1");form.set("times",JSON.stringify(letter.times));}
   if(letter.verse)form.set("verse","1");
   form.set("lyrics",(letter.dedication??letter.lines).join("\n"));
   if(source==="upload")form.set("song",await (await fetch(letter.song)).blob(),"song.mp3");
@@ -130,7 +131,7 @@ async function packageLetter(letter:Letter,source:string){
   return form;
 }
 
-export function ShareCard({letter,source,css,js}:{letter:Letter;source:string;css:string;js:string}){
+export function ShareCard({letter,source,css,js,local}:{local?:boolean;letter:Letter;source:string;css:string;js:string}){
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [shared,setShared]=useState<{token:string;expires:number}>();
@@ -153,12 +154,12 @@ export function ShareCard({letter,source,css,js}:{letter:Letter;source:string;cs
     finally{setBusy(false);}
   }
   const link=shared?location.origin+"/music-gift/#open="+shared.token:undefined;
-  const until=shared?expiry(shared.expires):"";
+  const until=shared?(local?"the studio closes (on this Mac only), or up to 24 hours":expiry(shared.expires)):"";
   return <>
     {shared&&link?<LinkPanel link={link} until={until} id={id.current} short onRevoke={()=>{id.current="";setShared(undefined);setError("Link and QR code turned off.");}}/>:
       <section className="mg-offer">
         <div><h2>Send it to {letter.to}</h2>
-          <p>Create a link to upload this song, verse, note and any photos. Anyone with the link can open and forward the gift for 24 hours.</p>
+          <p>{local?"Local preview only. This link works on this Mac while the studio is running. Choose Download gift to send the full offline card.":"Create a link to upload this song, verse, note and any photos. Anyone with the link can open and forward the gift for 24 hours."}</p>
           <small>No sign-in needed. Keep this browser to manage your link in My gifts.</small>
           {error&&<p role="status">{error}</p>}
         </div>

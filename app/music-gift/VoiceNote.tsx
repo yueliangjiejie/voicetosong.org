@@ -4,12 +4,23 @@ import { useEffect, useRef, useState } from "react";
 import { encodeMp3 } from "@/lib/encode-mp3";
 import { dataURL } from "./files";
 
-async function blend(voice: Blob, track: string) {
+async function blend(voice: Blob, track: string, ending:boolean) {
   const res=await fetch(track,{signal:AbortSignal.timeout(20000)});
   if(!res.ok)throw Error();
-  const context=new OfflineAudioContext(2,44100*24,44100);
-  const [vocals,music]=await Promise.all([voice.arrayBuffer(),res.arrayBuffer()].map(async data=>context.decodeAudioData(await data)));
+  const decoder=new OfflineAudioContext(2,1,44100);
+  const [vocals,music]=await Promise.all([voice.arrayBuffer(),res.arrayBuffer()].map(async data=>decoder.decodeAudioData(await data)));
   if(vocals.duration<1)throw Error("short");
+  const context=new OfflineAudioContext(2,ending?music.length+vocals.length+22050:44100*24,44100);
+  if(ending){
+    const song=context.createBufferSource(),message=context.createBufferSource();
+    song.buffer=music;
+    message.buffer=vocals;
+    song.connect(context.destination);
+    message.connect(context.destination);
+    song.start();
+    message.start(music.duration+.15);
+    return dataURL(await encodeMp3(await context.startRendering(),()=>{}));
+  }
   const bus=context.createDynamicsCompressor();
   bus.connect(context.destination);
   const backing=context.createBufferSource(), take=context.createBufferSource();
@@ -28,7 +39,7 @@ async function blend(voice: Blob, track: string) {
   return dataURL(await encodeMp3(mixed,()=>{}));
 }
 
-export default function VoiceNote({track,onReady,onBusy}:{track:string;onReady:(url:string)=>void;onBusy:(busy:boolean)=>void}){
+export default function VoiceNote({track,onReady,onBusy,ending=false}:{track:string;ending?:boolean;onReady:(url:string)=>void;onBusy:(busy:boolean)=>void}){
   const [mode,setMode]=useState<"idle"|"asking"|"recording"|"mixing">("idle");
   const [seconds,setSeconds]=useState(0);
   const [error,setError]=useState("");
@@ -62,10 +73,10 @@ export default function VoiceNote({track,onReady,onBusy}:{track:string;onReady:(
         if(ticket!==current.current)return;
         release();setMode("mixing");
         try{
-          const url=await blend(new Blob(parts,{type:recorder.mimeType}),track);
+          const url=await blend(new Blob(parts,{type:recorder.mimeType}),track,ending);
           if(ticket===current.current)onReady(url);
         }catch(e){
-          if(ticket===current.current)setError(e instanceof Error && e.message==="short"?"Try at least a second of speech.":"We couldn’t mix that take. Record again or keep the music on its own.");
+          if(ticket===current.current)setError(e instanceof Error && e.message==="short"?"Try at least a second of speech.":"We couldn’t mix that take. Record again or keep the song as it is.");
         }finally{if(ticket===current.current)reset();}
       };
       recorder.start();setSeconds(0);setMode("recording");
@@ -77,7 +88,7 @@ export default function VoiceNote({track,onReady,onBusy}:{track:string;onReady:(
       },200);
     }catch{
       stream?.getTracks().forEach(t=>t.stop());
-      if(ticket===current.current){setError("Allow microphone access in this browser, or keep the instrumental.");reset();}
+      if(ticket===current.current){setError("Allow microphone access in this browser, or keep the song as it is.");reset();}
     }
   }
   return <div>
@@ -85,7 +96,7 @@ export default function VoiceNote({track,onReady,onBusy}:{track:string;onReady:(
       if(mode==="asking")reset();
       else if(mode==="recording"){if(mic.current?.state==="recording")mic.current.stop();}
       else void start();
-    }}>{mode==="asking"?"Waiting for the mic · Cancel":mode==="recording"?"Stop recording · "+seconds+" / 23 s":mode==="mixing"?"Mixing your voice…":"Record a dedication · up to 23 s"}</button>
+    }}>{mode==="asking"?"Waiting for the mic · Cancel":mode==="recording"?"Stop recording · "+seconds+" / 23 s":mode==="mixing"?"Mixing your voice…":ending?"Add a spoken ending · up to 23 s":"Record a dedication · up to 23 s"}</button>
     {error&&<p role="alert">{error}</p>}
   </div>;
 }

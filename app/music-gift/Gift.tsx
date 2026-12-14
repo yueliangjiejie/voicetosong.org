@@ -5,6 +5,9 @@ import { Buy, Delivery, Exports, ShareCard, songUrl, type Offer } from "./Delive
 import { tracks } from "./tracks.mjs";
 import { openLetter } from "./letter";
 import { dataURL, photo, type Letter } from "./files";
+import { draftSong, occasions } from "./story.mjs";
+import { emptyStory, StoryPrompts } from "./StoryPrompts";
+import { Singer, type Take } from "./Singer";
 import VoiceNote from "./VoiceNote";
 import "./letter.css";
 
@@ -17,18 +20,7 @@ const prompts=[
   "Our five-minute calls always lasted an hour.",
   "We took the long way home to watch the sun go down.",
 ];
-const opening=["I still go back to that day","I keep this memory of you","Every time I see a star","Of all the moments I could keep","In the story of our friendship","One little moment stays with me"];
-const refrain=["I’d keep that moment close to me","Let the quiet say it too","Let’s sing it out again","I’d play those days on repeat"];
 const stages=["Who","Story","Music","Keepsake"];
-
-function lines(text:string) {
-  return text.trim().split(/\s+/).reduce<string[]>((list,word)=>{
-    const last=list.length-1;
-    if(last<0||list[last].length+word.length>=36)list.push(word);
-    else list[last]+=" "+word;
-    return list;
-  },[]);
-}
 
 export default function Gift({css,js,cover}:{css:string;js:string;cover:string}) {
   const [step,setStep]=useState(0);
@@ -37,7 +29,18 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
   const [from,setFrom]=useState("");
   const [memory,setMemory]=useState("");
   const [note,setNote]=useState("");
-  const [index,setIndex]=useState(1);
+  const [index,setIndex]=useState(2);
+  const [occasion,setOccasion]=useState(occasions[0]);
+  const [story,setStory]=useState(emptyStory);
+  const [guided,setGuided]=useState(true);
+  const [alternate,setAlternate]=useState(false);
+  const [preferAI,setPreferAI]=useState(true);
+  const [take,setTake]=useState<Take>();
+  const [previous,setPrevious]=useState<Take>();
+  const [timing,setTiming]=useState<{take:Take;times:number[]}>();
+  const [singing,setSinging]=useState(false);
+  const [ending,setEnding]=useState<{take:Take;url:string}>();
+  const [editedDraft,setEditedDraft]=useState("");
   const [mood,setMood]=useState(0);
   const [photos,setPhotos]=useState<string[]>([]);
   const [own,setOwn]=useState("");
@@ -56,12 +59,36 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
   const [signedIn,setSignedIn]=useState(false);
   const [job,setJob]=useState("");
   const track=tracks[index];
-  const custom=!!(own||job||recorded);
+
   const background=index>=2&&!own&&!job;
   const recipient=to.trim()||"someone special";
-  const draft=[recipient+",",opening[person],...lines(memory),refrain[mood],...lines(note)].join("\n");
+  const draft=draftSong({to:recipient,memory,note,occasion,idea:guided?story.idea:"",
+    events:guided?story.active.map(i=>story.answers[i]):[]},alternate);
   const lyrics=edits??draft;
-  const source=job||(own||recorded?"upload":track.file);
+  const style="mood" in track?track.mood:"warm";
+  const ai=!!offer?.singing && preferAI && background;
+  const accepted=ai&&take?.lyrics===lyrics&&take.style===style?take:undefined;
+  const finalTake=ending&&ending.take===accepted?ending.url:accepted?.url;
+  const songLines=lyrics.split("\n").map(s=>s.trim()).filter(Boolean);
+  const marks=timing&&timing.take===accepted?timing.times:[];
+  const other=previous&&accepted&&previous.style===style&&previous.lyrics===lyrics?previous:undefined;
+  function chooseTake(t:Take){
+    stop();setPrevious(accepted);setTake(t);
+  }
+  const personal=finalTake||recorded||own;
+  const custom=!!(personal||job);
+  const source=job||(personal?"upload":track.file);
+  const stale=edits!==null&&editedDraft!==draft;
+  const locked=singing||recording;
+  const editor=<>
+    <label>{ai?"Lyrics to sing":!custom&&index<2?"Personal note":"Your verse"} for {recipient}<textarea required disabled={locked} rows={7} maxLength={1200} placeholder="One line per row" value={lyrics} onChange={e=>{stop();setEdits(e.target.value);setEditedDraft(draft);}}/></label>
+    {stale&&<small role="status">Your answers changed. Your handwritten version is still here.</small>}
+    <div className="mg-guide">
+      {edits!==null?<button type="button" className="mg-link" disabled={locked} onClick={()=>{stop();setEdits(null);}}>Restore verse from my latest answers</button>:
+        <button type="button" className="mg-link" disabled={locked} onClick={()=>{stop();setAlternate(!alternate);}}>{alternate?"Start with the memory":"Open with my refrain"}</button>}
+      {stale&&<button type="button" className="mg-link" disabled={locked} onClick={()=>setEditedDraft(draft)}>Keep my edits</button>}
+    </div>
+  </>;
 
   useEffect(()=>{
     function route(){
@@ -76,7 +103,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
       if(location.hash==="#signed-in")return;
       const song=location.hash.match(/^#song=([a-f0-9]{24})$/);
       if(song)setJob(song[1]);
-      if(location.hash==="#child"){setPerson(2);setIndex(0);setMood(2);}
+      if(location.hash==="#child"){setPerson(2);setIndex(4);setMood(2);}
       if(location.hash==="#mother")setPerson(0);
       refreshOffer();
     }
@@ -145,22 +172,23 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
 
   async function preview(){
     if(busy||recording)return;
+    if(ai&&!accepted){setError("Generate the current lyrics first.");return;}
     if(!lyrics.trim()){setError("Write a verse or restore the suggested one.");return;}
     stop();setBusy("Wrapping your song…");
     try{
-      let song=job?songUrl(job):own||recorded;
+      let song=job?songUrl(job):personal;
       if(!song){
         const response=await fetch(offer?.enabled?track.clip:track.file,{signal:AbortSignal.timeout(20000)});
         if(!response.ok||!response.headers.get("content-type")?.startsWith("audio/"))throw Error();
         song=await dataURL(await response.blob());
       }
-      const words=lyrics.split("\n").map(s=>s.trim()).filter(Boolean);
+      const words=songLines;
       const duration=custom?audio.current?.duration:track.seconds;
       if(!duration||!Number.isFinite(duration))throw Error();
       const builtIn=!custom&&index<2;
-      setLetter({to:to.trim(),from:from.trim(),note:note.trim(),song,cover,photos,builtIn,verse:true,
+      setLetter({to:to.trim(),from:from.trim(),note:note.trim(),sung:!!accepted,song,cover,photos,builtIn,verse:true,
         dedication:builtIn?words:undefined,lines:builtIn?track.lines:words,
-        times:builtIn?track.times:words.map((_,i)=>duration*i/words.length)});
+        times:builtIn?track.times:accepted&&marks.length===words.length?marks:words.map((_,i)=>duration*i/words.length)});
       requestAnimationFrame(()=>window.scrollTo({top:0,behavior:"instant"}));
     }catch{setError("We couldn’t load the song. Try the preview again or choose another track. Your story is still here.");}
     finally{setBusy("");}
@@ -175,7 +203,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
       </div>
       <div ref={player} />
       {offer?.enabled?<Buy offer={offer} letter={letter} source={source}/>:
-        offer?.sharing?<ShareCard letter={letter} source={source} css={css} js={js}/>:
+        offer?.sharing?<ShareCard local={offer.local} letter={letter} source={source} css={css} js={js}/>:
         <><p className="mg-help" role="status">{offer?"Online links are unavailable. Keep this page open or edit your gift.":"Checking sharing options…"}</p>
         {offer?.offline&&!job&&<Exports letter={letter} css={css} js={js}/>}</>}
     </div>
@@ -185,75 +213,108 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
       <section className="mg-intro">
         <p className="mg-kicker">Music Gift</p>
         <h1>{step===0?"Give a memory a melody.":<>A song for <em>{recipient}.</em></>}</h1>
-        <p className="mg-copy">{step===0?"Turn a moment you shared into a song card they can open and play.":step===1?"A small detail can bring a whole day back.":step===2?"Hear how your words feel with music.":"Ready for the finishing touches?"}</p>
+        <p className="mg-copy">{step===0?offer?.singing?"Write about a moment you shared. Hear it sung, add photos and send a personal song.":"Turn a memory into lyrics. Add a voice, music and photos, then send a song they can keep.":step===1?"A small detail can bring a whole day back.":step===2?"Hear how your words feel with music.":"Ready for the finishing touches?"}</p>
         <div className="mg-sleeve">
           <div className={"mg-vinyl"+(playing?" mg-spin":"")}/>
           <figure><img src={photos[0]||cover} alt={photos.length?"Selected cover":"Illustrated gift cover"} />
             <figcaption>For {recipient}<span aria-hidden="true">♡</span></figcaption>
           </figure>
         </div>
+        {step>0&&note.trim()&&<blockquote className="mg-refrain">{note}</blockquote>}
         {!!offer?.orders.length&&<details className="mg-orders"><summary>My gifts ({offer.orders.length})</summary>
           {offer.orders.map(order=><a key={order.id} href={"/music-gift/?order="+order.id}>For {order.recipient} · {new Date(order.created).toLocaleDateString("en-US")} · {order.state==="pending"?"Check payment":"Open gift"}</a>)}
         </details>}
       </section>
       <form onSubmit={e=>{
         e.preventDefault();
-        if(recording||busy)return;
+        if(locked||busy)return;
         if(step===0&&(!to.trim()||!from.trim())){setError("Add both names.");return;}
         if(step===1&&(!memory.trim()||!note.trim())){setError("Add a memory and a short message.");return;}
+        if(step>=2&&stale){setError("Choose whether to keep your edits or use the updated story.");return;}
+        if(step===2&&!lyrics.trim()){setError("Add a verse first.");return;}
         if(step===3)void preview();else go(step+1);
       }}>
         <ol className="mg-progress">{stages.map((s,i)=><li key={s} aria-current={step===i?"step":undefined} className={i<=step?"filled":""}>{s}</li>)}</ol>
         <fieldset disabled={!!busy}>
           <legend id="gift-question" tabIndex={-1}>{["Who’s this song for?","What takes you back?","How should it sound?","Make it yours."][step]}</legend>
           {step===0&&<>
-            <div className="mg-options mg-people">{people.map((label,i)=><button key={label} type="button" aria-pressed={person===i} onClick={()=>{setPerson(i);if(!custom)select(i===0?1:i===2?0:2);}}>{label}</button>)}</div>
+            <div className="mg-options mg-people">{people.map((label,i)=><button key={label} type="button" aria-pressed={person===i} onClick={()=>{setPerson(i);if(!job&&!own&&!recorded)select(i===2?4:2);}}>{label}</button>)}</div>
             <div className="mg-options">{[to,from].map((value,i)=><label key={i}>{i?"From":"To"}
               <input required maxLength={32} autoComplete="off" value={value} placeholder={i?"Your name":"Name or nickname"} onChange={e=>(i?setFrom:setTo)(e.target.value)}/></label>)}</div>
+            <strong>What’s the occasion?</strong>
+            <div className="mg-tags">{occasions.map(o=><button type="button" key={o} aria-pressed={occasion===o} onClick={()=>setOccasion(o)}>{o}</button>)}</div>
+            <small>Use the names you call each other. Nicknames are fine.</small>
             {job&&<small>Your Voicetosong track is attached.</small>}
           </>}
           {step===1&&<>
+            <div className="mg-options mg-modes">{["Guide me","Write freely"].map((title,i)=><button key={title} type="button" aria-pressed={guided===(i===0)} onClick={()=>setGuided(!i)}>{title}</button>)}</div>
             <label>One moment with {recipient}<textarea required maxLength={200} rows={3} value={memory} placeholder={prompts[person]} onChange={e=>setMemory(e.target.value)}/></label>
-            <label>What do you want to tell them?<textarea required maxLength={240} rows={3} placeholder="Something you’ve always meant to say…" value={note} onChange={e=>setNote(e.target.value)}/></label>
-            <small>We’ll shape your words into an editable verse. Use nicknames and leave out private details.</small>
+            {guided&&<StoryPrompts person={person} story={story} onChange={setStory}/>}
+            <label>Which line do you want {recipient} to hear?<textarea required maxLength={240} rows={3} placeholder={person===0?"Come a little closer, Mom. Today I’ll hold the umbrella.":"Something you’ve always meant to say…"} value={note} onChange={e=>setNote(e.target.value)}/></label>
+            <small>This line stays in your draft as written. You can edit it before making music.</small>
           </>}
           {step===2&&<>
+            {editor}
+            {offer?.singing&&<div className="mg-options mg-modes">
+              <button type="button" aria-pressed={ai} onClick={()=>{if(ai)return;setPreferAI(true);select(mood+2);}}>AI singing<span>Sing these lyrics</span></button>
+              <button type="button" aria-pressed={!ai} onClick={()=>{setPreferAI(false);if(ai)select(mood+2);}}>My voice or MP3<span>Record or pick music</span></button>
+            </div>}
             {!job&&location.hash.startsWith("#song=")&&<button type="button" className="mg-link" onClick={()=>{stop();setOwn("");setRecorded("");setJob(location.hash.slice(6));}}>Use my Voicetosong track</button>}
-            <strong>Birthday songs · Prerecorded vocals</strong>
+            {!ai&&<details open={occasion==="Birthday"||index<2}><summary>Birthday songs · Prerecorded vocals</summary>
             <div className="mg-options">{tracks.slice(0,2).map((t,i)=><button type="button" key={t.title} aria-pressed={!custom&&index===i} onClick={()=>select(i)}>{t.title}<span>{t.label}</span></button>)}</div>
-            <strong>Instrumentals · Sing your verse or add a message</strong>
+            </details>}
+            <strong>{ai?"Choose a sound for the singer":"Instrumentals · Sing your verse or add a message"}</strong>
             <div className="mg-options">{tracks.slice(2).map((t,i)=><button type="button" disabled={recording} key={t.title} aria-pressed={background&&index===i+2} onClick={()=>select(i+2)}><strong>{t.title}</strong><span>{t.label}</span></button>)}</div>
-            <div className="mg-listen">
+            {!ai&&<div className="mg-listen">
               <button type="button" disabled={recording} aria-label={playing?"Pause preview":"Play preview"} onClick={listen}>{playing?"Ⅱ":"▶"}</button>
               <div><strong>{job?"Your Voicetosong track":own?"Your MP3":recorded?"Your voice + music":track.title}</strong><progress max={15} value={elapsed} aria-label="Preview progress"/></div>
               <label className="mg-file">Use my MP3<input type="file" disabled={recording} accept=".mp3,audio/mpeg" onChange={e=>{
                 const file=e.target.files?.[0];e.target.value="";if(file)void chooseSong(file);
               }}/></label>
-            </div>
-            <small>{background?"Add your own voice in the next step or let the instruments play.":custom?"Your verse appears on screen. The audio stays as recorded.":"Your story appears in a separate note. The song keeps its original lyrics."}</small>
+            </div>}
+            <small>{ai?"English or Mandarin · You’ll confirm your lyrics before we generate vocals.":background?"Add your own voice in the next step or let the instruments play.":custom?"Your verse appears on screen. The audio stays as recorded.":"Your story appears in a separate note. The song keeps its original lyrics."}</small>
           </>}
-          <audio ref={audio} src={job?songUrl(job):own||recorded||track.clip} onError={()=>{if(job)setError("Your song couldn’t load. Use the browser where you made it, or choose another song.");}} preload={step>=2?"metadata":"none"} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)}
-            onTimeUpdate={e=>{const a=e.currentTarget;if(a.currentTime>=15)a.pause();setElapsed(Math.max(0,Math.min(a.currentTime,15)));}}/>
+          <audio ref={audio} controls={!!accepted&&step===3} className="mg-song" src={job?songUrl(job):personal||track.clip} onError={()=>{if(job)setError("Your song couldn’t load. Use the browser where you made it, or choose another song.");}} preload={step>=2?"metadata":"none"} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)}
+            onTimeUpdate={e=>{const a=e.currentTarget;if(!accepted&&a.currentTime>=15)a.pause();setElapsed(Math.max(0,Math.min(a.currentTime,15)));}}/>
           {step===3&&<>
             {!custom&&index<2&&<details><summary>Song lyrics · {track.title}</summary>{track.lines.map(line=><p key={line}>{line}</p>)}</details>}
-            <label>{!custom&&index<2?"Personal note":"Your verse"} for {recipient}<textarea required disabled={recording} rows={6} maxLength={1200} placeholder="One line per row" value={lyrics} onChange={e=>setEdits(e.target.value)}/></label>
-            {edits!==null&&<button type="button" className="mg-link" disabled={recording} onClick={()=>setEdits(null)}>Restore verse from my latest answers</button>}
-            <small>{background?"Read or sing these lines to add your voice. They’ll appear in time with the music.":!custom&&index<2?"Your note appears alongside the original song. To sing it yourself, choose an instrumental.":"Your verse appears on screen. The audio stays as recorded."}</small>
+            {ai?<details open={!accepted||stale}><summary>{accepted?"Edit lyrics · Changes need a new take":"Check your words"}</summary>{editor}</details>:editor}
+            {ai?<Singer style={style} disabled={recording||stale} lyrics={lyrics} take={accepted} onTake={chooseTake} other={other} onStop={stop} onBusy={setSinging}/>:
+              <small>{background?"Read or sing these lines to add your voice. Without a recording, only the instruments play.":!custom&&index<2?"Your note appears alongside the original song. To sing it yourself, choose an instrumental.":"Your verse appears on screen. The audio stays as recorded."}</small>}
             {!custom&&index<2&&<button type="button" className="mg-link" onClick={()=>select(mood+2)}>Sing my own verse instead</button>}
-            {background&&<VoiceNote track={track.file} onReady={setRecorded} onBusy={v=>{if(v)stop();setRecording(v);}}/>}
+            {accepted&&<details className="mg-sync">
+              <summary>Sync the lyrics by ear · {marks.length}/{songLines.length}</summary>
+              <small>Play the song above. Tap each line as it starts. Incomplete timings use the automatic estimate.</small>
+              {marks.length<songLines.length&&<button type="button" className="btn btn--secondary" disabled={locked} onClick={()=>{
+                const t=audio.current?.currentTime??0;
+                if(t<=(marks.at(-1)??-1)){setError("Move the player past the previous line first.");return;}
+                setError("");setTiming({take:accepted,times:[...marks,t]});
+              }}>Mark · {songLines[marks.length]}</button>}
+              {marks.length===songLines.length&&<strong>All lines timed</strong>}
+              {marks.length>0&&<div className="mg-guide">
+                <button className="mg-link" type="button" onClick={()=>setTiming({take:accepted,times:marks.slice(0,-1)})}>Undo last line</button>
+                <button className="mg-link" type="button" onClick={()=>setTiming(undefined)}>Use estimated timing</button>
+              </div>}
+            </details>}
+            {accepted&&<div className="mg-guide">
+              {!singing&&<VoiceNote ending track={accepted.url} onReady={url=>setEnding({take:accepted,url})} onBusy={v=>{if(v)stop();setRecording(v);}}/>}
+              {ending?.take===accepted&&<button type="button" className="mg-link" disabled={locked} onClick={()=>{stop();setEnding(undefined);}}>Remove spoken ending</button>}
+            </div>}
+            {background&&!ai&&<VoiceNote track={track.file} onReady={setRecorded} onBusy={v=>{if(v)stop();setRecording(v);}}/>}
             {recorded&&<div className="mg-listen"><button type="button" disabled={recording} onClick={listen}>{playing?"Ⅱ":"▶"}</button><strong>Your voice + music</strong><button type="button" className="mg-link" disabled={recording} onClick={()=>{stop();setRecorded("");}}>Remove</button></div>}
-            <div className="mg-row"><label className="mg-file mg-add">+ Add photos<input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={recording||photos.length>=6} onChange={e=>{
+            <small>Build a photo story · Start with the memory, then show what changed and the moment you want to keep.</small>
+            <div className="mg-row"><label className="mg-file mg-add">+ Add photos<input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={locked||photos.length>=6} onChange={e=>{
               const files=Array.from(e.target.files||[]);e.target.value="";if(files.length)void addPhotos(files);
             }}/></label><small>{photos.length} of 6 · Optional</small></div>
-            {photos.length>0&&<div className="mg-photos">{photos.map((url,i)=><button key={i} type="button" aria-label={"Remove photo "+(i+1)} onClick={()=>setPhotos(photos.filter((_,n)=>i!==n))}><img src={url} alt=""/>×</button>)}</div>}
-            <small>Only use photos and audio you have permission to share. New files stay here until you create a link or check out.</small>
+            {photos.length>0&&<div className="mg-photos">{photos.map((url,i)=><button key={i} type="button" disabled={locked} aria-label={"Remove photo "+(i+1)} onClick={()=>setPhotos(photos.filter((_,n)=>i!==n))}><img src={url} alt=""/>×</button>)}</div>}
+            <small>Only use photos and recordings you can share. They stay on this device until you create a link or check out.</small>
           </>}
           {error&&<p role="alert">{error}</p>}
           <div className="mg-next">
-            {step>0&&<button type="button" className="mg-link" disabled={recording} onClick={()=>go(step-1)}>Back</button>}
-            <button className="btn btn--primary btn--big" disabled={recording}>{busy||["Tell your story →","Choose the music →","See my verse →","Preview my gift"][step]}</button>
+            {step>0&&<button type="button" className="mg-link" disabled={locked} onClick={()=>go(step-1)}>Back</button>}
+            <button className="btn btn--primary btn--big" disabled={locked||(ai&&step===3&&!accepted)}>{busy||["Tell your story →","Choose the music →",ai?"Review & sing →":"See my verse →","Preview my gift"][step]}</button>
           </div>
-          <small className="mg-free">{offer?.enabled?'Free preview · $'+offer.price+' per gift · No subscription':offer?.sharing?"Free to send · Links last 24 hours":"Free to preview"}</small>
+          <small className="mg-free">{offer?.enabled?'Free preview · $'+offer.price+' per gift · No subscription':offer?.local?"Local studio · Download your gift to send it":offer?.sharing?"Free to send · Links last 24 hours":"Free to preview"}</small>
         </fieldset>
       </form>
     </div>

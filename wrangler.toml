@@ -82,6 +82,7 @@ routes = [
 crons = ["17 3 * * *"]
 
 [env.production.vars]
+GIFT_SINGING_ENABLED = "true"
 WAFFO_STORE_ID = "STO_7XA5STV3uS0JB4H994WMON"
 GIFT_PRODUCT_ID = "PROD_3jacVr7aGnwmYK8WRmrFL5"
 GIFT_CHECKOUT_ENABLED = "false"

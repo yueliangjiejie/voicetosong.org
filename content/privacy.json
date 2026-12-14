@@ -26,7 +26,7 @@
         },
         {
           "title": "Music gifts",
-          "body": "When you create a gift link or start checkout, we save the song, names, message, verse and photos so the gift can open on another device. Anyone with the link or QR code can view and forward it. Free links and unpaid drafts expire after 24 hours. Paid gifts expire after 30 days. Expired files are cleared during the next daily cleanup. Turn off a link in My gifts to stop new opens. Copies already saved stay with their recipients."
+          "body": "Story answers are arranged into an editable draft in your browser. If you choose AI singing, Generate sends the lyrics, including any names in them, and the style to our self-hosted engine. It uses a temporary render file and a short-lived audio cache. Your photos and spoken ending stay on your device at this step. When you create a gift link or start checkout, we save the song, names, message, verse and photos so the gift can open on another device. Anyone with the link or QR code can view and forward it. Free links and unpaid drafts expire after 24 hours. Paid gifts expire after 30 days. Expired files are cleared during the next daily cleanup. Turn off a link in My gifts to stop new opens. Copies already saved stay with their recipients."
         },
         {
           "title": "The account and the plan",
@@ -83,7 +83,7 @@
         },
         {
           "title": "The processing service",
-          "body": "Uploaded audio is processed by our self-hosted ACE-Step 1.5 Turbo arrangement service. Generated backing and finished songs are sent to Google Gemini for audio safety review before release. These processing steps require audio data, but do not include your name or email. Review records are linked to the song job and include an audio hash, model, decision and reason."
+          "body": "Uploaded audio is processed by our self-hosted ACE-Step 1.5 Turbo arrangement service. For Music Gift, we use a daily hash derived from your network address to limit requests. We do not include your lyrics, photos or audio in these rate-limit records."
         },
         {
           "title": "Sign-in and payment",
