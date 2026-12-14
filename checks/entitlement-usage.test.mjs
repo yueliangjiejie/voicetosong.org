@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
 import { handleApi, recordEntitlementUsage } from "../backend/api.mjs";
+import { recordFulfillment, fulfillmentRecords } from "../backend/store.mjs";
 
 // Post-purchase entitlement usage events (付款后权益使用埋点). Every sold
 // entitlement a paying user actually consumes must land in shipsite_events as
@@ -142,4 +147,95 @@ test("a missing user id emits nothing and reads nothing", async () => {
   const { env, events } = fixture();
   await recordEntitlementUsage(env, null, jobId, "downloads_per_month", "mp3_downloaded");
   assert.equal(events.length, 0);
+});
+
+// The ledger write-back asserted against real rows: an in-memory SQLite over
+// the migrations, seeded the way a verified grant seeds it (recordFulfillment
+// — the same call backend/pay.mjs makes after granting the entitlements).
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+function ledgerDb() {
+  const d = new DatabaseSync(":memory:");
+  const dir = path.join(here, "..", "migrations");
+  for (const f of readdirSync(dir).filter((n) => n.endsWith(".sql")).sort()) {
+    d.exec(readFileSync(path.join(dir, f), "utf8"));
+  }
+  const stmt = (sql) => ({
+    bind: (...a) => ({
+      run: async () => { const r = d.prepare(sql).run(...a); return { meta: r, ...r }; },
+      first: async () => d.prepare(sql).get(...a) ?? null,
+      all: async () => ({ results: d.prepare(sql).all() }),
+    }),
+    run: async (...a) => ({ meta: d.prepare(sql).run(...a) }),
+    first: async (...a) => d.prepare(sql).get(...a) ?? null,
+    all: async () => ({ results: d.prepare(sql).all() }),
+  });
+  return { prepare: stmt, raw: d };
+}
+
+function paidFixture({ orderId = "ord_ledger_1", validUntil = in30days() } = {}) {
+  const env = { SHIPSITE_ENVIRONMENT: "preview", DB: ledgerDb() };
+  env.DB.raw.prepare(
+    "INSERT INTO entitlements (sub, email, plan, provider, provider_order_id, valid_until, updated_at) VALUES (?, ?, 'creator', 'waffo', ?, ?, ?)",
+  ).run("mock", "mock@voicetosong.test", orderId, validUntil, new Date().toISOString());
+  return env;
+}
+
+const ledgerByOrder = async (env, orderId) =>
+  Object.fromEntries((await fulfillmentRecords(env, { orderId })).map((r) => [r.entitlement_key, r]));
+
+test("a grant's ledger rows exist and one download marks only its own promise used", async () => {
+  const env = paidFixture();
+  const target = env.DB.raw.prepare("SELECT valid_until FROM entitlements WHERE sub = 'mock'").get().valid_until;
+  await recordFulfillment(env, { sub: "mock", orderId: "ord_ledger_1", tierId: "creator", plan: "creator", targetDate: target });
+  const rows = await fulfillmentRecords(env, { orderId: "ord_ledger_1" });
+  assert.deepEqual(rows.map((r) => r.entitlement_key).sort(), ["commercial_license", "downloads_per_month", "songs_per_month"]);
+  for (const r of rows) {
+    assert.equal(r.sub, "mock");
+    assert.equal(r.tier_id, "creator");
+    assert.equal(r.status, "pending");
+    assert.equal(r.used_count, 0);
+    assert.equal(r.target_date, target);
+    assert.ok(Number.isFinite(r.cost_estimate_usd));
+  }
+
+  await recordEntitlementUsage(env, "mock", jobId, "downloads_per_month", "mp3_downloaded");
+  const ledger = await ledgerByOrder(env, "ord_ledger_1");
+  assert.equal(ledger.downloads_per_month.status, "used");
+  assert.equal(ledger.downloads_per_month.used_count, 1);
+  assert.ok(ledger.downloads_per_month.last_used_at);
+  assert.equal(ledger.songs_per_month.status, "pending", "unused stays pending");
+  assert.equal(ledger.songs_per_month.used_count, 0);
+  assert.equal(ledger.commercial_license.status, "pending");
+  // The usage event itself is in the stream, attributable to the order.
+  const events = env.DB.raw.prepare("SELECT props FROM shipsite_events WHERE name = 'entitlement_usage'").all();
+  assert.equal(events.length, 1);
+  assert.equal(JSON.parse(events[0].props).order_id, "ord_ledger_1");
+  assert.equal(JSON.parse(events[0].props).user_id, "mock");
+});
+
+test("usage is distinguishable per order: another order's rows stay pending", async () => {
+  const env = paidFixture({ orderId: "ord_a" });
+  const target = env.DB.raw.prepare("SELECT valid_until FROM entitlements WHERE sub = 'mock'").get().valid_until;
+  await recordFulfillment(env, { sub: "mock", orderId: "ord_a", tierId: "creator", plan: "creator", targetDate: target });
+  await recordFulfillment(env, { sub: "mock", orderId: "ord_b", tierId: "studio", plan: "studio", targetDate: target });
+  await recordEntitlementUsage(env, "mock", jobId, "songs_per_month", "song_generated");
+  const a = await ledgerByOrder(env, "ord_a");
+  const b = await ledgerByOrder(env, "ord_b");
+  assert.equal(a.songs_per_month.status, "used");
+  assert.equal(a.songs_per_month.used_count, 1);
+  assert.equal(a.downloads_per_month.status, "pending");
+  assert.equal(b.songs_per_month.status, "pending");
+  assert.equal(b.songs_per_month.used_count, 0);
+});
+
+test("repeat use accumulates used_count on the same row", async () => {
+  const env = paidFixture();
+  const target = env.DB.raw.prepare("SELECT valid_until FROM entitlements WHERE sub = 'mock'").get().valid_until;
+  await recordFulfillment(env, { sub: "mock", orderId: "ord_ledger_1", tierId: "creator", plan: "creator", targetDate: target });
+  await recordEntitlementUsage(env, "mock", jobId, "downloads_per_month", "mp3_downloaded");
+  await recordEntitlementUsage(env, "mock", jobId, "downloads_per_month", "export");
+  const ledger = await ledgerByOrder(env, "ord_ledger_1");
+  assert.equal(ledger.downloads_per_month.used_count, 2);
+  assert.equal(ledger.downloads_per_month.status, "used");
 });

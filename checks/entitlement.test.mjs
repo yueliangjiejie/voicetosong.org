@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { webhook, audioProWebhook, applyBillingEvent, verifyWebhookSignature, waffoWebhookPublicKey } from "../backend/pay.mjs";
 import { WAFFO_WEBHOOK_PUBLIC_KEYS } from "../backend/waffo-webhook-keys.mjs";
-import { planFor } from "../backend/store.mjs";
+import { planFor, entitlementsForPlan } from "../backend/store.mjs";
 import tiers from "../backend/tiers.json" with { type: "json" };
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -316,4 +316,74 @@ test("the product map is separate per environment, and an event names its tier b
   const b = await audioProWebhook(post(event("order.completed", { productId: "prod_test_studio", productMetadata: { shipsite_tier_id: "audio-pro" } })), e);
   assert.equal(b.status, 200);
   assert.equal((await b.json()).applied, false);
+});
+
+// Fulfillment ledger (docs/shipsite/changes/fulfillment-ledger.md): every
+// sold promise of a grant becomes exactly one row — order, buyer, sold tier,
+// granted plan, quantity from tiers.json, cost estimate and the billing
+// period's target date. A duplicate notification refreshes the target date
+// without a second row, and plans tiers.json owes nothing for (free,
+// anonymous, unmapped products) never produce one.
+test("each sold promise of a grant lands exactly one fulfillment_ledger row", async () => {
+  const e = env();
+  assert.deepEqual(entitlementsForPlan("free"), [], "free is owed nothing");
+  assert.deepEqual(entitlementsForPlan("anonymous"), [], "anonymous is owed nothing");
+  const end = new Date(Date.now() + 30 * DAY).toISOString();
+  await send(event("subscription.payment_succeeded", { orderId: "ord_creator_1", productMetadata: { shipsite_tier_id: "creator" }, currentPeriodEnd: end, amount: 9.99 }), e);
+  const rows = e.DB.raw.prepare("SELECT * FROM fulfillment_ledger WHERE order_id = 'ord_creator_1' ORDER BY entitlement_key").all();
+  assert.deepEqual(rows.map((r) => r.entitlement_key), ["commercial_license", "downloads_per_month", "songs_per_month"]);
+  const byKey = Object.fromEntries(rows.map((r) => [r.entitlement_key, r]));
+  for (const r of rows) {
+    assert.equal(r.sub, ACCOUNT);
+    assert.equal(r.tier_id, "creator");
+    assert.equal(r.plan, "creator");
+    assert.equal(r.target_date, end);
+    assert.equal(r.status, "pending");
+    assert.equal(r.used_count, 0);
+  }
+  assert.equal(byKey.songs_per_month.quantity, tiers.creator.limits.songs_per_month);
+  assert.equal(byKey.songs_per_month.cost_estimate_usd, 3);
+  assert.equal(byKey.downloads_per_month.quantity, tiers.creator.limits.downloads_per_month);
+  assert.equal(byKey.downloads_per_month.cost_estimate_usd, 0.6);
+  assert.equal(byKey.commercial_license.quantity, 1);
+  assert.equal(byKey.commercial_license.cost_estimate_usd, 0);
+
+  const studioEnd = new Date(Date.now() + 31 * DAY).toISOString();
+  await send(event("order.completed", { orderId: "ord_studio_1", currentPeriodEnd: studioEnd, amount: 24.99 }), e);
+  const studio = Object.fromEntries(
+    e.DB.raw.prepare("SELECT * FROM fulfillment_ledger WHERE order_id = 'ord_studio_1' ORDER BY entitlement_key").all()
+      .map((r) => [r.entitlement_key, r]),
+  );
+  assert.deepEqual(Object.keys(studio).sort(), ["commercial_license", "downloads_per_month", "priority_queue", "songs_per_month"]);
+  assert.equal(studio.songs_per_month.quantity, tiers.studio.limits.songs_per_month);
+  assert.equal(studio.songs_per_month.cost_estimate_usd, 6);
+  assert.equal(studio.downloads_per_month.cost_estimate_usd, 1.2);
+  assert.equal(studio.priority_queue.cost_estimate_usd, 0);
+});
+
+test("an annual order ledgers under its sold tier id with the granted plan's quantities", async () => {
+  const e = env();
+  const end = new Date(Date.now() + 365 * DAY).toISOString();
+  await send(event("order.completed", { orderId: "ord_annual_1", productMetadata: { shipsite_tier_id: "studio-annual" }, billingPeriod: "year", currentPeriodEnd: end, amount: 240 }), e);
+  const rows = e.DB.raw.prepare("SELECT * FROM fulfillment_ledger WHERE order_id = 'ord_annual_1'").all();
+  assert.equal(rows.length, 4);
+  for (const r of rows) {
+    assert.equal(r.tier_id, "studio-annual");
+    assert.equal(r.plan, "studio");
+    assert.equal(r.target_date, end);
+  }
+  assert.equal(rows.find((r) => r.entitlement_key === "songs_per_month").quantity, tiers.studio.limits.songs_per_month);
+});
+
+test("a duplicate notification refreshes target_date without duplicating ledger rows", async () => {
+  const e = env();
+  await send(event("subscription.payment_succeeded", { orderId: "ord_renew_1" }), e);
+  assert.equal(count(e, "fulfillment_ledger"), 4);
+  const later = new Date(Date.now() + 60 * DAY).toISOString();
+  const renewed = await send(event("subscription.renewed", { orderId: "ord_renew_1", currentPeriodEnd: later }), e);
+  assert.equal(renewed.body.applied, true);
+  assert.equal(count(e, "fulfillment_ledger"), 4, "no second row for the same order");
+  for (const r of e.DB.raw.prepare("SELECT target_date FROM fulfillment_ledger WHERE order_id = 'ord_renew_1'").all()) {
+    assert.equal(r.target_date, later);
+  }
 });
