@@ -310,6 +310,7 @@ export default function VoiceToSongTool({
   const [dragOver, setDragOver] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
   const [chipNow, setChipNow] = useState(-1);
+  const [preflight, setPreflight] = useState<string | null>(null);
   const [pct, setPct] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [msg, setMsg] = useState<Msg>(null);
@@ -746,20 +747,30 @@ export default function VoiceToSongTool({
     });
   };
 
-  const checkStudio = useCallback(async () => {
-    const res = await fetch("/api/generate/status", { cache: "no-store", signal: AbortSignal.timeout(8000) });
-    if (!res.ok) return null;
-    const j = await res.json();
+  const checkStudio = useCallback(async (ticket?: Ticket) => {
+    const probe = async () => {
+      const res = await fetch("/api/generate/status", { cache: "no-store", signal: AbortSignal.timeout(8000) });
+      return res.ok ? res.json() : null;
+    };
+    let j = await probe().catch(() => null);
+    // Only retry the read on submit. The bridge caches negative probes for five seconds.
+    if (ticket && !ticket.cancelled && (!j || j.keyState === "unverified")) {
+      setPreflight(strings.stageRechecking);
+      await sleep(j ? 5100 : 750);
+      if (ticket.cancelled) return null;
+      j = await probe().catch(() => null);
+    }
+    if (!j || ticket?.cancelled || (!ticket && phaseRef.current !== "idle")) return null;
     if (typeof j.max_audio_seconds === "number") setTakeLimit(j.max_audio_seconds);
     if (typeof j.max_upload_bytes === "number") setMaxBytes(j.max_upload_bytes);
     const ready = j.connected === true && j.ready !== false;
     setConnected(ready);
     setBlocker(ready ? null : "bridge_offline");
     return ready;
-  }, []);
+  }, [strings.stageRechecking]);
 
   useEffect(() => {
-    void checkStudio().catch(() => {});
+    void checkStudio();
   }, [checkStudio]);
 
   // The job's own error code from a failed status poll, so the catch can say why.
@@ -1139,6 +1150,7 @@ export default function VoiceToSongTool({
     setPhase("working");
     setPct(8);
     setChipNow(resume ? -1 : 0);
+    setPreflight(resume ? null : strings.stageChecking);
     if (!resume) elapsedFromRef.current = startedAt;
     updateElapsed();
     const songSeconds = resume?.songSeconds ?? Math.min(Math.round(voice.seconds), songLimit);
@@ -1153,7 +1165,7 @@ export default function VoiceToSongTool({
       const take = await takeHash(voice.file).catch(() => undefined);
       if (ticket.cancelled) return;
       if (!resume) {
-        const ready = await checkStudio().catch(() => null);
+        const ready = await checkStudio(ticket);
         if (ticket.cancelled) return;
         if (!ready) {
           await holdBusy(pressedAt);
@@ -1165,6 +1177,7 @@ export default function VoiceToSongTool({
           }
           return;
         }
+        setPreflight(null);
         // A fresh job starts a fresh step: mark the upload step and drop any
         // error code a previous attempt left, so the catch never mislabels
         // this run with the last one's failure.
@@ -1433,12 +1446,12 @@ export default function VoiceToSongTool({
   const styleLabel =
     style === "pop" ? strings.stylePop : style === "ballad" ? strings.styleBallad : strings.styleEdm;
 
+  const uploadStage = preflight ?? strings.stageUploading;
   const chips = [
-    chipNow === 0 ? strings.stageUploading : strings.stageUploaded,
+    chipNow === 0 ? uploadStage : strings.stageUploaded,
     strings.stageBacking,
     strings.stageMixing,
     ...(voiceChoice === "own" ? [] : [strings.stageVocals]),
-    strings.stageDone,
   ];
   const stageLine =
     chipNow === 1
@@ -1447,7 +1460,7 @@ export default function VoiceToSongTool({
         ? strings.stageLineMixing
         : chipNow === 3 && voiceChoice !== "own"
           ? strings.stageLineConverting
-          : chipNow === 0 ? strings.stageUploading : strings.primaryWorking;
+          : chipNow === 0 ? uploadStage : strings.primaryWorking;
 
   const quotaUsed = allowance && allowance.used >= allowance.limit;
   const signIn = strings.signInSongs(tiers.free.limits.songs_per_month);
@@ -1784,7 +1797,7 @@ export default function VoiceToSongTool({
           ) : null}
           {paywall && !(phase === "success" && !canDownload) ? <UpgradePrompt reason={paywall.reason} /> : null}
           {phase === "success" && result ? (
-            <div className="tool-result" ref={resultRef}>
+            <div className="tool-result" ref={resultRef} role="region" aria-label={strings.stageDone}>
               <div className="result-title">
                 <h3>{strings.resultTitle}</h3>
                 <p className="result-facts">

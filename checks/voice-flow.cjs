@@ -5,11 +5,11 @@ const bundle=build('import {createRoot,hydrateRoot} from "react-dom/client";if(r
 const prerender=build('import {renderToString} from "react-dom/server";root.innerHTML=renderToString(tool)')
 ;(async()=>{
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-background-networking','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
-try{await Promise.all(['race','reload','paid','error','reading','quota','mixrestore','autoMix','offline','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
+try{await Promise.all(['race','reload','paid','error','reading','quota','mixrestore','autoMix','offline','probeRetry','probeDown','probeBridge','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
 const p=await browser.newPage({viewport:{width:390,height:640},locale:mode==='translated'?'fr-FR':mode==='micPT'?'pt-BR':'en-US',serviceWorkers:'block'})
 let releaseUpload
 const uploading=new Promise(resolve=>{releaseUpload=resolve})
-let starts=0,polls=0,mixes=0,err=[],id='1234567890abcdef12345678'
+let probes=0,starts=0,polls=0,mixes=0,err=[],id='1234567890abcdef12345678'
 let take, completions=0
 p.setDefaultTimeout(6500)
 p.on('pageerror',e=>err.push(e.message))
@@ -19,7 +19,14 @@ await p.route('**/*',async r=>{
  if(s==='/api/_site/events'&&r.request().postDataJSON()?.name==='task_complete')completions++
  if(r.request().resourceType()==='document')return r.fulfill({contentType:'text/html',body:'<style>.tool-result{margin-top:1500px} [data-upgrade-reason]{margin-top:850px}</style><div id="root"></div>'})
  if(mode==='hydration'&&s.startsWith('/api/'))await uploading
- if(s==='/api/generate/status')return send({connected:true,ready:mode!=='offline',max_audio_seconds:28,max_upload_bytes:20971520})
+ if(s==='/api/generate/status'){
+  // The first read is the mount check. Only the submit check is retried.
+  probes++
+  if(probes===2&&mode==='probeRetry')return r.abort('timedout')
+  if(probes>=2&&mode==='probeDown')return send({},503)
+  if(probes===2&&mode==='probeBridge')return send({connected:false,ready:false,keyState:'unverified'})
+  return send({connected:true,ready:mode!=='offline',max_audio_seconds:28,max_upload_bytes:20971520})
+ }
  if(s==='/api/auth/me')return send({plan:mode==='paid'?'creator':'anonymous',signed_in:mode==='paid',allowance:{used:mode==='quota'?1:0,limit:1,period:'day'}})
  if(s==='/api/generate'){
   starts++
@@ -142,6 +149,20 @@ if(!['reload','return','translated'].includes(mode)){
  await p.locator('input[type=file]').first().setInputFiles('public/sounds/sample-voice-8s.wav')
  if(mode==='reading'){await p.waitForTimeout(100);if(await btn.isEnabled())err.push('early submit');return}
  await p.waitForTimeout(380);await btn.evaluate(b=>{b.click();b.click()})
+ if(mode.startsWith('probe')){
+  await p.locator('.stage-line').filter({hasText:/rechecking/i}).waitFor({timeout:3000})
+  if(starts||!await btn.isDisabled()||await p.getByText('Song complete',{exact:true}).count())err.push('premature upload or result')
+  if(mode==='probeDown'){
+   await p.getByText('Couldn’t check the connection',{exact:true}).waitFor()
+   if(starts||!await p.locator('.dropzone--swap').count())err.push('lost take or created job when offline')
+  }else{
+   await p.locator('.tool-result').waitFor({timeout:12000})
+   if(starts!==1||polls!==1)err.push('duplicate or missing job')
+  }
+  const log=await events(),count=name=>log.filter(n=>n===name).length
+  if(probes!==3||count('task_start')!==1||count('task_error')!==(mode==='probeDown'?1:0)||count('task_complete')!==starts||count('paywall_shown'))err.push('unbounded retry or incorrect funnel')
+  return
+ }
  if(mode==='offline'){
   await p.locator('[data-tool-not-connected],.tool-message,.tool-msg').first().waitFor({timeout:2500}).catch(()=>{})
   if(starts||!await p.locator('.dropzone--swap').count()||!/unavailable|offline|not connected/i.test(await p.locator('body').innerText()))err.push('offline must retain input without a job')

@@ -58,6 +58,8 @@ export type UiStrings = {
   primaryReady: string;
   primaryWorking: string;
   progressLabel: string;
+  stageChecking: string;
+  stageRechecking: string;
   stageUploading: string;
   stageUploaded: string;
   stageBacking: string;
@@ -247,6 +249,8 @@ const en: UiStrings = {
   primaryReady: "Make my song",
   primaryWorking: "Making your song…",
   progressLabel: "Making your song",
+  stageChecking: "Checking connection…",
+  stageRechecking: "Rechecking connection… Your recording is safe here.",
   stageUploading: "Sending voice…",
   stageUploaded: "Voice uploaded",
   stageBacking: "Backing track",
@@ -458,6 +462,8 @@ const pt: UiStrings = {
   demoNote: "Isso usa a música grátis de hoje.",
   estimate: "Leva cerca de um minuto. Mantenha esta aba aberta.",
   longerWait: "Ainda estamos trabalhando. Mantenha esta aba aberta. Não precisa enviar de novo.",
+  stageChecking: "Verificando a conexão…",
+  stageRechecking: "Verificando a conexão de novo… Sua gravação continua aqui.",
   stageUploading: "Enviando áudio…",
   stageUploaded: "Áudio enviado",
   stageBacking: "Acompanhamento",
