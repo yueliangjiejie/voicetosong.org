@@ -137,16 +137,8 @@ export default {
   // Daily: deletes songs past the privacy page's 30-day retention period
   // and closes jobs that never finished.
   async scheduled(controller, env, ctx) {
-    // The Music Gift cleanup (this DELETE, added with migrations/0011) is
-    // production-only. Until the owner can create a separate preview
-    // database (the account is at its 10-database D1 limit), env.preview.DB
-    // and env.production.DB bind the same shared database
-    // (voicetosong-production, 999d5a77-...), so a preview cron firing this
-    // DELETE would erase the live site's gifts: pending drafts past their
-    // 1-day expiry and paid gifts past their 30-day window, each taking its
-    // stored song and photos with it. A preview therefore skips the gift
-    // delete entirely; production keeps it, relying on gift_files' ON DELETE
-    // CASCADE to drop the expired gifts' files with them.
+    // Keep the production-only deletion guard even with an isolated preview.
+    // gift_files cascades when its expired card or order is deleted.
     if (env.SHIPSITE_ENVIRONMENT !== "preview") {
       ctx.waitUntil(env.DB.prepare("DELETE FROM music_gifts WHERE expires<=?").bind(Date.now()).run());
     }

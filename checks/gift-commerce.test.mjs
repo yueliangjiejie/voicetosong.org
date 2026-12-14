@@ -20,7 +20,7 @@ test("a gift belongs to one buyer and one verified payment, separate from subscr
   assert.deepEqual(merchant[0],merchant[1]);
   assert.equal((await call("download",id)).status,404);
   assert.equal((await event(id,{},undefined,false)).status,401);
-  for(const bad of [{chargedAmount:"0.01"},{productId:"different"},{currency:"EUR"},{merchantProvidedBuyerIdentity:"bob"},{paymentStatus:"failed"}]){
+  for(const bad of [{chargedAmount:"0.01"},{chargedAmount:"9.99"},{productId:"different"},{currency:"EUR"},{merchantProvidedBuyerIdentity:"bob"},{paymentStatus:"failed"}]){
     assert.equal((await (await event(id,bad)).json()).applied,false);
   }
   assert.equal((await (await call("status",id)).json()).state,"pending");
@@ -70,7 +70,7 @@ test("a mismatched catalog price cannot create checkout, and the signed order st
     const result=await provider(url,init);
     if(wrong&&url.endsWith("/graphql")){
       const catalog=await result.json();
-      catalog.data.onetimeProduct.prices[0].priceInfo.amount="19.99";
+      catalog.data.onetimeProduct.prices[0].priceInfo.amount="9.99";
       return Response.json(catalog);
     }
     return result;

@@ -14,7 +14,7 @@
     {
       "id": "what-we-collect",
       "title": "What we collect",
-      "body": "Three kinds of data come in, and each has a reason tied to making a song.",
+      "body": "We use the details below to make songs and deliver music gifts.",
       "items": [
         {
           "title": "The voice input",
@@ -23,6 +23,10 @@
         {
           "title": "The songs it makes",
           "body": "Each finished track is saved with its share link and play count so the link keeps working. That is what /share/:id/ shows to whoever you send it to."
+        },
+        {
+          "title": "Music gifts",
+          "body": "When you create a gift link or start checkout, we save the song, names, message, verse and photos so the gift can open on another device. Anyone with the link or QR code can view and forward it. Free links and unpaid drafts expire after 24 hours. Paid gifts expire after 30 days. Expired files are cleared during the next daily cleanup. Turn off a link in My gifts to stop new opens. Copies already saved stay with their recipients."
         },
         {
           "title": "The account and the plan",

@@ -27,7 +27,7 @@ export async function fixture(){
     }},
     ASSETS:{fetch:async req=>new Response(readFileSync("public"+new URL(req.url).pathname))},
     SHIPSITE_ENVIRONMENT:"preview",GIFT_CHECKOUT_ENABLED:"true",
-    GIFT_PRODUCT_ID:"PROD_"+"X".repeat(22),WAFFO_STORE_ID:"test-store",
+    GIFT_PRODUCT_ID:"PROD_4LZWNEsjKdURv6Eh6MYTq8",WAFFO_STORE_ID:"test-store",
     PAYMENT_TEST_MERCHANT_ID:"MER_"+"M".repeat(22),PAYMENT_TEST_PRIVATE_KEY:privateKey.export({type:"pkcs8",format:"pem"}),
     WAFFO_TEST_WEBHOOK_PUBLIC_KEY:publicKey.export({type:"spki",format:"pem"}),
   };
@@ -37,7 +37,7 @@ export async function fixture(){
   const merchant=[];
   const provider=async (url,init)=>{
     if(url.endsWith("/graphql"))return Response.json({data:{onetimeProduct:{id:env.GIFT_PRODUCT_ID,
-      prices:[{currency:"USD",priceInfo:{amount:"9.99"}}]}}});
+      prices:[{currency:"USD",priceInfo:{amount:"9.90"}}]}}});
     if(url.endsWith("/issue-session-token"))return Response.json({data:{token:"fixture"}});
     if(!url.endsWith("/create-session"))throw Error("Unexpected network call");
     const params=JSON.parse(init.body);
@@ -54,7 +54,7 @@ export async function fixture(){
   async function event(id,overrides={},type="order.completed",valid=true){
     const raw=JSON.stringify({eventId:"evt_"+id,mode:"test",storeId:env.WAFFO_STORE_ID,eventType:type,
       data:{orderId:"order_"+id,orderMerchantExternalId:"gift_"+id,orderMetadata:{account:"alice",productId:env.GIFT_PRODUCT_ID,gift:id,tier:"music-gift"},
-        currency:"USD",chargedAmount:"9.99",...overrides}});
+        currency:"USD",chargedAmount:"9.90",...overrides}});
     const t=Date.now(),signature=sign("RSA-SHA256",Buffer.from(t+"."+raw),privateKey).toString("base64");
     return api(new Request(origin+"/api/pay/webhook",{method:"POST",body:raw,headers:{"x-waffo-signature":valid?"t="+t+",v1="+signature:""}}));
   }

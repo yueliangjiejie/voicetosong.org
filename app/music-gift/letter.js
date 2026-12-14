@@ -6,7 +6,8 @@ export function openLetter(root, data, preview = false) {
       <span class="eyebrow">VOICETOSONG · MUSIC GIFT</span>
       <h1></h1><p class="sender"></p><p class="message" hidden></p>
       <button class="unseal">Open your song　▶</button>
-      <div class="playback" hidden><audio controls preload="metadata"></audio><div class="words"></div></div>
+      <div class="playback" hidden><audio controls preload="metadata"></audio><h2 class="words-title"></h2><div class="words" tabindex="0"></div>
+      <details class="dedication" hidden><summary>A note just for you</summary><p></p></details></div>
       <small><span class="credit"></span>Made with <a href="https://voicetosong.org/" target="_blank" rel="noopener noreferrer">Voicetosong</a></small>
     </div></article>`;
   const get = selector => root.querySelector(selector);
@@ -14,6 +15,12 @@ export function openLetter(root, data, preview = false) {
   get("h1").textContent = "For " + data.to;
   get(".message").textContent = data.note;
   get(".sender").textContent = "With love, " + data.from;
+  get(".words-title").textContent=data.builtIn?"Song lyrics":"A verse for you";
+  if(data.dedication?.length){
+    get(".dedication").hidden=false;
+    get(".dedication").open=true;
+    get(".dedication p").textContent=data.dedication.join("\n");
+  }
   const pictures = data.photos.length ? data.photos : [data.cover];
   const image = get("img"), audio = get("audio");
   let slide = 0, last = -1;

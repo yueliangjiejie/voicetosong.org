@@ -20,6 +20,8 @@ binding = "CF_VERSION_METADATA"
 
 [vars]
 WAFFO_STORE_ID = "STO_7XA5STV3uS0JB4H994WMON"
+GIFT_PRODUCT_ID = "PROD_3jacVr7aGnwmYK8WRmrFL5"
+GIFT_CHECKOUT_ENABLED = "false"
 SHIPSITE_PROJECT_ID = "prj_d807a706-b04"
 PAYMENT_PROVIDER = "waffo"
 NEXT_PUBLIC_SITE_URL = "https://shipsite-site-prj-d807a706-b04-voicetosong.yueliangjiejie520.workers.dev"
@@ -46,9 +48,11 @@ crons = ["17 3 * * *"]
 
 [env.preview.vars]
 WAFFO_STORE_ID = "STO_7XA5STV3uS0JB4H994WMON"
+GIFT_PRODUCT_ID = "PROD_4LZWNEsjKdURv6Eh6MYTq8"
+GIFT_CHECKOUT_ENABLED = "true"
 SHIPSITE_PROJECT_ID = "prj_d807a706-b04"
 PAYMENT_PROVIDER = "waffo"
-NEXT_PUBLIC_SITE_URL = "https://shipsite-site-prj-d807a706-b04-voicetosong.yueliangjiejie520.workers.dev"
+NEXT_PUBLIC_SITE_URL = "https://shipsite-site-prj-d807a706-b04-voicetosong-preview.yueliangjiejie520.workers.dev"
 SHIPSITE_ENVIRONMENT = "preview"
 
 [env.production]
@@ -79,6 +83,8 @@ crons = ["17 3 * * *"]
 
 [env.production.vars]
 WAFFO_STORE_ID = "STO_7XA5STV3uS0JB4H994WMON"
+GIFT_PRODUCT_ID = "PROD_3jacVr7aGnwmYK8WRmrFL5"
+GIFT_CHECKOUT_ENABLED = "false"
 SHIPSITE_PROJECT_ID = "prj_d807a706-b04"
 PAYMENT_PROVIDER = "waffo"
 NEXT_PUBLIC_SITE_URL = "https://voicetosong.org"
@@ -91,11 +97,8 @@ SHIPSITE_ENVIRONMENT = "production"
 # every deploy.
 [[env.preview.d1_databases]]
 binding = "DB"
-database_name = "voicetosong-production"
-database_id = "999d5a77-23d0-4d6b-a0e8-bb8625cbcaef"
-# The owner's Cloudflare account is at its 10-database D1 limit, so no second
-# database can be created for the preview; the preview Worker binds the site's
-# own database until a preview database can be created (owner action).
+database_name = "voicetosong-gift-qa"
+database_id = "7336a216-a503-45e7-9b04-e58d356a541b"
 
 [[env.production.d1_databases]]
 binding = "DB"

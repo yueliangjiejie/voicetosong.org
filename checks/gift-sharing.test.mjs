@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { fixture, job, origin, song } from "./gift-fixture.mjs";
 
 const id="b".repeat(32);
-function card(source="/music-gift/example.mp3"){
+function card(source="/music-gift/bright.mp3"){
   const form=new FormData();
   for(const [key,value] of Object.entries({source,to:"Ari",from:"Jo",note:"Stay curious",lyrics:"We raced the rain\nWe missed the train",verse:"1"}))form.set(key,value);
   if(source==="upload")form.set("song",new Blob([song]),"demo.mp3");
@@ -37,7 +37,7 @@ test("a guest can send a card, recover it and revoke it without granting a paid 
   assert.equal((await reopened.json()).orders[0].id,id);
   const opened=await (await call("open",token,"")).formData();
   assert.equal(opened.has("token"),false);
-  assert.ok(opened.get("song").size>500000);
+  assert.ok(opened.get("song").size>300000);
   assert.deepEqual(JSON.parse(opened.get("details")).lines,["We raced the rain","We missed the train"]);
   assert.equal((await call("download",id,"")).status,401);
   assert.equal((await call("revoke",id,"bob")).status,404);
@@ -86,5 +86,18 @@ test("signing in on the sending browser preserves access to its guest cards only
     assert.equal(res.status,200);
   }
   assert.equal(db.prepare("SELECT count(*) n FROM gift_files").get().n,0);
+  db.close();
+});
+
+test("a vocal gift carries the sung lyrics and the personal verse separately",async()=>{
+  const {env,call,db}=await fixture();
+  delete env.GIFT_CHECKOUT_ENABLED;
+  env.SHIPSITE_ENVIRONMENT="production";
+  const sent=await call("share",id,"",card("/music-gift/example.mp3"));
+  const opened=await (await call("open",(await sent.json()).token,"")).formData();
+  const gift=JSON.parse(opened.get("details"));
+  assert.equal(gift.lines[0],"You tucked a little paper star");
+  assert.equal(gift.times[0],8.9);
+  assert.deepEqual(gift.dedication,["We raced the rain","We missed the train"]);
   db.close();
 });

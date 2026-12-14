@@ -5,7 +5,7 @@ import { mp3Duration } from "./validate.mjs";
 import { tracks } from "../app/music-gift/tracks.mjs";
 
 const DAY = 86400000;
-const price = "9.99";
+const price = "9.90";
 const missing = () => json({error:"gift_unavailable"},404);
 const invalid = () => json({error:"invalid_gift"},400);
 const idPattern = /^[a-f0-9]{32}$/;
@@ -65,9 +65,12 @@ async function saveDraft(request, env, session, id, ownsSong, sharing = false) {
   const length = song ? mp3Duration(song)?.seconds : track?.seconds;
   if (!length || length<0.5) return invalid();
   const verse=form.get("verse")==="1";
-  const lines = (!verse && track?.lines) || lyrics.split("\n").map(s=>s.trim()).filter(Boolean);
-  const times = (!verse && track?.times) || lines.map((_,i)=>length*i/lines.length);
-  const details = JSON.stringify({to,from,note,lines,times,verse,builtIn:!!track && !track.instrumental,asset:sharing && track ? track.file : undefined});
+  const personal = lyrics.split("\n").map(s=>s.trim()).filter(Boolean);
+  const builtIn=!!track && !track.instrumental;
+  const lines = builtIn ? track.lines : personal;
+  const times = builtIn ? track.times : lines.map((_,i)=>length*i/lines.length);
+  const dedication=builtIn && verse ? personal : undefined;
+  const details = JSON.stringify({to,from,note,lines,times,verse,builtIn,dedication,asset:sharing && track ? track.file : undefined});
   const token=sharing?randomToken(24):null;
   const writes = [env.DB.prepare("INSERT INTO music_gifts(id,owner,product,details,created,expires,state,token) VALUES(?,?,?,?,?,?,?,?)")
     .bind(id,session.user_sub,product,details,now,now+DAY,sharing?"shared":"pending",token)];
@@ -116,7 +119,7 @@ export async function gifts(request,env,url,enabled,ownsSong) {
   const guestOwner = guest ? "guest:"+await sha256Hex(guest) : null;
   const owner = session?.user_sub ?? guestOwner;
   const offline=env.GIFT_CHECKOUT_ENABLED!=="true";
-  // The Shipsite preview is bound to the live database. No test cards there.
+  // Preview accepts sandbox checkout only. Free sharing runs on the public site.
   const sharing=offline && env.SHIPSITE_ENVIRONMENT!=="preview";
   if (action==="offer" && request.method==="GET") {
     let orders=[];

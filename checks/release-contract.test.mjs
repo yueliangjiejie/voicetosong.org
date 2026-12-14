@@ -38,3 +38,15 @@ test("the gift builder and share flow stay in the release archive", () => {
   }
   assert.ok(read("package.json").includes("checks/gift-sharing.test.mjs"));
 });
+
+test("gift sandbox uses a separate database, a one-time SKU and a closed live checkout",()=>{
+  const config=read("wrangler.toml");
+  const [preview,production]=["preview","production"].map(name=>config.split("[[env."+name+".d1_databases]]")[1].split("[")[0].match(/database_id = "([^"]+)"/)[1]);
+  assert.notEqual(preview,production);
+  for(const name of ["preview","production"]){
+    const settings=config.split("[env."+name+".vars]")[1].split("[")[0];
+    const sku=name==="preview"?"PROD_4LZWNEsjKdURv6Eh6MYTq8":"PROD_3jacVr7aGnwmYK8WRmrFL5";
+    assert.ok(settings.includes('GIFT_PRODUCT_ID = "'+sku+'"'));
+    assert.ok(settings.includes('GIFT_CHECKOUT_ENABLED = "'+(name==="preview")+'"'));
+  }
+});

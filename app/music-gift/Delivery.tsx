@@ -64,6 +64,32 @@ export function Buy({letter,source,offer}:{letter:Letter;source:string;offer:Off
   </section>;
 }
 
+function ForwardGift({link,until}:{link:string;until:string}){
+  const [notice,setNotice]=useState("");
+  const [manual,setManual]=useState(false);
+  async function copy(){
+    try{await navigator.clipboard.writeText(link);setNotice("Gift link copied.");}
+    catch{setManual(true);setNotice("Select the link to copy it.");}
+  }
+  async function share(){
+    if(!navigator.share){setManual(true);return;}
+    try{await navigator.share({title:"A song for you",url:link});}
+    catch(e){if(!(e instanceof Error && e.name==="AbortError"))setManual(true);}
+  }
+  return <div className="mg-forward">
+    <button className="btn btn--primary" type="button" onClick={share}>Share gift</button>
+    <button className="mg-link" type="button" onClick={copy}>Copy gift link</button>
+    {notice&&<span role="status">{notice}</span>}
+    {manual&&<div>
+      <small>Anyone with the link can listen until {until}.</small>
+      <input aria-label="Gift link" readOnly value={link} onFocus={e=>e.target.select()}/>
+      <a className="mg-link" target="_blank" rel="noreferrer" href={"https://wa.me/?text="+encodeURIComponent("A song for you "+link)}>WhatsApp</a>
+      <a className="mg-link" href={"mailto:?subject=A%20song%20for%20you&body="+encodeURIComponent(link)}>Email</a>
+      <button className="mg-link" type="button" onClick={()=>setManual(false)}>Close</button>
+    </div>}
+  </div>;
+}
+
 function LinkPanel({link,until,id,onRevoke,short}:{link:string;until:string;id:string;onRevoke:()=>void;short:boolean}){
   const [notice,setNotice]=useState("");
   async function revoke(){
@@ -98,7 +124,7 @@ async function packageLetter(letter:Letter,source:string){
   for(const key of ["to","from","note"] as const)form.set(key,letter[key]);
   form.set("source",source);
   if(letter.verse)form.set("verse","1");
-  form.set("lyrics",letter.lines.join("\n"));
+  form.set("lyrics",(letter.dedication??letter.lines).join("\n"));
   if(source==="upload")form.set("song",await (await fetch(letter.song)).blob(),"song.mp3");
   for(const photo of letter.photos)form.append("photo",await (await fetch(photo)).blob(),"photo.jpg");
   return form;
@@ -132,7 +158,7 @@ export function ShareCard({letter,source,css,js}:{letter:Letter;source:string;cs
     {shared&&link?<LinkPanel link={link} until={until} id={id.current} short onRevoke={()=>{id.current="";setShared(undefined);setError("Link and QR code turned off.");}}/>:
       <section className="mg-offer">
         <div><h2>Send it to {letter.to}</h2>
-          <p>Create a link to upload this song, verse, note and any photos. Anyone with the link can open them for 24 hours.</p>
+          <p>Create a link to upload this song, verse, note and any photos. Anyone with the link can open and forward the gift for 24 hours.</p>
           <small>No sign-in needed. Keep this browser to manage your link in My gifts.</small>
           {error&&<p role="status">{error}</p>}
         </div>
@@ -224,6 +250,7 @@ export function Delivery({id,recipient,css,js,cover}:Assets & {id:string;recipie
         {retry&&<button className="btn btn--secondary" onClick={()=>{setRetry(false);void checkout(id).catch(()=>setMessage("Check your order before trying again."));}}>Resume unpaid checkout</button>}
         <p><a href="/contact/">Get help</a></p>
       </div>:<>
+        {recipient&&<ForwardGift link={location.origin+"/music-gift/#open="+id} until={until}/>}
         <div ref={player}/>
         {!recipient&&<>
           <LinkPanel id={id} link={link} until={until} short={shared} onRevoke={()=>setLink("")}/>

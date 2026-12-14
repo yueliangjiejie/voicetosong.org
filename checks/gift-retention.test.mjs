@@ -1,11 +1,8 @@
 // Local only. Runs the real scheduled() gift cleanup against an in-memory
 // node:sqlite database built from the repo's migrations in filename order
 // (0001-0011), so 0011_music_gifts.sql always lands after
-// 0010_fulfillment.sql. Nothing here touches wrangler or any remote D1: both
-// env.preview.DB and env.production.DB point at the shared production
-// database (999d5a77-...) until the owner can create a preview database,
-// exactly the risk worker.mjs now guards against, so this regression stays
-// entirely on a simulated :memory: database.
+// 0010_fulfillment.sql. The preview and production bindings must stay separate.
+// Test the cleanup guard locally without touching either remote database.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";

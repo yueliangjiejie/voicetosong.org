@@ -37,7 +37,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
   const [from,setFrom]=useState("");
   const [memory,setMemory]=useState("");
   const [note,setNote]=useState("");
-  const [index,setIndex]=useState(2);
+  const [index,setIndex]=useState(1);
   const [mood,setMood]=useState(0);
   const [photos,setPhotos]=useState<string[]>([]);
   const [own,setOwn]=useState("");
@@ -76,7 +76,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
       if(location.hash==="#signed-in")return;
       const song=location.hash.match(/^#song=([a-f0-9]{24})$/);
       if(song)setJob(song[1]);
-      if(location.hash==="#child"){setPerson(2);setIndex(4);setMood(2);}
+      if(location.hash==="#child"){setPerson(2);setIndex(0);setMood(2);}
       if(location.hash==="#mother")setPerson(0);
       refreshOffer();
     }
@@ -103,7 +103,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
   }
   function select(i:number){
     stop();setOwn("");setRecorded("");setJob("");setIndex(i);
-    if(i>=2)setMood(i-2);
+    setMood(i===0?2:i===1?0:i-2);
 
   }
   async function listen(){
@@ -157,8 +157,10 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
       const words=lyrics.split("\n").map(s=>s.trim()).filter(Boolean);
       const duration=custom?audio.current?.duration:track.seconds;
       if(!duration||!Number.isFinite(duration))throw Error();
-      setLetter({to:to.trim(),from:from.trim(),note:note.trim(),song,cover,photos,lines:words,
-        times:words.map((_,i)=>duration*i/words.length),builtIn:!custom&&index<2,verse:true});
+      const builtIn=!custom&&index<2;
+      setLetter({to:to.trim(),from:from.trim(),note:note.trim(),song,cover,photos,builtIn,verse:true,
+        dedication:builtIn?words:undefined,lines:builtIn?track.lines:words,
+        times:builtIn?track.times:words.map((_,i)=>duration*i/words.length)});
       requestAnimationFrame(()=>window.scrollTo({top:0,behavior:"instant"}));
     }catch{setError("We couldn’t load the song. Try the preview again or choose another track. Your story is still here.");}
     finally{setBusy("");}
@@ -205,7 +207,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
         <fieldset disabled={!!busy}>
           <legend id="gift-question" tabIndex={-1}>{["Who’s this song for?","What takes you back?","How should it sound?","Make it yours."][step]}</legend>
           {step===0&&<>
-            <div className="mg-options mg-people">{people.map((label,i)=><button key={label} type="button" aria-pressed={person===i} onClick={()=>setPerson(i)}>{label}</button>)}</div>
+            <div className="mg-options mg-people">{people.map((label,i)=><button key={label} type="button" aria-pressed={person===i} onClick={()=>{setPerson(i);if(!custom)select(i===0?1:i===2?0:2);}}>{label}</button>)}</div>
             <div className="mg-options">{[to,from].map((value,i)=><label key={i}>{i?"From":"To"}
               <input required maxLength={32} autoComplete="off" value={value} placeholder={i?"Your name":"Name or nickname"} onChange={e=>(i?setFrom:setTo)(e.target.value)}/></label>)}</div>
             {job&&<small>Your Voicetosong track is attached.</small>}
@@ -217,6 +219,9 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
           </>}
           {step===2&&<>
             {!job&&location.hash.startsWith("#song=")&&<button type="button" className="mg-link" onClick={()=>{stop();setOwn("");setRecorded("");setJob(location.hash.slice(6));}}>Use my Voicetosong track</button>}
+            <strong>Birthday songs · Prerecorded vocals</strong>
+            <div className="mg-options">{tracks.slice(0,2).map((t,i)=><button type="button" key={t.title} aria-pressed={!custom&&index===i} onClick={()=>select(i)}>{t.title}<span>{t.label}</span></button>)}</div>
+            <strong>Instrumentals · Sing your verse or add a message</strong>
             <div className="mg-options">{tracks.slice(2).map((t,i)=><button type="button" disabled={recording} key={t.title} aria-pressed={background&&index===i+2} onClick={()=>select(i+2)}><strong>{t.title}</strong><span>{t.label}</span></button>)}</div>
             <div className="mg-listen">
               <button type="button" disabled={recording} aria-label={playing?"Pause preview":"Play preview"} onClick={listen}>{playing?"Ⅱ":"▶"}</button>
@@ -225,17 +230,16 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
                 const file=e.target.files?.[0];e.target.value="";if(file)void chooseSong(file);
               }}/></label>
             </div>
-            <details><summary>Birthday songs with prerecorded vocals</summary>
-              <div className="mg-options">{tracks.slice(0,2).map((t,i)=><button type="button" key={t.title} disabled={recording} aria-pressed={!custom&&index===i} onClick={()=>select(i)}>{t.title}<span>{t.label}</span></button>)}</div>
-            </details>
-            <small>{background?"Add your own voice in the next step or let the instruments play.":"Your verse appears on screen. The original vocals stay the same."}</small>
+            <small>{background?"Add your own voice in the next step or let the instruments play.":custom?"Your verse appears on screen. The audio stays as recorded.":"Your story appears in a separate note. The song keeps its original lyrics."}</small>
           </>}
           <audio ref={audio} src={job?songUrl(job):own||recorded||track.clip} onError={()=>{if(job)setError("Your song couldn’t load. Use the browser where you made it, or choose another song.");}} preload={step>=2?"metadata":"none"} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)}
             onTimeUpdate={e=>{const a=e.currentTarget;if(a.currentTime>=15)a.pause();setElapsed(Math.max(0,Math.min(a.currentTime,15)));}}/>
           {step===3&&<>
-            <label>Your verse for {recipient}<textarea required disabled={recording} rows={6} maxLength={1200} placeholder="One line per row" value={lyrics} onChange={e=>setEdits(e.target.value)}/></label>
+            {!custom&&index<2&&<details><summary>Song lyrics · {track.title}</summary>{track.lines.map(line=><p key={line}>{line}</p>)}</details>}
+            <label>{!custom&&index<2?"Personal note":"Your verse"} for {recipient}<textarea required disabled={recording} rows={6} maxLength={1200} placeholder="One line per row" value={lyrics} onChange={e=>setEdits(e.target.value)}/></label>
             {edits!==null&&<button type="button" className="mg-link" disabled={recording} onClick={()=>setEdits(null)}>Restore verse from my latest answers</button>}
-            <small>The lines appear in time with the music. {background?"Read or sing them yourself to add your voice.":"The audio stays as recorded."}</small>
+            <small>{background?"Read or sing these lines to add your voice. They’ll appear in time with the music.":!custom&&index<2?"Your note appears alongside the original song. To sing it yourself, choose an instrumental.":"Your verse appears on screen. The audio stays as recorded."}</small>
+            {!custom&&index<2&&<button type="button" className="mg-link" onClick={()=>select(mood+2)}>Sing my own verse instead</button>}
             {background&&<VoiceNote track={track.file} onReady={setRecorded} onBusy={v=>{if(v)stop();setRecording(v);}}/>}
             {recorded&&<div className="mg-listen"><button type="button" disabled={recording} onClick={listen}>{playing?"Ⅱ":"▶"}</button><strong>Your voice + music</strong><button type="button" className="mg-link" disabled={recording} onClick={()=>{stop();setRecorded("");}}>Remove</button></div>}
             <div className="mg-row"><label className="mg-file mg-add">+ Add photos<input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={recording||photos.length>=6} onChange={e=>{

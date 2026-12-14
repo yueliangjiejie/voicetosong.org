@@ -139,3 +139,9 @@
   .mg-qr{align-self:center}
 }
 @media print{.gift-page .mg{background:white;padding:0;min-height:0}}
+
+.mg .mg-forward{display:flex;align-items:center;justify-content:center;gap:4px 20px;flex-wrap:wrap;margin:0 auto 12px;max-width:510px}
+.mg .mg-forward .btn{min-height:44px;padding:8px 22px}
+.mg .mg-forward>div,.mg .mg-forward span{text-align:center;width:100%;min-width:0}
+.mg .mg-forward input{width:100%;margin:6px 0}
+.mg .mg-forward a{margin-inline-end:20px}
