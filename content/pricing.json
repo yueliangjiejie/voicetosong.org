@@ -8,7 +8,7 @@
     {
       "id": "plans",
       "title": "Plans",
-      "body": "One plan is open today. The card says what it includes; the table after the cards says what the paid plans will add once they open.",
+      "body": "Choose Free, Creator or Studio. Cancelling stops future renewals. For an existing charge, see [refund eligibility](/refund-policy/#when-a-refund-applies) and [refund times](/refund-policy/#refund-timing).",
       "items": [
         {
           "title": "Free",
@@ -155,7 +155,7 @@
     {
       "id": "faq",
       "title": "Billing questions",
-      "body": "Charges, cancelling and refunds, as [the terms](/terms/) state them."
+      "body": "Find out how to manage a subscription or follow up on a charge."
     }
   ],
   "faq": [
@@ -169,7 +169,11 @@
     },
     {
       "question": "How do I manage or cancel my subscription?",
-      "answer": "In the plans section at the top of this page, under the plan cards. You may be asked to sign in with the account that bought the plan first."
+      "answer": "Sign in with the account you used to subscribe and select **Manage or cancel a subscription** under the [plan cards](/pricing/#plans). Cancelling stops renewals. A refund alone does not cancel your subscription. To request money back, [follow the refund steps](/refund-policy/#how-to-ask)."
+    },
+    {
+      "question": "Why is my refund still processing after a day?",
+      "answer": "A day in processing can be normal. Refunds return to the original payment method. Even after a refund succeeds, a linked card may take several business days to show the credit. [Check refund times and next steps](/refund-policy/#refund-timing)."
     }
   ],
   "schema": {

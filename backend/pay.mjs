@@ -4,7 +4,7 @@
 // launch" state and no provider products, prices or webhooks are created.
 import siteConfig from "../lib/site-config.json" with { type: "json" };
 import tiers from "./tiers.json" with { type: "json" };
-import { html, json, ownerContext, allowanceFor, sessionFor, recordEvent, parseCookies, randomToken, anonCookie, planFor } from "./store.mjs";
+import { html, json, ownerContext, allowanceFor, sessionFor, recordEvent, parseCookies, randomToken, anonCookie, planFor, recordFulfillment } from "./store.mjs";
 import { WAFFO_WEBHOOK_PUBLIC_KEYS } from "./waffo-webhook-keys.mjs";
 import productMap from "./product-map.json" with { type: "json" };
 // Official SDK. Checkout sessions are created through WaffoPancake, whose RSA
@@ -276,8 +276,13 @@ export async function checkout(request, env, url) {
     const origin = env.NEXT_PUBLIC_SITE_URL
       ? new URL(env.NEXT_PUBLIC_SITE_URL).origin
       : new URL(request.url).origin;
+    // Expired and refunded subscriptions still have a Waffo entitlement row.
+    const firstMonth = !isTest && plan === "creator" && !await env.DB.prepare(
+      "SELECT 1 AS paid FROM entitlements WHERE provider = 'waffo' AND (sub = ? OR email = ?) LIMIT 1",
+    ).bind(session.user_sub, session.user_email ?? null).first();
     const result = await waffo.checkout.authenticated.create({
       productId,
+      promotionCode: firstMonth ? "FSAKQZSD" : undefined,
       currency: "USD",
       buyerIdentity: session.user_sub,
       buyerEmail: session.user_email ?? undefined,
@@ -285,8 +290,8 @@ export async function checkout(request, env, url) {
       withTrial: false,
       successUrl: `${origin}/api/pay/return`,
     });
-    // Map to the shape the code below already accepts.
-    data = { checkoutUrl: result?.checkoutUrl };
+    // The SDK also builds a URL when the provider omits the buyer token.
+    data = { checkoutUrl: result?.token ? result.checkoutUrl : undefined };
   } catch (err) {
     const provider_status = typeof err?.status === "number" ? err.status : undefined;
     await failCheckout(provider_status !== undefined ? "provider_error" : "provider_fetch_failed",
@@ -407,12 +412,16 @@ export function readWaffoEvent(event) {
   const data = event?.data ?? {};
   const orderMeta = data.orderMetadata && typeof data.orderMetadata === "object" ? data.orderMetadata : {};
   const productMeta = data.productMetadata && typeof data.productMetadata === "object" ? data.productMetadata : {};
+  const mode = String(event?.mode ?? "").trim().toLowerCase();
+  const type = String(event?.eventType ?? "").trim();
+  const amount = data.chargedAmount ?? data.amount;
+  const currency = String(data.currency ?? "").toUpperCase();
   return {
-    // Waffo's delivery id when present; otherwise a stable key for the same state change.
-    id: String(event?.id ?? "").trim()
-      || [data.orderId, event?.eventType, data.currentPeriodEnd, data.orderStatus, data.paymentStatus, data.refundStatus].filter(Boolean).join("|"),
-    type: String(event?.eventType ?? "").trim(),
-    mode: String(event?.mode ?? "").trim().toLowerCase(),
+    // Waffo shares entity IDs across event types. A retry keeps the business event key.
+    id: event?.eventId ? type + "|" + event.eventId : String(event?.id ?? "").trim()
+      || [data.orderId, type, data.currentPeriodEnd, data.orderStatus, data.paymentStatus, data.refundStatus].filter(Boolean).join("|"),
+    type,
+    mode: mode === "prod" ? "production" : mode,
     orderId: String(data.orderId ?? "").trim(),
     email: String(data.buyerEmail ?? "").trim().toLowerCase(),
     account: String(orderMeta.account ?? data.merchantProvidedBuyerIdentity ?? "").trim(),
@@ -420,7 +429,8 @@ export function readWaffoEvent(event) {
     tier: String(productMeta.shipsite_tier_id ?? orderMeta.tier ?? "").trim(),
     billingPeriod: String(data.billingPeriod ?? "").trim().toLowerCase(),
     currentPeriodEnd: String(data.currentPeriodEnd ?? "").trim(),
-    amountUsd: typeof data.amount === "number" ? data.amount : typeof data.chargedAmount === "number" ? data.chargedAmount : null,
+    currency,
+    amountUsd: currency === "USD" && /^\d+(\.\d+)?$/.test(String(amount)) ? Number(amount) : null,
   };
 }
 
@@ -428,18 +438,17 @@ function validUntilFor(info) {
   const end = Date.parse(info.currentPeriodEnd);
   if (Number.isFinite(end)) return new Date(end).toISOString();
   // No period end in the event: one billing period from now.
-  return new Date(Date.now() + (PERIOD_MS[info.billingPeriod] ?? PERIOD_MS.month)).toISOString();
+  const annual = info.billingPeriod === "yearly" || tiers[info.tier]?.period === "year";
+  return new Date(Date.now() + (annual ? PERIOD_MS.year : PERIOD_MS[info.billingPeriod] ?? PERIOD_MS.month)).toISOString();
 }
 
 function matchClause(info) {
+  if (info.orderId) return "(provider_order_id = ? OR provider_subscription_id = ?)";
   if (info.account) return "sub = ?";
-  if (info.email) return "email = ?";
-  return "provider_order_id = ? OR provider_subscription_id = ?";
+  return "email = ?";
 }
 function matchValues(info) {
-  if (info.account) return [info.account];
-  if (info.email) return [info.email];
-  return [info.orderId, info.orderId];
+  return info.orderId ? [info.orderId, info.orderId] : [info.account || info.email || null];
 }
 
 // One verified billing event against the entitlement table. Exported so the
@@ -475,27 +484,42 @@ async function applyEventToEntitlements(env, info) {
     if (!info.account && !info.email) return { applied: false, note: "no_account" };
     if (grants === null) return { applied: false, note: "unmapped_product" };
     const plan = grants ?? "free";
-    const validUntil = validUntilFor(info);
+    let validUntil = validUntilFor(info);
+    if (info.orderId && !info.currentPeriodEnd && info.type === "subscription.payment_succeeded") {
+      const existing = await env.DB.prepare("SELECT valid_until FROM entitlements WHERE provider_order_id = ?")
+        .bind(info.orderId).first();
+      if (Date.parse(existing?.valid_until) > Date.now()) validUntil = existing.valid_until;
+    }
     await env.DB.prepare(
       "INSERT INTO entitlements (sub, email, plan, provider, provider_subscription_id, provider_order_id, valid_until, cancel_at_period_end, updated_at) VALUES (?, ?, ?, 'waffo', ?, ?, ?, 0, ?) ON CONFLICT(sub) DO UPDATE SET email = excluded.email, plan = excluded.plan, provider_subscription_id = excluded.provider_subscription_id, provider_order_id = excluded.provider_order_id, valid_until = excluded.valid_until, cancel_at_period_end = 0, updated_at = excluded.updated_at",
     )
       .bind(info.account || info.email, info.email || null, String(plan), info.orderId || null, info.orderId || null, validUntil, new Date().toISOString())
       .run();
-    // A paid plan granted by a verified provider event is the checkout's success
-    // moment: recorded once here, at the root of the payment flow, with the tier
-    // and the amount the provider reports. Nothing about selling changes.
-    await recordEvent(env, "checkout_completed", "/api/pay/webhook", {
+    // Activation and payment notifications can both arrive for one charge.
+    if (info.type === "order.completed" || info.type === "subscription.payment_succeeded") await recordEvent(env, "checkout_completed", "/api/pay/webhook", {
       plan: String(plan),
       tier: info.tier || String(plan),
       amount_usd: typeof info.amountUsd === "number" ? info.amountUsd : null,
       currency: info.currency || null,
-      period: info.period || null,
+      period: info.billingPeriod || null,
       event_type: info.type,
       order_id: info.orderId || null,
     });
     // The plan is paid: the abandonment reminder has done its job and is
     // cleared, so a returning buyer is never asked to recover a paid plan.
     await clearAbandoned(env, { sub: info.account || undefined, email: info.email || undefined });
+    // Fulfillment ledger: one row per sold promise (backend/tiers.json limits
+    // only) for this order, with the billing period's target date and a
+    // conservative cost estimate. A replayed event stops earlier in
+    // applyBillingEvent, and a second notification for the same order updates
+    // its rows instead of duplicating them.
+    await recordFulfillment(env, {
+      sub: info.account || info.email,
+      orderId: info.orderId || null,
+      tierId: info.tier || null,
+      plan: String(plan),
+      targetDate: validUntil,
+    });
     return { applied: true, plan: String(plan), valid_until: validUntil };
   }
   if (END_EVENTS.has(info.type)) {
@@ -508,7 +532,7 @@ async function applyEventToEntitlements(env, info) {
     const res = await env.DB.prepare(
       "UPDATE entitlements SET cancel_at_period_end = 1, valid_until = COALESCE(?, valid_until), updated_at = ? WHERE " + matchClause(info),
     )
-      .bind(...(until ? [until] : []), new Date().toISOString(), ...matchValues(info))
+      .bind(until, new Date().toISOString(), ...matchValues(info))
       .run();
     return { applied: true, plan: "kept_until_period_end", valid_until: until, matched: Boolean(res.meta?.changes) };
   }
@@ -537,7 +561,8 @@ async function readVerifiedEvent(request, env) {
     const info = readWaffoEvent(event);
     // Test events belong to the preview Worker, live events to production; neither is applied on the other.
     const expected = webhookEnvironment(env);
-    if (info.mode && info.mode !== expected) return { response: json({ error: "mode_mismatch" }, 400) };
+    if (info.mode !== expected) return { response: json({ error: "mode_mismatch" }, 400) };
+    if (env.WAFFO_STORE_ID && event.storeId !== env.WAFFO_STORE_ID) return { response: json({ error: "store_mismatch" }, 400) };
     return { event, info };
   } catch {
     return { response: json({ error: "invalid_json" }, 400) };

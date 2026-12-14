@@ -31,12 +31,13 @@ function scriptFor(head: Element, src: string): HTMLScriptElement | null {
 export function SiteAnalytics() {
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_BUILD_ENV !== "production") return;
-    if (typeof document === "undefined") return;
+    if (typeof document === "undefined" || location.pathname.startsWith("/music-gift")) return;
     const tags = siteConfig.analyticsTags as AnalyticsTags | undefined;
     if (!tags) return;
     const head = document.head;
     const w = window as GtagWindow;
 
+    const scripts: HTMLScriptElement[] = [];
     const append = (src: string, prepare?: (el: HTMLScriptElement) => void) => {
       if (!src || scriptFor(head, src)) return;
       const el = document.createElement("script");
@@ -44,7 +45,7 @@ export function SiteAnalytics() {
       el.async = true;
       el.setAttribute("data-shipsite-analytics", src);
       prepare?.(el);
-      head.appendChild(el);
+      scripts.push(el);
     };
 
     if (tags.ga4) {
@@ -82,6 +83,17 @@ export function SiteAnalytics() {
         el.setAttribute("data-domain", plausible.domain!);
       });
     }
+
+    // The GA and Clarity queues above accept early events while the tool mounts.
+    const load = () => {
+      for (const script of scripts) if (!scriptFor(head, script.src)) head.appendChild(script);
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const idle = window.requestIdleCallback(load, { timeout: 1200 });
+      return () => window.cancelIdleCallback(idle);
+    }
+    const timer = window.setTimeout(load, 200);
+    return () => window.clearTimeout(timer);
   }, []);
 
   return null;

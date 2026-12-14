@@ -122,15 +122,19 @@
     {
       "id": "plans-and-renewals",
       "title": "Plans, prices and renewals",
-      "body": "Paid plans renew on their own billing period until cancelled, and the first month of Creator can carry an introductory price.",
+      "body": "Creator and Studio renew monthly or yearly until you cancel. Updated 14 December 2026 to clarify refund timing. Refund eligibility is unchanged.",
       "items": [
         {
           "title": "The prices",
-          "body": "No paid plan is on sale today. Prices for Creator and Studio will be written on the pricing page and here when they open."
+          "body": "See the [pricing page](/pricing/#plans) for current prices. If you choose a first-month offer, the regular monthly price applies from the next renewal unless you cancel first."
         },
         {
           "title": "When the period ends",
-          "body": "A subscription is changed or cancelled from the [manage or cancel a subscription](/pricing/#plans) link in the pricing page's plans section, which opens the plan's billing page. Cancelling stops the next charge but keeps the plan running until the end of the period already paid for. The allowance is counted per calendar month, so it is not refunded when a plan ends early."
+          "body": "To stop renewal, sign in and select **Manage or cancel a subscription** under the [plan cards](/pricing/#plans). You keep access until the end of the paid period. Cancelling alone does not issue a refund or reimburse unused monthly allowance."
+        },
+        {
+          "title": "Refunds",
+          "body": "Read the [refund policy](/refund-policy/) for eligibility and how to apply. An approved refund goes back to the original payment method. A bank may credit your account after the payment provider reports success. See [refund times and how to follow up](/refund-policy/#refund-timing)."
         },
         {
           "title": "Price changes",

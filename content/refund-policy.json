@@ -1,8 +1,8 @@
 {
-  "title": "Voicetosong Refund Policy: Cancelling a Paid Plan",
-  "description": "No Voicetosong plan is on sale yet, so there is no charge to cancel or refund today. How cancelling and refunds will work once the paid plans open.",
+  "title": "Voicetosong Refund Policy and Refund Times",
+  "description": "Find out how to cancel Creator or Studio, request a refund, check a card or wallet refund and get help if your money has not arrived.",
   "h1": "Voicetosong Refund Policy",
-  "heroText": "No paid plan is on sale yet, so today there is nothing to cancel and nothing to refund. The rules below say how cancelling and refunds will work once the paid plans open.",
+  "heroText": "Cancelling stops future renewals. A refund covers a past charge and does not automatically stop renewal. [Request a refund](/refund-policy/#how-to-ask) or [check what your status means](/refund-policy/#refund-status).",
   "ctas": [
     {
       "label": "Compare the plans",
@@ -12,13 +12,83 @@
   ],
   "sections": [
     {
+      "id": "refund-status",
+      "title": "What your refund status means",
+      "body": "Open the Waffo Buyer Portal from your order confirmation email and find the original purchase. A subscription marked **Cancelled** only tells you about renewal. Check the refund status separately.",
+      "items": [
+        {
+          "title": "Pending, Approved or Rejected",
+          "body": "Pending means the request is awaiting review. Approved means the refund can proceed. If rejected, check the decision notice and contact Waffo support if you disagree."
+        },
+        {
+          "title": "Processing",
+          "body": "Your payment provider or bank is handling the refund. Waffo has finished its review. A day at this stage can be normal. Keep your original request and check it again instead of filing a duplicate."
+        },
+        {
+          "title": "Succeeded or refunded",
+          "body": "The payment provider has completed its part. Your wallet or bank statement may update later. Look for a separate credit or a reversal of the original charge."
+        },
+        {
+          "title": "Failed",
+          "body": "[Contact us](/contact/#write) or Waffo support promptly with your order reference and the error you see. You do not need to wait for the usual posting period."
+        }
+      ]
+    },
+    {
+      "id": "refund-timing",
+      "title": "When the money arrives",
+      "body": "Refunds go back to the **original payment method**. Under [Waffo’s buyer terms](https://waffo.com/en/terms), Waffo processes approved refunds within **14 business days of approval**. Your bank may post the credit later. These estimates are not guaranteed arrival dates.",
+      "items": [
+        {
+          "title": "Credit or debit card",
+          "body": "[Waffo estimates 3–10 business days](https://docs.waffo.ai/features/refunds) for card refunds. Check your card statement after the refund is issued. Weekends and bank holidays can add calendar days."
+        },
+        {
+          "title": "Alipay linked to a credit card",
+          "body": "Open the original transaction in Alipay and check the refund destination. If it shows your credit card, check both posted and pending transactions with the issuer. [Alipay estimates 3–7 working days](https://global.alipay.com/developer/helpcenter/detail?_route=sg&categoryId=50480&knowId=201602452414&sceneCode=AC_DEV) for credit cards, depending on the bank."
+        },
+        {
+          "title": "Alipay or WeChat Pay balance",
+          "body": "Wallet balances may update immediately once the provider issues the refund. Check the original transaction to see where the money went. If it went to a linked card, allow time for the bank to post it."
+        },
+        {
+          "title": "Google Pay or another card wallet",
+          "body": "Check the statement of the card you selected at checkout, including the original purchase date. The credit may appear on the card even if the wallet does not show a separate refund."
+        }
+      ]
+    },
+    {
+      "id": "missing-refund",
+      "title": "If a refund is overdue",
+      "body": "If the refund is still **Processing** after the expected time for your payment method, ask Waffo support via the Buyer Portal or [contact Voicetosong](/contact/#write). Follow up if 14 business days have passed since approval and the refund is still missing. If you have no approval date, ask us to confirm it.\n\nIf the status is **Succeeded** and the expected posting time has passed, ask the provider for a refund reference, if available. Give that reference to your bank or wallet support so they can trace the credit."
+    },
+    {
+      "id": "how-to-ask",
+      "title": "How to request a refund",
+      "body": "For a Waffo purchase, open the Buyer Portal from your order confirmation email or contact Waffo support to submit a refund request. [Waffo’s buyer terms](https://waffo.com/en/terms) allow requests within 120 days of delivery. Waffo reviews the request and tells you its decision.",
+      "items": [
+        {
+          "title": "Help with a charge",
+          "body": "Use our [contact form](/contact/#write) if you need help with a request or a missing credit. Include your sign-in email, order ID, plan, charge date, amount and currency. For a refund in progress, add the request date, status and refund reference if available."
+        },
+        {
+          "title": "Keep payment details private",
+          "body": "Do not send card numbers, security codes, passwords or one-time codes."
+        },
+        {
+          "title": "After a refund",
+          "body": "A full refund ends paid access for the refunded period. Songs you already made stay on your account. To avoid another charge, [cancel the subscription separately](/refund-policy/#how-to-cancel) and check your confirmation."
+        }
+      ]
+    },
+    {
       "id": "how-to-cancel",
       "title": "How to cancel",
-      "body": "These rules take effect when the paid plans open. Cancelling stops the next charge: the paid period runs to its end, then the account falls back to the free allowance of one song a day.",
+      "body": "Sign in with the account you used to buy the plan. Select **Manage or cancel a subscription** under the [plan cards](/pricing/#plans). If you cannot open billing, use the Buyer Portal link in your Waffo order email or [contact us](/contact/#write). Keep the cancellation confirmation.",
       "items": [
         {
           "title": "Monthly plans",
-          "body": "These rules apply once the paid plans open. Cancel anytime from the account menu, with no cancellation fee. The paid plan keeps its allowance until the period ends, then the account falls back to one free song a day."
+          "body": "Cancel at any time without a fee. You keep paid access until the current billing period ends, then return to the free plan."
         },
         {
           "title": "Yearly plans",
@@ -26,14 +96,14 @@
         },
         {
           "title": "An introductory first month",
-          "body": "If a paid plan opens with a first-month introductory price, it is followed by the plan's regular monthly price unless you cancel before the first month ends. No such price is charged today."
+          "body": "Creator renews at the regular monthly price after the introductory month unless you cancel before renewal. The same refund rules apply to the first month."
         }
       ]
     },
     {
       "id": "when-a-refund-applies",
       "title": "When a refund applies",
-      "body": "Most buyers refund because the checkout charged something the page did not show or a payment happened twice. That is where a refund is the answer.",
+      "body": "For Creator and Studio, the following rules apply to monthly and yearly purchases. If the amount differs from what you saw at checkout, send us the receipt so we can investigate. Your mandatory consumer rights still apply.",
       "items": [
         {
           "title": "We charged you twice",
@@ -41,18 +111,18 @@
         },
         {
           "title": "The plan never worked",
-          "body": "If the paid allowance was never usable, because a generation failed in a way the tool reported and the songs were never used, the charge is refunded."
+          "body": "We refund the charge if a reported generation failure left your paid allowance unusable and you never used the songs."
         },
         {
-          "title": "You meant to cancel",
-          "body": "A charge made after a cancellation was confirmed is refunded. A renewal you forgot is reviewed case by case, and goes to no refund once songs in that period were generated."
+          "title": "Charges after cancellation",
+          "body": "We refund charges made after a confirmed cancellation. We review forgotten renewals individually. If you generated songs during the renewed period, we do not refund it for a missed cancellation."
         }
       ]
     },
     {
       "id": "what-is-not-refunded",
       "title": "What is not refunded",
-      "body": "A plan whose songs for the period were generated is not refunded for a change of mind. The free option stays open to everyone: one song a day without an account.",
+      "body": "We do not refund a change of mind after you have generated songs in the paid period. This does not affect refunds for billing errors.",
       "items": [
         {
           "title": "Used periods",
@@ -60,35 +130,20 @@
         },
         {
           "title": "Downloads already taken",
-          "body": "An MP3 taken off the site with the paid download check passed is not recalled, though the account itself keeps nothing after a refund."
+          "body": "A refund ends access to paid downloads. We cannot recall MP3 files you have already downloaded."
         },
         {
           "title": "Library voices",
           "body": "A song made with a library voice is refunded on the same rules as one in your own voice. The choice of voice is not a reason for a refund."
         }
       ]
-    },
-    {
-      "id": "how-to-ask",
-      "title": "How to ask for one",
-      "body": "Write in through the [contact form](/contact/) with the signed-in email and the receipt date. You will get a decision, and a refunded amount goes back to the card the checkout used.",
-      "items": [
-        {
-          "title": "What to include",
-          "body": "The signed-in email, the plan name and billing period (monthly or yearly), the receipt date, and one line on what happened. Never send a card number."
-        },
-        {
-          "title": "How long it takes",
-          "body": "The decision comes first, then the provider posts the refund, which usually shows on the card within five to ten business days. The provider's own timeline applies."
-        },
-        {
-          "title": "After a refund",
-          "body": "A refunded plan ends there and then, and the account drops to the free allowance of one song a day, which needs no account. Songs already made stay on the account."
-        }
-      ]
     }
   ],
   "faq": [
+    {
+      "question": "Alipay says the refund succeeded. Why is my card balance unchanged?",
+      "answer": "Alipay and your card issuer can update at different times. Check the original payment in Alipay, then look at the card’s current transactions and previous statement. If the expected time has passed, [get help tracing the refund](/refund-policy/#missing-refund)."
+    },
     {
       "question": "Can I get a refund after using a few songs on Creator?",
       "answer": "Generally no. A plan whose songs were generated in the period is not refunded for a change of mind. It is refunded when the plan never worked or when a charge was made twice for the same period."
@@ -99,11 +154,11 @@
     },
     {
       "question": "What if I was charged after I cancelled?",
-      "answer": "That charge is refunded in full. Write in through the [contact form](/contact/) with the date the cancellation was confirmed and the receipt date of the charge, and the refund goes back to the same card."
+      "answer": "We refund a charge made after confirmed cancellation in full. Send us the cancellation confirmation date and the receipt date through the [contact form](/contact/#write)."
     },
     {
       "question": "Is an introductory first month refundable?",
-      "answer": "It is treated like any other charge: refunded if the plan never worked or the payment was duplicated, not refunded for a change of mind once songs in that month were generated. Cancel before the month ends and the regular price is never charged."
+      "answer": "The same rules apply to the introductory month. If eligible, you receive the amount you actually paid for that month."
     }
   ]
 }
