@@ -1,0 +1,24 @@
+.letter{margin:0 auto;width:min(940px,100%);display:grid;grid-template-columns:1fr 1fr;align-items:center;background:#fff;border:1px solid #d4deea;border-radius:22px;overflow:hidden;box-shadow:0 24px 72px #22499321;font:16px/1.7 system-ui,sans-serif;color:#152852;text-align:center;overflow-wrap:anywhere}
+.letter-art{position:relative;align-self:stretch;background:#edf3fa;min-height:420px}
+.letter-art img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;touch-action:pan-y}
+.letter .inside{min-width:0;padding:clamp(24px,4vw,48px)}
+.letter .eyebrow{font:600 11px/1.4 system-ui,sans-serif;letter-spacing:.15em;color:#165ac4}
+.letter h1{font:600 clamp(32px,5vw,48px)/1.26 "Bricolage Grotesque",system-ui,sans-serif;margin:24px 0 12px}
+.letter p{margin:8px 0;white-space:pre-line}
+.letter .message,.letter .sender{font:18px/1.55 "Bricolage Grotesque",system-ui,sans-serif;text-wrap:balance}
+.letter .sender{font-size:15px}
+.letter .unseal{cursor:pointer;border:0;background:#1765d4;color:#fff;padding:16px 24px;border-radius:12px;font:600 16px system-ui;margin:25px 0}
+.letter audio{margin:16px 0 4px;width:100%;height:44px}
+.letter .words{position:relative;max-height:140px;overflow:auto;color:#52677f;scroll-behavior:smooth;text-wrap:balance}
+.letter .words p{font-size:15px}
+.letter .singing{font-weight:700;color:#1257bb}
+.letter small,.letter a{font-size:12px;color:#52677f}
+.letter small{display:block;margin-top:14px}
+.letter .slides{position:absolute;bottom:15px;width:100%;display:flex;justify-content:center}
+.letter .slides button{width:38px;height:44px;background:none;border:0;padding:0;cursor:pointer}
+.letter .slides button:after{content:"";display:block;width:26px;height:5px;border-radius:5px;margin:auto;background:#ecefe6a8;box-shadow:0 1px 4px #22342e66}
+.letter .slides button[aria-pressed=true]:after{background:#ffe589}
+@media(max-width:700px){.letter{grid-template-columns:1fr}.letter-art{min-height:0;aspect-ratio:1.28}.letter h1{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){.letter .words{scroll-behavior:auto}}
+
+.letter .message,.letter .sender{font-family:"Instrument Sans",system-ui,sans-serif}.letter a{color:#105ac6}.letter audio{accent-color:#2878e8}.letter button:focus-visible{outline:3px solid #0958c8;outline-offset:3px}

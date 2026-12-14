@@ -41,6 +41,7 @@ function ensureAdSenseScript(): void {
 
 export default function AdSenseScript() {
   useEffect(() => {
+    if (location.pathname.startsWith("/music-gift")) return;
     ensureAdSenseScript();
     // The 404 route owns its own <html>/<head>; on any client swap that drops
     // the injected element, put it back.

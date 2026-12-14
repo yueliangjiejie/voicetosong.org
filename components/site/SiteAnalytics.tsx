@@ -31,7 +31,7 @@ function scriptFor(head: Element, src: string): HTMLScriptElement | null {
 export function SiteAnalytics() {
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_BUILD_ENV !== "production") return;
-    if (typeof document === "undefined") return;
+    if (typeof document === "undefined" || location.pathname.startsWith("/music-gift")) return;
     const tags = siteConfig.analyticsTags as AnalyticsTags | undefined;
     if (!tags) return;
     const head = document.head;
