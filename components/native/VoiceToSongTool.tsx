@@ -311,6 +311,11 @@ export default function VoiceToSongTool({
   const [elapsed, setElapsed] = useState(0);
   const [msg, setMsg] = useState<Msg>(null);
   const [result, setResult] = useState<Result | null>(null);
+  const [giftAvailable, setGiftAvailable] = useState(false);
+  useEffect(() => {
+    if (!result) return;
+    void fetch("/api/gifts/offer").then(r => r.json()).then(o => setGiftAvailable(o.enabled === true)).catch(() => setGiftAvailable(false));
+  }, [result]);
   const [songPlaying, setSongPlaying] = useState(false);
   const [songAt, setSongAt] = useState(0);
   const [songDur, setSongDur] = useState(0);
@@ -1775,6 +1780,7 @@ export default function VoiceToSongTool({
                 onLoadedMetadata={(e) => setSongDur(e.currentTarget.duration || result.seconds)}
               />
               <div className="result-actions">
+                {jobId && giftAvailable && <a className="btn btn--secondary" href={"/music-gift/#song="+encodeURIComponent(jobId)}>Send as a gift</a>}
                 {canDownload || planCode.trim() ? (
                   <button type="button" className="btn btn--secondary" onClick={() => void download()} disabled={dl.state === "busy"}>
                     {dl.state === "busy" ? strings.downloadPreparing : dl.state === "ready" ? strings.downloadReady : strings.downloadLocked}

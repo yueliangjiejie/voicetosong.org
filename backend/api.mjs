@@ -24,6 +24,7 @@ import {
 } from "./store.mjs";
 import * as auth from "./auth.mjs";
 import * as pay from "./pay.mjs";
+import { gifts, giftsEnabled } from "./gifts.mjs";
 import { recordHealth, healthSummary, reasonClass, sweepExpiredJobs } from "./health.mjs";
 import { MAX_AUDIO_BYTES, validateAudio } from "./validate.mjs";
 
@@ -925,6 +926,10 @@ export async function handleApi(request, env, url, execCtx) {
           })).catch(() => ({}))
         : {};
       return json({ ok: true, scope: full ? "full" : "summary", ...(await healthSummary(env, full ? 200 : 0)), ...finished, now: new Date().toISOString() });
+    }
+    if (seg[0] === "gifts") {
+      const enabled = giftsEnabled(env, pay.salesOpen(), pay.productMapFor(env));
+      return await gifts(request, env, url, enabled, ownsFinishedTake);
     }
     if (seg[0] === "generate") {
       if (seg.length === 1 && request.method === "POST") return generate(request, env, url, execCtx);

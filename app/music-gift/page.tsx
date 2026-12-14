@@ -7,8 +7,8 @@ import Gift from "./Gift";
 import "./gift.css";
 
 export const metadata = {
-  title: "Free Music Gift Maker | Voicetosong",
-  description: "Make a musical birthday card with a song, personal note and photos. Preview it and download a keepsake to share. No sign-up needed.",
+  title: "Personalized Music Gift | Voicetosong",
+  description: "Turn your song into a personal gift with photos and a note. Preview your gift for free.",
   alternates: { canonical: "https://voicetosong.org/music-gift/" },
   robots: { index: !isPreviewDeployment(), follow: true },
 };

@@ -1,5 +1,5 @@
 // The downloaded page runs this same player offline. Personal text goes through textContent.
-export function openLetter(root, data) {
+export function openLetter(root, data, preview = false) {
   root.innerHTML = `<article class="letter">
     <div class="letter-art"><img alt="Music gift cover"><div class="slides"></div></div>
     <div class="inside">
@@ -51,7 +51,14 @@ export function openLetter(root, data) {
     }
   }
   let timer;
-  audio.ontimeupdate=sync;
+  if (preview) {
+    audio.setAttribute("controlsList","nodownload");
+    audio.onseeking=()=>{ if(audio.currentTime>15) audio.currentTime=0; };
+  }
+  audio.ontimeupdate=()=>{
+    if(preview && audio.currentTime>=15){audio.pause();audio.currentTime=0;}
+    sync();
+  };
   audio.onplay=()=>{ if(pictures.length>1) timer=setInterval(()=>show((slide+1)%pictures.length),5100); };
   audio.onpause=()=>clearInterval(timer);
   audio.src=data.song;

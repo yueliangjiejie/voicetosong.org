@@ -9,6 +9,7 @@ import { WAFFO_WEBHOOK_PUBLIC_KEYS } from "./waffo-webhook-keys.mjs";
 import productMap from "./product-map.json" with { type: "json" };
 // Official SDK. Checkout sessions are created through WaffoPancake, whose RSA
 // request signing works on Workers (wrangler.toml sets nodejs_compat).
+import { giftEvent } from "./gifts.mjs";
 import { WaffoPancake } from "@waffo/pancake-ts";
 
 export function salesOpen() {
@@ -463,6 +464,11 @@ export async function applyBillingEvent(env, event, route = "/api/pay/webhook") 
     info.tier = Object.keys(map).find((tier) => map[tier] === info.productId) ?? "";
   }
   if (!info.id || !info.type) return { error: "invalid_event", status: 400 };
+  if (info.tier === "music-gift" || event.data?.orderMetadata?.gift ||
+      event.data?.orderMerchantExternalId?.startsWith("gift_") ||
+      (info.productId && info.productId === env.GIFT_PRODUCT_ID)) {
+    return { ok: true, ...await giftEvent(env, event, info) };
+  }
   const inserted = await env.DB.prepare(
     "INSERT OR IGNORE INTO webhook_events (id, route, type, mode, order_id, account, tier, applied, note, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, NULL, ?)",
   )

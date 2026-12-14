@@ -79,3 +79,12 @@
 }
 
 .mg-listen progress{appearance:none;border:0;border-radius:6px;background:#e3ebf8;overflow:hidden;height:5px;margin-top:4px}.mg-listen progress::-webkit-progress-bar{background:#e3ebf8}.mg-listen progress::-webkit-progress-value{background:#2878e8}
+.mg-offer{display:flex;justify-content:space-between;align-items:center;gap:20px;max-width:940px;margin:0 auto 22px;padding:22px 26px;border:1px solid #cbdaf2;border-radius:20px;background:white}
+.mg-offer h1,.mg-offer h2{font-size:24px;line-height:1.25;margin:0 0 6px}
+.mg-offer p{margin:4px 0;font-size:16px}
+.mg-offer small{display:block;line-height:1.5}
+.mg-offer>div{min-width:0}
+.mg-offer>div+div{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 14px;max-width:300px;text-align:center}
+.mg-offer .btn,.mg-offer input{width:100%;margin:6px 0}
+@media(max-width:700px){.mg-offer{flex-direction:column;align-items:stretch;gap:8px;padding:16px}.mg-offer>div+div{max-width:none}}
+.mg-orders{padding:10px 0;grid-column:1/-1}.mg-orders summary{cursor:pointer;color:#1359b7;font-weight:600}.mg-orders a{display:block;padding:8px 0;overflow-wrap:anywhere}

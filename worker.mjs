@@ -137,6 +137,7 @@ export default {
   // Daily: deletes songs past the privacy page's 30-day retention period
   // and closes jobs that never finished.
   async scheduled(controller, env, ctx) {
+    ctx.waitUntil(env.DB.prepare("DELETE FROM music_gifts WHERE expires<=?").bind(Date.now()).run());
     ctx.waitUntil(sweepExpiredJobs(env).catch((err) => console.error("sweep_failed", err?.message ?? err)));
   },
   async fetch(request, env, ctx) {
@@ -152,6 +153,14 @@ export default {
         "X-Content-Type-Options": "nosniff",
       });
       return new Response(null, { status: 301, headers: canonicalHeaders });
+    }
+    // Full preset recordings are read through the internal asset binding at checkout.
+    if (env.GIFT_CHECKOUT_ENABLED === "true") {
+      let path;
+      try { path = decodeURIComponent(requestUrl.pathname); } catch { return new Response(null,{status:400}); }
+      if (/^\/music-gift\/(example|umbrella)\.mp3$/i.test(path)) {
+        return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
+      }
     }
     if (requestUrl.pathname.startsWith("/api/")) {
       const apiResponse = await handleApi(request, env, requestUrl, ctx);
@@ -198,7 +207,9 @@ export default {
     if (shareMatch && shareId !== ":id" && response.status === 200 && /text\/html/.test(response.headers.get("Content-Type") || "")) {
       const shareOrigin = env.NEXT_PUBLIC_SITE_URL ? new URL(env.NEXT_PUBLIC_SITE_URL).origin : new URL(request.url).origin;
       const realShareUrl = shareOrigin + "/share/" + encodeURIComponent(shareId) + "/";
-      const html = (await response.text()).replace(/https?:\/\/[^"'\s<>]+\/share\/:id\//g, realShareUrl);
+      // Match whole quoted URLs in HTML and JSON-LD. Escaped quotes in Next's
+      // length-prefixed stream must be left intact or shared pages fail to load.
+      const html = (await response.text()).replace(/"https?:\/\/[^"'\s<>\\]+\/share\/:id\/"/g, JSON.stringify(realShareUrl));
       response = new Response(html, { status: response.status, headers: response.headers });
     }
     const headers = new Headers(response.headers);
@@ -207,6 +218,10 @@ export default {
     // A share page is noindex in every environment (its own choice, kept
     // from search), and a preview adds noindex on every answer, this one included.
     if (shareMatch) headers.set("X-Robots-Tag", "noindex, nofollow");
+    if (requestUrl.pathname === "/music-gift/" && requestUrl.searchParams.has("order")) {
+      headers.set("X-Robots-Tag", "noindex, nofollow");
+      headers.set("Cache-Control", "private, no-store");
+    }
     // The assets layer answers a miss (404) with no Content-Type header at
     // all. Paired with the nosniff header this worker always sets, firefox
     // reports any such script/style miss as `blocked due to MIME type ("")
