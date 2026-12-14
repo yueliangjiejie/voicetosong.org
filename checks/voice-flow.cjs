@@ -23,6 +23,7 @@ await p.route('**/*',async r=>{
  if(s==='/api/auth/me')return send({plan:mode==='paid'?'creator':'anonymous',signed_in:mode==='paid',allowance:{used:mode==='quota'?1:0,limit:1,period:'day'}})
  if(s==='/api/generate'){
   starts++
+  if(mode==='race')return r.fulfill({json:{job:{id,status:'working'}},headers:{'X-Allowance-Remaining':'0','X-Allowance-Limit':'1','X-Allowance-Period':'day'}})
   if(mode==='autoMix'){
    const form=await new Response(r.request().postDataBuffer(),{headers:r.request().headers()}).formData()
    take=Buffer.from(await form.get('source').arrayBuffer())
@@ -213,6 +214,8 @@ if(mode==='race'){
  await p.waitForTimeout(1250)
  await p.locator('.tool-download-locked').click();await p.waitForTimeout(150)
  if(await p.locator('[data-upgrade-reason]').count()!==1||(await events()).filter(n=>n==='paywall_shown').length!==1)err.push('repeat wall')
+ await p.getByRole('button',{name:'Make another song'}).click()
+ await p.waitForFunction(()=>{const box=document.querySelector('[data-quota-note]')?.getBoundingClientRect();return box&&box.top>=0&&box.bottom<=innerHeight},null,{timeout:1500})
 }
 }catch(e){err.push(e.message.slice(0,110))}finally{releaseUpload();console.log(mode,starts,polls,err);if(err.length)process.exitCode=1;await p.close()}
 }))}finally{await browser.close()}

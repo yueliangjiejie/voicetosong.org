@@ -77,6 +77,7 @@ footer button {
 .record-btn.is-recording{background:var(--accent);color:#FFFFFF;border-color:var(--accent)}
 .tool-card .take-guidance,.tool-primary-zone .stage-line{font-size:14px;line-height:1.5;color:var(--text);text-align:center;margin:0}
 .tool-card [data-quota-note]{margin-bottom:14px}
+.tool-card[data-capability="voice-to-song"]{scroll-margin-top:90px}
 .tool-card [data-quota-note] a{display:block}
 .tool-card [data-mic-state]{margin-top:-10px}
 .take-guidance .link-quiet{min-height:44px;padding-inline:14px}

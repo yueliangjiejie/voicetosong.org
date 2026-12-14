@@ -1372,6 +1372,11 @@ export default function VoiceToSongTool({
     }
     setVoice(null);
     if (fileRef.current) fileRef.current.value = "";
+    requestAnimationFrame(() => {
+      const card = fileRef.current?.closest(".tool-card");
+      card?.scrollIntoView({ block: "start" });
+      card?.querySelector<HTMLButtonElement>(".record-btn")?.focus({ preventScroll: true });
+    });
   };
 
   const loadDemoFile = async () => {
