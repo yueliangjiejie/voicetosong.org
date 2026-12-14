@@ -275,6 +275,31 @@ export async function recordFulfillment(env, { sub, orderId, tierId, plan, targe
   return { written, entitlements: items.length };
 }
 
+// Post-purchase usage writes back onto the ledger: each usage event marks the
+// sold promise it consumed as used (status 'used', used_count + 1,
+// last_used_at now). The order id finds the row — the ledger's own uniqueness
+// key; a grant that arrived without an order id is matched by the user's sub.
+// Rows no event ever touches keep 'pending'/0, which is exactly the visible
+// "paid but never used" state. Like every ledger write, a failure is logged
+// and never blocks the visitor's action or the usage event itself.
+export async function markFulfillmentUsed(env, { sub, orderId, entitlementKey, usedAt } = {}) {
+  const key = String(entitlementKey ?? "").trim();
+  const who = String(sub ?? "").trim();
+  if (!key || !who) return { updated: 0 };
+  const at = usedAt ?? new Date().toISOString();
+  try {
+    const res = await env.DB.prepare(
+      "UPDATE fulfillment_ledger SET status = 'used', used_count = used_count + 1, last_used_at = ?, updated_at = ? WHERE entitlement_key = ? AND ((? IS NOT NULL AND order_id = ?) OR (? IS NULL AND sub = ? AND order_id IS NULL))",
+    )
+      .bind(at, at, key, orderId ?? null, orderId ?? null, orderId ?? null, who)
+      .run();
+    return { updated: res.meta?.changes ?? 0 };
+  } catch (err) {
+    console.warn("fulfillment_ledger_usage_write_failed", err?.message ?? err);
+    return { updated: 0 };
+  }
+}
+
 // The ledger rows of one order or one user, in write order — read side for QA
 // and for the post-purchase usage statistics.
 export async function fulfillmentRecords(env, { sub, orderId } = {}) {

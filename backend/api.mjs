@@ -15,6 +15,7 @@ import {
   anonCookie,
   allowanceFor,
   allowanceHeaders,
+  markFulfillmentUsed,
   periodWindow,
   putAudio,
   recordEvent,
@@ -94,6 +95,12 @@ export async function recordEntitlementUsage(env, userId, jobId, entitlementKey,
       job_id: jobId ?? null,
       plan,
     });
+    // The stream answers "was it used"; the ledger row of this order is what
+    // the fulfillment report reads, so write the same fact onto it (status,
+    // used_count, last_used_at). The order's untouched rows stay 'pending' —
+    // the visible "paid but never used". Failures are logged inside
+    // markFulfillmentUsed and never block this event or the visitor's action.
+    await markFulfillmentUsed(env, { sub: userId, orderId: row.provider_order_id ?? null, entitlementKey });
   } catch (err) {
     console.warn("entitlement_usage_event_failed", err?.message ?? err);
   }
