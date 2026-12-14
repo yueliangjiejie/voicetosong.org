@@ -31,6 +31,9 @@ export async function giftSong(request,env,id){
     const data=await response.arrayBuffer();
     const length=mp3Duration(data)?.seconds;
     if(!length||length<10||length>75||data.byteLength>10*1024*1024)throw Error();
-    return new Response(data,{headers:{"Content-Type":"audio/mpeg","Cache-Control":"private, no-store"}});
+    const headers=new Headers({"Content-Type":"audio/mpeg","Cache-Control":"private, no-store"});
+    const check=response.headers.get("X-Gift-Check");
+    if(check&&check.length<60&&/^\[[\d, ]*\]$/.test(check))headers.set("X-Gift-Check",check);
+    return new Response(data,{headers});
   }catch{return json({error:"singing_unavailable"},502);}
 }

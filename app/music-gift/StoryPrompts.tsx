@@ -1,5 +1,7 @@
 "use client";
 
+import { promptFor } from "./story.mjs";
+
 const prompts = [
   "When did she put you first? What did you notice later?",
   "What did he do for you without saying much?",
@@ -19,7 +21,7 @@ const followUps = [
 export const emptyStory={idea:"",active:[] as number[],answers:followUps.map(()=>"")};
 type Story = typeof emptyStory;
 
-export function StoryPrompts({person,story,onChange}:{person:number;story:Story;onChange:(s:Story)=>void}){
+export function StoryPrompts({person,memory,story,onChange}:{person:number;memory:string;story:Story;onChange:(s:Story)=>void}){
   return <>
     <small>{prompts[person]}</small>
     <label>What did you want to give back? <span className="mg-opt">Optional</span>
@@ -30,7 +32,8 @@ export function StoryPrompts({person,story,onChange}:{person:number;story:Story;
       const on=story.active.includes(i);
       return <button key={i} type="button" aria-pressed={on} onClick={()=>onChange({...story,active:on?story.active.filter(n=>n!==i):[...story.active,i]})}>{label}</button>;
     })}</div>
-    {story.active.map(i=><label key={i}>{followUps[i][1]}
+    {memory.trim()&&!story.active.includes(5)&&<small>{promptFor(memory+" "+story.idea)} <button type="button" className="mg-link" onClick={()=>onChange({...story,active:[...story.active,5]})}>Add this detail</button></small>}
+    {story.active.map(i=><label key={i}>{i===5?promptFor(memory+" "+story.idea):followUps[i][1]}
       <textarea rows={2} maxLength={120} value={story.answers[i]} onChange={e=>onChange({...story,answers:story.answers.map((v,n)=>n===i?e.target.value:v)})}/></label>)}
   </>;
 }

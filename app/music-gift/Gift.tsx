@@ -5,7 +5,7 @@ import { Buy, Delivery, Exports, ShareCard, songUrl, type Offer } from "./Delive
 import { tracks } from "./tracks.mjs";
 import { openLetter } from "./letter";
 import { dataURL, photo, type Letter } from "./files";
-import { draftSong, occasions } from "./story.mjs";
+import { draftSong, occasions, shortSong, songProblem } from "./story.mjs";
 import { emptyStory, StoryPrompts } from "./StoryPrompts";
 import { Singer, type Take } from "./Singer";
 import VoiceNote from "./VoiceNote";
@@ -26,6 +26,8 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
   const [step,setStep]=useState(0);
   const [person,setPerson]=useState(0);
   const [to,setTo]=useState("");
+  const [nickname,setNickname]=useState("");
+  const [we,setWe]=useState(false);
   const [from,setFrom]=useState("");
   const [memory,setMemory]=useState("");
   const [note,setNote]=useState("");
@@ -42,6 +44,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
   const [ending,setEnding]=useState<{take:Take;url:string}>();
   const [editedDraft,setEditedDraft]=useState("");
   const [mood,setMood]=useState(0);
+  const [sequence,setSequence]=useState<{words:string;starts:number[]}>();
   const [photos,setPhotos]=useState<string[]>([]);
   const [own,setOwn]=useState("");
   const [recorded,setRecorded]=useState("");
@@ -62,7 +65,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
 
   const background=index>=2&&!own&&!job;
   const recipient=to.trim()||"someone special";
-  const draft=draftSong({to:recipient,memory,note,occasion,idea:guided?story.idea:"",
+  const draft=draftSong({to:recipient,nickname,we,memory,note,occasion,idea:guided?story.idea:"",
     events:guided?story.active.map(i=>story.answers[i]):[]},alternate);
   const lyrics=edits??draft;
   const style="mood" in track?track.mood:"warm";
@@ -78,10 +81,18 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
   const personal=finalTake||recorded||own;
   const custom=!!(personal||job);
   const source=job||(personal?"upload":track.file);
+  const photoWords=!custom&&index<2?track.lines:songLines;
+  const wordKey=photoWords.join("\n");
+  const photoLines=sequence?.words===wordKey&&sequence.starts.length===photos.length?sequence.starts:undefined;
   const stale=edits!==null&&editedDraft!==draft;
   const locked=singing||recording;
+  const compact=ai&&edits===null&&!alternate&&songProblem(draft)?shortSong(draft,note):"";
   const editor=<>
     <label>{ai?"Lyrics to sing":!custom&&index<2?"Personal note":"Your verse"} for {recipient}<textarea required disabled={locked} rows={7} maxLength={1200} placeholder="One line per row" value={lyrics} onChange={e=>{stop();setEdits(e.target.value);setEditedDraft(draft);}}/></label>
+    {note.trim()&&<small>{lyrics.includes(note.trim())?"Your exact message is in the lyrics.":"Your original message stays on the card."}
+      {!lyrics.includes(note.trim())&&<button type="button" className="mg-link" disabled={locked} onClick={()=>{stop();setEdits(lyrics.trim()+"\n"+note.trim());setEditedDraft(draft);}}>Add it back to the song</button>}</small>}
+    {ai&&step===2&&songProblem(lyrics)&&<small role="status">{songProblem(lyrics)}</small>}
+    {compact&&<button type="button" className="mg-link" disabled={locked} onClick={()=>{stop();setEdits(compact);setEditedDraft(draft);}}>Try a shorter cut · Keep my message</button>}
     {stale&&<small role="status">Your answers changed. Your handwritten version is still here.</small>}
     <div className="mg-guide">
       {edits!==null?<button type="button" className="mg-link" disabled={locked} onClick={()=>{stop();setEdits(null);}}>Restore verse from my latest answers</button>:
@@ -149,7 +160,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
     try{
       const next=[...photos];
       for(const file of files)next.push(await photo(file));
-      setPhotos(next);
+      setSequence(undefined);setPhotos(next);
     }catch{setError("Choose JPG, PNG or WebP photos up to 10 MB each.");}
     finally{setBusy("");}
   }
@@ -186,7 +197,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
       const duration=custom?audio.current?.duration:track.seconds;
       if(!duration||!Number.isFinite(duration))throw Error();
       const builtIn=!custom&&index<2;
-      setLetter({to:to.trim(),from:from.trim(),note:note.trim(),sung:!!accepted,song,cover,photos,builtIn,verse:true,
+      setLetter({to:to.trim(),from:from.trim(),note:note.trim(),sung:!!accepted,song,cover,photos,photoLines,builtIn,verse:true,
         dedication:builtIn?words:undefined,lines:builtIn?track.lines:words,
         times:builtIn?track.times:accepted&&marks.length===words.length?marks:words.map((_,i)=>duration*i/words.length)});
       requestAnimationFrame(()=>window.scrollTo({top:0,behavior:"instant"}));
@@ -199,7 +210,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
     <div className="shell">
       <div className="mg-actions">
         <button type="button" className="mg-link" onClick={()=>{setLetter(undefined);refreshOffer();go(3);}}>← Edit gift</button>
-        <span>{offer?.enabled?"Free preview · Up to 15 seconds":"A first look at your gift"}</span>
+        <span>{offer?.enabled?"Free preview · Up to 15 seconds":"Recipient preview · Open it as they will"}</span>
       </div>
       <div ref={player} />
       {offer?.enabled?<Buy offer={offer} letter={letter} source={source}/>:
@@ -243,13 +254,16 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
               <input required maxLength={32} autoComplete="off" value={value} placeholder={i?"Your name":"Name or nickname"} onChange={e=>(i?setFrom:setTo)(e.target.value)}/></label>)}</div>
             <strong>What’s the occasion?</strong>
             <div className="mg-tags">{occasions.map(o=><button type="button" key={o} aria-pressed={occasion===o} onClick={()=>setOccasion(o)}>{o}</button>)}</div>
-            <small>Use the names you call each other. Nicknames are fine.</small>
+            <label>What do you call them in the song? <span className="mg-opt">Optional</span>
+              <input maxLength={24} autoComplete="off" value={nickname} placeholder={to.trim()||"Mama, Nana, Sunshine…"} onChange={e=>setNickname(e.target.value)}/></label>
+            <strong>Who’s telling the story?</strong>
+            <div className="mg-tags">{["Just me · I","Together · We"].map((s,i)=><button key={s} type="button" aria-pressed={we===!!i} onClick={()=>setWe(!!i)}>{s}</button>)}</div>
             {job&&<small>Your Voicetosong track is attached.</small>}
           </>}
           {step===1&&<>
             <div className="mg-options mg-modes">{["Guide me","Write freely"].map((title,i)=><button key={title} type="button" aria-pressed={guided===(i===0)} onClick={()=>setGuided(!i)}>{title}</button>)}</div>
             <label>One moment with {recipient}<textarea required maxLength={200} rows={3} value={memory} placeholder={prompts[person]} onChange={e=>setMemory(e.target.value)}/></label>
-            {guided&&<StoryPrompts person={person} story={story} onChange={setStory}/>}
+            {guided&&<StoryPrompts memory={memory} person={person} story={story} onChange={setStory}/>}
             <label>Which line do you want {recipient} to hear?<textarea required maxLength={240} rows={3} placeholder={person===0?"Come a little closer, Mom. Today I’ll hold the umbrella.":"Something you’ve always meant to say…"} value={note} onChange={e=>setNote(e.target.value)}/></label>
             <small>This line stays in your draft as written. You can edit it before making music.</small>
           </>}
@@ -279,7 +293,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
           {step===3&&<>
             {!custom&&index<2&&<details><summary>Song lyrics · {track.title}</summary>{track.lines.map(line=><p key={line}>{line}</p>)}</details>}
             {ai?<details open={!accepted||stale}><summary>{accepted?"Edit lyrics · Changes need a new take":"Check your words"}</summary>{editor}</details>:editor}
-            {ai?<Singer style={style} disabled={recording||stale} lyrics={lyrics} take={accepted} onTake={chooseTake} other={other} onStop={stop} onBusy={setSinging}/>:
+            {ai?<Singer onRecord={()=>{stop();setPreferAI(false);}} style={style} disabled={recording||stale} lyrics={lyrics} take={accepted} onTake={chooseTake} other={other} onStop={stop} onBusy={setSinging}/>:
               <small>{background?"Read or sing these lines to add your voice. Without a recording, only the instruments play.":!custom&&index<2?"Your note appears alongside the original song. To sing it yourself, choose an instrumental.":"Your verse appears on screen. The audio stays as recorded."}</small>}
             {!custom&&index<2&&<button type="button" className="mg-link" onClick={()=>select(mood+2)}>Sing my own verse instead</button>}
             {accepted&&<details className="mg-sync">
@@ -306,7 +320,15 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
             <div className="mg-row"><label className="mg-file mg-add">+ Add photos<input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={locked||photos.length>=6} onChange={e=>{
               const files=Array.from(e.target.files||[]);e.target.value="";if(files.length)void addPhotos(files);
             }}/></label><small>{photos.length} of 6 · Optional</small></div>
-            {photos.length>0&&<div className="mg-photos">{photos.map((url,i)=><button key={i} type="button" disabled={locked} aria-label={"Remove photo "+(i+1)} onClick={()=>setPhotos(photos.filter((_,n)=>i!==n))}><img src={url} alt=""/>×</button>)}</div>}
+            {photos.length>0&&<div className="mg-photos">{photos.map((url,i)=><button key={i} type="button" disabled={locked} aria-label={"Remove photo "+(i+1)} onClick={()=>{setSequence(undefined);setPhotos(photos.filter((_,n)=>i!==n));}}><img src={url} alt=""/>×</button>)}</div>}
+            {photos.length>1&&photoWords.length>=photos.length&&<div className="mg-cues">
+              <button type="button" className="mg-link" disabled={locked} onClick={()=>setSequence(photoLines?undefined:{words:wordKey,starts:photos.map((_,i)=>Math.floor(i*photoWords.length/photos.length))})}>{photoLines?"Use automatic photo changes":"Match photos to lyrics"}</button>
+              {photoLines&&<><small>Photo 1 opens the gift. Choose when each new photo appears. Changing the words or photos resets these choices.</small>
+                {photoLines.map((start,i)=>i>0&&<label key={i}>Photo {i+1} starts on
+                  <select disabled={locked} value={start} onChange={e=>setSequence({words:wordKey,starts:photoLines.map((v,n)=>n===i?Number(e.target.value):v)})}>
+                    {photoWords.map((line,n)=><option key={n} value={n} disabled={n<=photoLines[i-1]||n>=(photoLines[i+1]??photoWords.length)}>{n+1} · {line}</option>)}
+                  </select></label>)}</>}
+            </div>}
             <small>Only use photos and recordings you can share. They stay on this device until you create a link or check out.</small>
           </>}
           {error&&<p role="alert">{error}</p>}

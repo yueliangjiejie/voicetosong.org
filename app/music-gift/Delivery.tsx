@@ -4,13 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { reportEvent } from "@/lib/events";
 import { QRCodeSVG } from "qrcode.react";
 import { dataURL, saveGift, type Letter } from "./files";
+import VoiceNote from "./VoiceNote";
 import { openLetter } from "./letter";
 
 export type Offer = {local?:boolean;singing?:boolean;enabled:boolean;sharing:boolean;price:string;signedIn:boolean;offline:boolean;orders:{id:string;created:number;state:string;recipient:string}[]};
 type Assets = {css:string;js:string;cover:string};
 export const songUrl = (id:string)=>"/api/generate/"+id+"/audio";
 
-async function call(action:string,id:string,body?:FormData) {
+async function call(action:string,id:string,body?:FormData|Blob) {
   return fetch("/api/gifts/"+action,{method:"POST",headers:{"X-Gift-Id":id},body,signal:AbortSignal.timeout(60000)});
 }
 
@@ -123,6 +124,8 @@ async function packageLetter(letter:Letter,source:string){
   const form=new FormData();
   for(const key of ["to","from","note"] as const)form.set(key,letter[key]);
   form.set("source",source);
+  if(letter.photoLines)form.set("photoLines",JSON.stringify(letter.photoLines));
+  if(letter.invite)form.set("invite","1");
   if(letter.sung){form.set("sung","1");form.set("times",JSON.stringify(letter.times));}
   if(letter.verse)form.set("verse","1");
   form.set("lyrics",(letter.dedication??letter.lines).join("\n"));
@@ -134,6 +137,7 @@ async function packageLetter(letter:Letter,source:string){
 export function ShareCard({letter,source,css,js,local}:{local?:boolean;letter:Letter;source:string;css:string;js:string}){
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
+  const [invite,setInvite]=useState(false);
   const [shared,setShared]=useState<{token:string;expires:number}>();
   const id=useRef("");
   async function send(){
@@ -141,7 +145,7 @@ export function ShareCard({letter,source,css,js,local}:{local?:boolean;letter:Le
     setBusy(true);setError("");
     try{
       id.current ||= crypto.randomUUID().replaceAll("-","");
-      const response=await call("share",id.current,await packageLetter(letter,source));
+      const response=await call("share",id.current,await packageLetter({...letter,invite},source));
       const body=await response.json();
       if(!response.ok||!body.token){
         setError(response.status===429?"Too many active links. Wait for an earlier gift to expire.":
@@ -161,6 +165,8 @@ export function ShareCard({letter,source,css,js,local}:{local?:boolean;letter:Le
         <div><h2>Send it to {letter.to}</h2>
           <p>{local?"Local preview only. This link works on this Mac while the studio is running. Choose Download gift to send the full offline card.":"Create a link to upload this song, verse, note and any photos. Anyone with the link can open and forward the gift for 24 hours."}</p>
           <small>No sign-in needed. Keep this browser to manage your link in My gifts.</small>
+          <label className="mg-invite"><input type="checkbox" checked={invite} disabled={busy} onChange={e=>setInvite(e.target.checked)}/>Invite one voice reply</label>
+          {invite&&<small>Anyone with the link can leave the first reply. Only you can play it in My gifts until the link expires.</small>}
           {error&&<p role="status">{error}</p>}
         </div>
         <button type="button" className="btn btn--primary" disabled={busy} onClick={send}>{busy?"Creating link…":"Create gift link"}</button>
@@ -186,6 +192,37 @@ export function Exports({letter,link,until,css,js,hideDownloads}:{hideDownloads?
       <small>Scan to open your song by {until}.<br/>Made with <a href="https://voicetosong.org/">voicetosong.org</a></small>
     </div>}
   </>;
+}
+
+function VoiceReply({id,recipient}:{id:string;recipient:boolean}){
+  const [url,setUrl]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  const [done,setDone]=useState(false);
+  async function handle(action:"reply"|"reply-audio"|"delete-reply"){
+    if(busy)return;
+    setBusy(true);setNotice("");
+    try{
+      const audio=action==="reply"?await (await fetch(url)).blob():undefined;
+      const res=await call(action,id,audio);
+      if(action==="reply-audio"&&res.status===404){setNotice("No reply yet. Check again before your link expires.");return;}
+      if(res.status===409){setDone(true);setNotice("This gift already has a reply.");return;}
+      if(!res.ok)throw Error();
+      if(action==="reply-audio")setUrl(await dataURL(await res.blob()));
+      else{setUrl("");setDone(true);setNotice(recipient?"Voice reply sent.":"Reply deleted. Replies are now closed.");}
+    }catch{setNotice("Couldn’t reach this gift. Check the link and try again.");}
+    finally{setBusy(false);}
+  }
+  return <section className="mg-reply">
+    <h2>{recipient?"Send a voice reply":"Your voice inbox"}</h2>
+    {!done&&recipient&&<><p>Only the gift’s creator can play your reply here. It expires with the link. Record your own voice and review it before sending.</p>
+      {!url&&<VoiceNote track="" onReady={setUrl} onBusy={v=>{setBusy(v);if(v)document.querySelector<HTMLAudioElement>(".letter audio")?.pause();}}/>}</>}
+    {!done&&!recipient&&!url&&<button type="button" className="mg-link" disabled={busy} onClick={()=>handle("reply-audio")}>Check for a voice reply</button>}
+    {url&&<><audio controls src={url}/><div className="mg-guide">{recipient?<><button type="button" className="btn btn--primary" disabled={busy} onClick={()=>handle("reply")}>Send my reply</button>
+      <button type="button" className="mg-link" disabled={busy} onClick={()=>setUrl("")}>Discard</button></>:
+      <button type="button" className="mg-link" disabled={busy} onClick={()=>{if(confirm("Delete this reply and close replies?"))void handle("delete-reply");}}>Delete reply</button>}</div></>}
+    {notice&&<p role="status">{notice}</p>}
+  </section>;
 }
 
 export function Delivery({id,recipient,css,js,cover}:Assets & {id:string;recipient:boolean}){
@@ -253,6 +290,7 @@ export function Delivery({id,recipient,css,js,cover}:Assets & {id:string;recipie
       </div>:<>
         {recipient&&<ForwardGift link={location.origin+"/music-gift/#open="+id} until={until}/>}
         <div ref={player}/>
+        {letter.invite&&(recipient||link)&&<VoiceReply id={id} recipient={recipient}/>}
         {!recipient&&<>
           <LinkPanel id={id} link={link} until={until} short={shared} onRevoke={()=>setLink("")}/>
           <Exports letter={letter} link={link} until={until} css={css} js={js} hideDownloads={shared}/>

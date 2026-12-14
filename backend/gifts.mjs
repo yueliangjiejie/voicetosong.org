@@ -77,7 +77,14 @@ async function saveDraft(request, env, session, id, ownsSong, sharing = false) {
     if(!Array.isArray(times)||times.length!==lines.length||times.length>12||
       !times.every((t,i)=>Number.isFinite(t)&&t>=0&&t<length&&(!i||t>times[i-1])))return invalid();
   }
-  const details = JSON.stringify({to,from,note,lines,times,verse,builtIn,sung,dedication,asset:sharing && track ? track.file : undefined});
+  let photoLines;
+  if(form.has("photoLines")){
+    try{photoLines=JSON.parse(form.get("photoLines"));}catch{return invalid();}
+    if(!Array.isArray(photoLines)||photoLines.length!==photos.length||photoLines[0]!==0||
+      !photoLines.every((n,i)=>Number.isInteger(n)&&n<lines.length&&(!i||n>photoLines[i-1])))return invalid();
+  }
+  const invite=sharing&&form.get("invite")==="1"||undefined;
+  const details = JSON.stringify({to,from,note,lines,times,verse,builtIn,sung,dedication,photoLines,invite,asset:sharing && track ? track.file : undefined});
   const token=sharing?randomToken(24):null;
   const writes = [env.DB.prepare("INSERT INTO music_gifts(id,owner,product,details,created,expires,state,token) VALUES(?,?,?,?,?,?,?,?)")
     .bind(id,session.user_sub,product,details,now,now+DAY,sharing?"shared":"pending",token)];
@@ -100,7 +107,7 @@ async function saveDraft(request, env, session, id, ownsSong, sharing = false) {
 }
 
 async function deliver(env,row,owner,request) {
-  const parts = await env.DB.prepare("SELECT part,bytes FROM gift_files WHERE gift=? ORDER BY part,chunk").bind(row.id).all();
+  const parts = await env.DB.prepare("SELECT part,bytes FROM gift_files WHERE gift=? AND part>=0 ORDER BY part,chunk").bind(row.id).all();
   const files = [];
   for (const item of parts.results) (files[item.part] ??= []).push(Buffer.from(item.bytes,'base64'));
   const asset=JSON.parse(row.details).asset;
@@ -140,6 +147,19 @@ export async function gifts(request,env,url,enabled,ownsSong) {
   if (request.method!=="POST" || request.headers.get("Origin")!==url.origin) return missing();
   const id = request.headers.get("X-Gift-Id") || "";
   if (action==="sing") return giftSong(request,env,id);
+  if(action==="reply"){
+    if(!/^[a-f0-9]{48}$/.test(id))return missing();
+    if(request.headers.get("content-type")!=="audio/mpeg"||Number(request.headers.get("content-length"))>260000)return invalid();
+    const row=await env.DB.prepare("SELECT id FROM music_gifts WHERE token=? AND state='shared' AND expires>? AND json_extract(details,'$.invite')=1").bind(id,Date.now()).first();
+    if(!row)return missing();
+    const audio=await request.arrayBuffer();
+    const duration=mp3Duration(audio)?.seconds;
+    if(audio.byteLength>260000||!duration||duration<1||duration>16)return invalid();
+    // Negative parts are private and are never part of a recipient download.
+    const saved=await env.DB.prepare("INSERT OR IGNORE INTO gift_files(gift,part,chunk,bytes) SELECT id,-1,0,? FROM music_gifts WHERE id=? AND token=? AND state='shared' AND expires>? AND json_extract(details,'$.invite')=1")
+      .bind(Buffer.from(audio).toString("base64"),row.id,id,Date.now()).run();
+    return saved.meta.changes ? json({ok:true}) : json({error:"already_replied"},409);
+  }
   if (action==="open") {
     if (!/^[a-f0-9]{48}$/.test(id)) return missing();
     const row = await env.DB.prepare("SELECT id,details,expires FROM music_gifts WHERE token=? AND state IN ('paid','shared') AND expires>?").bind(id,Date.now()).first();
@@ -159,6 +179,17 @@ export async function gifts(request,env,url,enabled,ownsSong) {
   }
   if(row?.state==="shared"){
     if(action==="status")return json({state:row.state,token:row.token,expires:row.expires});
+    if(action==="reply-audio"){
+      const reply=await env.DB.prepare("SELECT bytes FROM gift_files WHERE gift=? AND part=-1").bind(id).first();
+      return reply ? new Response(Buffer.from(reply.bytes,"base64"),{headers:{"Content-Type":"audio/mpeg","Cache-Control":"private, no-store"}}) : missing();
+    }
+    if(action==="delete-reply"){
+      await env.DB.batch([
+        env.DB.prepare("UPDATE music_gifts SET details=json_remove(details,'$.invite') WHERE id=?").bind(id),
+        env.DB.prepare("DELETE FROM gift_files WHERE gift=? AND part=-1").bind(id)
+      ]);
+      return json({ok:true});
+    }
     if(action!=="revoke")return missing();
     await env.DB.prepare("DELETE FROM music_gifts WHERE id=? AND owner=? AND state='shared'").bind(id,row.owner).run();
     return json({ok:true});

@@ -5,6 +5,11 @@ import { encodeMp3 } from "@/lib/encode-mp3";
 import { dataURL } from "./files";
 
 async function blend(voice: Blob, track: string, ending:boolean) {
+  if(!track){
+    const voiceBuffer=await new OfflineAudioContext(1,1,44100).decodeAudioData(await voice.arrayBuffer());
+    if(voiceBuffer.duration<1)throw Error("short");
+    return dataURL(await encodeMp3(voiceBuffer,()=>{}));
+  }
   const res=await fetch(track,{signal:AbortSignal.timeout(20000)});
   if(!res.ok)throw Error();
   const decoder=new OfflineAudioContext(2,1,44100);
@@ -40,6 +45,7 @@ async function blend(voice: Blob, track: string, ending:boolean) {
 }
 
 export default function VoiceNote({track,onReady,onBusy,ending=false}:{track:string;ending?:boolean;onReady:(url:string)=>void;onBusy:(busy:boolean)=>void}){
+  const limit=track?23:15;
   const [mode,setMode]=useState<"idle"|"asking"|"recording"|"mixing">("idle");
   const [seconds,setSeconds]=useState(0);
   const [error,setError]=useState("");
@@ -84,7 +90,7 @@ export default function VoiceNote({track,onReady,onBusy,ending=false}:{track:str
       timer.current=window.setInterval(()=>{
         const s=Math.floor((Date.now()-since)/1000);
         setSeconds(s);
-        if(s>=23&&recorder.state==="recording")recorder.stop();
+        if(s>=limit&&recorder.state==="recording")recorder.stop();
       },200);
     }catch{
       stream?.getTracks().forEach(t=>t.stop());
@@ -96,7 +102,7 @@ export default function VoiceNote({track,onReady,onBusy,ending=false}:{track:str
       if(mode==="asking")reset();
       else if(mode==="recording"){if(mic.current?.state==="recording")mic.current.stop();}
       else void start();
-    }}>{mode==="asking"?"Waiting for the mic · Cancel":mode==="recording"?"Stop recording · "+seconds+" / 23 s":mode==="mixing"?"Mixing your voice…":ending?"Add a spoken ending · up to 23 s":"Record a dedication · up to 23 s"}</button>
+    }}>{mode==="asking"?"Waiting for the mic · Cancel":mode==="recording"?"Stop recording · "+seconds+" / "+limit+" s":mode==="mixing"?"Preparing your voice…":!track?"Record a reply · up to 15 s":ending?"Add a spoken ending · up to 23 s":"Record a dedication · up to 23 s"}</button>
     {error&&<p role="alert">{error}</p>}
   </div>;
 }

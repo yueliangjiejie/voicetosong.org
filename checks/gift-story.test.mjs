@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { draftSong, songProblem } from "../app/music-gift/story.mjs";
+import { draftSong, songProblem, promptFor, shortSong } from "../app/music-gift/story.mjs";
 import { fixture, origin } from "./gift-fixture.mjs";
 
 test("the chosen story and exact refrain survive both drafts, with no invented ending",()=>{
@@ -65,4 +65,28 @@ test("custom cues survive a gift link, malformed song times are refused",async()
   assert.deepEqual(result.times,[1.2,6.5]);
   assert.equal(result.sung,true);
   db.close();
+});
+
+test("the sung name, collective voice and quote survive a compact draft",()=>{
+  const a={to:"Sarah",nickname:"Mama",we:true,memory:"The kitchen light stayed on. We came home at dawn.",note:"Leave the light on for us",occasion:"Thanks"};
+  const words=draftSong(a);
+  assert.match(words,/Mama, we /);
+  assert.doesNotMatch(words,/Sarah|^Mama,$/m);
+  assert.equal(words.split(a.note).length,3);
+  assert.equal(songProblem(words),"");
+  const zh=draftSong({...a,nickname:"阿妈",memory:"灯一直亮着。我们跑回家。",note:"明天换我们等你"});
+  assert.match(zh,/阿妈，我们/);
+  assert.ok(zh.includes("明天换我们等你"));
+});
+
+test("the story changes the follow-up and imagery, short cuts retain the line",()=>{
+  assert.notEqual(promptFor("umbrella"),promptFor("paper card"));
+  const a={to:"Mama",memory:"You tilted the umbrella my way.",note:"Come closer, stay dry",occasion:"Thanks"};
+  const song=draftSong(a);
+  assert.match(song,/sky for two/);
+  const long=draftSong({...a,events:Array(12).fill("I kept the drawing under my coat.")});
+  assert.ok(songProblem(long));
+  const short=shortSong(long,a.note);
+  assert.ok(short.includes(a.note));
+  assert.equal(songProblem(short),"");
 });

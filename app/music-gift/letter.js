@@ -73,7 +73,9 @@ export function openLetter(root, data, preview = false) {
       const fraction=data.sung&&data.times.length>=pictures.length
         ? Math.max(0,data.times.filter(t=>t<=audio.currentTime).length-1)/data.times.length
         : audio.currentTime/audio.duration;
-      const frame=Math.min(pictures.length-1,Math.floor(fraction*pictures.length));
+      const frame=data.photoLines?.length===pictures.length
+        ? Math.max(0,data.photoLines.filter(n=>data.times[n]<=audio.currentTime).length-1)
+        : Math.min(pictures.length-1,Math.floor(fraction*pictures.length));
       if(frame!==lastPhoto){show(frame);lastPhoto=frame;}
     }
     sync();

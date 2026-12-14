@@ -163,3 +163,11 @@
 .mg .mg-sync strong{display:block;margin:10px 0}
 .mg .mg-song:not([controls]){display:none}
 .mg .mg-next button:disabled{cursor:not-allowed}
+
+.mg .mg-cues,.mg .mg-reply{display:grid;gap:10px;min-width:0}
+.mg-cues select{display:block;width:100%;padding:10px;background:white;color:var(--text);border:1px solid #bbc8e1;border-radius:12px;font-size:16px}
+.mg .mg-reply{margin:18px auto;padding:22px;max-width:660px;border-radius:18px;background:#fff}
+.mg .mg-reply audio{width:100%}
+.mg .mg-invite{display:flex;align-items:center;gap:10px;margin-top:12px}
+.mg .mg-invite input{margin:0;width:18px;height:18px}
+.mg .mg-singer{overflow-wrap:anywhere}

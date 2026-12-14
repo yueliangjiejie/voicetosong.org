@@ -2,6 +2,7 @@
 
 import base64
 import hmac
+from difflib import SequenceMatcher
 import json
 import os
 import re
@@ -36,6 +37,58 @@ GIFTS = {}
 GIFT_STARTS = {}
 
 
+def check_lines(root, lines, language):
+    """Estimate missing lines locally. Never return a transcript or block a finished song."""
+    model = Path.home()/".local/share/voicetosong-magenta/ggml-small-q5_1.bin"
+    if not model.is_file():
+        return None
+    try:
+        wav = str(root/"check.wav")
+        subprocess.run([FFMPEG,"-v","error","-y","-i",str(root/"request0.mp3"),"-ar","16000","-ac","1",wav],
+                       timeout=10, check=True, stderr=subprocess.DEVNULL)
+        subprocess.run(["/opt/homebrew/bin/whisper-cli","-ng","-t","4","-m",str(model),"-f",wav,
+                        "-l",language,"-oj","-of",str(root/"heard")], timeout=40, check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        parts = json.loads((root/"heard.json").read_text())["transcription"]
+        def clean(text):
+            return re.sub(r"[^a-z0-9一-鿿]", "", text.lower())
+        heard = "".join(p["text"] for p in parts)
+        expected = "\n".join(lines)
+        if language == "zh":
+            text = subprocess.run(["/opt/homebrew/opt/icu4c/bin/uconv","-x","Traditional-Simplified"],
+                                  input=expected+"\n"+heard, text=True, capture_output=True, check=True, timeout=5).stdout
+            expected, heard = text.rsplit("\n",1)
+        aligned = SequenceMatcher(None,clean(expected),clean(heard),autojunk=False)
+        hits = {a+j for a,_,size in aligned.get_matching_blocks() for j in range(size)}
+        offset, weak = 0, []
+        for index,line in enumerate(expected.splitlines()):
+            end = offset + len(clean(line))
+            if len(hits.intersection(range(offset,end))) < (end-offset)*.74:
+                weak.append(index+1)
+            offset = end
+        return weak
+    except Exception as error:
+        print("Vocal check unavailable:",type(error).__name__,flush=True)
+        return None
+
+
+def render_take(root,spec,lines,language):
+    (root / "request0.mp3").unlink(missing_ok=True)
+    request = root / "request.json"
+    request.write_text(json.dumps(spec,ensure_ascii=False))
+    subprocess.run([os.environ["ACE_SYNTH_BIN"], "--models", os.environ["ACE_MODELS"],
+                    "--request", str(request)], check=True, timeout=240,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # Shorten dead air at the end only. Preserve pauses inside the song.
+    data = subprocess.run([FFMPEG, "-v", "error", "-i", str(root / "request0.mp3"),
+                           "-af", "areverse,silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.25,areverse",
+                           "-b:a", "160k", "-f", "mp3", "-"], check=True, timeout=30, stdout=subprocess.PIPE).stdout
+    if not 100000 < len(data) < 10000000:
+        raise ValueError()
+    weak = check_lines(root,lines,language)
+    return data,weak
+
+
 def sing(job_id, style, lyrics, version):
     try:
         language = "zh" if re.search(r"[一-鿿]", lyrics) else "en"
@@ -45,27 +98,33 @@ def sing(job_id, style, lyrics, version):
         if len(split) == 1 and len(lines) > 2:
             middle = (len(lines) + 1) // 2
             split = ["\n".join(lines[:middle]), "\n".join(lines[middle:])]
-        text = "[Verse]\n" + "\n\n[Chorus]\n".join(split)
+        text = "[Intro]\n\n[Verse]\n" + "\n\n[Chorus]\n".join(split)
+        performance = "soft male tenor, intimate acoustic session" if version else "clear female lead vocalist, bright studio recording"
         spec = {
             "task_type": "text2music", "lyrics": text, "vocal_language": language,
-            "caption": f"{voice} pop, clear female lead vocalist, catchy melody, {GIFT_STYLES[style]}, upbeat, vocals throughout, intimate clean mix",
-            "duration": 48 if len(lines)<=8 else 60, "seed": 222 if not version else 251,
-            "inference_steps": 8, "bpm": 106,
+            "caption": f"{voice} pop, {performance}, clear diction, short intro, catchy melody, {GIFT_STYLES[style]}, upbeat, vocals throughout, intimate clean mix",
+            "duration": min(68,max(44,6*len(lines)+4, int(len(re.findall(r"[一-鿿]|[a-zA-Z]+",lyrics))*.7))), "seed": 222 if not version else 251,
+            "inference_steps": 8, "bpm": 96 if version else 106,
         }
         with SLOT, tempfile.TemporaryDirectory(prefix="gift-song-") as temp:
             root = Path(temp)
-            request = root / "request.json"
-            request.write_text(json.dumps(spec,ensure_ascii=False))
-            subprocess.run([os.environ["ACE_SYNTH_BIN"], "--models", os.environ["ACE_MODELS"],
-                            "--request", str(request)], check=True, timeout=240,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            # Shorten dead air at the end only. Preserve pauses inside the song.
-            data = subprocess.run([FFMPEG, "-v", "error", "-i", str(root / "request0.mp3"),
-                                   "-af", "areverse,silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.25,areverse",
-                                   "-b:a", "160k", "-f", "mp3", "-"], check=True, timeout=30, stdout=subprocess.PIPE).stdout
-            if not 100000 < len(data) < 10000000:
-                raise ValueError()
-        result = ("done",data)
+            data,weak = render_take(root,spec,lines,language)
+            if weak:
+                # One extra pass. Keep a usable first take even if the retry fails.
+                spec["seed"] = 113 if not version else 347
+                spec["lyrics"] = text.removeprefix("[Intro]\n\n")
+                spec["duration"] = max(42,spec["duration"]-4)
+                if language=="zh" and not version:
+                    # Compare against the shorter verse-first Mandarin arrangement.
+                    spec.update(seed=222,duration=48 if len(lines)<=8 else 60,
+                                caption=f"Mandarin pop, clear female lead vocalist, catchy melody, {GIFT_STYLES[style]}, upbeat, vocals throughout, intimate clean mix")
+                try:
+                    retry,missing = render_take(root,spec,lines,language)
+                    if missing is not None and len(missing)<len(weak):
+                        data,weak = retry,missing
+                except Exception as error:
+                    print("Second pass unavailable:",type(error).__name__,flush=True)
+        result = ("done",(data,weak))
     except Exception as error:
         print("Gift vocal render failed:", type(error).__name__, flush=True)
         result = ("error",None)
@@ -75,7 +134,9 @@ def sing(job_id, style, lyrics, version):
         with LOCK:
             if job_id in GIFTS and time.monotonic()-GIFTS[job_id][2]>=900:
                 del GIFTS[job_id]
-    threading.Timer(900, expire).start()
+    timer = threading.Timer(900,expire)
+    timer.daemon = True
+    timer.start()
 
 
 def gift_request(handler, request):
@@ -106,6 +167,9 @@ def gift_request(handler, request):
     handler.send_response({"pending":202,"error":503,"done":200}[state])
     handler.send_header("Cache-Control","no-store")
     if data:
+        data,weak = data
+        if weak is not None:
+            handler.send_header("X-Gift-Check",json.dumps(weak))
         handler.send_header("Content-Type","audio/mpeg")
         handler.send_header("Content-Length",str(len(data)))
     handler.end_headers()
@@ -209,4 +273,8 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     if len(TOKEN) < 32:
         raise SystemExit("MAGENTA_BRIDGE_TOKEN must contain at least 32 characters")
-    ThreadingHTTPServer(("127.0.0.1", int(os.environ.get("ACE_PORT", "8765"))), Handler).serve_forever()
+    port = int(os.environ.get("ACE_PORT","8765"))
+    server = ThreadingHTTPServer(("127.0.0.1",port), Handler)
+    if port == 8765 and Path("/usr/bin/caffeinate").exists():
+        subprocess.Popen(["/usr/bin/caffeinate","-i","-w",str(os.getpid())])
+    server.serve_forever()

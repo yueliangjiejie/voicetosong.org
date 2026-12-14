@@ -42,6 +42,7 @@ process.on("exit",()=>bridge.kill());
 for(const sig of ["SIGINT","SIGTERM"])process.on(sig,()=>process.exit());
 const send=globalThis.fetch;
 globalThis.fetch=(url,options)=>{
+  if(String(url)==="https://localhost/v1/backing"&&options.body===JSON.stringify({probe:true}))return send("http://127.0.0.1:8767/v1/backing",options);
   if(String(url)!=="https://localhost/v1/gift-song")throw Error("Unexpected outbound request");
   return send("http://127.0.0.1:8767/v1/gift-song",options);
 };
@@ -52,7 +53,7 @@ createServer(async(req,res)=>{
     if(url.origin!==origin)throw Error();
     if(url.pathname==="/music-gift"||url.pathname==="/")return res.writeHead(302,{Location:"/music-gift/"}).end();
     let response;
-    if(url.pathname.startsWith("/api/gifts/")){
+    if(url.pathname.startsWith("/api/gifts/")||url.pathname==="/api/generate/status"){
       if(!["GET","POST"].includes(req.method)||Number(req.headers["content-length"]||0)>16777216)throw Error();
       const request=new Request(url,{method:req.method,headers:req.headers,body:req.method==="POST"?req:undefined,duplex:"half"});
       response=await handleApi(request,env,url,{});

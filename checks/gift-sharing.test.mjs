@@ -101,3 +101,29 @@ test("a vocal gift carries the sung lyrics and the personal verse separately",as
   assert.deepEqual(gift.dedication,["We raced the rain","We missed the train"]);
   db.close();
 });
+
+test("only an invited link accepts a single private voice reply",async()=>{
+  const {env,api,call,db}=await fixture();
+  delete env.GIFT_CHECKOUT_ENABLED;
+  env.SHIPSITE_ENVIRONMENT="production";
+  const form=card();
+  form.set("photoLines","[0,1]");
+  assert.equal((await call("share",id,"alice",form)).status,400);
+  form.delete("photoLines");
+  const reply=(token,body)=>api(new Request(origin+"/api/gifts/reply",{method:"POST",headers:{Origin:origin,"X-Gift-Id":token,"Content-Type":"audio/mpeg"},body}));
+  const audio=song.subarray(0,80000);
+  const other=await (await call("share","a".repeat(32),"alice",form)).json();
+  assert.equal((await reply(other.token,audio)).status,404);
+  form.set("invite","1");
+  const {token}=await (await call("share",id,"alice",form)).json();
+  assert.equal((await reply(token,"oops")).status,400);
+  assert.equal((await reply(token,audio)).status,200);
+  assert.equal((await reply(token,audio)).status,409);
+  assert.equal((await call("reply-audio",id,"bob")).status,404);
+  assert.equal((await (await call("open",token,"")).formData()).getAll("photo").length,0);
+  assert.deepEqual(Buffer.from(await (await call("reply-audio",id,"alice")).arrayBuffer()),audio);
+  assert.equal((await call("delete-reply",id,"alice")).status,200);
+  assert.equal((await call("reply-audio",id,"alice")).status,404);
+  assert.equal((await reply(token,audio)).status,404);
+  db.close();
+});
