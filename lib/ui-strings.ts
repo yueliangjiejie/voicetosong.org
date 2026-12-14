@@ -33,6 +33,8 @@ export type UiStrings = {
   mixErrorTitle: string;
   mixErrorBody: string;
   takeTooLongBody: string;
+  takeTrimTitle: string;
+  takeTrimBody: (limit: number) => string;
   tooLongNote: (limit: number) => string;
   uploadLimit: (limit: string, paid: boolean) => string;
   clipLimit: (length: string, limit: string) => string;
@@ -205,6 +207,9 @@ const en: UiStrings = {
     "Your song was not finished on the server. Start again with the same recording: it takes about a minute.",
   takeTooLongBody:
     "After decoding, this file runs past the length limit for a solo voice take (28 seconds), so no song was started. Trim the recording to 28 seconds or less and upload it again; a shorter file size alone does not help, the decoded length is what counts.",
+  takeTrimTitle: "Recording trimmed to the take limit",
+  takeTrimBody: (limit: number) =>
+    `An input past the limit is cut, not refused: your recording runs past the ${limit}-second solo-voice take, so the song uses its first ${limit} seconds and the part past the cut is not used.`,
   mixErrorTitle: "The voice and the backing did not line up",
   mixErrorBody:
     "Your voice take and the generated backing could not be mixed cleanly. Measured on this take:",

@@ -448,13 +448,27 @@ export default function VoiceToSongTool({
         if (selection !== fileSequence.current) return;
         if (buffer.duration < 1) throw new Error("too-short");
         // Limit by the decoded take, not the file header (ACE-Step window: 28 s solo voice).
+        // An input past the limit is cut, not refused (terms): only the part
+        // past the cap is dropped, the take itself always becomes a song.
         const maxTake = maxAudioSecondsRef.current;
-        if (maxTake && buffer.duration > maxTake) throw new Error("too-long-decoded");
+        let take = buffer;
+        if (maxTake && buffer.duration > maxTake) {
+          const frames = Math.floor(maxTake * buffer.sampleRate);
+          const cut = new OfflineAudioContext(
+            buffer.numberOfChannels,
+            frames,
+            buffer.sampleRate,
+          ).createBuffer(buffer.numberOfChannels, frames, buffer.sampleRate);
+          for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+            cut.copyToChannel(buffer.getChannelData(ch).subarray(0, frames), ch);
+          }
+          take = cut;
+        }
         // Everything the engine receives is a real PCM16 WAV re-encoded from
         // the decoded AudioBuffer — correct extension, MIME and duration — so
         // the server's strict validation decodes exactly what was measured
         // here. The original file stays for local playback.
-        const wavBlob = encodeWavPcm16(buffer);
+        const wavBlob = encodeWavPcm16(take);
         const byteLimit = maxBytesRef.current || 20 * 1024 * 1024;
         if (wavBlob.size > byteLimit) throw new Error("too-big");
         const wavFile = new File([wavBlob], `${file.name.replace(/\.[^.]+$/, "") || "voice"}.wav`, { type: "audio/wav" });
@@ -466,22 +480,29 @@ export default function VoiceToSongTool({
             setFileError("Select the same recording to finish this song, or start over.");
             return;
           }
-          mixJobRef.current = { id: pending.id, songSeconds: Math.round(buffer.duration) };
+          mixJobRef.current = { id: pending.id, songSeconds: Math.round(take.duration) };
           restoreMix.current = null;
         } else {
           clearSavedJob();
         }
-        reportEvent("upload", { tool: "voice-to-song", seconds: Math.round(buffer.duration), bytes: wavBlob.size });
+        reportEvent("upload", { tool: "voice-to-song", seconds: Math.round(take.duration), bytes: wavBlob.size });
         const url = URL.createObjectURL(file);
         voiceUrlRef.current = url;
         setVoice({
           file: wavFile,
           name: file.name,
-          seconds: buffer.duration,
+          seconds: take.duration,
           sizeMB: (wavBlob.size / 1048576).toFixed(1),
           url,
         });
-        requestAnimationFrame(() => drawWaveform(voiceCanvasRef.current, buffer));
+        requestAnimationFrame(() => drawWaveform(voiceCanvasRef.current, take));
+        if (take !== buffer) {
+          setMsg({
+            kind: "info",
+            title: strings.takeTrimTitle,
+            body: strings.takeTrimBody(Math.round(maxTake)),
+          });
+        }
       } catch (error) {
         if (selection !== fileSequence.current) return;
         reportEvent("task_error", {

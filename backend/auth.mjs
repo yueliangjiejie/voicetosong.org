@@ -14,13 +14,12 @@ function safeReturn(value) {
 }
 
 // GET /api/auth/config — whether this Worker carries the site's own Google
-// sign-in pair. Read by pages and by QA; no secret is named.
+// sign-in pair. Read by pages and by QA; no secret is named, and the public
+// answer carries readiness flags only (no provider names or URLs).
 export function authConfig(env) {
   const ready = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
   return json({
-    provider: "google",
     sign_in_ready: ready,
-    login_url: "/api/auth/google/start",
   });
 }
 
