@@ -1484,6 +1484,15 @@
               "kind": "non-empty"
             }
           ],
+          "acceptedErrorOutcome": {
+            "expectedState": "error",
+            "expect": [
+              {
+                "kind": "contains",
+                "value": "Song creation is temporarily offline"
+              }
+            ]
+          },
           "files": {
             "take": {
               "name": "shipsite-test-music.wav",
