@@ -5,7 +5,7 @@ import { audioStore } from "./audio.mjs";
 // lands in R2 as soon as it exists.
 import tiers from "./tiers.json" with { type: "json" };
 import { STYLES } from "./styles.mjs";
-import { ANSWER_MAX_CHARS, MAGENTA_TRIAL_MAX_SECONDS, generateMagentaBacking, magentaConfigured, bridgeSource, bridgeSecondsFor } from "./magenta.mjs";
+import { ANSWER_MAX_CHARS, MAGENTA_TRIAL_MAX_SECONDS, generateMagentaBacking, magentaConfigured, bridgeReady, bridgeSource, bridgeSecondsFor } from "./magenta.mjs";
 import {
   json,
   html,
@@ -15,6 +15,7 @@ import {
   anonCookie,
   allowanceFor,
   allowanceHeaders,
+  markFulfillmentUsed,
   periodWindow,
   putAudio,
   recordEvent,
@@ -24,6 +25,7 @@ import {
 } from "./store.mjs";
 import * as auth from "./auth.mjs";
 import * as pay from "./pay.mjs";
+import { gifts, giftsEnabled } from "./gifts.mjs";
 import { recordHealth, healthSummary, reasonClass, sweepExpiredJobs } from "./health.mjs";
 import { MAX_AUDIO_BYTES, validateAudio } from "./validate.mjs";
 
@@ -65,6 +67,43 @@ export function maxAudioSeconds(env) {
 
 async function recordGeneration(env, ok, jobId, reason) {
   return recordEvent(env, ok ? "generation_succeeded" : "generation_failed", "/", { job_id: jobId, ok, reason_class: ok ? "success" : reasonClass(reason), reason: ok ? null : reason });
+}
+
+// Post-purchase entitlement usage: one entitlement_usage event (the same
+// shipsite_events table the platform's reader windows by occurred_at) each
+// time a sold entitlement is actually consumed, so the fulfillment ledger can
+// reconcile every promise of an order as used or unused per user. Only a
+// currently valid paid plan emits — the free and anonymous lanes keep their
+// exact behavior and cost (no extra read, no write, no event). An entitlement
+// whose key never appears in these events is unused: the ledger row alone
+// decides. A failed lookup or write drops the usage fact quietly (recordEvent
+// already does): usage bookkeeping never blocks the visitor's action.
+export async function recordEntitlementUsage(env, userId, jobId, entitlementKey, action) {
+  if (!userId) return;
+  try {
+    const row = await env.DB.prepare("SELECT plan, valid_until, provider_order_id FROM entitlements WHERE sub = ?")
+      .bind(userId)
+      .first();
+    const plan = String(row?.plan ?? "");
+    // An expired period is the free plan (planFor's rule): it consumes nothing.
+    if ((plan !== "creator" && plan !== "studio") || (row?.valid_until && Date.parse(row.valid_until) <= Date.now())) return;
+    await recordEvent(env, "entitlement_usage", "/api/generate", {
+      user_id: userId,
+      order_id: row.provider_order_id ?? null,
+      entitlement_key: entitlementKey,
+      action,
+      job_id: jobId ?? null,
+      plan,
+    });
+    // The stream answers "was it used"; the ledger row of this order is what
+    // the fulfillment report reads, so write the same fact onto it (status,
+    // used_count, last_used_at). The order's untouched rows stay 'pending' —
+    // the visible "paid but never used". Failures are logged inside
+    // markFulfillmentUsed and never block this event or the visitor's action.
+    await markFulfillmentUsed(env, { sub: userId, orderId: row.provider_order_id ?? null, entitlementKey });
+  } catch (err) {
+    console.warn("entitlement_usage_event_failed", err?.message ?? err);
+  }
 }
 
 // One voice as the picker needs it: whether it can be used right now, and a
@@ -235,6 +274,7 @@ function keepAlive(execCtx, step) {
 
 async function generate(request, env, url, execCtx) {
   if (!magentaConfigured(env)) return json({ error: "api_key_missing" }, 503);
+  if (!(await bridgeReady(env))) return json({ error: "bridge_offline" }, 503, { "Retry-After": "5" });
   const ctx = await ownerContext(env, request);
   // Reclaim jobs past the deadline, then enforce the studio's cap: a song
   // asked for while 20 songs wait is refused with a plain reason, not queued
@@ -364,6 +404,7 @@ async function restartIfNeeded(env, job, execCtx) {
   // A job waiting on the bridge (202/503 kept with it) is retried on the poll
   // that finds its next attempt due; it never counts as a dead step.
   const wait = waitingFacts(job);
+  if (wait && !wait.retry_now && ageMs <= STALE_MS) return job;
   if (wait?.retry_now && ageMs <= STALE_MS) {
     const step = startBacking(env, { id: job.id, style: job.style, voiceDuration: job.duration_seconds ?? 30 });
     if (step) {
@@ -460,6 +501,7 @@ async function jobStatus(request, env, url, id, execCtx) {
         // the accompaniment service's own last answer (status and text) while
         // the song waits on it.
         started_at: job.created_at ?? null,
+        duration_seconds: job.duration_seconds,
         finished_at: job.completed_at ?? null,
         accompaniment: {
           service: "magenta_bridge",
@@ -524,12 +566,16 @@ async function mix(request, env, url, id, execCtx) {
   const mixKey = `jobs/${id}/mix.mp3`;
   await putAudio(env, mixKey, mixBytes, "audio/mpeg");
   if (job.voice === "own") {
-    await env.DB.prepare("UPDATE jobs SET stage = 'done', status = 'done', mix_key = ?, song_key = ?, duration_seconds = ?, completed_at = ? WHERE id = ?")
+    const saved = await env.DB.prepare("UPDATE jobs SET stage = 'done', status = 'done', mix_key = ?, song_key = ?, duration_seconds = ?, completed_at = ? WHERE id = ? AND status = 'working'")
       .bind(mixKey, mixKey, duration, new Date().toISOString(), id)
       .run();
+    if (!saved.meta.changes) return json({ error: "bad_stage" }, 409);
     await recordGeneration(env, true, id, null);
     await recordHealth(env, { kind: "generation", ok: true, jobId: id, latencyMs: Date.now() - Date.parse(job.created_at), detail: "own voice mix" });
     await recordEvent(env, "task_complete", "/", { job_id: id, style: job.style, voice: "own" });
+    // The song a paid plan promised is delivered: one usage event against the
+    // sold songs_per_month entitlement (anon and free mixes emit none).
+    await recordEntitlementUsage(env, ctx.kind === "user" ? ctx.sub : null, id, "songs_per_month", "song_generated");
     return json({
       status: "done",
       stage: "done",
@@ -633,7 +679,7 @@ function parseRange(header, size) {
 
 async function audio(request, env, url, id) {
   const stem = url.searchParams.get("stem") ?? "song";
-  if (!["backing", "song", "mix"].includes(stem)) return json({ error: "bad_stem" }, 400);
+  if (!["backing", "song", "mix", "take"].includes(stem)) return json({ error: "bad_stem" }, 400);
   const job = await getJob(env, id);
   if (!job) return json({ error: "not_found" }, 404);
   const exp = url.searchParams.get("exp");
@@ -641,15 +687,19 @@ async function audio(request, env, url, id) {
   const dl = url.searchParams.get("dl") === "1";
   const ctx = await ownerContext(env, request);
   const mine = ctx.ownerKey === job.owner_key || (stem === "song" && !dl && ownsFinishedTake(request, ctx, job));
+  // The original take is private even for shared songs and signed downloads.
+  if (stem === "take" && (!mine || dl || job.status !== "working" || job.stage !== "awaiting_mix" ||
+      !(Date.parse(job.created_at) + STALE_MS > Date.now()))) return json({ error: "not_found" }, 404);
   const signedOk = exp ? await verifyDownload(env, id, exp, sig, dl) : false;
   const publicListen = job.shared === 1 && stem === "song" && !dl;
   if (!mine && !signedOk && !publicListen) return json({ error: "not_found" }, 404);
-  const key = { backing: job.backing_key, mix: job.mix_key, song: job.song_key ?? job.mix_key }[stem];
+  const key = { take: job.voice_key, backing: job.backing_key, mix: job.mix_key, song: job.song_key ?? job.mix_key }[stem];
   if (!key) return json({ error: "not_ready" }, 409);
   const obj = await audioStore(env).get(key);
   if (!obj) return json({ error: "not_found" }, 404);
   const headers = {
-    "Content-Type": obj.httpMetadata?.contentType ?? "audio/mpeg",
+    "Content-Type": stem === "take" ? "application/octet-stream" : obj.httpMetadata?.contentType ?? "audio/mpeg",
+    "X-Content-Type-Options": "nosniff",
     "Cache-Control": "private, no-store",
     "Accept-Ranges": "bytes",
   };
@@ -661,6 +711,16 @@ async function audio(request, env, url, id) {
     headers["Content-Range"] = `bytes ${range.offset}-${range.offset + range.length - 1}/${obj.size}`;
     headers["Content-Length"] = String(range.length);
     return new Response(slice.body, { status: 206, headers });
+  }
+  // A signed download served whole (a range play returns above) completes the
+  // export the paid plan promised. The link outlives the buyer's session, so
+  // the owner is the job's user when this browser carries none.
+  if (signedOk && dl) {
+    const ownerSub =
+      ctx.kind === "user" ? ctx.sub
+      : String(job.owner_key ?? "").startsWith("user:") ? String(job.owner_key).slice(5)
+      : null;
+    await recordEntitlementUsage(env, ownerSub, id, "downloads_per_month", "export");
   }
   headers["Content-Length"] = String(obj.size);
   return new Response(obj.body, { status: 200, headers });
@@ -728,6 +788,9 @@ async function download(request, env, url, id) {
   const exp = Math.floor(Date.now() / 1000) + 600;
   const sig = await signDownload(env, id, exp, true);
   await recordEvent(env, "export", "/", { job_id: id, plan: ctx.plan });
+  // The gated MP3 download is issued: one usage event against the sold
+  // downloads_per_month entitlement, carrying the buyer and the order id.
+  await recordEntitlementUsage(env, ctx.kind === "user" ? ctx.sub : null, id, "downloads_per_month", "mp3_downloaded");
   return json({
     url: `/api/generate/${id}/audio?stem=song&exp=${exp}&sig=${sig}&dl=1`,
     expires_at: new Date(exp * 1000).toISOString(),
@@ -887,7 +950,7 @@ export async function handleApi(request, env, url, execCtx) {
     const path = typeof body?.path === "string" ? body.path.slice(0, 200) : null;
     const props = body?.props && typeof body.props === "object" ? body.props : {};
     if (body?.entrance === true) props.entrance = true;
-    const id = await recordEvent(env, name, path, props);
+    const id = await recordEvent(env, name, path, props, body?.sid);
     return json({ ok: true, id });
   }
 
@@ -918,6 +981,10 @@ export async function handleApi(request, env, url, execCtx) {
         : {};
       return json({ ok: true, scope: full ? "full" : "summary", ...(await healthSummary(env, full ? 200 : 0)), ...finished, now: new Date().toISOString() });
     }
+    if (seg[0] === "gifts") {
+      const enabled = giftsEnabled(env, pay.salesOpen(), pay.productMapFor(env));
+      return await gifts(request, env, url, enabled, ownsFinishedTake);
+    }
     if (seg[0] === "generate") {
       if (seg.length === 1 && request.method === "POST") return generate(request, env, url, execCtx);
       if (seg.length === 2 && seg[1] === "voices" && request.method === "GET") return voices(request, env);
@@ -934,12 +1001,13 @@ export async function handleApi(request, env, url, execCtx) {
         const engine = magentaConfigured(env)
           ? "magenta"
           : null;
-        const keyState = engine === "magenta" ? "accepted" : "missing";
+        const ready = await bridgeReady(env);
+        const keyState = !engine ? "missing" : ready ? "accepted" : "unverified";
         return json({
-          connected: Boolean(engine),
+          connected: ready,
           engine,
           keyState,
-          ready: keyState === "accepted",
+          ready,
           max_audio_seconds: maxAudioSeconds(env),
           max_upload_bytes: MAX_VOICE_BYTES,
           max_audio_bytes: MAX_VOICE_BYTES,

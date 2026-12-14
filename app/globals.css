@@ -283,3 +283,16 @@ main h3{font-size:clamp(19px,1.6vw,22px);line-height:1.25;letter-spacing:-.005em
   .hero-tool .tool-card, .hero-tool .tool-result, .hero-tool .tool-message { padding:12px }
   .tool-card .result-actions .btn { width:100% }
 }
+
+/* Leave room for Music Gift before the full desktop navigation fits. */
+@media(min-width:761px) and (max-width:980px){
+  .site-header .menu-toggle{display:inline-flex;margin-left:auto}
+  .site-header .site-nav{display:none;position:absolute;inset:100% 0 auto;flex-direction:column;align-items:stretch;margin:0;padding:12px var(--gutter);background:white;box-shadow:0 12px 24px #19375b14}
+  .site-header .site-nav[data-open="true"]{display:flex}
+}
+
+@media(max-width:365px){
+  .site-header .header-inner{gap:6px;padding-inline:10px}
+  .site-header .brand{gap:4px;font-size:16px}
+  .site-header .menu-toggle,.site-header .account-area .btn{padding-inline:8px;white-space:nowrap;font-size:14px}
+}

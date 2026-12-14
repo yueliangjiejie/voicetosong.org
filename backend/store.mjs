@@ -176,13 +176,17 @@ export function getAudio(env, key, range) {
 
 // --- events -----------------------------------------------------------------
 
-export async function recordEvent(env, name, path, props) {
+export async function recordEvent(env, name, path, props, sid) {
   try {
     const id = `evt_${randomToken(8)}`;
     // occurred_at mirrors at (the row's creation time) for the platform's reader.
+    // sid: the anonymous visit id the client kit sends on every report; only a
+    // well-formed one is kept, so a visit's source page can be joined to its
+    // task_start / task_complete / task_error / paywall_shown rows.
+    const visit = typeof sid === "string" && /^[0-9a-f]{16}$/.test(sid) ? sid : null;
     const at = new Date().toISOString();
-    await env.DB.prepare("INSERT INTO shipsite_events (id, name, path, props, at, occurred_at) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(id, name, path ?? null, props ? JSON.stringify(props).slice(0, 2000) : null, at, at)
+    await env.DB.prepare("INSERT INTO shipsite_events (id, name, path, props, at, occurred_at, sid) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, name, path ?? null, props ? JSON.stringify(props).slice(0, 2000) : null, at, at, visit)
       .run();
     return id;
   } catch (err) {
@@ -193,4 +197,125 @@ export async function recordEvent(env, name, path, props) {
 
 export function eventId() {
   return `evt_${randomToken(8)}`;
+}
+
+// --- fulfillment ledger ------------------------------------------------------
+// One row per sold promise: when a verified billing event grants a paid plan,
+// each entitlement the bought tier promises (backend/tiers.json only —
+// nothing invented) is written to fulfillment_ledger with the order id, the
+// user's sub, the billing period's target date and a conservative cost
+// estimate. Usage columns stay "pending"/0 until the post-purchase usage
+// events mark them, so "paid but never used" stays visible.
+
+// Static per-unit cost estimates (USD) for the ledger's cost field only: what
+// one song generation (one self-hosted ACE-Step bridge call) and one MP3
+// download (audio read back out of D1) are estimated to cost the site.
+// Bookkeeping guesses — never a price, never charged to anyone.
+export const FULFILLMENT_UNIT_COST_ESTIMATES = {
+  song_generation_usd: 0.05,
+  mp3_download_usd: 0.01,
+};
+
+const roundEstimate = (usd) => Math.round(usd * 100) / 100;
+
+// The sold promises of a plan, read from tiers.json's own limits. A limit the
+// contract does not carry produces no row, and free/anonymous plans have no
+// ledger rows at all — only Creator and Studio buyers are owed something.
+export function entitlementsForPlan(plan) {
+  if (plan !== "creator" && plan !== "studio") return [];
+  const limits = tiers[plan]?.limits ?? {};
+  const items = [];
+  const songs = limits.songs_per_month;
+  if (Number.isFinite(songs) && songs > 0) {
+    items.push({
+      key: "songs_per_month",
+      label: `${songs} finished songs per month`,
+      quantity: songs,
+      period: "month",
+      cost_estimate_usd: roundEstimate(songs * FULFILLMENT_UNIT_COST_ESTIMATES.song_generation_usd),
+    });
+  }
+  const downloads = limits.downloads_per_month;
+  if (Number.isFinite(downloads) && downloads > 0) {
+    items.push({
+      key: "downloads_per_month",
+      label: `${downloads} MP3 downloads per month`,
+      quantity: downloads,
+      period: "month",
+      cost_estimate_usd: roundEstimate(downloads * FULFILLMENT_UNIT_COST_ESTIMATES.mp3_download_usd),
+    });
+  }
+  if (limits.commercial_license === true) {
+    items.push({ key: "commercial_license", label: "Commercial use license", quantity: 1, period: "period", cost_estimate_usd: 0 });
+  }
+  if (limits.queue === "priority") {
+    items.push({ key: "priority_queue", label: "Priority generation queue", quantity: 1, period: "period", cost_estimate_usd: 0 });
+  }
+  return items;
+}
+
+// Write (or refresh) the ledger rows for one verified paid grant. One row per
+// entitlement per order: a second notification for the same charge updates
+// the target date instead of duplicating rows; a replayed event never gets
+// here (webhook_events dedupes it first). A failed write is logged and never
+// blocks the granted entitlement.
+export async function recordFulfillment(env, { sub, orderId, tierId, plan, targetDate } = {}) {
+  const items = entitlementsForPlan(plan);
+  if (!items.length || !sub) return { written: 0, entitlements: items.length };
+  const now = new Date().toISOString();
+  let written = 0;
+  for (const item of items) {
+    try {
+      const res = await env.DB.prepare(
+        "INSERT INTO fulfillment_ledger (id, sub, order_id, tier_id, plan, entitlement_key, entitlement_label, quantity, period, cost_estimate_usd, target_date, status, used_count, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?) ON CONFLICT(order_id, tier_id, entitlement_key) DO UPDATE SET target_date = excluded.target_date, updated_at = excluded.updated_at",
+      )
+        .bind(`ful_${randomToken(8)}`, sub, orderId ?? null, tierId ?? plan, plan, item.key, item.label, item.quantity, item.period, item.cost_estimate_usd, targetDate ?? null, now, now)
+        .run();
+      if (res.meta?.changes) written += 1;
+    } catch (err) {
+      console.warn("fulfillment_ledger_write_failed", err?.message ?? err);
+    }
+  }
+  return { written, entitlements: items.length };
+}
+
+// Post-purchase usage writes back onto the ledger: each usage event marks the
+// sold promise it consumed as used (status 'used', used_count + 1,
+// last_used_at now). The order id finds the row — the ledger's own uniqueness
+// key; a grant that arrived without an order id is matched by the user's sub.
+// Rows no event ever touches keep 'pending'/0, which is exactly the visible
+// "paid but never used" state. Like every ledger write, a failure is logged
+// and never blocks the visitor's action or the usage event itself.
+export async function markFulfillmentUsed(env, { sub, orderId, entitlementKey, usedAt } = {}) {
+  const key = String(entitlementKey ?? "").trim();
+  const who = String(sub ?? "").trim();
+  if (!key || !who) return { updated: 0 };
+  const at = usedAt ?? new Date().toISOString();
+  try {
+    const res = await env.DB.prepare(
+      "UPDATE fulfillment_ledger SET status = 'used', used_count = used_count + 1, last_used_at = ?, updated_at = ? WHERE entitlement_key = ? AND ((? IS NOT NULL AND order_id = ?) OR (? IS NULL AND sub = ? AND order_id IS NULL))",
+    )
+      .bind(at, at, key, orderId ?? null, orderId ?? null, orderId ?? null, who)
+      .run();
+    return { updated: res.meta?.changes ?? 0 };
+  } catch (err) {
+    console.warn("fulfillment_ledger_usage_write_failed", err?.message ?? err);
+    return { updated: 0 };
+  }
+}
+
+// The ledger rows of one order or one user, in write order — read side for QA
+// and for the post-purchase usage statistics.
+export async function fulfillmentRecords(env, { sub, orderId } = {}) {
+  try {
+    const rows = orderId
+      ? await env.DB.prepare("SELECT * FROM fulfillment_ledger WHERE order_id = ? ORDER BY created_at").bind(orderId).all()
+      : sub
+        ? await env.DB.prepare("SELECT * FROM fulfillment_ledger WHERE sub = ? ORDER BY created_at").bind(sub).all()
+        : [];
+    return Array.isArray(rows) ? rows : rows?.results ?? [];
+  } catch (err) {
+    console.warn("fulfillment_ledger_read_failed", err?.message ?? err);
+    return [];
+  }
 }

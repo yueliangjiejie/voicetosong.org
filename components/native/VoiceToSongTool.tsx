@@ -35,7 +35,7 @@ type Wait = {
 // The one job this device last started (kept across a refresh).
 const SAVED_JOB_KEY = "voicetosong.job";
 type SavedJob = { id: string; startedAt: number; elapsedFrom?: number; take?: string; completed?: boolean; source?: "record" | "upload" | "example" };
-async function takeHash(file: File) {
+async function takeHash(file: Blob) {
   const bytes = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
 }
@@ -69,6 +69,7 @@ const loadSavedJob = (): SavedJob | null => {
 };
 type JobView = {
   status: string;
+  duration_seconds?: number;
   stage?: string;
   error?: string;
   result?: { audio_url: string; duration_seconds: number; style?: string } | null;
@@ -299,6 +300,7 @@ export default function VoiceToSongTool({
   const [demoLoading, setDemoLoading] = useState(false);
   const runningRef = useRef(false);
   const recordingRequestRef = useRef(false);
+  const [requestingMic, setRequestingMic] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordSecs, setRecordSecs] = useState(0);
   const [voicePlaying, setVoicePlaying] = useState(false);
@@ -309,6 +311,11 @@ export default function VoiceToSongTool({
   const [elapsed, setElapsed] = useState(0);
   const [msg, setMsg] = useState<Msg>(null);
   const [result, setResult] = useState<Result | null>(null);
+  const [giftAvailable, setGiftAvailable] = useState(false);
+  useEffect(() => {
+    if (!result) return;
+    void fetch("/api/gifts/offer").then(r => r.json()).then(o => setGiftAvailable(o.enabled === true)).catch(() => setGiftAvailable(false));
+  }, [result]);
   const [songPlaying, setSongPlaying] = useState(false);
   const [songAt, setSongAt] = useState(0);
   const [songDur, setSongDur] = useState(0);
@@ -396,6 +403,13 @@ export default function VoiceToSongTool({
   useEffect(
     () => () => {
       cancelRef.current.cancelled = true;
+      recordingRequestRef.current = false;
+      if (recordTimerRef.current !== null) window.clearInterval(recordTimerRef.current);
+      const recorder = recorderRef.current;
+      if (recorder) {
+        recorder.onstop = null;
+        recorder.stream.getTracks().forEach(t => t.stop());
+      }
       if (voiceUrlRef.current) URL.revokeObjectURL(voiceUrlRef.current);
     },
     [],
@@ -485,6 +499,8 @@ export default function VoiceToSongTool({
         setPhase("error");
         if (error instanceof Error && error.message === "too-long-decoded") {
           setMsg({ kind: "error", title: strings.takeTooLongTitle, body: strings.takeTooLongBody });
+        } else if (error instanceof Error && error.message === "too-short") {
+          setMsg({ kind: "error", title: "Recording too short", body: "Record at least one second of voice, then try again." });
         } else {
           setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.readErrorBody });
         }
@@ -508,15 +524,25 @@ export default function VoiceToSongTool({
   }, []);
 
   const startRecording = useCallback(async () => {
+    if (recordingRequestRef.current || recorderRef.current?.state === "recording") return;
     previewAudio.current?.pause();
     setMsg(null);
+    setFileError(null);
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setPhase("error");
       setMsg({ kind: "error", title: strings.micDeniedTitle, body: strings.micDeniedBody });
       return;
     }
+    recordingRequestRef.current = true;
+    setRequestingMic(true);
+    const selection = fileSequence.current;
+    let stream: MediaStream | undefined;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!recordingRequestRef.current || fileSequence.current !== selection) {
+        stream.getTracks().forEach(t => t.stop());
+        return;
+      }
       const mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4";
       const rec = new MediaRecorder(stream, { mimeType });
       chunksRef.current = [];
@@ -524,7 +550,7 @@ export default function VoiceToSongTool({
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
       rec.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
+        rec.stream.getTracks().forEach((t) => t.stop());
         setRecording(false);
         const blob = new Blob(chunksRef.current, { type: mimeType });
         if (blob.size > 2000) {
@@ -537,7 +563,6 @@ export default function VoiceToSongTool({
       };
       recorderRef.current = rec;
       rec.start();
-      recordingRequestRef.current = false;
       setRecording(true);
       setRecordSecs(0);
       const startedAt = Date.now();
@@ -547,9 +572,13 @@ export default function VoiceToSongTool({
         if (secs >= maxAudioSecondsRef.current) stopRecording();
       }, 500);
     } catch {
-      recordingRequestRef.current = false;
+      stream?.getTracks().forEach(t => t.stop());
+      if (fileSequence.current !== selection) return;
       setPhase("error");
       setMsg({ kind: "error", title: strings.micDeniedTitle, body: strings.micDeniedBody });
+    } finally {
+      recordingRequestRef.current = false;
+      setRequestingMic(false);
     }
   }, [strings, takeLimit, stopRecording, acceptFile]);
 
@@ -624,10 +653,11 @@ export default function VoiceToSongTool({
     const err = String(body?.error ?? "");
     clearSavedJob();
     setPhase("error");
-    if (err === "api_key_missing") {
-      setBlocker("api_key_missing");
+    if (err === "api_key_missing" || err === "bridge_offline") {
+      setBlocker(err);
       setConnected(false);
       setPhase("idle");
+      reportEvent("task_error", { attempt_id: attemptId(), reason: err, operation: "preflight" });
       setMsg({ kind: "notice", title: strings.notConnectedTitle, body: strings.notConnectedBody });
       return;
     }
@@ -676,30 +706,21 @@ export default function VoiceToSongTool({
     });
   };
 
-  // Is the song engine connected? Ask before anyone records, so a visitor is
-  // told once, up front, instead of watching a run fail a second after it starts.
+  const checkStudio = useCallback(async () => {
+    const res = await fetch("/api/generate/status", { cache: "no-store", signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return null;
+    const j = await res.json();
+    if (typeof j.max_audio_seconds === "number") setTakeLimit(j.max_audio_seconds);
+    if (typeof j.max_upload_bytes === "number") setMaxBytes(j.max_upload_bytes);
+    const ready = j.connected === true && j.ready !== false;
+    setConnected(ready);
+    setBlocker(ready ? null : "bridge_offline");
+    return ready;
+  }, []);
+
   useEffect(() => {
-    let alive = true;
-    fetch("/api/generate/status")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: { connected?: boolean; max_audio_seconds?: number; max_upload_bytes?: number } | null) => {
-        if (!alive || !j) return;
-        if (typeof j.connected === "boolean") {
-          setConnected(j.connected);
-          if (!j.connected) {
-            setBlocker("api_key_missing");
-          }
-        }
-        // Apply the engine's take ceiling as soon as it is known, so the
-        // recorder's auto-stop and the file checks use the real limit, not a guess.
-        if (typeof j.max_audio_seconds === "number") setTakeLimit(j.max_audio_seconds);
-        if (typeof j.max_upload_bytes === "number") setMaxBytes(j.max_upload_bytes);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [strings]);
+    void checkStudio().catch(() => {});
+  }, [checkStudio]);
 
   // The job's own error code from a failed status poll, so the catch can say why.
   const jobErrorCode = useRef<string | null>(null);
@@ -787,8 +808,22 @@ export default function VoiceToSongTool({
         finish(job.result, saved.completed);
         return;
       }
-      // Do not store a copy of a private recording in browser storage.
+      // Recover the exact submitted WAV without storing private audio on this device.
       if (saved.take) {
+        const res = await fetch(`/api/generate/${saved.id}/audio?stem=take`, { cache: "no-store", signal: AbortSignal.timeout(30000) });
+        if (ticket.cancelled) return;
+        if (res.ok) {
+          const take = await res.blob();
+          const matches = await takeHash(take) === saved.take;
+          if (ticket.cancelled) return;
+          if (matches) {
+            const mixed = await completeMix(saved.id, take, job.duration_seconds ?? takeCap, ticket, saved.startedAt);
+            if (mixed?.result && !ticket.cancelled) finish(mixed.result);
+            return;
+          }
+        } else if (res.status !== 404 && res.status !== 400) {
+          throw new Error("take_unavailable");
+        }
         restoreMix.current = saved;
         setPhase("idle");
         setMsg({ kind: "notice", title: "Your backing track is ready", body: "Select the original recording again to finish this song without starting another job." });
@@ -854,14 +889,14 @@ export default function VoiceToSongTool({
   };
   const buildMix = async (
     id: string,
+    take: Blob,
     songSeconds: number,
     onPct: (p: number) => void,
   ): Promise<Blob> => {
-    if (!voice) throw new Error("no-voice");
     const backingRes = await fetch(`/api/generate/${id}/audio?stem=backing`);
     if (!backingRes.ok) throw new Error("backing-missing");
     const [voiceBuf, backingBuf] = await Promise.all([
-      decodeAudio(voice.file),
+      decodeAudio(take),
       decodeAudio(await backingRes.blob()),
     ]);
     const sr = 44100;
@@ -909,6 +944,31 @@ export default function VoiceToSongTool({
     onPct(62);
     return encodeMp3(mixed, onPct);
   };
+
+  const completeMix = async (id: string, take: Blob, seconds: number, ticket: Ticket, startedAt: number) => {
+    setChipNow(2);
+    setPct(60);
+    stepRef.current = "mix";
+    const mix = await buildMix(id, take, seconds, setPct);
+    if (ticket.cancelled) return null;
+    const form = new FormData();
+    form.append("mix", new File([mix], "mix.mp3", { type: "audio/mpeg" }));
+    const res = await fetch(`/api/generate/${id}/mix`, { method: "POST", body: form });
+    const body = (await res.json().catch(() => ({}))) as JobView & ApiErr;
+    if (ticket.cancelled) return null;
+    readAllowance(res);
+    if (res.status === 409 && body.error === "bad_stage") return pollJob(id, ticket, startedAt, () => {}, true);
+    if (res.status >= 500) throw new Error("mix_failed");
+    if (!res.ok) {
+      failFrom(res.status, body);
+      return null;
+    }
+    if (body.status === "done" && body.result) return body;
+    setChipNow(3);
+    setPct(86);
+    stepRef.current = "convert";
+    return pollJob(id, ticket, startedAt, () => setPct(p => Math.min(95, Math.max(p, 86))));
+  };
   // Readable facts that explain an offset or noise in the mix, so a mix failure says why instead of a generic error.
   const mixDiagnostics = () => {
     const f = mixFactsRef.current;
@@ -948,7 +1008,7 @@ export default function VoiceToSongTool({
       voice_source: sourceRef.current,
       style_id: style,
       render_seconds: Math.max(0, Math.round((Date.now() - startedAtRef.current) / 1000)),
-    });
+    }, !returning);
     setDl({ state: "locked" });
     const mixedBuf = mixBufferRef.current;
     if (mixedBuf) {
@@ -1025,7 +1085,7 @@ export default function VoiceToSongTool({
     // "Events" defines task_start: the visitor starts the core action).
     startCountRef.current += 1;
     startedAtRef.current = startedAt;
-    reportEvent("task_start", {
+    reportEvent(resume ? "task_retry" : "task_start", {
       tool: "voice-to-song",
       attempt_id: attemptId(),
       source: sourceRef.current,
@@ -1053,33 +1113,17 @@ export default function VoiceToSongTool({
       const take = await takeHash(voice.file).catch(() => undefined);
       if (ticket.cancelled) return;
       if (!resume) {
-        if (connected !== true) {
-          const again = await fetch("/api/generate/status", { cache: "no-store", signal: AbortSignal.timeout(12000) })
-            .then((res) =>
-              res.ok ? (res.json() as Promise<{ connected?: boolean; max_audio_seconds?: number; max_upload_bytes?: number }>) : null,
-            )
-            .catch(() => null);
-          if (again && typeof again.max_audio_seconds === "number") setTakeLimit(again.max_audio_seconds);
-          if (again && typeof again.max_upload_bytes === "number") setMaxBytes(again.max_upload_bytes);
-          if (again?.connected !== true) {
-            reportEvent("task_error", { attempt_id: attemptId(), reason: again ? "not_connected" : "status_unreachable", operation: "preflight" });
-            await holdBusy(pressedAt);
-            if (!again) {
-              setPhase("error");
-              setMsg({ kind: "error", title: "Couldn’t check the connection", body: "Your recording is still here. Check your connection and try again.", actions: "retry" });
-              return;
-            }
-            setBlocker("api_key_missing");
-            setPhase("idle");
-            setMsg({
-              kind: "notice",
-              variant: "not_connected",
-              title: strings.notConnectedTitle,
-              body: strings.notConnectedBody,
-            });
-            return;
+        const ready = await checkStudio().catch(() => null);
+        if (ticket.cancelled) return;
+        if (!ready) {
+          await holdBusy(pressedAt);
+          if (ready === false) failFrom(503, { error: "bridge_offline" });
+          else {
+            reportEvent("task_error", { attempt_id: attemptId(), reason: "status_unreachable", operation: "preflight" });
+            setPhase("error");
+            setMsg({ kind: "error", title: "Couldn’t check the connection", body: "Your recording is still here. Check your connection and try again.", actions: "retry" });
           }
-          setConnected(true);
+          return;
         }
         // A fresh job starts a fresh step: mark the upload step and drop any
         // error code a previous attempt left, so the catch never mislabels
@@ -1122,34 +1166,8 @@ export default function VoiceToSongTool({
       );
       if (!job || ticket.cancelled) return;
       if (!job.result) {
-        setChipNow(2);
-        setPct(60);
-        // Mark the mix step before the fetch: if the browser drops the
-        // response (fetch rejects), the catch below must know the mix was
-        // already sent, keep mixJobRef and let a retry resume the same job.
-        stepRef.current = "mix";
-        const mixBlob = await buildMix(id, songSeconds, (p) => setPct(p));
-        if (ticket.cancelled) return;
-        const fd2 = new FormData();
-        fd2.append("mix", new File([mixBlob], "mix.mp3", { type: "audio/mpeg" }));
-        const mixRes = await fetch(`/api/generate/${id}/mix`, { method: "POST", body: fd2 });
-        const mixBody = (await mixRes.json().catch(() => ({}))) as JobView & ApiErr;
-        readAllowance(mixRes);
-        if (!mixRes.ok) {
-          failFrom(mixRes.status, mixBody);
-          return;
-        }
-        if (mixBody.status === "done" && mixBody.result) {
-          job = mixBody;
-        } else {
-          setChipNow(3);
-          setPct(86);
-          stepRef.current = "convert";
-          job = (await pollJob(id, ticket, startedAt, () =>
-            setPct((p) => Math.min(95, Math.max(p, 86))),
-          )) as JobView;
-          if (!job || ticket.cancelled) return;
-        }
+        job = await completeMix(id, voice.file, songSeconds, ticket, startedAt);
+        if (!job) return;
       }
       if (ticket.cancelled || !job.result) return;
       setPct(100);
@@ -1180,7 +1198,7 @@ export default function VoiceToSongTool({
           operation: stepRef.current,
           tool: "voice-to-song",
           ...(stepRef.current === "mix" ? { detail: mixDiagnostics() } : {}),
-        });
+        }, !!jobErrorCode.current && jobErrorCode.current !== "job-gone");
         await holdBusy(pressedAt);
         setPhase("error");
         // A technical failure is never a sales moment: the reason and the retry
@@ -1195,7 +1213,7 @@ export default function VoiceToSongTool({
         );
       }
     }
-  }, [voice, style, voiceChoice, planCode, songLimit, strings, connected, allowance, me, reading, demoLoading, fileError, updateElapsed]);
+  }, [voice, style, voiceChoice, planCode, songLimit, strings, checkStudio, allowance, me, reading, demoLoading, fileError, updateElapsed]);
 
   const onPrimary = () => { void run(); };
 
@@ -1371,7 +1389,7 @@ export default function VoiceToSongTool({
     style === "pop" ? strings.stylePop : style === "ballad" ? strings.styleBallad : strings.styleEdm;
 
   const chips = [
-    strings.stageUploaded,
+    chipNow === 0 ? strings.stageUploading : strings.stageUploaded,
     strings.stageBacking,
     strings.stageMixing,
     ...(voiceChoice === "own" ? [] : [strings.stageVocals]),
@@ -1430,6 +1448,7 @@ export default function VoiceToSongTool({
               <input
                 ref={fileRef}
                 type="file"
+                disabled={controlsDisabled}
                 className="vh-input"
                 accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm"
                 name="take" data-tool-input="take"
@@ -1450,9 +1469,9 @@ export default function VoiceToSongTool({
                 type="button"
                 className={`record-btn${recording ? " is-recording" : ""}`}
                 onClick={recording ? stopRecording : startRecording}
-                disabled={controlsDisabled}
+                disabled={controlsDisabled || requestingMic}
               >
-                <span>{!mounted ? "Loading recorder…" : recording ? strings.recordStop : strings.recordStart}</span>
+                <span>{!mounted ? "Loading recorder…" : requestingMic ? "Allow microphone access…" : recording ? strings.recordStop : strings.recordStart}</span>
                 {recording ? (
                   <span className="record-timer">
                     <span>{strings.recordTimerLabel} </span><span translate="no">{fmtTime(recordSecs)}</span>
@@ -1470,6 +1489,7 @@ export default function VoiceToSongTool({
                 onDrop={(e) => {
                   e.preventDefault();
                   setDragOver(false);
+                  if (recording || controlsDisabled) return;
                   const f = e.dataTransfer.files?.[0];
                   if (fileRef.current) fileRef.current.value = "";
                   if (f) { sourceRef.current = "upload"; void acceptFile(f); }
@@ -1478,7 +1498,7 @@ export default function VoiceToSongTool({
                 <input
                   ref={fileRef}
                   type="file"
-                  disabled={!mounted}
+                  disabled={controlsDisabled || recording}
                   className="vh-input"
                   accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm"
                   name="take" data-tool-input="take"
@@ -1494,7 +1514,7 @@ export default function VoiceToSongTool({
                 <span className="field-hint" role="status">
                   {reading ? strings.readingHint : strings.dropHint}
                 </span>
-                <span className="dz-choose">{mounted ? strings.dropChoose : "Loading…"}</span>
+                <span className="dz-choose">{recording ? "Stop recording to upload" : mounted ? strings.dropChoose : "Loading…"}</span>
                 {fileError ? (
                   <span className="field-error" role="alert">
                     {fileError}
@@ -1525,7 +1545,7 @@ export default function VoiceToSongTool({
                 {voicePlaying ? <PauseIcon /> : <PlayIcon />}
                 <span>{voicePlaying ? strings.voicePause : strings.voicePreview}</span>
               </button>
-              <button type="button" className="link-quiet" onClick={reset}>
+              <button type="button" className="link-quiet" disabled={controlsDisabled} onClick={reset}>
                 {strings.voiceReplace}
               </button>
             </div>
@@ -1539,6 +1559,7 @@ export default function VoiceToSongTool({
               id="vts-style"
               className="select"
               data-tool-input="style"
+              disabled={controlsDisabled}
               value={style}
               onChange={(e) => setStyle(e.target.value)}
             >
@@ -1563,7 +1584,7 @@ export default function VoiceToSongTool({
             data-tool-primary
             data-jtbd-action="generate-song"
             data-tool-state={!mounted ? "loading" : phase === "working" ? "working" : "ready"}
-            disabled={controlsDisabled}
+            disabled={controlsDisabled || recording}
             aria-busy={controlsDisabled || undefined}
             aria-disabled={reading || !voice || phase === "working" ? true : undefined}
             onClick={onPrimary}
@@ -1748,14 +1769,18 @@ export default function VoiceToSongTool({
                 onPlaying={() => {
                   if (!jobId || playedJob.current === jobId) return;
                   playedJob.current = jobId;
-                  reportEvent("song_first_play", { from_share: fromShare(), source: sourceRef.current, tool: "voice-to-song" });
+                  reportEvent("song_first_play", { job_id: jobId, from_share: fromShare(), source: sourceRef.current, tool: "voice-to-song" });
                 }}
                 onPause={() => setSongPlaying(false)}
-                onEnded={() => setSongPlaying(false)}
+                onEnded={() => {
+                  setSongPlaying(false);
+                  if (jobId) reportEvent("song_play_ended", { job_id: jobId, tool: "voice-to-song" });
+                }}
                 onTimeUpdate={(e) => setSongAt(e.currentTarget.currentTime)}
                 onLoadedMetadata={(e) => setSongDur(e.currentTarget.duration || result.seconds)}
               />
               <div className="result-actions">
+                {jobId && giftAvailable && <a className="btn btn--secondary" href={"/music-gift/#song="+encodeURIComponent(jobId)}>Send as a gift</a>}
                 {canDownload || planCode.trim() ? (
                   <button type="button" className="btn btn--secondary" onClick={() => void download()} disabled={dl.state === "busy"}>
                     {dl.state === "busy" ? strings.downloadPreparing : dl.state === "ready" ? strings.downloadReady : strings.downloadLocked}
@@ -1793,7 +1818,7 @@ export default function VoiceToSongTool({
       </section>
       <div className="demo-block">
         <p className="demo-title">{strings.demoTitle}</p>
-        <button type="button" className="demo-btn" data-shipsite-example disabled={controlsDisabled} aria-busy={demoLoading} onClick={() => void loadDemo()}>
+        <button type="button" className="demo-btn" data-shipsite-example disabled={controlsDisabled || recording || requestingMic} aria-busy={demoLoading} onClick={() => void loadDemo()}>
           {demoLoading ? strings.readingFile : strings.demoAction}
         </button>
         <p className="demo-note">{strings.demoNote}</p>

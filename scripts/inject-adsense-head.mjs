@@ -41,7 +41,10 @@ export function injectAdsenseEverywhere(distDir = "dist") {
   const walk = (folder) => {
     for (const name of readdirSync(folder)) {
       const entry = join(folder, name);
-      if (statSync(entry).isDirectory()) walk(entry);
+      if (statSync(entry).isDirectory()) {
+        // The gift editor keeps private photos and notes off third-party scripts.
+        if (entry !== join(distDir, "music-gift")) walk(entry);
+      }
       else if (name.endsWith(".html")) {
         const html = readFileSync(entry, "utf8");
         const result = injectAdsenseHead(html);

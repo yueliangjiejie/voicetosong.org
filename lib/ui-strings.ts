@@ -52,6 +52,7 @@ export type UiStrings = {
   primaryReady: string;
   primaryWorking: string;
   progressLabel: string;
+  stageUploading: string;
   stageUploaded: string;
   stageBacking: string;
   stageVocals: string;
@@ -225,6 +226,7 @@ const en: UiStrings = {
   primaryReady: "Make my song",
   primaryWorking: "Making your song…",
   progressLabel: "Making your song",
+  stageUploading: "Sending voice…",
   stageUploaded: "Voice uploaded",
   stageBacking: "Backing track",
   stageVocals: "Vocals ready",
@@ -252,7 +254,7 @@ const en: UiStrings = {
   waitRenderingTitle: "The song studio is writing your backing track",
   waitLine: (tries: number, waited: string, nextAt: string | null) => {
     const next = nextAt ? Math.max(0, Math.round((Date.parse(nextAt) - Date.now()) / 1000)) : 0;
-    return `Queued ${waited}, try ${tries}. Your take is kept and this page tries again by itself${next > 0 ? ` in about ${next} seconds` : " now"}${tries > 1 ? ", and every 20 seconds after that" : ""}. After 9 minutes without an answer the job stops and your free song is not spent.`;
+    return `Queued for ${waited} · attempt ${tries}. We’ll check again${next > 0 ? ` in about ${next} seconds` : " now"}. Your recording is saved. If the song fails, you keep your credit.`;
   },
   waitRetryNow: "Try again now",
   waitRetrying: "Asking the studio now…",
@@ -265,11 +267,11 @@ const en: UiStrings = {
   idleHint: "Your finished song plays here.",
   needVoice: "No voice yet. Record or upload yours to start.",
   needVoiceBody: "Record a line below, or drop a voice file, then press Make my song.",
-  notConnectedTitle: "Not connected yet",
+  notConnectedTitle: "Song creation is temporarily offline",
   notConnectedShort:
-    "the song studio is not connected right now, so no song can be made until it is. Your take is kept on this device.",
+    "You can record and preview here. Keep this tab open to save your take.",
   notConnectedBody:
-    "The song studio is not connected right now, so no song can be made at the moment. Your daily free song isn't spent, so try again later.",
+    "Your recording is still in this tab. Keep it open and try again in a few minutes. No credit was used.",
   engineLine:
     "Mixed on this site's own ACE-Step 1.5 Turbo engine, self-hosted; an audio safety review with Google Gemini can hold a song back.",
   quotaAnonTitle: "That's today's free song",

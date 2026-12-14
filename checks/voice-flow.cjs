@@ -5,28 +5,39 @@ const bundle=build('import {createRoot,hydrateRoot} from "react-dom/client";if(r
 const prerender=build('import {renderToString} from "react-dom/server";root.innerHTML=renderToString(tool)')
 ;(async()=>{
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-background-networking','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
-try{await Promise.all(['race','reload','paid','error','reading','quota','mixrestore','return','share','translated','progress','retry','hydration'].map(async mode=>{
+try{await Promise.all(['race','reload','paid','error','reading','quota','mixrestore','autoMix','offline','return','share','translated','progress','retry','hydration','micRace'].map(async mode=>{
 const p=await browser.newPage({viewport:{width:390,height:640},locale:mode==='translated'?'fr-FR':'en-US',serviceWorkers:'block'})
 let releaseUpload
 const uploading=new Promise(resolve=>{releaseUpload=resolve})
-let starts=0,polls=0,err=[],id='1234567890abcdef12345678'
+let starts=0,polls=0,mixes=0,err=[],id='1234567890abcdef12345678'
+let take, completions=0
 p.setDefaultTimeout(6500)
 p.on('pageerror',e=>err.push(e.message))
 await p.route('**/*',async r=>{
  const url=new URL(r.request().url()),s=url.pathname
  const send=(json,status=200)=>r.fulfill({json,status})
+ if(s==='/api/_site/events'&&r.request().postDataJSON()?.name==='task_complete')completions++
  if(r.request().resourceType()==='document')return r.fulfill({contentType:'text/html',body:'<style>.tool-result{margin-top:1500px} [data-upgrade-reason]{margin-top:850px}</style><div id="root"></div>'})
  if(mode==='hydration'&&s.startsWith('/api/'))await uploading
- if(s==='/api/generate/status')return send({connected:true,ready:true,max_audio_seconds:28,max_upload_bytes:20971520})
+ if(s==='/api/generate/status')return send({connected:true,ready:mode!=='offline',max_audio_seconds:28,max_upload_bytes:20971520})
  if(s==='/api/auth/me')return send({plan:mode==='paid'?'creator':'anonymous',signed_in:mode==='paid',allowance:{used:mode==='quota'?1:0,limit:1,period:'day'}})
- if(s==='/api/generate'){starts++;if(mode==='translated'||mode==='progress')await uploading;return mode==='error'?send({error:'provider_error'},503):send({job:{id,status:'working'}})}
+ if(s==='/api/generate'){
+  starts++
+  if(mode==='autoMix'){
+   const form=await new Response(r.request().postDataBuffer(),{headers:r.request().headers()}).formData()
+   take=Buffer.from(await form.get('source').arrayBuffer())
+  }
+  if(mode==='translated'||mode==='progress')await uploading
+  return mode==='error'?send({error:'provider_error'},503):send({job:{id,status:'working'}})
+ }
  if(mode==='retry'&&s.endsWith('/audio')&&polls===1)return send({},503)
+ if(s.endsWith('/audio')&&url.searchParams.get('stem')==='take')return take?r.fulfill({contentType:'audio/wav',body:take}):send({},404)
  if(s.endsWith('/audio'))return r.fulfill({contentType:'audio/wav',body:fs.readFileSync('public/sounds/sample-voice-8s.wav')})
- if(s.endsWith('/mix'))return send({status:'done',result:{audio_url:'/output.mp3',duration_seconds:8}})
+ if(s.endsWith('/mix')){mixes++;return send({status:'done',result:{audio_url:'/output.mp3',duration_seconds:8}})}
  if(s==='/api/generate/'+id){
   polls++
   if(mode==='progress'&&polls===1)return send({status:'working',stage:'backing_pending'})
-  if(mode==='mixrestore'||mode==='retry')return send({status:'working',stage:'awaiting_mix'})
+  if(mode==='mixrestore'||mode==='autoMix'||mode==='retry')return send({status:'working',stage:'awaiting_mix'})
   if(mode==='reload'&&polls===1)return r.abort()
   await new Promise(ok=>setTimeout(ok,160))
   return send({status:'done',result:{audio_url:'/output.mp3',duration_seconds:8}})
@@ -46,6 +57,7 @@ if(mode==='hydration'){
  if(!await controls.evaluateAll(nodes=>nodes.every(n=>!n.disabled&&!n.closest('[translate=no]'))))err.push('controls or translation blocked after hydration')
  await p.locator('.record-btn').click()
  await p.locator('.record-btn.is-recording').waitFor()
+ if(!await p.locator('input[type=file]').first().isDisabled()||!await p.locator('[data-tool-primary]').isDisabled())err.push('conflicting controls during recording')
  return
 }
 if(mode==='return')await p.evaluate(id=>sessionStorage.setItem('vts.checkout.song',JSON.stringify({id,completed:true,startedAt:Date.now()-65000,at:Date.now()})),id)
@@ -53,6 +65,19 @@ if(mode==='reload')await p.evaluate(id=>localStorage.setItem('voicetosong.job',J
 if(mode==='reading')await p.evaluate(()=>{const org=File.prototype.arrayBuffer;File.prototype.arrayBuffer=async function(){await new Promise(ok=>setTimeout(ok,900));return org.call(this)}})
 await p.addScriptTag({content:bundle})
 const btn=p.locator('[data-tool-primary]'),events=()=>p.evaluate(()=>window.__shipsiteEvents?.map(e=>e.name)||[])
+if(mode==='micRace'){
+ await p.evaluate(()=>{
+  navigator.mediaDevices.getUserMedia=async()=>new Promise(resolve=>window.grant=()=>resolve({getTracks:()=>[{stop(){window.released=true}}]}))
+ })
+ await p.locator('.record-btn').evaluate(b=>{b.click();b.click()})
+ await p.waitForFunction(()=>!!window.grant)
+ await p.locator('input[type=file]').first().setInputFiles('public/sounds/sample-voice-8s.wav')
+ await p.locator('.dropzone--swap').waitFor()
+ await p.evaluate(()=>window.grant())
+ await p.waitForFunction(()=>window.released)
+ if(!await p.locator('.dropzone--swap').count())err.push('late microphone permission replaced upload')
+ return
+}
 if(mode==='translated'){
  // A translator can replace an existing elapsed text node while the POST is in flight.
  await p.locator('.record-btn').click()
@@ -81,12 +106,19 @@ if(!['reload','return','translated'].includes(mode)){
  await p.locator('input[type=file]').first().setInputFiles('public/sounds/sample-voice-8s.wav')
  if(mode==='reading'){await p.waitForTimeout(100);if(await btn.isEnabled())err.push('early submit');return}
  await p.waitForTimeout(380);await btn.evaluate(b=>{b.click();b.click()})
+ if(mode==='offline'){
+  await p.locator('[data-tool-not-connected],.tool-message,.tool-msg').first().waitFor({timeout:2500}).catch(()=>{})
+  if(starts||!await p.locator('.dropzone--swap').count()||!/unavailable|offline|not connected/i.test(await p.locator('body').innerText()))err.push('offline must retain input without a job')
+  return
+ }
  if(mode==='progress'||mode==='retry'){
+  if(!await p.locator('.dropzone--swap input').isDisabled()||!await p.locator('#vts-style').isDisabled())err.push('input changes during submit')
   const line=p.locator('.stage-line').first()
   const seconds=async()=>Number((await line.innerText()).match(/0:(\d+)/)?.[1])
   await p.waitForFunction(()=>/0:0[2-9]/.test(document.querySelector('.stage-line')?.textContent||''))
   const before=await seconds()
   if(mode==='progress'){
+   if(await p.getByText('Voice uploaded',{exact:true}).count())err.push('reported success before upload response')
    releaseUpload()
    await p.waitForFunction(()=>!!localStorage.getItem('voicetosong.job'))
    await p.reload()
@@ -102,6 +134,14 @@ if(!['reload','return','translated'].includes(mode)){
   if(mode==='retry'&&(await line.innerText()).includes('Writing the backing track'))err.push('backing already ready')
   await p.locator('.tool-result').waitFor()
   if(starts!==1||polls!==2||(await events()).filter(n=>n==='task_complete').length!==1)err.push('duplicate job or completion')
+  return
+ }
+ if(mode==='autoMix'){
+  await p.waitForFunction(()=>!!localStorage.getItem('voicetosong.job'))
+  await p.reload()
+  await p.addScriptTag({content:bundle})
+  await p.locator('.tool-result').waitFor({timeout:8500})
+  if(starts!==1||polls!==1||mixes!==1||completions)err.push('duplicate job, mix or server completion')
   return
  }
  if(mode==='mixrestore'){

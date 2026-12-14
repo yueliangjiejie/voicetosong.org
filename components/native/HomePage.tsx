@@ -103,6 +103,7 @@ export default function HomePage({ content }: { content: PageContent }) {
                       {secondaryCta.label}
                     </Link>
                   ) : null}
+                  <a className="quiet-link" href="/music-gift/">Make a birthday music gift</a>
                 </p>
               ) : null}
             </div>
