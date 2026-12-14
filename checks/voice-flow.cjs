@@ -5,11 +5,11 @@ const bundle=build('import {createRoot,hydrateRoot} from "react-dom/client";if(r
 const prerender=build('import {renderToString} from "react-dom/server";root.innerHTML=renderToString(tool)')
 ;(async()=>{
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-background-networking','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
-try{await Promise.all(['race','reload','paid','error','reading','quota','mixrestore','autoMix','offline','probeRetry','probeDown','probeBridge','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
+try{await Promise.all(['race','reload','paid','error','reading','quota','mixrestore','autoMix','offline','probeRetry','probeDown','probeBridge','mixNet','mixDecode','mixDrop','mixLostReply','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
 const p=await browser.newPage({viewport:{width:390,height:640},locale:mode==='translated'?'fr-FR':mode==='micPT'?'pt-BR':'en-US',serviceWorkers:'block'})
 let releaseUpload
 const uploading=new Promise(resolve=>{releaseUpload=resolve})
-let probes=0,starts=0,polls=0,mixes=0,err=[],id='1234567890abcdef12345678'
+let stems=0,probes=0,starts=0,polls=0,mixes=0,err=[],id='1234567890abcdef12345678'
 let take, completions=0
 p.setDefaultTimeout(6500)
 p.on('pageerror',e=>err.push(e.message))
@@ -39,11 +39,17 @@ await p.route('**/*',async r=>{
   return mode==='error'?send({error:'provider_error'},503):send({job:{id,status:'working'}})
  }
  if(mode==='retry'&&s.endsWith('/audio')&&polls===1)return send({},503)
+ if(s.endsWith('/audio')&&url.searchParams.get('stem')==='backing'){
+   stems++
+   if(mode==='mixDrop'||(mode==='mixNet'&&stems===1))return r.abort('timedout')
+   if(mode==='mixDecode'&&stems===1)return r.fulfill({contentType:'audio/mpeg',body:'truncated'})
+ }
  if(s.endsWith('/audio')&&url.searchParams.get('stem')==='take')return take?r.fulfill({contentType:'audio/wav',body:take}):send({},404)
  if(s.endsWith('/audio'))return r.fulfill({contentType:'audio/wav',body:fs.readFileSync('public/sounds/sample-voice-8s.wav')})
- if(s.endsWith('/mix')){mixes++;return send({status:'done',result:{audio_url:'/output.mp3',duration_seconds:8}})}
+ if(s.endsWith('/mix')){mixes++;if(mode==='mixLostReply')return r.abort();return send({status:'done',result:{audio_url:'/output.mp3',duration_seconds:8}})}
  if(s==='/api/generate/'+id){
   polls++
+  if(['mixNet','mixDecode','mixDrop','mixLostReply'].includes(mode)&&!mixes)return send({status:'working',stage:'awaiting_mix'})
   if(mode==='progress'&&polls===1)return send({status:'working',stage:'backing_pending'})
   if(mode==='mixrestore'||mode==='autoMix'||mode==='retry')return send({status:'working',stage:'awaiting_mix'})
   if(mode==='reload'&&polls===1)return r.abort()
@@ -149,6 +155,19 @@ if(!['reload','return','translated'].includes(mode)){
  await p.locator('input[type=file]').first().setInputFiles('public/sounds/sample-voice-8s.wav')
  if(mode==='reading'){await p.waitForTimeout(100);if(await btn.isEnabled())err.push('early submit');return}
  await p.waitForTimeout(380);await btn.evaluate(b=>{b.click();b.click()})
+ if(['mixNet','mixDecode','mixDrop','mixLostReply'].includes(mode)){
+   if(mode==='mixDrop'){
+     await p.locator('.tool-retry').waitFor()
+     const fault=await p.evaluate(()=>window.__shipsiteEvents.find(e=>e.name==='task_error')?.props)
+     if(stems!==2||mixes||!fault||fault.job_id!==id||fault.detail!=='backing_download'||/0 Hz/.test(await p.locator('body').innerText()))err.push('bad failure or unbounded retries')
+     if(!await p.evaluate(()=>localStorage.getItem('voicetosong.job')))err.push('job lost')
+   }else{
+     await p.locator('.tool-result').waitFor({timeout:9500})
+     if(stems!==(mode==='mixLostReply'?1:2)||mixes!==1||(await events()).includes('task_error'))err.push('failed to resume mix once')
+   }
+   if(starts!==1||(await events()).includes('paywall_shown'))err.push('duplicate job or paywall')
+   return
+ }
  if(mode.startsWith('probe')){
   await p.locator('.stage-line').filter({hasText:/rechecking/i}).waitFor({timeout:3000})
   if(starts||!await btn.isDisabled()||await p.getByText('Song complete',{exact:true}).count())err.push('premature upload or result')

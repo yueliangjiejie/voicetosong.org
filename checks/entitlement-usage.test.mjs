@@ -164,7 +164,7 @@ function ledgerDb() {
     bind: (...a) => ({
       run: async () => { const r = d.prepare(sql).run(...a); return { meta: r, ...r }; },
       first: async () => d.prepare(sql).get(...a) ?? null,
-      all: async () => ({ results: d.prepare(sql).all() }),
+      all: async () => ({ results: d.prepare(sql).all(...a) }),
     }),
     run: async (...a) => ({ meta: d.prepare(sql).run(...a) }),
     first: async (...a) => d.prepare(sql).get(...a) ?? null,

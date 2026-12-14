@@ -23,6 +23,18 @@ const holdBusy = (since: number) =>
     if (left > 0) setTimeout(resolve, left);
     else resolve();
   });
+// A suspended audio context can otherwise hold the whole mix open indefinitely.
+async function timedMixStep<T>(work: Promise<T>): Promise<T> {
+  let timer: number | undefined;
+  try {
+    return await Promise.race([work, new Promise<never>((_, reject) => {
+      timer = window.setTimeout(() => reject(new Error("mix_failed")), 30_000);
+    })]);
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 type Ticket = { cancelled: boolean };
 type Wait = {
   reason: "bridge_busy" | "bridge_offline" | "bridge_rendering";
@@ -847,6 +859,7 @@ export default function VoiceToSongTool({
     updateElapsed();
     setChipNow(-1);
     sourceRef.current = saved.source ?? "upload";
+    mixStep.current = "";
     phaseRef.current = "working";
     setPhase("working");
     setMsg(null);
@@ -861,6 +874,7 @@ export default function VoiceToSongTool({
       }
       // Recover the exact submitted WAV without storing private audio on this device.
       if (saved.take) {
+        mixStep.current = "take_download";
         const res = await fetch(`/api/generate/${saved.id}/audio?stem=take`, { cache: "no-store", signal: AbortSignal.timeout(30000) });
         if (ticket.cancelled) return;
         if (res.ok) {
@@ -889,6 +903,9 @@ export default function VoiceToSongTool({
         clearSavedJob();
         refreshAllowance();
         setMsg({ kind: "error", title: strings.providerErrorTitle, body: strings.reason(jobErrorCode.current) });
+      } else if (mixStep.current) {
+        reportEvent("task_error", { job_id: saved.id, reason: "mix_failed", operation: "mix", detail: mixStep.current });
+        setMsg({ kind: "error", title: strings.mixErrorTitle, body: strings.mixErrorBody, actions: "retry" });
       } else {
         setMsg({ kind: "error", title: strings.timeoutErrorTitle, body: strings.timeoutErrorBody, actions: "retry" });
       }
@@ -925,6 +942,7 @@ export default function VoiceToSongTool({
     }
   };
 
+  const mixStep = useRef("");
   const mixFactsRef = useRef({ voiceSeconds: 0, voiceRate: 0, backingSeconds: 0, backingRate: 0, lead: 0, style: "" });
   const mixEventProps = () => {
     const f = mixFactsRef.current;
@@ -942,15 +960,33 @@ export default function VoiceToSongTool({
     id: string,
     take: Blob,
     songSeconds: number,
+    ticket: Ticket,
     onPct: (p: number) => void,
   ): Promise<Blob> => {
-    const backingRes = await fetch(`/api/generate/${id}/audio?stem=backing`);
-    if (!backingRes.ok) throw new Error("backing-missing");
-    const [voiceBuf, backingBuf] = await Promise.all([
-      decodeAudio(take),
-      decodeAudio(await backingRes.blob()),
-    ]);
+    // Offline decoding does not need a live output device or another microphone gesture.
     const sr = 44100;
+    const decode = (data: ArrayBuffer) => timedMixStep(new OfflineAudioContext(2, 1, sr).decodeAudioData(data));
+    mixStep.current = "voice_decode";
+    const voiceBuf = await decode(await take.arrayBuffer());
+    const readBacking = async () => {
+      mixStep.current = "backing_download";
+      const res = await fetch(`/api/generate/${id}/audio?stem=backing`, {
+        cache: "no-store", signal: AbortSignal.timeout(30_000),
+      });
+      if (!res.ok) throw new Error(res.status >= 500 ? "mix_failed" : "backing-missing");
+      const data = await res.arrayBuffer();
+      mixStep.current = "backing_decode";
+      return decode(data);
+    };
+    // Retry only this read, never restart generation.
+    const backingBuf = await readBacking().catch(async error => {
+      if (error.message === "backing-missing" || ticket.cancelled) throw error;
+      await sleep(750);
+      if (ticket.cancelled) throw error;
+      return readBacking();
+    });
+    if (ticket.cancelled) throw new Error("cancelled");
+    mixStep.current = "render";
     const dur = Math.max(1, Math.min(voiceBuf.duration, backingBuf.duration, songSeconds + 0.8));
     const offline = new OfflineAudioContext(2, Math.ceil(dur * sr), sr);
     const voiceSrc = offline.createBufferSource();
@@ -982,7 +1018,7 @@ export default function VoiceToSongTool({
     master.connect(offline.destination);
     voiceSrc.start(0, lead, Math.max(0.1, voiceBuf.duration - lead));
     backSrc.start(0);
-    const mixed = await offline.startRendering();
+    const mixed = await timedMixStep(offline.startRendering());
     mixBufferRef.current = mixed;
     mixFactsRef.current = {
       voiceSeconds: voiceBuf.duration,
@@ -993,23 +1029,31 @@ export default function VoiceToSongTool({
       style,
     };
     onPct(62);
-    return encodeMp3(mixed, onPct);
+    mixStep.current = "encode";
+    return timedMixStep(encodeMp3(mixed, onPct));
   };
 
   const completeMix = async (id: string, take: Blob, seconds: number, ticket: Ticket, startedAt: number) => {
     setChipNow(2);
     setPct(60);
     stepRef.current = "mix";
-    const mix = await buildMix(id, take, seconds, setPct);
+    const mix = await buildMix(id, take, seconds, ticket, setPct);
     if (ticket.cancelled) return null;
     const form = new FormData();
     form.append("mix", new File([mix], "mix.mp3", { type: "audio/mpeg" }));
-    const res = await fetch(`/api/generate/${id}/mix`, { method: "POST", body: form });
-    const body = (await res.json().catch(() => ({}))) as JobView & ApiErr;
+    mixStep.current = "mix_upload";
+    const res = await fetch(`/api/generate/${id}/mix`, {
+      method: "POST", body: form, signal: AbortSignal.timeout(45_000),
+    }).catch(() => null);
+    const body = res ? await res.json().catch(() => null) as (JobView & ApiErr) | null : null;
     if (ticket.cancelled) return null;
-    readAllowance(res);
-    if (res.status === 409 && body.error === "bad_stage") return pollJob(id, ticket, startedAt, () => {}, true);
-    if (res.status >= 500) throw new Error("mix_failed");
+    if (res) readAllowance(res);
+    // The server may have finished before the response was lost.
+    if (!res || !body || res.status >= 500 || (res.status === 409 && body.error === "bad_stage")) {
+      const current = await pollJob(id, ticket, startedAt, () => {}, true);
+      if (current && !current.result) throw new Error("mix_failed");
+      return current;
+    }
     if (!res.ok) {
       failFrom(res.status, body);
       return null;
@@ -1020,18 +1064,6 @@ export default function VoiceToSongTool({
     stepRef.current = "convert";
     return pollJob(id, ticket, startedAt, () => setPct(p => Math.min(95, Math.max(p, 86))));
   };
-  // Readable facts that explain an offset or noise in the mix, so a mix failure says why instead of a generic error.
-  const mixDiagnostics = () => {
-    const f = mixFactsRef.current;
-    const bits = [
-      `voice take ${f.voiceSeconds.toFixed(1)} s at ${f.voiceRate} Hz`,
-      `leading silence ${f.lead.toFixed(2)} s`,
-      `backing ${f.backingSeconds.toFixed(1)} s at ${f.backingRate} Hz`,
-    ];
-    if (f.style) bits.push(`style ${f.style}`);
-    return bits.join(", ");
-  };
-
   const finish = (r: {
     audio_url: string;
     duration_seconds: number;
@@ -1230,7 +1262,7 @@ export default function VoiceToSongTool({
         const reason =
           error instanceof Error && ["timeout", "status_unreachable", "backing-missing"].includes(error.message)
             ? error.message
-            : stepRef.current === "mix"
+            : stepRef.current === "mix" && !jobErrorCode.current
               ? "mix_failed"
               : jobErrorCode.current || "provider_error";
         const why = reason === "timeout" || reason === "status_unreachable" ? "generation_timed_out" : reason;
@@ -1250,7 +1282,10 @@ export default function VoiceToSongTool({
           reason,
           operation: stepRef.current,
           tool: "voice-to-song",
-          ...(stepRef.current === "mix" ? { detail: mixDiagnostics() } : {}),
+          ...(stepRef.current === "mix" ? {
+            job_id: jobIdRef.current ?? "", detail: mixStep.current,
+            ...(mixStep.current === "mix_upload" || mixStep.current === "encode" ? mixEventProps() : {}),
+          } : {}),
         }, !!jobErrorCode.current && jobErrorCode.current !== "job-gone");
         await holdBusy(pressedAt);
         setPhase("error");
@@ -1260,8 +1295,8 @@ export default function VoiceToSongTool({
         setMsg(
           reason === "timeout"
             ? { kind: "error", title: strings.timeoutErrorTitle, body: strings.timeoutErrorBody, actions: "retry" }
-            : reason === "mix_failed"
-            ? { kind: "error", title: strings.mixErrorTitle, body: `${strings.mixErrorBody} ${mixDiagnostics()}.`, actions: "retry" }
+            : reason === "mix_failed" || reason === "backing-missing"
+            ? { kind: "error", title: strings.mixErrorTitle, body: strings.mixErrorBody, actions: "retry" }
             : { kind: "error", title: strings.providerErrorTitle, body: strings.reason(why), actions: "retry" },
         );
       }

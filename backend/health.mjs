@@ -74,6 +74,15 @@ export async function healthSummary(env, limit = 200) {
 // How long a visitor's song and take are kept when nobody deletes them.
 export const RETENTION_DAYS = 30;
 
+// A phone may return from the background after the backing is already ready.
+const JOB_TIMEOUT_MS = 9 * 60 * 1000;
+const MIX_TIMEOUT_MS = 15 * 60 * 1000;
+export function jobExpired(job) {
+  const mixing = job.stage === "awaiting_mix";
+  const since = mixing ? job.step_started_at ?? job.created_at : job.created_at;
+  return !(Date.parse(since) + (mixing ? MIX_TIMEOUT_MS : JOB_TIMEOUT_MS) > Date.now());
+}
+
 export async function sweepExpiredJobs(env) {
   // Retention: songs older than RETENTION_DAYS are removed with their files,
   // exactly as the privacy page says (30 days, or sooner when deleted).
@@ -96,21 +105,22 @@ export async function sweepExpiredJobs(env) {
   }
   // Jobs nobody finished inside the wall-clock deadline are closed here too,
   // even when their owner never polls again, so they stop counting as active.
-  const cutoff = new Date(Date.now() - 9 * 60 * 1000).toISOString();
-  const old = await env.DB.prepare(
-    "SELECT id FROM jobs WHERE status = 'working' AND created_at < ? LIMIT 50",
-  )
-    .bind(cutoff)
+  const now = Date.now();
+  const expired = "status = 'working' AND ((stage = 'awaiting_mix' AND julianday(COALESCE(step_started_at, created_at)) <= julianday(?)) OR (stage != 'awaiting_mix' AND julianday(created_at) <= julianday(?)))";
+  const cutoffs = [new Date(now - MIX_TIMEOUT_MS).toISOString(), new Date(now - JOB_TIMEOUT_MS).toISOString()];
+  const old = await env.DB.prepare('SELECT id FROM jobs WHERE ' + expired + ' LIMIT 50')
+    .bind(...cutoffs)
     .all()
     .catch(() => ({ results: [] }));
+  let swept = 0;
   for (const row of old.results ?? []) {
-    await env.DB.prepare(
-      "UPDATE jobs SET status = 'error', error = 'generation_timed_out' WHERE id = ? AND status = 'working'",
-    )
-      .bind(row.id)
-      .run()
-      .catch(() => {});
+    // The backing might have finished between selection and reclamation.
+    const saved = await env.DB.prepare(
+      "UPDATE jobs SET status = 'error', error = 'generation_timed_out' WHERE id = ? AND " + expired,
+    ).bind(row.id, ...cutoffs).run().catch(() => null);
+    if (!saved?.meta?.changes) continue;
+    swept++;
     await recordHealth(env, { kind: "generation", ok: false, reason: "generation_timed_out", jobId: row.id, detail: "reclaimed" });
   }
-  return (old.results ?? []).length;
+  return swept;
 }

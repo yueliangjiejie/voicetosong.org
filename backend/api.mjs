@@ -26,7 +26,7 @@ import {
 import * as auth from "./auth.mjs";
 import * as pay from "./pay.mjs";
 import { gifts, giftsEnabled } from "./gifts.mjs";
-import { recordHealth, healthSummary, reasonClass, sweepExpiredJobs } from "./health.mjs";
+import { recordHealth, healthSummary, reasonClass, sweepExpiredJobs, jobExpired } from "./health.mjs";
 import { MAX_AUDIO_BYTES, validateAudio } from "./validate.mjs";
 
 // Whole-site daily cap on free generations (cost guard). Generous; the point
@@ -139,10 +139,8 @@ function utcDayStart() {
 
 // --- generation -------------------------------------------------------------
 
-const STALE_MS = 9 * 60 * 1000; // under the client's 10-minute wait
 const MAX_RESTARTS = 4; // relaunches of a dead step before the deadline
 const HOLD_MS = 90 * 1000; // how long a status request keeps a running step alive
-// A step nobody finished within STALE_MS is dead.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Tasks the Mac bridge may hold at once (its own table size). The Worker
@@ -245,8 +243,8 @@ function startBacking(env, job) {
       throw err;
     }
     await putAudio(env, `jobs/${job.id}/backing.mp3`, bytes, "audio/mpeg");
-    await env.DB.prepare("UPDATE jobs SET stage = 'awaiting_mix', backing_key = ?, bridge_state = NULL, next_retry_at = NULL, last_error_status = NULL, last_error_body = NULL WHERE id = ? AND stage = 'backing_pending'")
-      .bind(`jobs/${job.id}/backing.mp3`, job.id)
+    await env.DB.prepare("UPDATE jobs SET stage = 'awaiting_mix', backing_key = ?, step_started_at = ?, bridge_state = NULL, next_retry_at = NULL, last_error_status = NULL, last_error_body = NULL WHERE id = ? AND stage = 'backing_pending' AND status = 'working'")
+      .bind(`jobs/${job.id}/backing.mp3`, new Date().toISOString(), job.id)
       .run();
     await recordHealth(env, { kind: "backing", ok: true, jobId: job.id, latencyMs: Date.now() - t0 });
   })()
@@ -401,11 +399,12 @@ async function restartIfNeeded(env, job, execCtx) {
     return getJob(env, job.id);
   }
   const ageMs = Date.now() - Date.parse(job.created_at);
+  const expired = jobExpired(job);
   // A job waiting on the bridge (202/503 kept with it) is retried on the poll
   // that finds its next attempt due; it never counts as a dead step.
   const wait = waitingFacts(job);
-  if (wait && !wait.retry_now && ageMs <= STALE_MS) return job;
-  if (wait?.retry_now && ageMs <= STALE_MS) {
+  if (wait && !wait.retry_now && !expired) return job;
+  if (wait?.retry_now && !expired) {
     const step = startBacking(env, { id: job.id, style: job.style, voiceDuration: job.duration_seconds ?? 30 });
     if (step) {
       keepAlive(execCtx, step);
@@ -417,10 +416,10 @@ async function restartIfNeeded(env, job, execCtx) {
   // job; every other stage keeps its own timing.
   const shortMagentaBacking = magentaConfigured(env) && job.stage === "backing_pending" && (job.duration_seconds ?? job.voiceDuration ?? 5) <= MAGENTA_TRIAL_MAX_SECONDS;
   const stale = job.stage === "backing_pending" ? ageMs > (shortMagentaBacking ? 5000 : 45000) : job.stage === "converting_pending" ? ageMs > 45000 : false;
-  // The whole job has a wall-clock deadline: after it the visitor gets a
-  // plain error to retry from, never a silent stall.
-  if (ageMs > STALE_MS) {
-    await env.DB.prepare("UPDATE jobs SET status = 'error', error = 'generation_timed_out' WHERE id = ? AND status = 'working'").bind(job.id).run();
+  // Only close the stage we checked. The backing can finish during this poll.
+  if (expired) {
+    const closed = await env.DB.prepare("UPDATE jobs SET status = 'error', error = 'generation_timed_out' WHERE id = ? AND status = 'working' AND stage = ?").bind(job.id, job.stage).run();
+    if (!closed.meta.changes) return getJob(env, job.id);
     await recordGeneration(env, false, job.id, "generation_timed_out");
     await recordHealth(env, { kind: "generation", ok: false, reason: "generation_timed_out", jobId: job.id, detail: wait ? `after ${wait.tries} bridge tries` : job.stage });
     await recordEvent(env, "task_error", "/", { job_id: job.id, reason: "generation_timed_out", operation: job.stage });
@@ -689,7 +688,7 @@ async function audio(request, env, url, id) {
   const mine = ctx.ownerKey === job.owner_key || (stem === "song" && !dl && ownsFinishedTake(request, ctx, job));
   // The original take is private even for shared songs and signed downloads.
   if (stem === "take" && (!mine || dl || job.status !== "working" || job.stage !== "awaiting_mix" ||
-      !(Date.parse(job.created_at) + STALE_MS > Date.now()))) return json({ error: "not_found" }, 404);
+      jobExpired(job))) return json({ error: "not_found" }, 404);
   const signedOk = exp ? await verifyDownload(env, id, exp, sig, dl) : false;
   const publicListen = job.shared === 1 && stem === "song" && !dl;
   if (!mine && !signedOk && !publicListen) return json({ error: "not_found" }, 404);

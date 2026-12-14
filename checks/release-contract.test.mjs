@@ -1,0 +1,28 @@
+// Shipsite builds can use a source archive with no .git metadata.
+// Inspect the tree being built, even when its branch name looks correct.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = file => readFileSync(file, "utf8");
+
+test("production build retains the recorder, preflight, mix recovery and gift entry", () => {
+  const tool = read("components/native/VoiceToSongTool.tsx");
+  for (const key of ["mic_waiting", "mic_cancelled", "stageRechecking", "backing_download",
+    "backing_decode", "mix_upload", "song_play_ended", "/api/gifts/offer", "/music-gift/#song="]) {
+    assert.ok(tool.includes(key), "Missing homepage behavior: " + key);
+  }
+  const cases = read("checks/voice-flow.cjs");
+  for (const scenario of ["micCancel", "probeRetry", "mixDrop", "mixLostReply"]) {
+    assert.ok(cases.includes(scenario), "Missing browser case: " + scenario);
+  }
+  assert.ok(read("backend/pay.mjs").includes("giftEvent"), "Missing gift webhook routing");
+  assert.ok(read("app/music-gift/Delivery.tsx").includes("/api/gifts/"), "Missing gift delivery");
+});
+
+test("an unavailable engine cannot pass the song acceptance case", () => {
+  const { toolSpecs } = JSON.parse(read("lib/site-config.json"));
+  const example = toolSpecs.find(t => t.id === "voice-to-song")?.acceptance.find(a => a.id === "my-voice-pop");
+  assert.ok(example && example.expectedState !== "error" && !example.acceptedErrorOutcome,
+    "Do not count an offline message as a completed song");
+});

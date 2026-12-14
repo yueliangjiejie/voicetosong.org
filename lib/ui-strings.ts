@@ -228,9 +228,9 @@ const en: UiStrings = {
     "Your song was not finished on the server. Start again with the same recording: it takes about a minute.",
   takeTooLongBody:
     "After decoding, this file runs past the length limit for a solo voice take (28 seconds), so no song was started. Trim the recording to 28 seconds or less and upload it again; a shorter file size alone does not help, the decoded length is what counts.",
-  mixErrorTitle: "The voice and the backing did not line up",
+  mixErrorTitle: "We couldn’t finish the mix",
   mixErrorBody:
-    "Your voice take and the generated backing could not be mixed cleanly. Measured on this take:",
+    "Try again to finish the mix. We’ll check your existing song first.",
   tooLongNote: (limit: number) =>
     `That recording is longer than ${Math.round(limit / 60)} minutes, so the song uses its first ${Math.round(limit / 60)} minutes.`,
   uploadLimit: (limit: string, paid: boolean) => `Max ${limit.replace(" / ", " · ")}`,
