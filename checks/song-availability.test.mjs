@@ -10,18 +10,20 @@ const call = (env, path, init) => {
 };
 
 test("only the authenticated non-rendering bridge probe can mark the studio ready", async t => {
-  const responses = [204, 400, 403, 503];
+  const responses = [204, 301, 400, 403, 503];
   const probe = t.mock.method(globalThis, "fetch", async (url, init) => {
     assert.equal(url.pathname, "/v1/backing");
+    // workerd supports only manual and follow. Never forward the bridge token.
+    assert.equal(init.redirect, "manual");
     assert.equal(init.headers.Authorization, "Bearer fixture");
     assert.deepEqual(JSON.parse(init.body), { probe: true });
     return new Response(null, { status: responses.shift() });
   });
-  for (const expected of [true, false, false, false]) {
+  for (const expected of [true, false, false, false, false]) {
     const env = { MAGENTA_BACKING_URL: "https://bridge.test", MAGENTA_BRIDGE_TOKEN: "fixture" };
     for (let i = 0; i < 2; i++) assert.equal((await (await call(env, "/status")).json()).ready, expected);
   }
-  assert.equal(probe.mock.calls.length, 4);
+  assert.equal(probe.mock.calls.length, 5);
 });
 
 test("an unreachable bridge blocks a new job without touching stored takes or allowance", async t => {

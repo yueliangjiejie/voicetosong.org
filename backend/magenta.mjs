@@ -56,7 +56,7 @@ export async function bridgeReady(env) {
       method: "POST",
       headers: { Authorization: `Bearer ${String(env.MAGENTA_BRIDGE_TOKEN).trim()}`, "Content-Type": "application/json" },
       body: JSON.stringify({ probe: true }),
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(5000),
     });
     ready = response.status === 204;
