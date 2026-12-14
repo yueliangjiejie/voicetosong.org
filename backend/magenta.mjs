@@ -1,14 +1,5 @@
-// Client for the trial backing bridge, scripts/magenta-backing-server.py.
-//
-// The bridge's real contract (read from scripts/magenta-backing-server.py,
-// which this site never edits): a loopback-only `ThreadingHTTPServer`
-// that serves `do_POST` for exactly `self.path == "/v1/backing"` and
-// `Authorization: Bearer ${MAGENTA_BRIDGE_TOKEN}` (any other path or token is a
-// 404). It reads a JSON body of at most 256 bytes: `id` matching
-// `[a-f0-9]{8,32}`, `style` one of its three style keys and `duration` of the
-// Python type int in 5..30 — and nothing else. It generates the instrumental
-// only and returns those MP3 bytes; the visitor's own take is mixed under it
-// afterwards, by the visitor's browser, and uploaded to /api/generate/:id/mix.
+// Client for the authenticated ACE-Step bridge in scripts/magenta-backing-server.py.
+// POST /v1/backing accepts a readiness probe or an idempotent render request.
 //
 // Since 2026-12-08 the deployed bridge (the ACE-Step cover bridge) also
 // requires `source`: the visitor's take as base64, and it measures that take
@@ -50,6 +41,31 @@ export function bridgeUrl(base) {
   url.search = "";
   url.hash = "";
   return url;
+}
+
+// Probe the same authenticated route without sending audio or allocating a render.
+// Only cache completed probes. Workers must not share pending I/O across requests.
+const checked = new WeakMap();
+export async function bridgeReady(env) {
+  if (!magentaConfigured(env)) return false;
+  const last = checked.get(env);
+  if (last && Date.now() - last.at < 5000) return last.ready;
+  let ready = false;
+  try {
+    const response = await fetch(bridgeUrl(env.MAGENTA_BACKING_URL), {
+      method: "POST",
+      headers: { Authorization: `Bearer ${String(env.MAGENTA_BRIDGE_TOKEN).trim()}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ probe: true }),
+      redirect: "error",
+      signal: AbortSignal.timeout(5000),
+    });
+    ready = response.status === 204;
+    await response.body?.cancel();
+  } catch {
+    // Disconnected tunnel, timeout or a network failure.
+  }
+  checked.set(env, { ready, at: Date.now() });
+  return ready;
 }
 
 async function sha256Hex(text) {
