@@ -10,7 +10,10 @@ test("gift previews use separate local clips and ordered cues for the full song"
     const clip=readFileSync("public"+t.clip), full=readFileSync("public"+t.file);
     assert(clip.length > 200000 && clip.length < full.length);
     assert.equal(full.subarray(0,3).toString(),"ID3");
-    assert(t.lines.some(line=>line.includes("Happy birthday")));
+    if(t.instrumental){
+      assert.equal(t.lines.length,0);
+      assert.equal(t.seconds,24);
+    }else assert(t.lines.some(line=>line.includes("Happy birthday")));
   }
 });
 

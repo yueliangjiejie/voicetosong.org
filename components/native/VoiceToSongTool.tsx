@@ -1,4 +1,5 @@
 "use client";
+import { encodeMp3 } from "@/lib/encode-mp3";
 import { AppHook } from "@/components/native/AppHook";
 import { reportEvent } from "@/lib/events";
 
@@ -201,36 +202,6 @@ function encodeWavPcm16(buffer: AudioBuffer): Blob {
   return new Blob([out], { type: "audio/wav" });
 }
 
-function floatToInt16(input: Float32Array): Int16Array {
-  const out = new Int16Array(input.length);
-  for (let i = 0; i < input.length; i += 1) {
-    const v = Math.max(-1, Math.min(1, input[i]));
-    out[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
-  }
-  return out;
-}
-
-async function encodeMp3(buffer: AudioBuffer, onPct: (pct: number) => void): Promise<Blob> {
-  const { Mp3Encoder } = await import("@breezystack/lamejs");
-  const left = floatToInt16(buffer.getChannelData(0));
-  const right = buffer.numberOfChannels > 1 ? floatToInt16(buffer.getChannelData(1)) : left;
-  const encoder = new Mp3Encoder(2, buffer.sampleRate, 128);
-  const blockSize = 1152 * 20;
-  const chunks: BlobPart[] = [];
-  for (let i = 0; i < left.length; i += blockSize) {
-    const part = encoder.encodeBuffer(
-      left.subarray(i, i + blockSize),
-      right.subarray(i, i + blockSize),
-    );
-    if (part.length > 0) chunks.push(new Uint8Array(part));
-    onPct(62 + Math.min(26, Math.round((i / left.length) * 26)));
-    if ((i / blockSize) % 4 === 0) await sleep(0);
-  }
-  const rest = encoder.flush();
-  if (rest.length > 0) chunks.push(new Uint8Array(rest));
-  return new Blob(chunks, { type: "audio/mpeg" });
-}
-
 function drawWaveform(canvas: HTMLCanvasElement | null, buffer: AudioBuffer): void {
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
@@ -330,7 +301,7 @@ export default function VoiceToSongTool({
   const [giftAvailable, setGiftAvailable] = useState(false);
   useEffect(() => {
     if (!result) return;
-    void fetch("/api/gifts/offer").then(r => r.json()).then(o => setGiftAvailable(o.enabled === true)).catch(() => setGiftAvailable(false));
+    void fetch("/api/gifts/offer").then(r => r.json()).then(o => setGiftAvailable(o.enabled === true || o.sharing === true)).catch(() => setGiftAvailable(false));
   }, [result]);
   const [songPlaying, setSongPlaying] = useState(false);
   const [songAt, setSongAt] = useState(0);

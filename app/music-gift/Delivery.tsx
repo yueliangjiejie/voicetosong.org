@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { reportEvent } from "@/lib/events";
 import { QRCodeSVG } from "qrcode.react";
 import { dataURL, saveGift, type Letter } from "./files";
 import { openLetter } from "./letter";
 
-export type Offer = {enabled:boolean;price:string;signedIn:boolean;offline:boolean;orders:{id:string;created:number;state:string;recipient:string}[]};
+export type Offer = {enabled:boolean;sharing:boolean;price:string;signedIn:boolean;offline:boolean;orders:{id:string;created:number;state:string;recipient:string}[]};
 type Assets = {css:string;js:string;cover:string};
 export const songUrl = (id:string)=>"/api/generate/"+id+"/audio";
 
 async function call(action:string,id:string,body?:FormData) {
-  return fetch("/api/gifts/"+action,{method:"POST",headers:{"X-Gift-Id":id},body});
+  return fetch("/api/gifts/"+action,{method:"POST",headers:{"X-Gift-Id":id},body,signal:AbortSignal.timeout(60000)});
 }
 
 async function checkout(id:string,body?:FormData) {
@@ -37,12 +38,7 @@ export function Buy({letter,source,offer}:{letter:Letter;source:string;offer:Off
     if(busy)return;
     setBusy(true);setError("");
     try{
-      const form=new FormData();
-      for(const key of ["to","from","note"] as const)form.set(key,letter[key]);
-      form.set("source",source);
-      form.set("lyrics",letter.lines.join("\n"));
-      if(source==="upload")form.set("song",await (await fetch(letter.song)).blob(),"song.mp3");
-      for(const photo of letter.photos)form.append("photo",await (await fetch(photo)).blob(),"photo.jpg");
+      const form=await packageLetter(letter,source);
       order.current ||= crypto.randomUUID().replaceAll("-","");
       await checkout(order.current,form);
     }catch(e){
@@ -68,17 +64,99 @@ export function Buy({letter,source,offer}:{letter:Letter;source:string;offer:Off
   </section>;
 }
 
-export function Exports({letter,link,until,css,js}:{letter:Letter;link?:string;until?:string;css:string;js:string}){
+function LinkPanel({link,until,id,onRevoke,short}:{link:string;until:string;id:string;onRevoke:()=>void;short:boolean}){
+  const [notice,setNotice]=useState("");
+  async function revoke(){
+    if(!confirm("Turn off this link and its QR code permanently? Copies already saved will still work."))return;
+    try{
+      if(!(await call("revoke",id)).ok)throw Error();
+      onRevoke();setNotice("Link and QR code turned off.");
+    }catch{setNotice("We couldn’t turn off the link. Please try again.");}
+  }
+
+  return <section className="mg-offer">
+    <div>
+      <h2>{link?"Your gift is ready":"Link sharing is off"}</h2>
+      <p>{link?"Anyone with this link can open the gift until "+until+".":""} {short?"":"Download your keepsake by "+until+"."}</p>
+              {link&&<input aria-label="Gift link" readOnly value={link} onFocus={e=>e.target.select()}/>}
+              {notice&&<p role="status">{notice}</p>}
+            </div>
+            {link&&<div>
+              <button className="btn btn--primary" onClick={async()=>{try{await navigator.clipboard.writeText(link);setNotice("Gift link copied.");}catch{setNotice("Select and copy the link above.");}}}>Copy gift link</button>
+              {typeof navigator.share==="function"&&<button className="mg-link" onClick={()=>void navigator.share({title:"A song for you",url:link}).catch(e=>{if(e.name!=="AbortError")setNotice("Try Copy gift link instead.");})}>Share gift</button>}
+              <a className="mg-link" rel="noreferrer" target="_blank" href={"https://wa.me/?text="+encodeURIComponent("A song for you "+link)}>WhatsApp</a>
+              <a className="mg-link" href={"mailto:?subject=A%20song%20for%20you&body="+encodeURIComponent(link)}>Email</a>
+              <button className="mg-link" onClick={revoke}>Turn off link</button>
+            </div>}
+
+    {link&&<div className="mg-qr"><QRCodeSVG value={link} size={148} marginSize={4} level="M" title="Scan to open your song"/></div>}
+  </section>;
+}
+
+async function packageLetter(letter:Letter,source:string){
+  const form=new FormData();
+  for(const key of ["to","from","note"] as const)form.set(key,letter[key]);
+  form.set("source",source);
+  if(letter.verse)form.set("verse","1");
+  form.set("lyrics",letter.lines.join("\n"));
+  if(source==="upload")form.set("song",await (await fetch(letter.song)).blob(),"song.mp3");
+  for(const photo of letter.photos)form.append("photo",await (await fetch(photo)).blob(),"photo.jpg");
+  return form;
+}
+
+export function ShareCard({letter,source,css,js}:{letter:Letter;source:string;css:string;js:string}){
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [shared,setShared]=useState<{token:string;expires:number}>();
+  const id=useRef("");
+  async function send(){
+    if(busy)return;
+    setBusy(true);setError("");
+    try{
+      id.current ||= crypto.randomUUID().replaceAll("-","");
+      const response=await call("share",id.current,await packageLetter(letter,source));
+      const body=await response.json();
+      if(!response.ok||!body.token){
+        setError(response.status===429?"Too many active links. Wait for an earlier gift to expire.":
+          response.status===413?"Remove a photo or use a smaller MP3 and try again.":
+          "Your gift wasn’t shared. Check the song and try again.");
+        return;
+      }
+      setShared(body);
+    }catch{setError("No link received. Your preview is here. Try again.");}
+    finally{setBusy(false);}
+  }
+  const link=shared?location.origin+"/music-gift/#open="+shared.token:undefined;
+  const until=shared?expiry(shared.expires):"";
+  return <>
+    {shared&&link?<LinkPanel link={link} until={until} id={id.current} short onRevoke={()=>{id.current="";setShared(undefined);setError("Link and QR code turned off.");}}/>:
+      <section className="mg-offer">
+        <div><h2>Send it to {letter.to}</h2>
+          <p>Create a link to upload this song, verse, note and any photos. Anyone with the link can open them for 24 hours.</p>
+          <small>No sign-in needed. Keep this browser to manage your link in My gifts.</small>
+          {error&&<p role="status">{error}</p>}
+        </div>
+        <button type="button" className="btn btn--primary" disabled={busy} onClick={send}>{busy?"Creating link…":"Create gift link"}</button>
+      </section>}
+    <Exports letter={letter} link={link} until={until} css={css} js={js} hideDownloads={/^[a-f0-9]{24}$/.test(source)}/>
+  </>;
+}
+
+function expiry(value:number){
+  return new Date(value).toLocaleString("en-US",{dateStyle:"medium",timeStyle:"short"});
+}
+
+export function Exports({letter,link,until,css,js,hideDownloads}:{hideDownloads?:boolean;letter:Letter;link?:string;until?:string;css:string;js:string}){
   const {to,from,note,photos,cover}=letter;
   return <>
     <div className="mg-actions">
-      <a className="btn btn--secondary" href={letter.song} download="Voicetosong.mp3">Save MP3</a>
-      <button className="btn btn--secondary" onClick={()=>saveGift(letter,css,js)}>Download gift</button>
-      {link!==""&&<button className="btn btn--secondary" onClick={()=>window.print()}>Print card</button>}
+      {!hideDownloads&&<><a className="btn btn--secondary" href={letter.song} download="Voicetosong.mp3">Save MP3</a>
+      <button className="btn btn--secondary" onClick={()=>saveGift(letter,css,js)}>Download gift</button></>}
+      {link&&<button className="btn btn--secondary" onClick={()=>window.print()}>Print card</button>}
     </div>
-    {link!==""&&<div className="mg-print"><img src={photos[0]||cover} alt="" /><h2>For {to}</h2><p>{note}</p><p>With love, {from}</p>
-      <QRCodeSVG value={link||"For "+to+"\n"+note+"\nFrom "+from} size={184} marginSize={4} level="M"/>
-      <small>{link?"Scan to open your song by "+until+".":"Scan to read your note. Open the gift file for the song."}<br/>Made with <a href="https://voicetosong.org/">voicetosong.org</a></small>
+    {link&&<div className="mg-print"><img src={photos[0]||cover} alt="" /><h2>For {to}</h2><p>{note}</p><p>With love, {from}</p>
+      <QRCodeSVG value={link} size={184} marginSize={4} level="M"/>
+      <small>Scan to open your song by {until}.<br/>Made with <a href="https://voicetosong.org/">voicetosong.org</a></small>
     </div>}
   </>;
 }
@@ -90,12 +168,13 @@ export function Delivery({id,recipient,css,js,cover}:Assets & {id:string;recipie
   const [message,setMessage]=useState(recipient?"Opening your gift…":"Checking your payment…");
   const [retry,setRetry]=useState(false);
   const [login,setLogin]=useState(false);
-  const [notice,setNotice]=useState("");
+  const [shared,setShared]=useState(false);
   const player=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     let active=true,timer:number,attempts=0;
     async function load(){
       try{
+        let token=recipient?id:"";
         if(!recipient){
           const res=await call("status",id);
           if(!active)return;
@@ -109,17 +188,18 @@ export function Delivery({id,recipient,css,js,cover}:Assets & {id:string;recipie
             setRetry(!!status.retry && attempts>=3);
             return;
           }
-          if(status.state!=="paid")throw Error();
+          if(status.state==="shared"){token=status.token;setShared(true);}
+          else if(status.state!=="paid")throw Error();
         }
-        const response=await call(recipient?"open":"download",id);
+        const response=await call(token?"open":"download",token||id);
         if(!response.ok)throw Error();
         const data=await response.formData();
         const song=await dataURL(data.get("song") as Blob);
         const photos=await Promise.all(data.getAll("photo").map(p=>dataURL(p as Blob)));
         if(!active)return;
         setLetter({...JSON.parse(String(data.get("details"))),cover,photos,song});
-        if(data.get("token"))setLink(location.origin+"/music-gift/#open="+data.get("token"));
-        setUntil(new Date(Number(data.get("expires"))).toLocaleDateString("en-US",{dateStyle:"medium"}));
+        if(!recipient&&(token||data.get("token")))setLink(location.origin+"/music-gift/#open="+(token||data.get("token")));
+        setUntil(expiry(Number(data.get("expires"))));
       }catch{
         if(active){setRetry(false);setMessage(recipient?"We couldn’t open this gift. The link may have expired or been turned off.":"We couldn’t retrieve this gift. Check your account or contact support before purchasing again.");}
       }
@@ -127,14 +207,16 @@ export function Delivery({id,recipient,css,js,cover}:Assets & {id:string;recipie
     void load();
     return ()=>{active=false;clearTimeout(timer);};
   },[id,recipient,cover]);
-  useEffect(()=>{if(letter&&player.current)return openLetter(player.current,letter);},[letter]);
-  async function revoke(){
-    if(!confirm("Turn off this link and its QR code permanently? Your downloads will still work."))return;
-    try{
-      if(!(await call("revoke",id)).ok)throw Error();
-      setLink("");setNotice("Link and QR code turned off.");
-    }catch{setNotice("We couldn’t turn off the link. Please try again.");}
-  }
+  useEffect(()=>{
+    if(!letter||!player.current)return;
+    const close=openLetter(player.current,letter);
+    if(recipient){
+      const audio=player.current.querySelector("audio");
+      audio?.addEventListener("playing",()=>reportEvent("gift_play_started"),{once:true});
+      audio?.addEventListener("ended",()=>reportEvent("gift_play_ended"),{once:true});
+    }
+    return close;
+  },[letter,recipient]);
   return <main id="main" className="hero-band mg mg-preview" data-clarity-mask="true">
     <div className="shell">
       {!letter?<div className="mg-help"><h1>{recipient?"Your music gift":"Your order"}</h1><p role="status">{message}</p>
@@ -142,24 +224,11 @@ export function Delivery({id,recipient,css,js,cover}:Assets & {id:string;recipie
         {retry&&<button className="btn btn--secondary" onClick={()=>{setRetry(false);void checkout(id).catch(()=>setMessage("Check your order before trying again."));}}>Resume unpaid checkout</button>}
         <p><a href="/contact/">Get help</a></p>
       </div>:<>
-        {!recipient&&<>
-          <section className="mg-offer">
-            <div><h1>Your gift is ready</h1>
-              <p>Download your keepsake by {until}. {link?"Anyone with the link can listen until then.":"Link sharing is off."}</p>
-              {link&&<input aria-label="Gift link" readOnly value={link} onFocus={e=>e.target.select()}/>}
-              {notice&&<p role="status">{notice}</p>}
-            </div>
-            {link&&<div>
-              <button className="btn btn--primary" onClick={async()=>{try{await navigator.clipboard.writeText(link);setNotice("Gift link copied.");}catch{setNotice("Select and copy the link above.");}}}>Copy gift link</button>
-              {typeof navigator.share==="function"&&<button className="mg-link" onClick={()=>void navigator.share({title:"A song for you",url:link}).catch(()=>{})}>Share gift</button>}
-              <a className="mg-link" rel="noreferrer" target="_blank" href={"https://wa.me/?text="+encodeURIComponent("A song for you "+link)}>WhatsApp</a>
-              <a className="mg-link" href={"mailto:?subject=A%20song%20for%20you&body="+encodeURIComponent(link)}>Email</a>
-              <button className="mg-link" onClick={revoke}>Turn off link</button>
-            </div>}
-          </section>
-          <Exports letter={letter} link={link} until={until} css={css} js={js}/>
-        </>}
         <div ref={player}/>
+        {!recipient&&<>
+          <LinkPanel id={id} link={link} until={until} short={shared} onRevoke={()=>setLink("")}/>
+          <Exports letter={letter} link={link} until={until} css={css} js={js} hideDownloads={shared}/>
+        </>}
       </>}
     </div>
   </main>;

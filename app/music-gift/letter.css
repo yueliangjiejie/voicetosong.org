@@ -3,11 +3,11 @@
 .letter-art img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;touch-action:pan-y}
 .letter .inside{min-width:0;padding:clamp(24px,4vw,48px)}
 .letter .eyebrow{font:600 11px/1.4 system-ui,sans-serif;letter-spacing:.15em;color:#165ac4}
-.letter h1{font:600 clamp(32px,5vw,48px)/1.26 "Bricolage Grotesque",system-ui,sans-serif;margin:24px 0 12px}
+.letter h1{font:500 clamp(32px,5vw,48px)/1.15 Georgia,serif;margin:24px 0 12px}
 .letter p{margin:8px 0;white-space:pre-line}
 .letter .message,.letter .sender{font:18px/1.55 "Bricolage Grotesque",system-ui,sans-serif;text-wrap:balance}
 .letter .sender{font-size:15px}
-.letter .unseal{cursor:pointer;border:0;background:#1765d4;color:#fff;padding:16px 24px;border-radius:12px;font:600 16px system-ui;margin:25px 0}
+.letter .unseal{cursor:pointer;border:0;background:#3e50b7;color:#fff;padding:16px 24px;border-radius:12px;font:600 16px system-ui;margin:25px 0}
 .letter audio{margin:16px 0 4px;width:100%;height:44px}
 .letter .words{position:relative;max-height:140px;overflow:auto;color:#52677f;scroll-behavior:smooth;text-wrap:balance}
 .letter .words p{font-size:15px}
@@ -22,3 +22,13 @@
 @media(prefers-reduced-motion:reduce){.letter .words{scroll-behavior:auto}}
 
 .letter .message,.letter .sender{font-family:"Instrument Sans",system-ui,sans-serif}.letter a{color:#105ac6}.letter audio{accent-color:#2878e8}.letter button:focus-visible{outline:3px solid #0958c8;outline-offset:3px}
+
+.letter .inside{background:linear-gradient(#fff,#fffaf3);width:100%}
+.letter .eyebrow{color:#495da1}
+.letter .sender{color:#515d7b}
+.letter .message{font:italic 19px/1.45 Georgia,serif}
+.letter .singing{color:#3644aa;background:#eaeefe;border-radius:8px}
+.letter .words p{padding:4px}
+.letter:not(.opened) .inside:before{display:block;margin:0 auto 24px;width:58px;height:38px;content:"";border-radius:6px;background:linear-gradient(32deg,transparent 49%,#f9d2af 50%) left/50% 100% no-repeat,linear-gradient(-32deg,transparent 49%,#f9d2af 50%) right/50% 100% no-repeat,#fce4ce;box-shadow:0 4px 10px #703c2020;transform:rotate(-7deg)}
+@keyframes unseal{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){.letter.opened .playback,.letter.opened .message{animation:unseal .55s ease-out both}}

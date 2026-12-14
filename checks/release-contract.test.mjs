@@ -26,3 +26,15 @@ test("an unavailable engine cannot pass the song acceptance case", () => {
   assert.ok(example && example.expectedState !== "error" && !example.acceptedErrorOutcome,
     "Do not count an offline message as a completed song");
 });
+
+test("the gift builder and share flow stay in the release archive", () => {
+  const editor = read("app/music-gift/Gift.tsx");
+  const delivery = read("app/music-gift/Delivery.tsx");
+  for (const key of ["<VoiceNote", "setMemory", "setEdits", "<ShareCard", "hashchange"]) {
+    assert.ok(editor.includes(key), "Missing gift flow: " + key);
+  }
+  for (const key of ["QRCodeSVG", 'call("share"', 'call("revoke"', "gift_play_ended"]) {
+    assert.ok(delivery.includes(key), "Missing gift delivery: " + key);
+  }
+  assert.ok(read("package.json").includes("checks/gift-sharing.test.mjs"));
+});

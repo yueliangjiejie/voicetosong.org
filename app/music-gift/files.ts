@@ -1,6 +1,6 @@
 export type Letter = {
   to:string; from:string; note:string; photos:string[]; cover:string; lines:string[];
-  times:number[]; song:string; builtIn:boolean;
+  times:number[]; song:string; builtIn:boolean; verse?:boolean;
 };
 
 export function dataURL(file:Blob):Promise<string> {

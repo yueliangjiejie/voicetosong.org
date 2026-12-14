@@ -4,7 +4,7 @@ export function openLetter(root, data, preview = false) {
     <div class="letter-art"><img alt="Music gift cover"><div class="slides"></div></div>
     <div class="inside">
       <span class="eyebrow">VOICETOSONG · MUSIC GIFT</span>
-      <h1></h1><p class="message"></p><p class="sender"></p>
+      <h1></h1><p class="sender"></p><p class="message" hidden></p>
       <button class="unseal">Open your song　▶</button>
       <div class="playback" hidden><audio controls preload="metadata"></audio><div class="words"></div></div>
       <small><span class="credit"></span>Made with <a href="https://voicetosong.org/" target="_blank" rel="noopener noreferrer">Voicetosong</a></small>
@@ -50,23 +50,28 @@ export function openLetter(root, data, preview = false) {
       last=i;
     }
   }
-  let timer;
+  let lastPhoto=-1;
   if (preview) {
     audio.setAttribute("controlsList","nodownload");
     audio.onseeking=()=>{ if(audio.currentTime>15) audio.currentTime=0; };
   }
   audio.ontimeupdate=()=>{
     if(preview && audio.currentTime>=15){audio.pause();audio.currentTime=0;}
+    if(pictures.length>1 && Number.isFinite(audio.duration) && audio.duration>0){
+      const frame=Math.min(pictures.length-1,Math.floor(audio.currentTime/audio.duration*pictures.length));
+      if(frame!==lastPhoto){show(frame);lastPhoto=frame;}
+    }
     sync();
   };
-  audio.onplay=()=>{ if(pictures.length>1) timer=setInterval(()=>show((slide+1)%pictures.length),5100); };
-  audio.onpause=()=>clearInterval(timer);
+
   audio.src=data.song;
   get(".unseal").onclick=()=>{
     get(".unseal").hidden=true;
+    get(".message").hidden=false;
+    get(".letter").classList.add("opened");
     get(".playback").hidden=false;
     audio.play().catch(()=>audio.focus());
     sync();
   };
-  return ()=>{clearInterval(timer);audio.pause();root.replaceChildren();};
+  return ()=>{audio.pause();root.replaceChildren();};
 }

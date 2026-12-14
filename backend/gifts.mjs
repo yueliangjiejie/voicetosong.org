@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 import { WaffoPancake } from "@waffo/pancake-ts";
-import { json, randomToken, sessionFor, getAudio, recordEvent } from "./store.mjs";
+import { anonCookie, parseCookies, sha256Hex, json, randomToken, sessionFor, getAudio, recordEvent } from "./store.mjs";
 import { mp3Duration } from "./validate.mjs";
 import { tracks } from "../app/music-gift/tracks.mjs";
 
@@ -25,12 +25,18 @@ export function giftsEnabled(env, sales, products) {
     auth.merchantId && auth.privateKey && env.GIFT_PRODUCT_ID && !Object.values(products).includes(env.GIFT_PRODUCT_ID));
 }
 
-async function saveDraft(request, env, session, id, ownsSong) {
+async function saveDraft(request, env, session, id, ownsSong, sharing = false) {
   const size = Number(request.headers.get("content-length"));
   if (!size || size > 16*1024*1024) return json({error:"check_file_size"},413);
   const now = Date.now();
-  const count = await env.DB.prepare("SELECT count(*) AS n FROM music_gifts WHERE owner=? AND state='pending' AND expires>?").bind(session.user_sub,now).first();
+  const count = await env.DB.prepare("SELECT count(*) AS n FROM music_gifts WHERE owner=? AND state=? AND expires>?").bind(session.user_sub,sharing?"shared":"pending",now).first();
   if (count.n >= 5) return json({error:"too_many_drafts"},429);
+  // Bound storage for public cards independently of subscriptions and orders.
+  const product=sharing ? "card:"+await sha256Hex((request.headers.get("CF-Connecting-IP") || "local")+"-"+Math.floor(now/DAY)) : env.GIFT_PRODUCT_ID;
+  if(sharing){
+    const usage=await env.DB.prepare("SELECT count(*) n FROM music_gifts WHERE product=? AND expires>?").bind(product,now).first();
+    if(usage.n>=20)return json({error:"too_many_drafts"},429);
+  }
   const form = await request.formData().catch(()=>null);
   if (!form) return invalid();
   const [to,from,note,lyrics,source] = ["to","from","note","lyrics","source"].map(k=>form.get(k));
@@ -40,7 +46,9 @@ async function saveDraft(request, env, session, id, ownsSong) {
   if (photos.length>6) return invalid();
   const track = tracks.find(t=>t.file===source);
   let song;
-  if (track) {
+  if (track && sharing) {
+    song = null; // Serve the existing audio asset instead of persisting duplicate MP3s.
+  } else if (track) {
     const asset = await env.ASSETS.fetch(new Request(new URL(track.file,request.url)));
     if (!asset.ok) return json({error:"song_unavailable"},503);
     song = await asset.arrayBuffer();
@@ -51,17 +59,19 @@ async function saveDraft(request, env, session, id, ownsSong) {
   } else {
     if (!/^[a-f0-9]{24}$/.test(source)) return invalid();
     const job = await env.DB.prepare("SELECT status,owner_key,song_key FROM jobs WHERE id=?").bind(source).first();
-    if (!job?.song_key || job.status!=="done" || !ownsSong(request,{kind:"user",ownerKey:"user:"+session.user_sub},job)) return missing();
+    if (!job?.song_key || job.status!=="done" || !ownsSong(request,session.context ?? {kind:"user",ownerKey:"user:"+session.user_sub},job)) return missing();
     song = await (await getAudio(env,job.song_key))?.arrayBuffer();
   }
-  const length = song && mp3Duration(song)?.seconds;
+  const length = song ? mp3Duration(song)?.seconds : track?.seconds;
   if (!length || length<0.5) return invalid();
-  const lines = track?.lines || lyrics.split("\n").map(s=>s.trim()).filter(Boolean);
-  const times = track?.times || lines.map((_,i)=>length*i/lines.length);
-  const details = JSON.stringify({to,from,note,lines,times,builtIn:!!track});
-  const writes = [env.DB.prepare("INSERT INTO music_gifts(id,owner,product,details,created,expires) VALUES(?,?,?,?,?,?)")
-    .bind(id,session.user_sub,env.GIFT_PRODUCT_ID,details,now,now+DAY)];
-  for (let part=0;part<=photos.length;part++) {
+  const verse=form.get("verse")==="1";
+  const lines = (!verse && track?.lines) || lyrics.split("\n").map(s=>s.trim()).filter(Boolean);
+  const times = (!verse && track?.times) || lines.map((_,i)=>length*i/lines.length);
+  const details = JSON.stringify({to,from,note,lines,times,verse,builtIn:!!track && !track.instrumental,asset:sharing && track ? track.file : undefined});
+  const token=sharing?randomToken(24):null;
+  const writes = [env.DB.prepare("INSERT INTO music_gifts(id,owner,product,details,created,expires,state,token) VALUES(?,?,?,?,?,?,?,?)")
+    .bind(id,session.user_sub,product,details,now,now+DAY,sharing?"shared":"pending",token)];
+  for (let part=song?0:1;part<=photos.length;part++) {
     const photo = photos[part-1];
     if (part && (!photo?.size || photo.type!=="image/jpeg" || photo.size>2*1024*1024)) return invalid();
     const file = part ? await photo.arrayBuffer() : song;
@@ -72,14 +82,24 @@ async function saveDraft(request, env, session, id, ownsSong) {
     }
   }
   await env.DB.batch(writes);
+  if(sharing){
+    await recordEvent(env,"gift_link_created","/music-gift/",{source:track?"preset":source==="upload"?"upload":"generated"});
+    return json({token,expires:now+DAY},200,session.cookie?{"Set-Cookie":session.cookie}:{});
+  }
   await recordEvent(env,"gift_checkout_requested","/music-gift/",{source:track?"sample":source==="upload"?"upload":"generated"});
 }
 
-async function deliver(env,row,owner) {
+async function deliver(env,row,owner,request) {
   const parts = await env.DB.prepare("SELECT part,bytes FROM gift_files WHERE gift=? ORDER BY part,chunk").bind(row.id).all();
   const files = [];
   for (const item of parts.results) (files[item.part] ??= []).push(Buffer.from(item.bytes,'base64'));
-  if (!files[0]) return missing();
+  const asset=JSON.parse(row.details).asset;
+  if(!files[0]){
+    if(!tracks.some(t=>t.file===asset))return missing();
+    const res=await env.ASSETS.fetch(new Request(new URL(asset,request.url)));
+    if(!res.ok)return missing();
+    files[0]=[Buffer.from(await res.arrayBuffer())];
+  }
   const data = new FormData();
   data.set("details",row.details);
   data.set("expires",String(row.expires));
@@ -90,25 +110,49 @@ async function deliver(env,row,owner) {
 
 export async function gifts(request,env,url,enabled,ownsSong) {
   const action = url.pathname.slice("/api/gifts/".length);
+  const session = await sessionFor(env,request);
+  const anon = parseCookies(request).vts_anon;
+  const guest = /^[a-f0-9]{32}$/.test(anon) ? anon : null;
+  const guestOwner = guest ? "guest:"+await sha256Hex(guest) : null;
+  const owner = session?.user_sub ?? guestOwner;
+  const offline=env.GIFT_CHECKOUT_ENABLED!=="true";
+  // The Shipsite preview is bound to the live database. No test cards there.
+  const sharing=offline && env.SHIPSITE_ENVIRONMENT!=="preview";
   if (action==="offer" && request.method==="GET") {
-    const session = await sessionFor(env,request);
-    const orders = session && url.searchParams.has("mine")
-      ? (await env.DB.prepare("SELECT id, created, state, json_extract(details,'$.to') AS recipient FROM music_gifts WHERE owner=? AND expires>? ORDER BY created DESC LIMIT 30")
-        .bind(session.user_sub,Date.now()).all()).results : [];
-    return json({enabled,price,signedIn:!!session,orders,offline:env.GIFT_CHECKOUT_ENABLED!=="true"});
+    let orders=[];
+    if(url.searchParams.has("mine")){
+      const tables=await env.DB.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name IN ('music_gifts','gift_files')").first();
+      if(tables.n!==2)return json({enabled:false,sharing:false,offline,price,orders,signedIn:!!session});
+      if(owner)orders=(await env.DB.prepare("SELECT id, created, state, json_extract(details,'$.to') AS recipient FROM music_gifts WHERE (owner=? OR (state='shared' AND owner=?)) AND expires>? ORDER BY created DESC LIMIT 30").bind(owner,guestOwner,Date.now()).all()).results;
+    }
+    return json({enabled,sharing,price,signedIn:!!session,orders,offline});
   }
   if (request.method!=="POST" || request.headers.get("Origin")!==url.origin) return missing();
   const id = request.headers.get("X-Gift-Id") || "";
   if (action==="open") {
     if (!/^[a-f0-9]{48}$/.test(id)) return missing();
-    const row = await env.DB.prepare("SELECT id,details,expires FROM music_gifts WHERE token=? AND state='paid' AND expires>?").bind(id,Date.now()).first();
-    return row ? deliver(env,row,false) : missing();
+    const row = await env.DB.prepare("SELECT id,details,expires FROM music_gifts WHERE token=? AND state IN ('paid','shared') AND expires>?").bind(id,Date.now()).first();
+    return row ? deliver(env,row,false,request) : missing();
   }
   if (!idPattern.test(id)) return invalid();
-  const session = await sessionFor(env,request);
-  if (!session) return json({error:"login_required"},401);
+  if(action==="share" && !sharing)return json({error:"sharing_closed"},503);
+  if(!session && (action==="checkout" || (!owner && action!=="share")))return json({error:"login_required"},401);
   const row = await env.DB.prepare("SELECT * FROM music_gifts WHERE id=?").bind(id).first();
-  if (row && (row.owner!==session.user_sub || row.expires<=Date.now())) return missing();
+  if(row && row.expires<=Date.now())return missing();
+  if(row && row.owner!==owner && !(row.state==="shared" && row.owner===guestOwner))return missing();
+  if(action==="share"){
+    if(row)return row.state==="shared" ? json({token:row.token,expires:row.expires}) : missing();
+    const key=guest || randomToken(16);
+    const sender=session || {user_sub:owner || "guest:"+await sha256Hex(key),context:{kind:"anon",ownerKey:"anon:"+key},cookie:guest?null:anonCookie(key)};
+    return saveDraft(request,env,sender,id,ownsSong,true);
+  }
+  if(row?.state==="shared"){
+    if(action==="status")return json({state:row.state,token:row.token,expires:row.expires});
+    if(action!=="revoke")return missing();
+    await env.DB.prepare("DELETE FROM music_gifts WHERE id=? AND owner=? AND state='shared'").bind(id,row.owner).run();
+    return json({ok:true});
+  }
+  if(!session)return missing();
   if (action==="checkout") {
     if (!enabled) return json({error:"checkout_closed"},503);
     if (row && (row.state!=="pending" || row.product!==env.GIFT_PRODUCT_ID || row.created+3600000<Date.now())) return json({error:"check_order"},409);
@@ -142,7 +186,7 @@ export async function gifts(request,env,url,enabled,ownsSong) {
   if (!row) return missing();
   if (action==="status") return json({state:row.state,retry:row.state==="pending" && row.created+3600000>Date.now()});
   if (row.state!=="paid") return missing();
-  if (action==="download") return deliver(env,row,true);
+  if (action==="download") return deliver(env,row,true,request);
   if (action==="revoke") {
     await env.DB.prepare("UPDATE music_gifts SET token=NULL WHERE id=? AND owner=?").bind(id,session.user_sub).run();
     return json({ok:true});
@@ -158,7 +202,7 @@ export async function giftEvent(env,event,info) {
   const id = meta.gift || external.slice(5);
   if (!idPattern.test(id) || !info.orderId || info.mode!==(env.SHIPSITE_ENVIRONMENT==="production"?"production":"test")) return {applied:false,note:"invalid_gift"};
   const row = await env.DB.prepare("SELECT * FROM music_gifts WHERE id=?").bind(id).first();
-  if (!row || row.expires<=Date.now() || (row.order_id && row.order_id!==info.orderId) ||
+  if (!row || row.state==="shared" || row.expires<=Date.now() || (row.order_id && row.order_id!==info.orderId) ||
       (external && external!=="gift_"+id)) return {applied:false,note:"gift_not_found"};
   const refund = info.type==="refund.succeeded" || info.type==="order.refunded";
   if (!refund && (info.type!=="order.completed" || info.currency!=="USD" || info.amountUsd!==Number(price) ||

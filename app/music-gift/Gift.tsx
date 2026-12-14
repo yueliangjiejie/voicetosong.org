@@ -1,24 +1,51 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Buy, Delivery, Exports, songUrl, type Offer } from "./Delivery";
+import { Buy, Delivery, Exports, ShareCard, songUrl, type Offer } from "./Delivery";
 import { tracks } from "./tracks.mjs";
 import { openLetter } from "./letter";
 import { dataURL, photo, type Letter } from "./files";
+import VoiceNote from "./VoiceNote";
 import "./letter.css";
 
-function message({to,from,note}: typeof tracks[number]) { return {to,from,note}; }
+const people=["Mom","Dad","My child","My partner","A friend","Someone else"];
+const prompts=[
+  "You always tilted the yellow umbrella over me on our walk home.",
+  "You ran beside my bike long after I could balance.",
+  "We folded paper stars and hid them in your books.",
+  "We danced in the kitchen while the toast burned.",
+  "Our five-minute calls always lasted an hour.",
+  "We took the long way home to watch the sun go down.",
+];
+const opening=["I still go back to that day","I keep this memory of you","Every time I see a star","Of all the moments I could keep","In the story of our friendship","One little moment stays with me"];
+const refrain=["I’d keep that moment close to me","Let the quiet say it too","Let’s sing it out again","I’d play those days on repeat"];
+const stages=["Who","Story","Music","Keepsake"];
+
+function lines(text:string) {
+  return text.trim().split(/\s+/).reduce<string[]>((list,word)=>{
+    const last=list.length-1;
+    if(last<0||list[last].length+word.length>=36)list.push(word);
+    else list[last]+=" "+word;
+    return list;
+  },[]);
+}
 
 export default function Gift({css,js,cover}:{css:string;js:string;cover:string}) {
-  const [index,setIndex]=useState(0);
-  const track=tracks[index];
-  const [details,setDetails]=useState(message(tracks[0]));
-  const [edited,setEdited]=useState(false);
+  const [step,setStep]=useState(0);
+  const [person,setPerson]=useState(0);
+  const [to,setTo]=useState("");
+  const [from,setFrom]=useState("");
+  const [memory,setMemory]=useState("");
+  const [note,setNote]=useState("");
+  const [index,setIndex]=useState(2);
+  const [mood,setMood]=useState(0);
   const [photos,setPhotos]=useState<string[]>([]);
   const [own,setOwn]=useState("");
-  const [lyrics,setLyrics]=useState("");
+  const [recorded,setRecorded]=useState("");
+  const [edits,setEdits]=useState<string|null>(null);
   const [letter,setLetter]=useState<Letter>();
-  const [busy,setBusy]=useState("Loading…");
+  const [busy,setBusy]=useState("");
+  const [recording,setRecording]=useState(false);
   const [error,setError]=useState("");
   const [playing,setPlaying]=useState(false);
   const [elapsed,setElapsed]=useState(0);
@@ -28,38 +55,56 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
   const [destination,setDestination]=useState<{id:string;recipient:boolean}>();
   const [signedIn,setSignedIn]=useState(false);
   const [job,setJob]=useState("");
-  const custom=!!(own||job);
-  const {to,from,note}=details;
-  const ready=!!(to.trim() && from.trim() && note.trim());
+  const track=tracks[index];
+  const custom=!!(own||job||recorded);
+  const background=index>=2&&!own&&!job;
+  const recipient=to.trim()||"someone special";
+  const draft=[recipient+",",opening[person],...lines(memory),refrain[mood],...lines(note)].join("\n");
+  const lyrics=edits??draft;
+  const source=job||(own||recorded?"upload":track.file);
+
   useEffect(()=>{
-    const recipient=location.hash.match(/^#open=([a-f0-9]{48})$/);
-    const order=new URLSearchParams(location.search).get("order");
-    if(recipient || (order&&/^[a-f0-9]{32}$/.test(order))){
-      setDestination({id:recipient?.[1]||order!,recipient:!!recipient});
-      return;
+    function route(){
+      const recipient=location.hash.match(/^#open=([a-f0-9]{48})$/);
+      const order=new URLSearchParams(location.search).get("order");
+      if(recipient || (order&&/^[a-f0-9]{32}$/.test(order))){
+        setDestination({id:recipient?.[1]||order!,recipient:!!recipient});
+        return;
+      }
+      setDestination(undefined);
+      setSignedIn(location.hash==="#signed-in");
+      if(location.hash==="#signed-in")return;
+      const song=location.hash.match(/^#song=([a-f0-9]{24})$/);
+      if(song)setJob(song[1]);
+      if(location.hash==="#child"){setPerson(2);setIndex(4);setMood(2);}
+      if(location.hash==="#mother")setPerson(0);
+      refreshOffer();
     }
-    if(location.hash==="#signed-in"){setSignedIn(true);return;}
-    const song=location.hash.match(/^#song=([a-f0-9]{24})$/);
-    if(song){
-      setJob(song[1]);setDetails({to:"",from:"",note:""});setEdited(true);
-    }
-    void fetch("/api/gifts/offer?mine").then(async r=>{
+    route();
+    window.addEventListener("hashchange",route);
+    return ()=>window.removeEventListener("hashchange",route);
+  },[]);
+  function refreshOffer(){
+    void fetch("/api/gifts/offer?mine",{cache:"no-store",signal:AbortSignal.timeout(12000)}).then(async r=>{
       if(!r.ok)throw Error();
       setOffer(await r.json());
-    }).catch(()=>setError("We couldn’t check gift availability. Refresh before checkout.")).finally(()=>setBusy(""));
-    if(location.hash==="#mother"){setIndex(1);setDetails(message(tracks[1]));}
-  },[]);
+    }).catch(()=>setOffer({enabled:false,sharing:false,offline:false,price:"",signedIn:false,orders:[]}));
+  }
   useEffect(()=>{
-    if(letter && player.current) return openLetter(player.current,letter,offer?.enabled||!!job);
-  },[letter,offer,job]);
+    if(letter && player.current)return openLetter(player.current,letter,!!offer?.enabled);
+  },[letter,offer,destination]);
   function stop(){
-    audio.current?.pause();
+    if(audio.current){audio.current.pause();audio.current.currentTime=0;}
     setPlaying(false);setElapsed(0);setError("");
   }
+  function go(next:number){
+    stop();setStep(next);
+    requestAnimationFrame(()=>{document.getElementById("gift-question")?.focus({preventScroll:true});window.scrollTo({top:0,behavior:"instant"});});
+  }
   function select(i:number){
-    stop();setOwn("");setJob("");setIndex(i);
-    if(!edited)setDetails(message(tracks[i]));
-    history.replaceState(null,"",i?"#mother":"#child");
+    stop();setOwn("");setRecorded("");setJob("");setIndex(i);
+    if(i>=2)setMood(i-2);
+
   }
   async function listen(){
     const a=audio.current!;
@@ -92,91 +137,119 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
         probe.onerror=fail;
         probe.src=song;
       });
-      setJob("");history.replaceState(null,"","/music-gift/");setOwn(song);setLyrics("");
-      if(!edited)setDetails({to:"",from:"",note:""});
+      setJob("");setOwn(song);setRecorded("");
+
     }catch{setError("Choose a playable MP3 file up to 10 MB.");}
     finally{setBusy("");}
   }
+
   async function preview(){
-    if(!ready||busy)return;
-    stop();setBusy("Putting your gift together…");
+    if(busy||recording)return;
+    if(!lyrics.trim()){setError("Write a verse or restore the suggested one.");return;}
+    stop();setBusy("Wrapping your song…");
     try{
-      if(job && !Number.isFinite(audio.current?.duration))throw Error();
-      let song=job?songUrl(job):own;
+      let song=job?songUrl(job):own||recorded;
       if(!song){
-        const response=await fetch(offer?.enabled?track.clip:track.file);
+        const response=await fetch(offer?.enabled?track.clip:track.file,{signal:AbortSignal.timeout(20000)});
         if(!response.ok||!response.headers.get("content-type")?.startsWith("audio/"))throw Error();
         song=await dataURL(await response.blob());
       }
-      const lines=custom?lyrics.split("\n").map(s=>s.trim()).filter(Boolean):track.lines;
-      const duration=audio.current?.duration;
-      if(custom && lines.length && !Number.isFinite(duration))throw Error();
-      const times=custom?lines.map((_,i)=>duration!*i/lines.length):track.times;
-      setLetter({...details,song,cover,photos,lines,times,builtIn:!custom});
+      const words=lyrics.split("\n").map(s=>s.trim()).filter(Boolean);
+      const duration=custom?audio.current?.duration:track.seconds;
+      if(!duration||!Number.isFinite(duration))throw Error();
+      setLetter({to:to.trim(),from:from.trim(),note:note.trim(),song,cover,photos,lines:words,
+        times:words.map((_,i)=>duration*i/words.length),builtIn:!custom&&index<2,verse:true});
       requestAnimationFrame(()=>window.scrollTo({top:0,behavior:"instant"}));
-    }catch{setError("We couldn’t load the song. Your note is still here. Please try again.");}
+    }catch{setError("We couldn’t load the song. Try the preview again or choose another track. Your story is still here.");}
     finally{setBusy("");}
   }
-  if(destination)return <Delivery {...destination} css={css} js={js} cover={cover}/>;
+  if(destination)return <Delivery key={destination.id} {...destination} css={css} js={js} cover={cover}/>;
   if(signedIn)return <main className="hero-band mg"><div className="shell mg-help"><h1>Return to your gift</h1><p>Switch back to the tab with your preview to finish checkout.</p><a href="/music-gift/">View my gifts</a></div></main>;
-  if(letter)return <main id="main" className="hero-band mg mg-preview" data-clarity-mask="true">
+  if(letter)return <main id="main" className="mg mg-preview" data-clarity-mask="true">
     <div className="shell">
       <div className="mg-actions">
-        <button type="button" className="btn btn--secondary" onClick={()=>setLetter(undefined)}>← Edit gift</button>
-        {offer?.enabled&&<span>Free preview · Up to 15 seconds</span>}
+        <button type="button" className="mg-link" onClick={()=>{setLetter(undefined);refreshOffer();go(3);}}>← Edit gift</button>
+        <span>{offer?.enabled?"Free preview · Up to 15 seconds":"A first look at your gift"}</span>
       </div>
-      {offer?.enabled?<Buy offer={offer} letter={letter} source={job||(own?"upload":track.file)}/>:
-        offer?.offline && !job?<><Exports letter={letter} css={css} js={js}/><p className="mg-help">Send the downloaded HTML file to your recipient. The printed QR code contains your note only.</p></>:
-        <p className="mg-help">Gift checkout is unavailable. <a href="/#take">Return to your song to share it for free.</a></p>}
       <div ref={player} />
+      {offer?.enabled?<Buy offer={offer} letter={letter} source={source}/>:
+        offer?.sharing?<ShareCard letter={letter} source={source} css={css} js={js}/>:
+        <><p className="mg-help" role="status">{offer?"Online links are unavailable. Keep this page open or edit your gift.":"Checking sharing options…"}</p>
+        {offer?.offline&&!job&&<Exports letter={letter} css={css} js={js}/>}</>}
     </div>
   </main>;
-  return <main id="main" className="hero-band mg" data-clarity-mask="true">
+  return <main id="main" className="mg mg-create" data-clarity-mask="true">
     <div className="shell mg-layout">
       <section className="mg-intro">
         <p className="mg-kicker">Music Gift</p>
-        <h1 className="hero-title">Give them a song.</h1>
-        <p className="mg-copy">Add photos and a personal note to your song. See how it feels to open it before you send it.</p>
-        {!!offer?.orders.length&&<details className="mg-orders"><summary>My gifts ({offer.orders.length})</summary>
-          {offer.orders.map(order=><a key={order.id} href={"/music-gift/?order="+order.id}>For {order.recipient} · {new Date(order.created).toLocaleDateString("en-US")} · {order.state==="paid"?"Open gift":"Check payment"}</a>)}
-        </details>}
+        <h1>{step===0?"Give a memory a melody.":<>A song for <em>{recipient}.</em></>}</h1>
+        <p className="mg-copy">{step===0?"Turn a moment you shared into a song card they can open and play.":step===1?"A small detail can bring a whole day back.":step===2?"Hear how your words feel with music.":"Ready for the finishing touches?"}</p>
         <div className="mg-sleeve">
           <div className={"mg-vinyl"+(playing?" mg-spin":"")}/>
-          <figure><img src={photos[0]||"/music-gift/cover.svg"} alt={photos.length?"Selected cover":"A mother and child under a yellow umbrella"} />
-            <figcaption>For {to.trim()||"someone special"}<span aria-hidden="true">♡</span></figcaption>
+          <figure><img src={photos[0]||cover} alt={photos.length?"Selected cover":"Illustrated gift cover"} />
+            <figcaption>For {recipient}<span aria-hidden="true">♡</span></figcaption>
           </figure>
         </div>
+        {!!offer?.orders.length&&<details className="mg-orders"><summary>My gifts ({offer.orders.length})</summary>
+          {offer.orders.map(order=><a key={order.id} href={"/music-gift/?order="+order.id}>For {order.recipient} · {new Date(order.created).toLocaleDateString("en-US")} · {order.state==="pending"?"Check payment":"Open gift"}</a>)}
+        </details>}
       </section>
-      <form onSubmit={e=>{e.preventDefault();void preview();}}>
+      <form onSubmit={e=>{
+        e.preventDefault();
+        if(recording||busy)return;
+        if(step===0&&(!to.trim()||!from.trim())){setError("Add both names.");return;}
+        if(step===1&&(!memory.trim()||!note.trim())){setError("Add a memory and a short message.");return;}
+        if(step===3)void preview();else go(step+1);
+      }}>
+        <ol className="mg-progress">{stages.map((s,i)=><li key={s} aria-current={step===i?"step":undefined} className={i<=step?"filled":""}>{s}</li>)}</ol>
         <fieldset disabled={!!busy}>
-          <legend>Choose a song</legend>
-          <div className="mg-options">{tracks.map((t,i)=><button key={t.title} type="button" aria-pressed={!custom && index===i} onClick={()=>select(i)}>
-            <strong>{t.title}</strong><span>{t.label}</span></button>)}</div>
-          <audio ref={audio} src={job?songUrl(job):own||track.clip} onError={()=>{if(job)setError("Your song couldn’t load. Open it in the browser where you made it, or choose another song.");}} preload="metadata" onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)}
+          <legend id="gift-question" tabIndex={-1}>{["Who’s this song for?","What takes you back?","How should it sound?","Make it yours."][step]}</legend>
+          {step===0&&<>
+            <div className="mg-options mg-people">{people.map((label,i)=><button key={label} type="button" aria-pressed={person===i} onClick={()=>setPerson(i)}>{label}</button>)}</div>
+            <div className="mg-options">{[to,from].map((value,i)=><label key={i}>{i?"From":"To"}
+              <input required maxLength={32} autoComplete="off" value={value} placeholder={i?"Your name":"Name or nickname"} onChange={e=>(i?setFrom:setTo)(e.target.value)}/></label>)}</div>
+            {job&&<small>Your Voicetosong track is attached.</small>}
+          </>}
+          {step===1&&<>
+            <label>One moment with {recipient}<textarea required maxLength={200} rows={3} value={memory} placeholder={prompts[person]} onChange={e=>setMemory(e.target.value)}/></label>
+            <label>What do you want to tell them?<textarea required maxLength={240} rows={3} placeholder="Something you’ve always meant to say…" value={note} onChange={e=>setNote(e.target.value)}/></label>
+            <small>We’ll shape your words into an editable verse. Use nicknames and leave out private details.</small>
+          </>}
+          {step===2&&<>
+            {!job&&location.hash.startsWith("#song=")&&<button type="button" className="mg-link" onClick={()=>{stop();setOwn("");setRecorded("");setJob(location.hash.slice(6));}}>Use my Voicetosong track</button>}
+            <div className="mg-options">{tracks.slice(2).map((t,i)=><button type="button" disabled={recording} key={t.title} aria-pressed={background&&index===i+2} onClick={()=>select(i+2)}><strong>{t.title}</strong><span>{t.label}</span></button>)}</div>
+            <div className="mg-listen">
+              <button type="button" disabled={recording} aria-label={playing?"Pause preview":"Play preview"} onClick={listen}>{playing?"Ⅱ":"▶"}</button>
+              <div><strong>{job?"Your Voicetosong track":own?"Your MP3":recorded?"Your voice + music":track.title}</strong><progress max={15} value={elapsed} aria-label="Preview progress"/></div>
+              <label className="mg-file">Use my MP3<input type="file" disabled={recording} accept=".mp3,audio/mpeg" onChange={e=>{
+                const file=e.target.files?.[0];e.target.value="";if(file)void chooseSong(file);
+              }}/></label>
+            </div>
+            <details><summary>Birthday songs with prerecorded vocals</summary>
+              <div className="mg-options">{tracks.slice(0,2).map((t,i)=><button type="button" key={t.title} disabled={recording} aria-pressed={!custom&&index===i} onClick={()=>select(i)}>{t.title}<span>{t.label}</span></button>)}</div>
+            </details>
+            <small>{background?"Add your own voice in the next step or let the instruments play.":"Your verse appears on screen. The original vocals stay the same."}</small>
+          </>}
+          <audio ref={audio} src={job?songUrl(job):own||recorded||track.clip} onError={()=>{if(job)setError("Your song couldn’t load. Use the browser where you made it, or choose another song.");}} preload={step>=2?"metadata":"none"} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)}
             onTimeUpdate={e=>{const a=e.currentTarget;if(a.currentTime>=15)a.pause();setElapsed(Math.max(0,Math.min(a.currentTime,15)));}}/>
-          <div className="mg-listen">
-            <button type="button" aria-label={playing?"Pause preview":"Play preview"} onClick={listen}>{playing?"Ⅱ":"▶"}</button>
-            <div><strong>{job?"Your Voicetosong track":own?"Your MP3":"15 sec preview"}</strong><progress max={15} value={elapsed} aria-label="Preview progress"/></div>
-            <label className="mg-file">{custom?"Change MP3":"Use my MP3"}<input type="file" accept=".mp3,audio/mpeg" onChange={e=>{
-              const file=e.target.files?.[0];e.target.value="";if(file)void chooseSong(file);
-            }}/></label>
-          </div>
-          {custom?<label>Lyrics (optional)<textarea rows={3} maxLength={1200} value={lyrics} placeholder="One line per row. Lines appear at even intervals." onChange={e=>setLyrics(e.target.value)}/></label>
-            :<small>AI vocals are prerecorded. Your note appears on the card.</small>}
-          <div className="mg-row"><h2>Make it personal</h2>
-            <button className="mg-link" type="button" onClick={()=>{setDetails(edited?message(track):{to:"",from:"",note:""});setEdited(!edited);}}>{edited?"Use example":"Clear example"}</button>
-          </div>
-          <div className="mg-options">{(["to","from"] as const).map((key,i)=><label key={key}>{i?"From":"To"}
-            <input required maxLength={32} value={details[key]} placeholder={i?"Your name":"Their name"} onChange={e=>{setEdited(true);setDetails({...details,[key]:e.target.value});}}/></label>)}</div>
-          <label>Your message<textarea rows={3} required maxLength={240} value={note} placeholder="What’s a moment you’ll always remember?" onChange={e=>{setEdited(true);setDetails({...details,note:e.target.value});}}/></label>
-          <div className="mg-row"><label className="mg-file mg-add">+ Add photos<input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={photos.length>=6} onChange={e=>{
-            const files=Array.from(e.target.files||[]);e.target.value="";if(files.length)void addPhotos(files);
-          }}/></label><small>{photos.length} of 6 · Optional</small></div>
-          {photos.length>0&&<div className="mg-photos">{photos.map((url,i)=><button key={i} type="button" aria-label={"Remove photo "+(i+1)} onClick={()=>setPhotos(photos.filter((_,n)=>i!==n))}><img src={url} alt=""/>×</button>)}</div>}
-          <small>Only use audio and photos you have permission to share. Your files stay on this device until checkout.</small>
+          {step===3&&<>
+            <label>Your verse for {recipient}<textarea required disabled={recording} rows={6} maxLength={1200} placeholder="One line per row" value={lyrics} onChange={e=>setEdits(e.target.value)}/></label>
+            {edits!==null&&<button type="button" className="mg-link" disabled={recording} onClick={()=>setEdits(null)}>Restore verse from my latest answers</button>}
+            <small>The lines appear in time with the music. {background?"Read or sing them yourself to add your voice.":"The audio stays as recorded."}</small>
+            {background&&<VoiceNote track={track.file} onReady={setRecorded} onBusy={v=>{if(v)stop();setRecording(v);}}/>}
+            {recorded&&<div className="mg-listen"><button type="button" disabled={recording} onClick={listen}>{playing?"Ⅱ":"▶"}</button><strong>Your voice + music</strong><button type="button" className="mg-link" disabled={recording} onClick={()=>{stop();setRecorded("");}}>Remove</button></div>}
+            <div className="mg-row"><label className="mg-file mg-add">+ Add photos<input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={recording||photos.length>=6} onChange={e=>{
+              const files=Array.from(e.target.files||[]);e.target.value="";if(files.length)void addPhotos(files);
+            }}/></label><small>{photos.length} of 6 · Optional</small></div>
+            {photos.length>0&&<div className="mg-photos">{photos.map((url,i)=><button key={i} type="button" aria-label={"Remove photo "+(i+1)} onClick={()=>setPhotos(photos.filter((_,n)=>i!==n))}><img src={url} alt=""/>×</button>)}</div>}
+            <small>Only use photos and audio you have permission to share. New files stay here until you create a link or check out.</small>
+          </>}
           {error&&<p role="alert">{error}</p>}
-          <button className="btn btn--primary btn--big" disabled={!ready}>{busy||"Preview my gift"}</button>
-          <small className="mg-free">{offer?.enabled?'Free preview · $'+offer.price+' per gift · No subscription' :job?"Preview only. Gift checkout isn’t available yet.":"Free to preview. No sign-up required."}</small>
+          <div className="mg-next">
+            {step>0&&<button type="button" className="mg-link" disabled={recording} onClick={()=>go(step-1)}>Back</button>}
+            <button className="btn btn--primary btn--big" disabled={recording}>{busy||["Tell your story →","Choose the music →","See my verse →","Preview my gift"][step]}</button>
+          </div>
+          <small className="mg-free">{offer?.enabled?'Free preview · $'+offer.price+' per gift · No subscription':offer?.sharing?"Free to send · Links last 24 hours":"Free to preview"}</small>
         </fieldset>
       </form>
     </div>
