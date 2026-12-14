@@ -24,8 +24,14 @@ export type UiStrings = {
   voiceReplace: string;
   voicePreview: string;
   voicePause: string;
-  micDeniedTitle: string;
-  micDeniedBody: string;
+  mic: Record<"pending" | "waiting" | "denied" | "missing" | "busy" | "unsupported" | "failed" | "short", string>;
+  cancelMic: string;
+  uploadInstead: string;
+  stopToUpload: string;
+  signInSongs: (count: number) => string;
+  estimate: string;
+  longerWait: string;
+  takeDuration: (seconds: number) => string;
   readErrorTitle: string;
   readErrorBody: string;
   takeTooLongTitle: string;
@@ -196,8 +202,23 @@ const en: UiStrings = {
   voiceReplace: "Replace",
   voicePreview: "Preview voice",
   voicePause: "Pause",
-  micDeniedTitle: "Microphone is blocked",
-  micDeniedBody: "Allow the microphone in your browser to record, or upload a voice file instead.",
+  mic: {
+    pending: "Waiting for microphone…",
+    waiting: "Choose Allow in your browser. If no prompt appears, check microphone access in site settings.",
+    denied: "Microphone access is blocked. Allow it in site settings, then try again or upload a file.",
+    missing: "No microphone found. Connect one or upload a voice file.",
+    busy: "Your microphone may be in use. Close other recording apps and try again, or upload a file.",
+    unsupported: "This browser can’t record here. Open the page in another browser or upload a file.",
+    failed: "Couldn’t start recording. Try again or upload a voice file.",
+    short: "Record at least one second of voice, then try again.",
+  },
+  cancelMic: "Cancel",
+  uploadInstead: "Upload instead",
+  stopToUpload: "Stop recording to upload",
+  signInSongs: n => `Sign in for ${n} free songs a month`,
+  estimate: "Allow about a minute. Keep this tab open.",
+  longerWait: "Still working. Keep this tab open. No need to submit again.",
+  takeDuration: s => s < 60 ? `${Math.round(s)} seconds` : `${Math.round(s / 60)} minutes`,
   readErrorTitle: "Could not read that file",
   readErrorBody: "Try an MP3, WAV, M4A, AAC or OGG recording. Very short or silent files cannot be turned into a song.",
   takeTooLongTitle: "This recording is longer than the engine can take",
@@ -274,7 +295,7 @@ const en: UiStrings = {
     "Your recording is still in this tab. Keep it open and try again in a few minutes. No credit was used.",
   engineLine:
     "Mixed on this site's own ACE-Step 1.5 Turbo engine, self-hosted; an audio safety review with Google Gemini can hold a song back.",
-  quotaAnonTitle: "That's today's free song",
+  quotaAnonTitle: "You’ve used today’s free song.",
   quotaAnonBody: (n: number) => `You've used your ${n} free song for today. It comes back at midnight UTC.`,
   quotaUserTitle: "Monthly songs used up",
   quotaUserBody: (name: string, n: number) => `Your ${name} plan covers ${n} songs a month and they're all used.`,
@@ -381,7 +402,82 @@ const en: UiStrings = {
   uploadBusy: "Your song is still being made. Wait for it, or cancel it, before adding another file.",
 };
 
-const strings: Record<string, UiStrings> = { en };
+const pt: UiStrings = {
+  ...en,
+  recordStart: "Grave sua voz",
+  recordStop: "Parar gravação",
+  recordTimerLabel: "Gravando",
+  mic: {
+    pending: "Aguardando o microfone…",
+    waiting: "Toque em Permitir no navegador. Se o aviso não aparecer, confira o acesso ao microfone nas configurações do site.",
+    denied: "Microfone bloqueado. Libere o acesso nas configurações do site e tente de novo ou envie um arquivo.",
+    missing: "Nenhum microfone encontrado. Conecte um microfone ou envie um arquivo.",
+    busy: "O microfone pode estar em uso. Feche outros apps de gravação e tente de novo ou envie um arquivo.",
+    unsupported: "Este navegador não permite gravar aqui. Abra a página em outro navegador ou envie um arquivo.",
+    failed: "Não foi possível iniciar a gravação. Tente de novo ou envie um arquivo.",
+    short: "Grave pelo menos um segundo de voz e tente de novo.",
+  },
+  cancelMic: "Cancelar",
+  uploadInstead: "Enviar um arquivo",
+  stopToUpload: "Pare a gravação para enviar",
+  dropTitle: "Ou arraste um áudio aqui",
+  dropHint: "MP3, WAV, M4A, AAC ou OGG",
+  dropChoose: "Escolher arquivo",
+  dropSwap: "Trocar gravação",
+  voiceReplace: "Substituir",
+  voicePreview: "Ouvir gravação",
+  voicePause: "Pausar",
+  styleLabel: "Escolha um estilo",
+  voiceLabel: "Cantar com",
+  voiceOwn: "Sua própria voz",
+  primaryReady: "Faça minha música",
+  primaryNotReady: "Faça minha música",
+  primaryWorking: "Criando sua música…",
+  readingFile: "Lendo a gravação…",
+  readingHint: "Conferindo o arquivo…",
+  takeDuration: s => s < 60 ? `${Math.round(s)} segundos` : `${Math.round(s / 60)} minutos`,
+  uploadLimit: limit => `Máximo de ${limit.replace(" / ", " · ")}`,
+  clipLimit: (length, limit) => `Seu áudio tem ${length} de ${limit} permitidos.`,
+  moreOptions: "Mais opções",
+  idleHint: "Sua música vai aparecer aqui.",
+  progressLabel: "Criando sua música",
+  waitOfflineTitle: "Sem conexão com o estúdio. Tentaremos novamente.",
+  waitBusyTitle: "O estúdio está ocupado. Sua música está na fila.",
+  waitRenderingTitle: "Criando o acompanhamento da sua música.",
+  waitLine: (_, waited) => `Tempo na fila ${waited}. Vamos verificar o andamento automaticamente.`,
+  waitRetryNow: "Verificar agora",
+  waitRetrying: "Verificando…",
+  readErrorTitle: "Não foi possível abrir o áudio",
+  readErrorBody: "Tente outro arquivo de áudio com pelo menos um segundo de voz.",
+  takeTooLongTitle: "Gravação muito longa",
+  takeTooLongBody: "Corte o áudio para no máximo 28 segundos e envie de novo.",
+  needVoice: "Adicione sua voz primeiro.",
+  needVoiceBody: "Grave ou envie um áudio para começar.",
+  demoTitle: "Não tem uma gravação?",
+  demoAction: "Usar um exemplo",
+  demoNote: "Isso usa a música grátis de hoje.",
+  estimate: "Leva cerca de um minuto. Mantenha esta aba aberta.",
+  longerWait: "Ainda estamos trabalhando. Mantenha esta aba aberta. Não precisa enviar de novo.",
+  stageUploading: "Enviando áudio…",
+  stageUploaded: "Áudio enviado",
+  stageBacking: "Acompanhamento",
+  stageMixing: "Mixagem",
+  stageDone: "Música pronta",
+  stageLineBacking: "Criando o acompanhamento.",
+  stageLineMixing: "Mixando sua voz com o acompanhamento.",
+  elapsedLine: s => `Tempo decorrido ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`,
+  quotaAnonTitle: "Você já usou a música grátis de hoje.",
+  quotaAnonBody: () => "A próxima fica disponível à meia-noite UTC.",
+  quotaUserTitle: "Você já usou as músicas deste mês.",
+  signInSongs: n => `Entre para criar até ${n} músicas grátis por mês`,
+  allowanceLine: (used, limit, period) => `${limit - used} de ${limit} disponíveis ${period === "day" ? "hoje" : "neste mês"}`,
+  resultTitle: "Sua música",
+  play: "Reproduzir",
+  pause: "Pausar",
+  resetAction: "Criar outra música",
+};
+
+const strings: Record<string, UiStrings> = { en, pt };
 
 export function uiStringsFor(language: string): UiStrings {
   const tag = (language || "en").toLowerCase();

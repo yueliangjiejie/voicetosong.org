@@ -8,6 +8,7 @@ import { BUILTIN_VOICES } from "@/lib/voices";
 import type { UiStrings } from "@/lib/ui-strings";
 import { renderCopy } from "./PageSections";
 import { UpgradePrompt, ResultOffer } from "./UpgradePrompt";
+import tiers from "@/backend/tiers.json";
 
 type Phase = "idle" | "working" | "success" | "error";
 
@@ -267,7 +268,9 @@ export default function VoiceToSongTool({
   hasExampleSong?: boolean;
   pricingHref: string;
 }) {
-  const strings = uiStringsFor("en");
+  const [mounted, setMounted] = useState(false);
+  const portuguese = mounted && /^pt\b/i.test(navigator.language);
+  const strings = uiStringsFor(portuguese ? "pt" : "en");
   const fromShare = () => new URLSearchParams(location.search).get("from") === "share";
   const previewAudio = useRef<HTMLAudioElement>(null);
   const [previewTrack, setPreviewTrack] = useState("");
@@ -284,7 +287,6 @@ export default function VoiceToSongTool({
       if ((err as Error).name !== "AbortError") setPreviewTrack("unavailable");
     }
   };
-  const [mounted, setMounted] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [style, setStyle] = useState("pop");
   const [planCode, setPlanCode] = useState("");
@@ -299,8 +301,9 @@ export default function VoiceToSongTool({
   const [fileError, setFileError] = useState<string | null>(null);
   const [demoLoading, setDemoLoading] = useState(false);
   const runningRef = useRef(false);
-  const recordingRequestRef = useRef(false);
-  const [requestingMic, setRequestingMic] = useState(false);
+  const micRequest = useRef<{ start: number; timer: number } | null>(null);
+  const [micState, setMicState] = useState<keyof UiStrings["mic"] | null>(null);
+  const requestingMic = micState === "pending" || micState === "waiting";
   const [recording, setRecording] = useState(false);
   const [recordSecs, setRecordSecs] = useState(0);
   const [voicePlaying, setVoicePlaying] = useState(false);
@@ -326,6 +329,12 @@ export default function VoiceToSongTool({
   const [allowance, setAllowance] = useState<{ used: number; limit: number; period: string; resets_at?: string | null } | null>(null);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    if (!micState || micState === "pending") return;
+    const row = fileRef.current?.closest(".tool-row");
+    const top = row?.getBoundingClientRect().top;
+    if (top !== undefined && top >= 0 && top < innerHeight) row?.scrollIntoView({ block: "nearest" });
+  }, [micState]);
   const voiceCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const songCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -403,7 +412,8 @@ export default function VoiceToSongTool({
   useEffect(
     () => () => {
       cancelRef.current.cancelled = true;
-      recordingRequestRef.current = false;
+      if (micRequest.current) window.clearTimeout(micRequest.current.timer);
+      micRequest.current = null;
       if (recordTimerRef.current !== null) window.clearInterval(recordTimerRef.current);
       const recorder = recorderRef.current;
       if (recorder) {
@@ -415,6 +425,18 @@ export default function VoiceToSongTool({
     [],
   );
 
+  // Browser permission dialogs cannot be dismissed by the page. Invalidate
+  // this request so even a late grant cannot start recording after cancellation.
+  const cancelMic = useCallback((reason: "cancel" | "upload") => {
+    const request = micRequest.current;
+    if (request) {
+      window.clearTimeout(request.timer);
+      micRequest.current = null;
+      reportEvent("mic_cancelled", { reason, wait_ms: Date.now() - request.start });
+    }
+    setMicState(null);
+  }, []);
+
   const acceptFile = useCallback(
     async (file: File) => {
       if (phaseRef.current === "working") {
@@ -422,6 +444,7 @@ export default function VoiceToSongTool({
         setFileError(strings.uploadBusy);
         return;
       }
+      cancelMic("upload");
       previewAudio.current?.pause();
       const selection = ++fileSequence.current;
       setFileError(null);
@@ -496,6 +519,10 @@ export default function VoiceToSongTool({
                   : "unsupported_format",
           operation: "upload",
         });
+        if (sourceRef.current === "record" && error instanceof Error && error.message === "too-short") {
+          setMicState("short");
+          return;
+        }
         setPhase("error");
         if (error instanceof Error && error.message === "too-long-decoded") {
           setMsg({ kind: "error", title: strings.takeTooLongTitle, body: strings.takeTooLongBody });
@@ -511,7 +538,7 @@ export default function VoiceToSongTool({
         if (selection === fileSequence.current) setReading(false);
       }
     },
-    [strings],
+    [strings, cancelMic],
   );
 
   const stopRecording = useCallback(() => {
@@ -524,25 +551,33 @@ export default function VoiceToSongTool({
   }, []);
 
   const startRecording = useCallback(async () => {
-    if (recordingRequestRef.current || recorderRef.current?.state === "recording") return;
+    if (micRequest.current || recorderRef.current?.state === "recording") return;
     previewAudio.current?.pause();
     setMsg(null);
     setFileError(null);
+    setPhase("idle");
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setPhase("error");
-      setMsg({ kind: "error", title: strings.micDeniedTitle, body: strings.micDeniedBody });
+      setMicState("unsupported");
+      reportEvent("mic_error", { reason: "unsupported", wait_ms: 0 });
       return;
     }
-    recordingRequestRef.current = true;
-    setRequestingMic(true);
-    const selection = fileSequence.current;
+    const request = { start: Date.now(), timer: 0 };
+    micRequest.current = request;
+    setMicState("pending");
+    reportEvent("mic_requested");
+    request.timer = window.setTimeout(() => {
+      if (micRequest.current !== request) return;
+      setMicState("waiting");
+      reportEvent("mic_waiting", { wait_ms: Date.now() - request.start });
+    }, 3000);
     let stream: MediaStream | undefined;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!recordingRequestRef.current || fileSequence.current !== selection) {
+      if (micRequest.current !== request) {
         stream.getTracks().forEach(t => t.stop());
         return;
       }
+      reportEvent("mic_granted", { wait_ms: Date.now() - request.start });
       const mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4";
       const rec = new MediaRecorder(stream, { mimeType });
       chunksRef.current = [];
@@ -558,11 +593,12 @@ export default function VoiceToSongTool({
           sourceRef.current = "record";
           void acceptFile(new File([blob], `voice-recording.${ext}`, { type: mimeType }));
         } else {
-          setFileError("No usable audio. Record at least one second and try again.");
+          setMicState("short");
         }
       };
       recorderRef.current = rec;
       rec.start();
+      setMicState(null);
       setRecording(true);
       setRecordSecs(0);
       const startedAt = Date.now();
@@ -571,16 +607,20 @@ export default function VoiceToSongTool({
         setRecordSecs(secs);
         if (secs >= maxAudioSecondsRef.current) stopRecording();
       }, 500);
-    } catch {
+    } catch (error) {
       stream?.getTracks().forEach(t => t.stop());
-      if (fileSequence.current !== selection) return;
-      setPhase("error");
-      setMsg({ kind: "error", title: strings.micDeniedTitle, body: strings.micDeniedBody });
+      if (micRequest.current !== request) return;
+      const name = error instanceof Error ? error.name : "";
+      const reason = name === "NotAllowedError" || name === "SecurityError" ? "denied"
+        : name === "NotFoundError" || name === "OverconstrainedError" ? "missing"
+        : name === "NotReadableError" || name === "AbortError" ? "busy" : "failed";
+      setMicState(reason);
+      reportEvent(reason === "denied" ? "mic_denied" : "mic_error", { reason, wait_ms: Date.now() - request.start });
     } finally {
-      recordingRequestRef.current = false;
-      setRequestingMic(false);
+      window.clearTimeout(request.timer);
+      if (micRequest.current === request) micRequest.current = null;
     }
-  }, [strings, takeLimit, stopRecording, acceptFile]);
+  }, [stopRecording, acceptFile]);
 
   // The store writes Remaining/Limit/Period headers (never Used), so derive
   // used from them; a JSON body may carry the allowance directly (401/402).
@@ -1337,6 +1377,11 @@ export default function VoiceToSongTool({
     }
     setVoice(null);
     if (fileRef.current) fileRef.current.value = "";
+    requestAnimationFrame(() => {
+      const card = fileRef.current?.closest(".tool-card");
+      card?.scrollIntoView({ block: "start" });
+      card?.querySelector<HTMLButtonElement>(".record-btn")?.focus({ preventScroll: true });
+    });
   };
 
   const loadDemoFile = async () => {
@@ -1402,14 +1447,17 @@ export default function VoiceToSongTool({
         ? strings.stageLineMixing
         : chipNow === 3 && voiceChoice !== "own"
           ? strings.stageLineConverting
-          : chipNow === -1 ? strings.primaryWorking : "";
+          : chipNow === 0 ? strings.stageUploading : strings.primaryWorking;
 
+  const quotaUsed = allowance && allowance.used >= allowance.limit;
+  const signIn = strings.signInSongs(tiers.free.limits.songs_per_month);
+  const limitText = strings.takeDuration(takeCap);
   const controlsDisabled = !mounted || reading || demoLoading || phase === "working";
   const primaryLabel =
     !mounted ? "Loading song maker…" : reading ? strings.readingFile : phase === "working" ? strings.primaryWorking : voice ? strings.primaryReady : strings.primaryNotReady;
 
   return (
-    <div className="tool-zone" translate={mounted ? undefined : "no"}>
+    <div className="tool-zone" translate={mounted ? undefined : "no"} lang={portuguese ? "pt-BR" : undefined}>
       <section
         className="tool-card"
         data-capability="voice-to-song"
@@ -1427,6 +1475,13 @@ export default function VoiceToSongTool({
             <button type="button" className="btn btn--secondary" disabled={!mounted} onClick={() => void preview("song")}>{previewTrack === "song" ? "Pause" : "Play"} song</button>
             {previewTrack === "unavailable" && <p role="status">Preview unavailable. You can still record or upload.</p>}
           </div>
+        )}
+        {quotaUsed && !voice && !recording && !requestingMic && !reading && phase === "idle" && !restoreMix.current && (
+          <p className="take-guidance" data-quota-note>
+            {me?.signed_in ? strings.quotaUserTitle : (
+              <><span>{strings.quotaAnonTitle} </span><a href="/api/auth/google/start?return=/%23take">{signIn}</a></>
+            )}
+          </p>
         )}
         <div className={`tool-row${voice ? " tool-row--single" : ""}`}>
           {voice ? (
@@ -1471,15 +1526,21 @@ export default function VoiceToSongTool({
                 onClick={recording ? stopRecording : startRecording}
                 disabled={controlsDisabled || requestingMic}
               >
-                <span>{!mounted ? "Loading recorder…" : requestingMic ? "Allow microphone access…" : recording ? strings.recordStop : strings.recordStart}</span>
+                <span>{!mounted ? "Loading recorder…" : requestingMic ? strings.mic.pending : recording ? strings.recordStop : strings.recordStart}</span>
                 {recording ? (
                   <span className="record-timer">
                     <span>{strings.recordTimerLabel} </span><span translate="no">{fmtTime(recordSecs)}</span>
                   </span>
                 ) : null}
               </button>
+              {micState && (
+                <div className="take-guidance" data-mic-state={micState}>
+                  {micState !== "pending" && <p role={requestingMic ? "status" : "alert"}>{strings.mic[micState]}</p>}
+                  {requestingMic && <button type="button" className="link-quiet" onClick={() => cancelMic("cancel")}>{strings.cancelMic}</button>}
+                </div>
+              )}
               <label
-                className={`dropzone${dragOver ? " is-over" : ""}${reading ? " is-busy" : ""}${phase === "error" && !voice ? " is-missing" : ""}${fileError ? " has-error" : ""}`}
+                className={`dropzone${dragOver ? " is-over" : ""}${reading ? " is-busy" : ""}${msg?.variant === "empty" ? " is-missing" : ""}${fileError ? " has-error" : ""}`}
                 aria-busy={!mounted || reading}
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -1502,6 +1563,7 @@ export default function VoiceToSongTool({
                   className="vh-input"
                   accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm"
                   name="take" data-tool-input="take"
+                  onClick={() => { if (requestingMic) cancelMic("upload"); }}
                   onChange={(e) => {
                     const f = e.target.files?.[0];
                     // Reset, so choosing the same file again is a new change.
@@ -1514,7 +1576,7 @@ export default function VoiceToSongTool({
                 <span className="field-hint" role="status">
                   {reading ? strings.readingHint : strings.dropHint}
                 </span>
-                <span className="dz-choose">{recording ? "Stop recording to upload" : mounted ? strings.dropChoose : "Loading…"}</span>
+                <span className="dz-choose">{recording ? strings.stopToUpload : requestingMic ? strings.uploadInstead : mounted ? strings.dropChoose : "Loading…"}</span>
                 {fileError ? (
                   <span className="field-error" role="alert">
                     {fileError}
@@ -1584,7 +1646,7 @@ export default function VoiceToSongTool({
             data-tool-primary
             data-jtbd-action="generate-song"
             data-tool-state={!mounted ? "loading" : phase === "working" ? "working" : "ready"}
-            disabled={controlsDisabled || recording}
+            disabled={controlsDisabled || recording || requestingMic}
             aria-busy={controlsDisabled || undefined}
             aria-disabled={reading || !voice || phase === "working" ? true : undefined}
             onClick={onPrimary}
@@ -1592,18 +1654,25 @@ export default function VoiceToSongTool({
             {phase === "working" ? <span className="btn-spinner" aria-hidden="true" /> : null}
             <span>{primaryLabel}</span>
           </button>
+          {phase === "working" && (
+            <div className="stage-line">
+              {/* One text node per span keeps updates working after browser translation. */}
+              <span>{`${stageLine} `}</span>
+              <span>{strings.elapsedLine(elapsed)}</span>
+              <p>{offlineSince || wait?.reason === "bridge_offline" ? strings.waitOfflineTitle
+                : wait?.reason === "bridge_busy" ? strings.waitBusyTitle
+                : elapsed < 60 ? strings.estimate : strings.longerWait}</p>
+            </div>
+          )}
           {allowance ? (
             <p className="tool-allowance">{strings.allowanceLine(allowance.used, allowance.limit, allowance.period)}</p>
           ) : null}
         </div>
         <p className="tool-limit" data-tool-limit="upload">
           {voice
-            ? strings.clipLimit(
-                fmtTime(voice.seconds),
-                takeCap < 60 ? `${Math.round(takeCap)} seconds` : `${Math.round(takeCap / 60)} minutes`,
-              )
+            ? strings.clipLimit(fmtTime(voice.seconds), limitText)
             : strings.uploadLimit(
-                `${takeCap < 60 ? `${Math.round(takeCap)} seconds` : `${Math.round(takeCap / 60)} minutes`} / ${Math.max(1, Math.round((maxBytes || 20 * 1024 * 1024) / 1048576))} MB`,
+                `${limitText} / ${Math.max(1, Math.round((maxBytes || 20 * 1024 * 1024) / 1048576))} MB`,
                 songLimit > 180,
               )}
         </p>
@@ -1658,11 +1727,6 @@ export default function VoiceToSongTool({
                   </span>
                 ))}
               </div>
-              <p className="stage-line">
-                {/* Translators can replace text nodes. Keep the stage and timer in stable elements. */}
-                <span>{stageLine ? `${stageLine} ` : ""}</span>
-                <span>{strings.elapsedLine(elapsed)}</span>
-              </p>
               {offlineSince ? (
                 <p className="stage-line" data-tool-offline>
                   {strings.offlineLine(clock(elapsed), clock(Math.round((Date.now() - offlineSince) / 1000)))}
@@ -1702,7 +1766,7 @@ export default function VoiceToSongTool({
                   {allowance?.resets_at && Number.isFinite(Date.parse(allowance.resets_at)) ? (
                     <p>Resets {new Date(allowance.resets_at).toLocaleString()}</p>
                   ) : null}
-                  {!me?.signed_in ? <a className="btn btn--secondary" href="/api/auth/google/start?return=/%23take">Sign in for 30 free songs a month</a> : null}
+                  {!me?.signed_in ? <a className="btn btn--secondary" href="/api/auth/google/start?return=/%23take">{signIn}</a> : null}
                   <a className="link-quiet" href={pricingHref}>
                     {strings.quotaUpgrade}
                   </a>
