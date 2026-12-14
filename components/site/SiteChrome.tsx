@@ -115,6 +115,7 @@ export function SiteHeader({
               </Link>
             );
           })}
+          <a className="nav-link" href="/music-gift/" aria-current={isCurrent("/music-gift/") ? "page" : undefined}>Music Gift</a>
           <Link className="btn btn--secondary nav-cta" href="/#take">
             Start free
           </Link>

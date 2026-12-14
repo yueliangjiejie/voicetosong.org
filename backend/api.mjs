@@ -5,7 +5,7 @@ import { audioStore } from "./audio.mjs";
 // lands in R2 as soon as it exists.
 import tiers from "./tiers.json" with { type: "json" };
 import { STYLES } from "./styles.mjs";
-import { ANSWER_MAX_CHARS, MAGENTA_TRIAL_MAX_SECONDS, generateMagentaBacking, magentaConfigured, bridgeSource, bridgeSecondsFor } from "./magenta.mjs";
+import { ANSWER_MAX_CHARS, MAGENTA_TRIAL_MAX_SECONDS, generateMagentaBacking, magentaConfigured, bridgeReady, bridgeSource, bridgeSecondsFor } from "./magenta.mjs";
 import {
   json,
   html,
@@ -235,6 +235,7 @@ function keepAlive(execCtx, step) {
 
 async function generate(request, env, url, execCtx) {
   if (!magentaConfigured(env)) return json({ error: "api_key_missing" }, 503);
+  if (!(await bridgeReady(env))) return json({ error: "bridge_offline" }, 503, { "Retry-After": "5" });
   const ctx = await ownerContext(env, request);
   // Reclaim jobs past the deadline, then enforce the studio's cap: a song
   // asked for while 20 songs wait is refused with a plain reason, not queued
@@ -364,6 +365,7 @@ async function restartIfNeeded(env, job, execCtx) {
   // A job waiting on the bridge (202/503 kept with it) is retried on the poll
   // that finds its next attempt due; it never counts as a dead step.
   const wait = waitingFacts(job);
+  if (wait && !wait.retry_now && ageMs <= STALE_MS) return job;
   if (wait?.retry_now && ageMs <= STALE_MS) {
     const step = startBacking(env, { id: job.id, style: job.style, voiceDuration: job.duration_seconds ?? 30 });
     if (step) {
@@ -460,6 +462,7 @@ async function jobStatus(request, env, url, id, execCtx) {
         // the accompaniment service's own last answer (status and text) while
         // the song waits on it.
         started_at: job.created_at ?? null,
+        duration_seconds: job.duration_seconds,
         finished_at: job.completed_at ?? null,
         accompaniment: {
           service: "magenta_bridge",
@@ -524,9 +527,10 @@ async function mix(request, env, url, id, execCtx) {
   const mixKey = `jobs/${id}/mix.mp3`;
   await putAudio(env, mixKey, mixBytes, "audio/mpeg");
   if (job.voice === "own") {
-    await env.DB.prepare("UPDATE jobs SET stage = 'done', status = 'done', mix_key = ?, song_key = ?, duration_seconds = ?, completed_at = ? WHERE id = ?")
+    const saved = await env.DB.prepare("UPDATE jobs SET stage = 'done', status = 'done', mix_key = ?, song_key = ?, duration_seconds = ?, completed_at = ? WHERE id = ? AND status = 'working'")
       .bind(mixKey, mixKey, duration, new Date().toISOString(), id)
       .run();
+    if (!saved.meta.changes) return json({ error: "bad_stage" }, 409);
     await recordGeneration(env, true, id, null);
     await recordHealth(env, { kind: "generation", ok: true, jobId: id, latencyMs: Date.now() - Date.parse(job.created_at), detail: "own voice mix" });
     await recordEvent(env, "task_complete", "/", { job_id: id, style: job.style, voice: "own" });
@@ -633,7 +637,7 @@ function parseRange(header, size) {
 
 async function audio(request, env, url, id) {
   const stem = url.searchParams.get("stem") ?? "song";
-  if (!["backing", "song", "mix"].includes(stem)) return json({ error: "bad_stem" }, 400);
+  if (!["backing", "song", "mix", "take"].includes(stem)) return json({ error: "bad_stem" }, 400);
   const job = await getJob(env, id);
   if (!job) return json({ error: "not_found" }, 404);
   const exp = url.searchParams.get("exp");
@@ -641,15 +645,19 @@ async function audio(request, env, url, id) {
   const dl = url.searchParams.get("dl") === "1";
   const ctx = await ownerContext(env, request);
   const mine = ctx.ownerKey === job.owner_key || (stem === "song" && !dl && ownsFinishedTake(request, ctx, job));
+  // The original take is private even for shared songs and signed downloads.
+  if (stem === "take" && (!mine || dl || job.status !== "working" || job.stage !== "awaiting_mix" ||
+      !(Date.parse(job.created_at) + STALE_MS > Date.now()))) return json({ error: "not_found" }, 404);
   const signedOk = exp ? await verifyDownload(env, id, exp, sig, dl) : false;
   const publicListen = job.shared === 1 && stem === "song" && !dl;
   if (!mine && !signedOk && !publicListen) return json({ error: "not_found" }, 404);
-  const key = { backing: job.backing_key, mix: job.mix_key, song: job.song_key ?? job.mix_key }[stem];
+  const key = { take: job.voice_key, backing: job.backing_key, mix: job.mix_key, song: job.song_key ?? job.mix_key }[stem];
   if (!key) return json({ error: "not_ready" }, 409);
   const obj = await audioStore(env).get(key);
   if (!obj) return json({ error: "not_found" }, 404);
   const headers = {
-    "Content-Type": obj.httpMetadata?.contentType ?? "audio/mpeg",
+    "Content-Type": stem === "take" ? "application/octet-stream" : obj.httpMetadata?.contentType ?? "audio/mpeg",
+    "X-Content-Type-Options": "nosniff",
     "Cache-Control": "private, no-store",
     "Accept-Ranges": "bytes",
   };
@@ -934,12 +942,13 @@ export async function handleApi(request, env, url, execCtx) {
         const engine = magentaConfigured(env)
           ? "magenta"
           : null;
-        const keyState = engine === "magenta" ? "accepted" : "missing";
+        const ready = await bridgeReady(env);
+        const keyState = !engine ? "missing" : ready ? "accepted" : "unverified";
         return json({
-          connected: Boolean(engine),
+          connected: ready,
           engine,
           keyState,
-          ready: keyState === "accepted",
+          ready,
           max_audio_seconds: maxAudioSeconds(env),
           max_upload_bytes: MAX_VOICE_BYTES,
           max_audio_bytes: MAX_VOICE_BYTES,

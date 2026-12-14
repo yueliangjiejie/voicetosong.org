@@ -32,7 +32,7 @@ function forwardToAnalytics(name: string, props?: EventProps): void {
   }
 }
 
-export function reportEvent(name: string, props?: EventProps): void {
+export function reportEvent(name: string, props?: EventProps, alreadyRecorded = false): void {
   if (typeof window === "undefined") return;
   if (navigator.webdriver) props = { ...props, probe: 1 };
   else forwardToAnalytics(name, props);
@@ -45,6 +45,9 @@ export function reportEvent(name: string, props?: EventProps): void {
   } catch {
     /* never an error for the visitor */
   }
+  // Job outcomes are written by the Worker. Keep the browser/analytics signal
+  // without writing the same outcome to the first-party funnel a second time.
+  if (alreadyRecorded) return;
   const body = JSON.stringify({
     name,
     path,
