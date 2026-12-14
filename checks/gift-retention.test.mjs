@@ -82,7 +82,7 @@ const snapshot = (db) => ({
 async function runCron(environment, db) {
   const waits = [];
   await worker.scheduled({}, { SHIPSITE_ENVIRONMENT: environment, DB: d1(db) }, { waitUntil: (p) => waits.push(Promise.resolve(p)) });
-  await Promise.allSettled(waits);
+  await Promise.all(waits);
 }
 
 test("migrations apply in filename order and leave the 0011 gift schema in place", () => {
@@ -97,7 +97,9 @@ test("preview cron deletes nothing: gifts, files and fulfillment data all surviv
   const db = openMigratedDb();
   seed(db);
   const before = snapshot(db);
+  const changes = db.prepare("SELECT total_changes() AS n").get().n;
   await runCron("preview", db);
+  assert.equal(db.prepare("SELECT total_changes() AS n").get().n, changes);
   assert.deepEqual(snapshot(db), before);
 });
 
@@ -107,7 +109,7 @@ test("production cron deletes only the expired gift, cascades its files, keeps t
   const ledgerBefore = snapshot(db).ledger;
   await runCron("production", db);
   assert.deepEqual(snapshot(db).ledger, ledgerBefore);
-  assert.deepEqual(db.prepare("SELECT id FROM music_gifts ORDER BY id").all(), [{ id: "gift_live" }]);
-  assert.deepEqual(db.prepare("SELECT gift FROM gift_files ORDER BY gift").all(), [{ gift: "gift_live" }]);
+  assert.deepEqual(db.prepare("SELECT id FROM music_gifts ORDER BY id").all().map(row => row.id), ["gift_live"]);
+  assert.deepEqual(db.prepare("SELECT gift FROM gift_files ORDER BY gift").all().map(row => row.gift), ["gift_live"]);
   assert.equal(db.prepare("SELECT token FROM music_gifts WHERE id='gift_live'").get().token, "c".repeat(48));
 });
