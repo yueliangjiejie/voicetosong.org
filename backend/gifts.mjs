@@ -1,3 +1,4 @@
+import { giftLyrics } from "./gift-lyrics.mjs";
 import { canSing, giftSong } from "./gift-song.mjs";
 import { Buffer } from "node:buffer";
 import { WaffoPancake } from "@waffo/pancake-ts";
@@ -142,10 +143,11 @@ export async function gifts(request,env,url,enabled,ownsSong) {
       if(tables.n!==2)return json({enabled:false,sharing:false,offline,price,orders,signedIn:!!session});
       if(owner)orders=(await env.DB.prepare("SELECT id, created, state, json_extract(details,'$.to') AS recipient FROM music_gifts WHERE (owner=? OR (state='shared' AND owner=?)) AND expires>? ORDER BY created DESC LIMIT 30").bind(owner,guestOwner,Date.now()).all()).results;
     }
-    return json({enabled,sharing,local:env.SHIPSITE_ENVIRONMENT==="local",singing:canSing(env),price,signedIn:!!session,orders,offline});
+    return json({enabled,sharing,local:env.SHIPSITE_ENVIRONMENT==="local",singing:canSing(env),lyricist:!!env.AI,price,signedIn:!!session,orders,offline});
   }
   if (request.method!=="POST" || request.headers.get("Origin")!==url.origin) return missing();
   const id = request.headers.get("X-Gift-Id") || "";
+  if (action==="lyrics")return giftLyrics(request,env);
   if (action==="sing") return giftSong(request,env,id);
   if(action==="reply"){
     if(!/^[a-f0-9]{48}$/.test(id))return missing();

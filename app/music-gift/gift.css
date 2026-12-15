@@ -171,3 +171,4 @@
 .mg .mg-invite{display:flex;align-items:center;gap:10px;margin-top:12px}
 .mg .mg-invite input{margin:0;width:18px;height:18px}
 .mg .mg-singer{overflow-wrap:anywhere}
+.mg .mg-proposal{white-space:pre-line;line-height:1.65;background:#fff;border-radius:12px;padding:14px}

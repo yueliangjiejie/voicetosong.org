@@ -59,6 +59,9 @@ SHIPSITE_ENVIRONMENT = "preview"
 name = "shipsite-site-prj-d807a706-b04-voicetosong"
 workers_dev = true
 
+[env.production.ai]
+binding = "AI"
+
 [env.production.assets]
 directory = "dist"
 binding = "ASSETS"

@@ -6,7 +6,7 @@ import { songProblem } from "./story.mjs";
 
 export type Take={lyrics:string;style:string;url:string;version:number;weak?:number[]};
 
-export function Singer({lyrics,style,onTake,take,onBusy,onStop,disabled,other,onRecord}:{onRecord:()=>void;other?:Take;disabled:boolean;lyrics:string;style:string;take?:Take;onTake:(t:Take)=>void;onBusy:(b:boolean)=>void;onStop:()=>void}){
+export function Singer({pending,onStart,onFinish,lyrics,style,onTake,take,onBusy,onStop,disabled,other,onRecord }:{pending?:{id:string;version:number};onStart:(id:string,version:number)=>void;onFinish:(id:string)=>void;onRecord:()=>void;other?:Take;disabled:boolean;lyrics:string;style:string;take?:Take;onTake:(t:Take)=>void;onBusy:(b:boolean)=>void;onStop:()=>void}){
   const [status,setStatus]=useState("");
   const [error,setError]=useState("");
   const [offline,setOffline]=useState(false);
@@ -22,10 +22,11 @@ export function Singer({lyrics,style,onTake,take,onBusy,onStop,disabled,other,on
   useEffect(()=>()=>run.current?.abort(),[]);
   async function sing(){
     if(run.current||problem||disabled)return;
-    const version=take?.version===0?1:0;
+    const version=pending?.version??(take?.version===0?1:0);
     const controller=new AbortController();
     run.current=controller;
-    nonce.current ||= crypto.randomUUID().replaceAll("-","");
+    nonce.current=pending?.id||nonce.current||crypto.randomUUID().replaceAll("-","");
+    onStart(nonce.current,version);
     onStop();onBusy(true);setError("");setStatus("Sending your lyrics…");
     try{
       const started=Date.now();
@@ -37,9 +38,13 @@ export function Singer({lyrics,style,onTake,take,onBusy,onStop,disabled,other,on
         }).catch(()=>null);
         if(controller.signal.aborted)return;
         if(!result||result.status>=500){
-          if(Date.now()-lastContact>90000){nonce.current="";throw Error();}
+          if(Date.now()-lastContact>90000)throw Error();
           setStatus("Reconnecting to the studio… Your lyrics are here. Stop waiting to record your own voice.");
-          await new Promise(resolve=>setTimeout(resolve,5000));
+          await new Promise<void>(resolve=>{
+            function retry(){clearTimeout(timer);window.removeEventListener("online",retry);resolve();}
+            const timer=window.setTimeout(retry,5000);
+            window.addEventListener("online",retry);
+          });
           continue;
         }
         setOffline(false);lastContact=Date.now();
@@ -53,7 +58,7 @@ export function Singer({lyrics,style,onTake,take,onBusy,onStop,disabled,other,on
         const url=await dataURL(await result.blob());
         const check=result.headers.get("X-Gift-Check");
         const weak=check?JSON.parse(check):undefined;
-        if(!controller.signal.aborted)onTake({lyrics,style,url,version,weak});
+        if(!controller.signal.aborted){onFinish(nonce.current);onTake({lyrics,style,url,version,weak});}
         return;
       }
       if(!controller.signal.aborted)throw Error();
@@ -64,14 +69,16 @@ export function Singer({lyrics,style,onTake,take,onBusy,onStop,disabled,other,on
     }
   }
   return <div className="mg-singer">
-    <small>{problem||"Generate sends these lyrics and your style to our singing engine. Use nicknames and omit private details. We check for missing lines and may sing a second pass. Allow a few minutes."}</small>
+    <small>{problem||"Generate sends these lyrics and your style to our singing engine. Use nicknames and omit private details. We check for missing lines and may retry or repeat the ending. Allow a few minutes."}</small>
     {status?<><p role="status">{status}</p><button type="button" className="mg-link" onClick={()=>run.current?.abort()}>Stop waiting</button></>:
-      <button type="button" className="btn btn--primary" disabled={!!problem||disabled} onClick={other?()=>onTake(other):sing}>{other?"Switch to take "+(other.version+1):take?"Try take "+(take.version===0?"2":"1"):"Generate my song"}</button>}
+      <button type="button" className="btn btn--primary" disabled={!!problem||disabled} onClick={other?()=>onTake(other):sing}>{other?"Switch to take "+(other.version+1):take?"Try take "+(take.version===0?"2":"1"):pending?"Resume singing":"Generate my song"}</button>}
     {!status&&!take&&(offline||error)&&<div>
       {offline&&<p>The studio may be offline. Try again or record over the music here on your device.</p>}
       <button type="button" className="mg-link" disabled={disabled} onClick={onRecord}>Record my own version</button>
     </div>}
     {error&&<p role="alert">{error}</p>}
+    {take?.weak&&take.weak.length>0&&take.weak.includes(lyrics.split("\n").filter(s=>s.trim()).length)&&
+      <strong>Your last line may be missing. You can record it as a spoken ending below.</strong>}
     {take?.weak&&<div role="status">{take.weak.length?<><strong>Listen closely to these lines</strong>
       <small>The vocal check couldn’t confirm them. Try the other take or say the words yourself at the end.</small>
       {lyrics.split("\n").filter(s=>s.trim()).map((line,i)=>take.weak?.includes(i+1)&&<p key={i}>{i+1}. {line}</p>)}</>:

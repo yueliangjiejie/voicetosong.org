@@ -63,7 +63,9 @@ def check_lines(root, lines, language):
         offset, weak = 0, []
         for index,line in enumerate(expected.splitlines()):
             end = offset + len(clean(line))
-            if len(hits.intersection(range(offset,end))) < (end-offset)*.74:
+            # A single missing word in the closing dedication deserves a listen.
+            threshold = 1 if index==len(lines)-1 else .74
+            if len(hits.intersection(range(offset,end))) < (end-offset)*threshold:
                 weak.append(index+1)
             offset = end
         return weak
@@ -110,7 +112,10 @@ def sing(job_id, style, lyrics, version):
             root = Path(temp)
             data,weak = render_take(root,spec,lines,language)
             if weak:
-                # One extra pass. Keep a usable first take even if the retry fails.
+                def rank(missing):
+                    # Favor the dedication, then the chorus, when omissions are tied.
+                    return len(missing), len(lines) in missing, sum(i>len(lines)//2 for i in missing)
+
                 spec["seed"] = 113 if not version else 347
                 spec["lyrics"] = text.removeprefix("[Intro]\n\n")
                 spec["duration"] = max(42,spec["duration"]-4)
@@ -120,10 +125,21 @@ def sing(job_id, style, lyrics, version):
                                 caption=f"Mandarin pop, clear female lead vocalist, catchy melody, {GIFT_STYLES[style]}, upbeat, vocals throughout, intimate clean mix")
                 try:
                     retry,missing = render_take(root,spec,lines,language)
-                    if missing is not None and len(missing)<len(weak):
+                    if missing is not None and rank(missing)<rank(weak):
                         data,weak = retry,missing
                 except Exception as error:
                     print("Second pass unavailable:",type(error).__name__,flush=True)
+                if language=="zh" and weak and (len(lines) in weak or len(weak)*2>=len(lines)) and len(lines)<=10:
+                    # Give a missed final line another musical phrase. Score only the original text.
+                    if len(lines)==1 or lines[-1]!=lines[-2]:
+                        spec["lyrics"]+="\n"+lines[-1]
+                    spec["duration"]=min(60,max(44,5*len(lines)+6))
+                    try:
+                        retry,missing=render_take(root,spec,lines,language)
+                        if missing is not None and rank(missing)<rank(weak):
+                            data,weak=retry,missing
+                    except Exception as error:
+                        print("Chorus pass unavailable:",type(error).__name__,flush=True)
         result = ("done",(data,weak))
     except Exception as error:
         print("Gift vocal render failed:", type(error).__name__, flush=True)
@@ -151,7 +167,7 @@ def gift_request(handler, request):
     now = time.monotonic()
     with LOCK:
         for key, (state, _, created) in list(GIFTS.items()):
-            if state != "pending" and now-created > 900:
+            if state != "pending" and now-created > (20 if state=="error" else 900):
                 del GIFTS[key]
         for key, starts in list(GIFT_STARTS.items()):
             if now-starts[-1] > 3600:

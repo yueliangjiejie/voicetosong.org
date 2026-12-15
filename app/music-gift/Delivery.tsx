@@ -7,7 +7,7 @@ import { dataURL, saveGift, type Letter } from "./files";
 import VoiceNote from "./VoiceNote";
 import { openLetter } from "./letter";
 
-export type Offer = {local?:boolean;singing?:boolean;enabled:boolean;sharing:boolean;price:string;signedIn:boolean;offline:boolean;orders:{id:string;created:number;state:string;recipient:string}[]};
+export type Offer = {lyricist?:boolean;local?:boolean;singing?:boolean;enabled:boolean;sharing:boolean;price:string;signedIn:boolean;offline:boolean;orders:{id:string;created:number;state:string;recipient:string}[]};
 type Assets = {css:string;js:string;cover:string};
 export const songUrl = (id:string)=>"/api/generate/"+id+"/audio";
 

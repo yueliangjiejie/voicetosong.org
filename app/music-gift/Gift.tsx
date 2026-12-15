@@ -7,6 +7,7 @@ import { openLetter } from "./letter";
 import { dataURL, photo, type Letter } from "./files";
 import { draftSong, occasions, shortSong, songProblem } from "./story.mjs";
 import { emptyStory, StoryPrompts } from "./StoryPrompts";
+import { Lyricist } from "./Lyricist";
 import { Singer, type Take } from "./Singer";
 import VoiceNote from "./VoiceNote";
 import "./letter.css";
@@ -20,9 +21,22 @@ const prompts=[
   "Our five-minute calls always lasted an hour.",
   "We took the long way home to watch the sun go down.",
 ];
+const saveKey="vts.pending-gift";
+type Saved={expires:number;id:string;version:number;lyrics:string;index:number;to:string;from:string;note:string;memory:string;nickname:string;occasion:string;person:number;we:boolean;story:typeof emptyStory;guided:boolean;alternate:boolean;draft:string};
+function readSaved():Saved|undefined{
+  try{
+    const data=JSON.parse(localStorage.getItem(saveKey)||"null");
+    if(data?.expires>Date.now()&&/^[a-f0-9]{32}$/.test(data.id)&&data.index>=2&&data.index<tracks.length)return data;
+    localStorage.removeItem(saveKey);
+  }catch{}
+}
 const stages=["Who","Story","Music","Keepsake"];
 
 export default function Gift({css,js,cover}:{css:string;js:string;cover:string}) {
+  const [saved,setSaved]=useState<Saved>();
+  const [resume,setResume]=useState<Saved>();
+  const [remember,setRemember]=useState(false);
+  useEffect(()=>setSaved(readSaved()),[]);
   const [step,setStep]=useState(0);
   const [person,setPerson]=useState(0);
   const [to,setTo]=useState("");
@@ -75,6 +89,24 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
   const songLines=lyrics.split("\n").map(s=>s.trim()).filter(Boolean);
   const marks=timing&&timing.take===accepted?timing.times:[];
   const other=previous&&accepted&&previous.style===style&&previous.lyrics===lyrics?previous:undefined;
+  function discard(id:string){
+    try{if(readSaved()?.id===id)localStorage.removeItem(saveKey);}catch{setError("This browser blocked draft deletion.");}
+    setSaved(undefined);setResume(undefined);setRemember(false);
+  }
+  function restore(){
+    const s=readSaved();
+    if(!s){setSaved(undefined);setError("This saved draft expired.");return;}
+    setRemember(true);setResume(s);setTake(undefined);setPrevious(undefined);setPhotos([]);setSequence(undefined);setTo(s.to);setFrom(s.from);setNote(s.note);setMemory(s.memory);
+    setNickname(s.nickname);setWe(s.we);setOccasion(s.occasion);setPerson(s.person);
+    setStory(s.story);setGuided(s.guided);setAlternate(s.alternate);setEdits(s.lyrics);setEditedDraft(s.draft);
+    setPreferAI(true);select(s.index);go(3);
+  }
+  function persist(id:string,version:number){
+    if(!remember)return;
+    const data={expires:Date.now()+12*3600000,id,version,lyrics,index,to,from,note,memory,nickname,occasion,person,we,story,guided,alternate,draft};
+    try{localStorage.setItem(saveKey,JSON.stringify(data));setSaved(data);setResume(data);}
+    catch{setRemember(false);setError("This browser couldn’t save the draft. Keep this tab open.");}
+  }
   function chooseTake(t:Take){
     stop();setPrevious(accepted);setTake(t);
   }
@@ -249,6 +281,12 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
         <fieldset disabled={!!busy}>
           <legend id="gift-question" tabIndex={-1}>{["Who’s this song for?","What takes you back?","How should it sound?","Make it yours."][step]}</legend>
           {step===0&&<>
+            {saved&&offer?.singing&&!job&&<div className="mg-singer">
+              <strong>Unfinished song on this device</strong>
+              <small>Restore the words and music settings. Photos and recordings weren’t saved.</small>
+              <div className="mg-guide"><button type="button" className="btn btn--primary" onClick={restore}>Resume saved song</button>
+                <button type="button" className="mg-link" onClick={()=>discard(saved.id)}>Delete draft</button></div>
+            </div>}
             <div className="mg-options mg-people">{people.map((label,i)=><button key={label} type="button" aria-pressed={person===i} onClick={()=>{setPerson(i);if(!job&&!own&&!recorded)select(i===2?4:2);}}>{label}</button>)}</div>
             <div className="mg-options">{[to,from].map((value,i)=><label key={i}>{i?"From":"To"}
               <input required maxLength={32} autoComplete="off" value={value} placeholder={i?"Your name":"Name or nickname"} onChange={e=>(i?setFrom:setTo)(e.target.value)}/></label>)}</div>
@@ -269,6 +307,9 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
           </>}
           {step===2&&<>
             {editor}
+            {offer?.lyricist&&!songProblem(note)&&<Lyricist story={{name:nickname.trim()||recipient,memory,idea:guided?story.idea:"",
+              events:guided?story.active.map(i=>story.answers[i]).filter(Boolean):[],we,occasion,note}}
+              apply={text=>{stop();setEdits(text);setEditedDraft(draft);}}/>}
             {offer?.singing&&<div className="mg-options mg-modes">
               <button type="button" aria-pressed={ai} onClick={()=>{if(ai)return;setPreferAI(true);select(mood+2);}}>AI singing<span>Sing these lyrics</span></button>
               <button type="button" aria-pressed={!ai} onClick={()=>{setPreferAI(false);if(ai)select(mood+2);}}>My voice or MP3<span>Record or pick music</span></button>
@@ -293,7 +334,13 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
           {step===3&&<>
             {!custom&&index<2&&<details><summary>Song lyrics · {track.title}</summary>{track.lines.map(line=><p key={line}>{line}</p>)}</details>}
             {ai?<details open={!accepted||stale}><summary>{accepted?"Edit lyrics · Changes need a new take":"Check your words"}</summary>{editor}</details>:editor}
-            {ai?<Singer onRecord={()=>{stop();setPreferAI(false);}} style={style} disabled={recording||stale} lyrics={lyrics} take={accepted} onTake={chooseTake} other={other} onStop={stop} onBusy={setSinging}/>:
+            {ai&&!accepted&&<div>
+              <label className="mg-invite"><input type="checkbox" disabled={locked} checked={remember} onChange={e=>{
+                if(!e.target.checked&&resume)discard(resume.id);else setRemember(e.target.checked);
+              }}/>Save this draft on this device</label>
+              <small>When you generate, save one draft with names, story and lyrics. It expires after 12 hours. Reopen here to resume. The studio may need to sing again after 15 minutes.</small>
+            </div>}
+            {ai?<Singer pending={remember&&resume?.lyrics===lyrics&&resume.index===index?resume:undefined} onStart={persist} onFinish={id=>{if(remember)discard(id);}} onRecord={()=>{stop();setPreferAI(false);}} style={style} disabled={recording||stale} lyrics={lyrics} take={accepted} onTake={chooseTake} other={other} onStop={stop} onBusy={setSinging}/>:
               <small>{background?"Read or sing these lines to add your voice. Without a recording, only the instruments play.":!custom&&index<2?"Your note appears alongside the original song. To sing it yourself, choose an instrumental.":"Your verse appears on screen. The audio stays as recorded."}</small>}
             {!custom&&index<2&&<button type="button" className="mg-link" onClick={()=>select(mood+2)}>Sing my own verse instead</button>}
             {accepted&&<details className="mg-sync">
