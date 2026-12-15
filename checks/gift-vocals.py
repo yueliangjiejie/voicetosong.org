@@ -29,3 +29,26 @@ check([[2,4,6],[1,2,3,6],[3]],3)
 check([[2,4,6],[1,2,3,6],TimeoutError()],1)
 check([[2,4,6],[]],2)
 print("OK - first take, dedication tie, targeted recovery, failed retry and early stop")
+
+# A good ending can coexist with a missing opening verse.
+def check_repair(merged,expected):
+    calls=[]
+    def render(root,spec,lines,language):
+        calls.append(spec.copy())
+        return len(calls),[[1,2,3,4,5],[1,2,3,4],[1,2,3],[3,5,6]][len(calls)-1]
+    def join(root,opening,ending,lines,bpm):
+        assert (opening,ending,bpm)==(4,3,106)
+        if isinstance(merged,Exception):
+            raise merged
+        return 5,merged
+    with patch.dict(engine["sing"].__globals__,{"render_take":render,"join_sections":join}):
+        engine["sing"]("test","warm",lyrics,0)
+    assert engine["GIFTS"]["test"][1]==expected
+    assert "，" in calls[2]["lyrics"] and "[Verse 2]" in calls[3]["lyrics"]
+
+check_repair([3],(5,[3]))
+check_repair([6],(3,[1,2,3]))
+check_repair([1,2,3,4],(3,[1,2,3]))
+check_repair(None,(3,[1,2,3]))
+check_repair(TimeoutError(),(3,[1,2,3]))
+print("OK - opening repair requires a better recheck and intact dedication")

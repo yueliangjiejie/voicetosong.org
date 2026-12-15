@@ -91,6 +91,24 @@ def render_take(root,spec,lines,language):
     return data,weak
 
 
+def join_sections(root,opening,ending,lines,bpm):
+    # Align the two same-seed arrangements at eight bars, crossfading for half a second.
+    beat = 60 / bpm
+    cut = 32 * beat + .45
+    (root/"opening.mp3").write_bytes(opening)
+    (root/"ending.mp3").write_bytes(ending)
+    mix = (f"[0:a]atrim=end={cut+.25},asetpts=PTS-STARTPTS[a];"
+           f"[1:a]atrim=start={cut-.25},asetpts=PTS-STARTPTS[b];"
+           "[a][b]acrossfade=d=0.5:c1=tri:c2=tri")
+    data = subprocess.run([FFMPEG,"-v","error","-i",str(root/"opening.mp3"),"-i",str(root/"ending.mp3"),
+                           "-filter_complex",mix,"-b:a","160k","-f","mp3","-"],
+                          check=True,timeout=30,stdout=subprocess.PIPE).stdout
+    if not 100000 < len(data) < 10000000:
+        raise ValueError()
+    (root/"request0.mp3").write_bytes(data)
+    return data,check_lines(root,lines,"zh")
+
+
 def sing(job_id, style, lyrics, version):
     try:
         language = "zh" if re.search(r"[一-鿿]", lyrics) else "en"
@@ -131,13 +149,29 @@ def sing(job_id, style, lyrics, version):
                     print("Second pass unavailable:",type(error).__name__,flush=True)
                 if language=="zh" and weak and (len(lines) in weak or len(weak)*2>=len(lines)) and len(lines)<=10:
                     # Give a missed final line another musical phrase. Score only the original text.
+                    repair = (not version and 6<=len(lines)<=8 and len(split)==2
+                              and len(split[0].splitlines())==4 and sum(i<=4 for i in weak)>=3)
+                    if repair:
+                        verse,chorus = split
+                        spec["lyrics"] = "[Verse]\n"+"\n\n[Chorus]\n".join(
+                            part.replace("\n","，\n")+"。" for part in split)
+                    else:
+                        spec["duration"]=min(60,max(44,5*len(lines)+6))
                     if len(lines)==1 or lines[-1]!=lines[-2]:
                         spec["lyrics"]+="\n"+lines[-1]
-                    spec["duration"]=min(60,max(44,5*len(lines)+6))
                     try:
                         retry,missing=render_take(root,spec,lines,language)
                         if missing is not None and rank(missing)<rank(weak):
                             data,weak=retry,missing
+                        # Try a separate verse only if the last line survived but the opening did not.
+                        if (repair and missing is not None and len(lines) not in missing
+                                and sum(i<=4 for i in weak)>=3 and sum(i<=4 for i in missing)>=3):
+                            spec["lyrics"] = f"[Verse]\n{verse}\n\n[Verse 2]\n{verse}\n\n[Chorus]\n{chorus}"
+                            opening,gaps = render_take(root,spec,lines,language)
+                            if gaps is not None and sum(i<=4 for i in gaps)<=1:
+                                mixed,gaps = join_sections(root,opening,retry,lines,spec["bpm"])
+                                if gaps is not None and len(lines) not in gaps and len(gaps)<len(weak):
+                                    data,weak=mixed,gaps
                     except Exception as error:
                         print("Chorus pass unavailable:",type(error).__name__,flush=True)
         result = ("done",(data,weak))
