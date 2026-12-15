@@ -1,8 +1,8 @@
 {
-  "title": "Slowed Reverb Maker: Make Slowed and Reverb Songs | Voicetosong",
-  "description": "A slowed reverb maker with ready-made presets: upload a song, pick a slowed and reverb preset, listen live and export your MP3 free in your browser.",
+  "title": "Slowed and Reverb Maker – Slow Down Songs Online",
+  "description": "Try four slowed and reverb presets or set your own speed from 50% to 95%. Preview the mix and download MP3 or WAV without uploading the song.",
   "h1": "Slowed Reverb Maker",
-  "heroText": "Ready-made slowed and reverb presets. Upload audio, tap a preset, listen live and export your slowed reverb song as an MP3 — all in your browser.",
+  "heroText": "Slow a song down and let the notes ring out. Try four presets or adjust speed and reverb while you listen.",
   "ctas": [],
   "sections": [
     {
@@ -23,7 +23,7 @@
     {
       "id": "slowed-reverb-presets",
       "title": "Try it now: ready-made slow + reverb presets",
-      "body": "This slowed reverb maker ships four ready-made presets in the tool above — tap one, upload your audio, and export on the spot. **Classic** sets 80% speed and 28% reverb, the default slowed reverb sound. **Deep** sets 70% and 40% for heavy, drowned-out moods. **Subtle** sets 90% and 15% when the song should stay recognizable. **Night** sets 60% and 45% for the deepest late-night drift. Every preset keeps the output volume at 100%, and you can still fine-tune the sliders after you pick one."
+      "body": "This slowed reverb maker ships four ready-made presets in the tool above — tap one, choose your audio, and export on the spot. **Classic** sets 80% speed and 28% reverb, the default slowed reverb sound. **Deep** sets 70% and 40% for heavy, drowned-out moods. **Subtle** sets 90% and 15% when the song should stay recognizable. **Night** sets 60% and 45% for the deepest late-night drift. Every preset keeps the output volume at 100%, and you can still fine-tune the sliders after you pick one."
     },
     {
       "id": "export-and-name",
@@ -55,7 +55,7 @@
     },
     {
       "question": "What files can I use?",
-      "answer": "Use audio you own or have permission to edit, up to 10 minutes and under 30 MB. MP3 and WAV are the most reliable formats. These are provisional limits; processing time and memory use depend on your device."
+      "answer": "Use audio you own or have permission to edit, up to 10 minutes and under 30 MB. MP3 and WAV are the most reliable formats. If your phone runs low on memory, try a shorter clip."
     },
     {
       "question": "Why is the download longer?",
@@ -74,8 +74,8 @@
       "answer": "Click the waveform or seek with the audio player controls. Adjust the speed and reverb while listening to compare different parts of your recording."
     },
     {
-      "question": "Is Slowed + Reverb part of a paid plan?",
-      "answer": "Yes: Slowed + Reverb is one of the five sound-effect tools covered by Audio Tools PRO, together with Change Audio Speed, Change Audio Pitch, Sped Up, Nightcore. That plan is coming soon; until it opens, Slowed + Reverb is free to use with no account. See [the pricing page](/pricing/#audio-tools-pro)."
+      "question": "Do I need a subscription to export?",
+      "answer": "No. You can preview and download MP3 or WAV here for free. [Voice to Song plans](/pricing/) cover generated songs. They aren’t required for this editor."
     }
   ]
 }

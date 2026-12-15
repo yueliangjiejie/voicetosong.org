@@ -1,7 +1,7 @@
 {
-  "title": "Change Audio Pitch Online — Pitch Shifter | Voicetosong",
-  "description": "Raise or lower audio pitch without changing speed. Preview live, adjust up to 12 semitones and download MP3 or WAV locally in your browser.",
-  "h1": "Change Audio Pitch",
+  "title": "Pitch Shifter – Change Audio Pitch Without Changing Speed",
+  "description": "Raise or lower a backing track by up to 12 semitones without changing its tempo. Fine-tune in 0.1 steps and export MP3 or WAV for free.",
+  "h1": "Audio Pitch Shifter",
   "heroText": "Find a comfortable key. Raise or lower your song or voice without changing its speed. Hear adjustments live, then download MP3 or WAV.",
   "ctas": [],
   "sections": [
@@ -13,7 +13,7 @@
     {
       "id": "upload-your-audio",
       "title": "Upload your audio",
-      "body": "Choose or drop an audio file into the tool above. MP3 and WAV are the most reliable; M4A and OGG depend on your browser's decoding support, with files up to 10 minutes and under 30 MB. Your file is uploaded to Voicetosong's own server and is kept there until you delete it; the tool is free."
+      "body": "Choose or drop an audio file into the tool above. MP3 and WAV are the most reliable; M4A and OGG depend on your browser's decoding support, with files up to 10 minutes and under 30 MB. Audio stays in your browser. If you know both key names, try the [Song Key Changer](/song-key-changer/)."
     },
     {
       "id": "up-or-down",
@@ -60,7 +60,7 @@
     },
     {
       "question": "Does it detect the musical key or BPM?",
-      "answer": "No. The number is the pitch shift you choose, not a detected musical key. If you know the original key, count semitones to the key you want."
+      "answer": "The number shows your chosen pitch shift. [Estimate the key](/key-finder/) first if you don’t know the original, or [pick a target key](/song-key-changer/) to calculate the shift."
     },
     {
       "question": "Which files can I use?",
@@ -68,7 +68,7 @@
     },
     {
       "question": "Is my audio uploaded?",
-      "answer": "Yes. Your file is uploaded to Voicetosong's own server and is kept there until you delete it. Saved presets and library files stay in this browser and do not sync across devices."
+      "answer": "No. This pitch shifter processes audio locally. Presets and tracks you choose to save in the browser library stay on this device."
     },
     {
       "question": "What can I download?",
@@ -83,8 +83,8 @@
       "answer": "No. These audio tools are currently free to use. A current browser with AudioWorklet support is needed over HTTPS or localhost."
     },
     {
-      "question": "Is Change Audio Pitch part of a paid plan?",
-      "answer": "Yes: Change Audio Pitch is one of the five sound-effect tools covered by Audio Tools PRO, together with Change Audio Speed, Sped Up, Nightcore, Slowed + Reverb. That plan is coming soon; until it opens, Change Audio Pitch is free to use with no account. See [the pricing page](/pricing/#audio-tools-pro)."
+      "question": "Do I need a subscription to export?",
+      "answer": "No. You can preview and download MP3 or WAV here for free. [Voice to Song plans](/pricing/) cover generated songs. They aren’t required for this editor."
     }
   ]
 }

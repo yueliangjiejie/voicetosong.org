@@ -318,6 +318,6 @@ export async function giftEvent(env,event,info) {
       .bind(info.orderId,Date.now(),id,info.orderId).run()
     : await env.DB.prepare("UPDATE music_gifts SET state='paid',order_id=?,token=?,expires=? WHERE id=? AND state='pending' AND expires>?")
       .bind(info.orderId,randomToken(24),Date.now()+30*DAY,id,Date.now()).run();
-  if (result.meta.changes) await recordEvent(env,refund?"gift_refunded":"gift_paid","/music-gift/",{price});
+  if (result.meta.changes) await recordEvent(env,refund?"gift_refunded":"gift_paid","/music-gift/",{price,test:info.mode==="test",provider:"waffo"});
   return {applied:!!result.meta.changes,duplicate:!result.meta.changes};
 }

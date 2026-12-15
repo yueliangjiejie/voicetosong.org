@@ -1,0 +1,30 @@
+{
+  "title": "How to Hum a Melody for a Song Maker",
+  "description": "Try an eight-beat humming exercise, separate repeated notes and fix octave jumps before you add backing to a melody recorded on your phone.",
+  "h1": "How to hum a melody a song maker can follow",
+  "heroText": "A little space between notes helps the melody tracker find the start of each one. Try this eight-beat exercise before recording your idea.",
+  "ctas": [
+    {
+      "label": "Try my hummed tune",
+      "href": "/humming-to-song/#take",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "step-1",
+      "title": "Hum two short bars",
+      "body": "Count to four twice at an easy walking pace. Hum a low note on one, step up on two, then hold a higher note through three and four. In the next bar, repeat that high note, step back down and hold the starting note for two beats."
+    },
+    {
+      "id": "step-2",
+      "title": "Make repeated notes distinct",
+      "body": "Leave a tiny break before the second high note. If it still sounds like one long note, sing a soft “dum” on each new beat instead. Keep the pitch steady through the vowel. Play back the melody before making a song."
+    },
+    {
+      "id": "step-3",
+      "title": "If the tune jumps an octave",
+      "body": "Try the same line in the middle of your range and keep any chord accompaniment out of the microphone. A second singer or loud speaker can give the tracker two different pitches at once. [Learn how single-note tracking works](/sing-a-synth-melody/)."
+    }
+  ]
+}

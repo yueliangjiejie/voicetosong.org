@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { notes } from "@/lib/audio/key";
 import { decodeAudio } from "@/lib/audio/decode";
 import { encodeAudio, type ExportFormat } from "@/lib/audio/exports";
 import { localStore, type SavedPreset, type LibraryItem, type EffectSettings } from "@/lib/audio/local-store";
@@ -77,7 +78,7 @@ async function renderEffect(input: AudioBuffer, mode: EffectMode, rate: number, 
   return context.startRendering();
 }
 
-export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
+export default function AudioEffectsTool({ mode, keyChange = false }: { mode: EffectMode; keyChange?: boolean }) {
   const maxMinutes = 10;
   const hasLivePreview = true;
   const stretchMode = mode === "speed" || mode === "pitch";
@@ -91,7 +92,12 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
   const [bass, setBass] = useState(0);
   const [room, setRoom] = useState(mode === "slowed-reverb" ? 0.28 : 0);
   const liveNodes = useRef<{ gain: GainNode; bass: BiquadFilterNode; wet: GainNode } | null>(null);
-  const [semitones, setSemitones] = useState(0);
+  const [pitch, setSemitones] = useState(0);
+  const [fromKey, setFromKey] = useState(0);
+  const [toKey, setToKey] = useState(2);
+  const [down, setDown] = useState(false);
+  const up = (toKey - fromKey + 12) % 12;
+  const semitones = keyChange ? (down && up ? up - 12 : up) : pitch;
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -190,7 +196,27 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
     setRate(presets[mode].rate); setVolume(mode === "slowed-reverb" ? 1 : 0.8); setBass(0); setRoom(mode === "slowed-reverb" ? 0.28 : 0);
     setKeepPitch(true); setSemitones(0); setTrimStart(0); setTrimEnd(0); setFinished(null); setFile(null); setQueue([]); setBatch({}); setError(""); setInvalidFile(false); setReading(false);
     let stopped = false;
-    void localStore<SavedPreset>("presets", "list").then(rows => {
+    // An explicit guide preset takes precedence over saved defaults for this visit only.
+    const params = new URLSearchParams(window.location.search);
+    const percent = Number(params.get("rate"));
+    const shift = params.get("shift");
+    if (keyChange) {
+      const from = Number(params.get("from"));
+      const root = Number.isInteger(from) && from >= 0 && from < 12 && !shift ? from : 0;
+      setFromKey(shift === "ag" ? 9 : root);
+      setToKey(shift === "ag" ? 7 : (root + 2) % 12);
+      setDown(shift === "ag");
+    } else if (mode === "pitch" && shift === "-2") {
+      setSemitones(-2);
+    } else if (mode === "slowed-reverb" && percent === 90 && params.get("room") === "15") {
+      setRate(0.9);
+      setRoom(0.15);
+    } else if (Number.isInteger(percent) && (
+      (mode === "speed" && percent >= 50 && percent <= 200) ||
+      ((mode === "nightcore" || mode === "sped-up") && percent >= 105 && percent <= 150)
+    )) {
+      setRate(percent / 100);
+    } else void localStore<SavedPreset>("presets", "list").then(rows => {
       const saved = rows.find(row => row.mode === mode && row.isDefault);
       if (saved && !stopped) { const v = saved.settings; setRate(v.rate); setVolume(v.volume); setBass(v.bass); setRoom(v.room); setSemitones(v.semitones); setKeepPitch(v.keepPitch ?? true); }
     }).catch(() => {});
@@ -199,7 +225,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
     resultRef.current = null;
     setResultUrl(null);
     return () => { stopped = true; };
-  }, [mode]);
+  }, [mode, keyChange]);
 
   const clearResult = () => {
     if (resultRef.current) URL.revokeObjectURL(resultRef.current);
@@ -269,7 +295,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
     if (!file || busy || invalidFile || reading) return;
     flushRef.current("retry");
     jobStart.current = Date.now();
-    reportEvent("task_start", { tool: mode });
+    reportEvent("task_start", { tool: keyChange ? "song-key-changer" : mode });
     clearResult(); setFinished(null); setBusy(true);
     const active = new AbortController(); controller.current = active;
     try {
@@ -278,7 +304,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
       const url = URL.createObjectURL(result.blob); resultRef.current = url; setResultUrl(url); setFinished(result);
       setProgress(100); setPhase("Ready to download");
       reportEvent("audio_effect_render", { mode, format });
-      reportEvent("task_complete", { tool: mode });
+      reportEvent("task_complete", { tool: keyChange ? "song-key-changer" : mode });
       pendingJob.current = { outcome: "ok", reason: "", ms: Math.max(0, Date.now() - jobStart.current), dur: result.duration, fmt: format };
     } catch (cause) {
       if (!active.signal.aborted) {
@@ -352,8 +378,27 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
         <div className="effects-settings">
           <fieldset className="audio-settings-fields" disabled={busy}>
           <span className="effects-step">02 / SETTINGS</span>
-          <h2>{presets[mode].heading}</h2>
-          {mode !== "pitch" ? <>
+          <h2>{keyChange ? "Choose your keys" : presets[mode].heading}</h2>
+          {keyChange ? <>
+            <a className="quiet-link" href="/key-finder/">Need the original key?</a>
+            <div className="key-pair">
+              <label>Original key
+                <select value={fromKey} onChange={e => { setFromKey(Number(e.target.value)); clearResult(); }}>
+                  {notes.map((note, i) => <option key={note} value={i}>{note}</option>)}
+                </select>
+              </label>
+              <label>Target key
+                <select value={toKey} onChange={e => { setToKey(Number(e.target.value)); clearResult(); }}>
+                  {notes.map((note, i) => <option key={note} value={i}>{note}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="effects-quick-controls" role="group" aria-label="Transpose direction">
+              <button type="button" aria-pressed={!down} onClick={() => { setDown(false); clearResult(); }}>Up +{up}</button>
+              <button type="button" aria-pressed={down} onClick={() => { setDown(true); clearResult(); }}>Down {up ? up - 12 : 0}</button>
+            </div>
+            <p role="status">{up ? `${notes[fromKey]} → ${notes[toKey]} · ${semitones > 0 ? "+" : ""}${semitones} semitones` : "Same key · No pitch change"}. Tempo and major or minor mode stay the same.</p>
+          </> : mode !== "pitch" ? <>
             <label htmlFor="effects-rate">Speed <strong>{mode === "sped-up" ? `${Math.round(rate * 100)}%` : `${rate.toFixed(2)}×`}</strong></label>
             <input id="effects-rate" type="range" min={mode === "speed" || mode === "slowed-reverb" ? "0.5" : hasLivePreview ? "1.05" : "0.5"} max={mode === "speed" ? "2" : mode === "slowed-reverb" ? "0.95" : hasLivePreview ? "1.5" : "2"} step="0.01" value={rate} disabled={busy}
               onChange={(event) => { setRate(Number(event.target.value)); setOriginal(false); if (!invalidFile) clearResult(); }} />
@@ -363,7 +408,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
             <input id="effects-pitch" type="range" min="-12" max="12" step="0.1" value={semitones} disabled={busy}
               onChange={(event) => { setSemitones(Number(event.target.value)); clearResult(); }} />
           </> : null}
-          {mode === "pitch" ? <>
+          {mode === "pitch" && !keyChange ? <>
             <div className="effects-speed-scale"><span>Lower · −12</span><span>Higher · +12</span></div>
             <div className="effects-quick-controls" role="group" aria-label="Adjust pitch">
               <button type="button" onClick={() => { setSemitones(v => Math.max(-12, Math.round((v - 1) * 10) / 10)); clearResult(); }}>−1 semitone</button>
@@ -414,19 +459,19 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
             {duration > 0 ? <p>Original: {timeLabel(duration)} · Estimated export: {timeLabel(duration / rate)}. Export always uses {Math.round(rate * 100)}%, even while comparing the original.</p> : null}
             {reading ? <p role="status">Reading audio and building waveform…</p> : null}
           </> : null}
-          {mode !== "speed" ? <p>{presets[mode].detail}</p> : null}
+          {mode !== "speed" && !keyChange ? <p>{presets[mode].detail}</p> : null}
           <details open={stretchMode ? true : undefined} className="audio-export-options"><summary>Export format &amp; trim · {format === "wav" ? "WAV" : format === "mp3-320" ? "MP3 320 kbps" : "MP3 128 kbps"}</summary>
             <label htmlFor="audio-format">Export format</label>
             <select id="audio-format" value={format} onChange={e => { setFormat(e.target.value as ExportFormat); clearResult(); }}>
               <option value="mp3-128">MP3 · 128 kbps</option><option value="mp3-320">MP3 · 320 kbps</option><option value="wav">WAV · PCM 16-bit</option>
             </select>
-            {mode !== "speed" ? <p>New features are free to test.</p> : null}
+            {mode !== "speed" && !keyChange ? <p>New features are free to test.</p> : null}
             {duration > 0 ? <p>Estimated size: {((format === "wav" ? decodedRate * 2 * 2 : format === "mp3-320" ? 40000 : 16000) * ((Math.max(0, (trimEnd || duration) - trimStart)) / (mode === "pitch" ? 1 : rate) + ((mode === "nightcore" || mode === "slowed-reverb") && room > 0 ? 2.2 : 0)) / 1048576).toFixed(1)} MB</p> : null}
             <details className="audio-trim" hidden={mode === "speed" && !file}><summary>Trim a section (optional)</summary>
               <label htmlFor="trim-start">Trim start (seconds)</label><input id="trim-start" type="number" min="0" max={duration || undefined} step="0.1" value={trimStart} onChange={e => { setTrimStart(Number(e.target.value)); clearResult(); }} />
               <label htmlFor="trim-end">Trim end (seconds; 0 = full track)</label><input id="trim-end" type="number" min="0" max={duration || undefined} step="0.1" value={trimEnd} onChange={e => { setTrimEnd(Number(e.target.value)); clearResult(); }} />
             </details>
-            {mode !== "speed" ? <button type="button" onClick={resetSettings}>Reset effect settings</button> : null}
+            {mode !== "speed" && !keyChange ? <button type="button" onClick={resetSettings}>Reset effect settings</button> : null}
           </details>
           </fieldset>
           <button className="effects-render" type="button" disabled={!file || busy || invalidFile || reading} onClick={runEffect}>
@@ -455,7 +500,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
           <div className="effects-result-actions">
             <audio controls src={resultUrl} aria-label="Preview edited audio" />
             <a href={resultUrl} download={finished?.name || "audio.mp3"}
-              onClick={() => { flushRef.current("download"); reportEvent("export", { tool: mode, format: finished?.format || "mp3" }); reportEvent("audio_effect_download", { mode }); }}>Download {finished?.format === "wav" ? "WAV" : "MP3"}</a>
+              onClick={() => { flushRef.current("download"); reportEvent("export", { tool: keyChange ? "song-key-changer" : mode, format: finished?.format || "mp3" }); reportEvent("audio_effect_download", { mode }); }}>Download {finished?.format === "wav" ? "WAV" : "MP3"}</a>
           </div>
         ) : null}
       </div>
@@ -480,7 +525,7 @@ export default function AudioEffectsTool({ mode }: { mode: EffectMode }) {
           } catch { setError("Could not make ZIP. Download finished files individually; ZIP needs extra memory."); } finally { setZipBusy(false); }
         })()}>{zipBusy ? "Building ZIP…" : "Download finished files as ZIP"}</button>
       </section>
-      <AudioLocalLibrary mode={mode} settings={currentSettings} apply={applySettings} result={finished} />
+      {!keyChange && <AudioLocalLibrary mode={mode} settings={currentSettings} apply={applySettings} result={finished} />}
     </section>
   );
 }

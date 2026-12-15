@@ -270,6 +270,11 @@ function keepAlive(execCtx, step) {
   if (step && typeof step.catch === "function") execCtx?.waitUntil?.(step.catch(() => {}));
 }
 
+function songEntry(form) {
+  const entry = form.get("entry");
+  return ["/turn-your-voice-into-a-song/", "/voice-to-music/", "/speech-to-song/", "/humming-to-song/"].includes(entry) ? entry : "/";
+}
+
 async function generate(request, env, url, execCtx) {
   if (!magentaConfigured(env)) return json({ error: "api_key_missing" }, 503);
   if (!(await bridgeReady(env))) return json({ error: "bridge_offline" }, 503, { "Retry-After": "5" });
@@ -379,6 +384,11 @@ async function generate(request, env, url, execCtx) {
     .bind(id, ctx.ownerKey, ctx.email ?? null, style, voice, planCode || null, voiceKey, file.type || null, file.size, duration, songDuration, new Date().toISOString())
     .run();
 
+  const attempt = form.get("attempt_id");
+  await recordEvent(env, "upload_accepted", songEntry(form), {
+    attempt_id: /^[a-f0-9]{16}$/.test(attempt ?? "") ? attempt : null,
+    job_id: id, probe: form.get("probe") === "1" ? 1 : 0,
+  });
   keepAlive(execCtx, startBacking(env, { id, style, voiceDuration: songDuration }));
   const fresh = await allowanceFor(env, ctx);
   const headers = {};
@@ -571,7 +581,8 @@ async function mix(request, env, url, id, execCtx) {
     if (!saved.meta.changes) return json({ error: "bad_stage" }, 409);
     await recordGeneration(env, true, id, null);
     await recordHealth(env, { kind: "generation", ok: true, jobId: id, latencyMs: Date.now() - Date.parse(job.created_at), detail: "own voice mix" });
-    await recordEvent(env, "task_complete", "/", { job_id: id, style: job.style, voice: "own" });
+    const path = songEntry(form);
+    await recordEvent(env, "task_complete", path, { job_id: id, style: job.style, voice: "own", probe: form.get("probe") === "1" ? 1 : 0 });
     // The song a paid plan promised is delivered: one usage event against the
     // sold songs_per_month entitlement (anon and free mixes emit none).
     await recordEntitlementUsage(env, ctx.kind === "user" ? ctx.sub : null, id, "songs_per_month", "song_generated");
@@ -878,17 +889,12 @@ async function contactInbox(request, env) {
   return json({ messages: rows.results ?? [] });
 }
 
-async function events(request, env) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: "bad_request" }, 400);
-  }
-  const name = String(body?.name ?? "");
-  if (!/^[a-z][a-z0-9_]{0,39}$/.test(name)) return json({ error: "invalid_event" }, 400);
-  const id = await recordEvent(env, name, String(body?.path ?? "").slice(0, 200) || null, body?.props ?? null);
-  return json({ ok: true, id });
+// A browser can report intent and playback. Only the Worker can confirm
+// checkout, billing, or a server render. Local audio editors finish in-browser.
+function serverOutcome(name, path) {
+  return /^(upload_accepted|checkout_(requested|started|start|opened|completed|refunded|login_required|error)|purchase|payment_succeeded|generation_.*|entitlement_usage|gift_checkout_.*|gift_paid|gift_refunded)$/.test(name)
+    || (["task_complete", "tool_result", "result", "result_produced"].includes(name)
+      && !/^\/(sped-up|nightcore|slowed-reverb|change-audio-speed|change-audio-pitch|audio-joiner|key-finder|song-key-changer)\/?$/.test(path));
 }
 
 // GET /generate/voices — the built-in voice styles plus the engine provider's
@@ -948,6 +954,7 @@ export async function handleApi(request, env, url, execCtx) {
     if (!name) return json({ error: "bad_request" }, 400);
     const path = typeof body?.path === "string" ? body.path.slice(0, 200) : null;
     const props = body?.props && typeof body.props === "object" ? body.props : {};
+    if (serverOutcome(name, path)) return json({ ok: true, ignored: true });
     if (body?.entrance === true) props.entrance = true;
     const id = await recordEvent(env, name, path, props);
     return json({ ok: true, id });
@@ -1039,7 +1046,6 @@ export async function handleApi(request, env, url, execCtx) {
     if (seg[0] === "_site") {
       if (seg[1] === "contact" && request.method === "POST") return contact(request, env, url);
       if (seg[1] === "contact" && request.method === "GET") return contactInbox(request, env);
-      if (seg[1] === "events" && request.method === "POST") return events(request, env);
     }
     return json({ error: "not_found" }, 404);
   } catch (err) {

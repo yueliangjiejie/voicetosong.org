@@ -1,0 +1,30 @@
+{
+  "title": "Sped Up Song Calculator – Duration, BPM and Pitch",
+  "description": "Enter a song length, tempo and speed to see the new duration, BPM and pitch change. Open the song maker with your speed already set.",
+  "h1": "Sped up song calculator",
+  "heroText": "See how much music will fit in a short edit. Leave the tempo blank if you only need the length.",
+  "ctas": [
+    {
+      "label": "Open Sped Up",
+      "href": "/sped-up/?rate=125#editor",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "step-1",
+      "title": "Fit a chorus into 15 seconds",
+      "body": "An 18-second hook needs 18 ÷ 15 = 1.20× speed. At 120%, the vocal rises about 3.16 semitones. Fitting 24 seconds into 15 would take 160%. Trim the start or end first to stay within the editor’s 150% limit."
+    },
+    {
+      "id": "step-2",
+      "title": "How pitch changes with speed",
+      "body": "Doubling the playback rate raises the sound by an octave. The shift in semitones is 12 × log₂(speed multiplier). A 25% speed increase raises pitch by about 3.86 semitones, even on a very short clip."
+    },
+    {
+      "id": "step-3",
+      "title": "Check the final cut",
+      "body": "Listen to the last word. If it sounds rushed, keep more of the final vowel and trim silence at the start. To preserve the key, [calculate a tempo change with pitch locked](/bpm-speed-calculator/)."
+    }
+  ]
+}

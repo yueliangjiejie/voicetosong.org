@@ -119,7 +119,7 @@ export function ResultOffer({ paidPlan, signedIn, keepSong }: { keepSong: () => 
         Listen and share for free. Creator includes {CREATOR_SONGS} songs and {CREATOR_DOWNLOADS} MP3 downloads a month.
       </p>
       <div className="tool-message__actions">
-        <a className="btn btn--primary" onClick={keepSong} href="/api/pay/checkout?plan=creator&moment=result" data-shipsite-checkout data-product="creator"
+        <a className="btn btn--primary" onClick={keepSong} href="/api/pay/checkout?plan=creator&moment=result&variant=mp3" data-shipsite-checkout data-product="creator"
            data-shipsite-cta data-shipsite-moment="result" data-shipsite-offer="creator" data-shipsite-variant="mp3">
           Get Creator — ${CREATOR_INTRO.toFixed(2)} first month
         </a>

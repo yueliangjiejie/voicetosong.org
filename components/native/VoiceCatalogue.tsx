@@ -34,9 +34,9 @@ function cardBody(voice: VoiceEntry, withSourceAndLicence: boolean) {
         </div>
       </dl>
       <p className="voice-card__note">{voice.note}</p>
-      <Link className="btn btn--secondary voice-card__cta" href={`/?voice=${voice.id}#take`}>
+      {withSourceAndLicence && <Link className="btn btn--secondary voice-card__cta" href={`/?voice=${voice.id}#take`}>
         Make a song with this voice
-      </Link>
+      </Link>}
     </>
   );
 }
@@ -56,6 +56,7 @@ export default function VoiceCatalogue() {
           </li>
         ))}
       </ul>
+      <h3>Unavailable styles</h3>
       {shared ? (
         <dl className="voice-card__facts voice-catalogue__shared">
           <div>

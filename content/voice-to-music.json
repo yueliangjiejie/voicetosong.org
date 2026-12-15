@@ -1,0 +1,64 @@
+{
+  "title": "Voice to Music – Turn Your Voice Into an Instrument",
+  "description": "Sing a tune and hear it played back as a soft synth melody. Preview the notes, then add backing music to make a clip up to 28 seconds long.",
+  "h1": "Voice to Music",
+  "heroText": "Sing a tune and hear it played back as a soft synth melody. Preview the notes, then add backing music to make a clip up to 28 seconds long.",
+  "ctas": [
+    {
+      "label": "Start recording",
+      "href": "#take",
+      "primary": true
+    },
+    {
+      "label": "See download plans",
+      "href": "/pricing/"
+    }
+  ],
+  "sections": [
+    {
+      "id": "rights-and-limits",
+      "title": "Try a tune you can whistle",
+      "body": "Sing a single line with a clear pitch. Hold each note for a beat. Leave a short rest between phrases so the new instrument has room to breathe.",
+      "items": [
+        {
+          "title": "Record or upload",
+          "body": "Use the mic or open a voice file up to 20 MB. For longer recordings, choose up to 28 seconds first."
+        },
+        {
+          "title": "Preview the lead",
+          "body": "Hear the new sound in your browser for free. Replace the recording to try another line before you use a song credit."
+        },
+        {
+          "title": "Add music",
+          "body": "Choose a style and press Make my song to send the processed clip for backing and mixing. Listen and share your first song of the day free."
+        }
+      ]
+    },
+    {
+      "id": "faq",
+      "title": "Voice to Music questions",
+      "body": ""
+    }
+  ],
+  "faq": [
+    {
+      "question": "Where did the words go?",
+      "answer": "The instrument follows the notes in your voice. It leaves the original words and vocal tone out of the lead. To keep the actual vocal, use [Voice to Song](/)."
+    },
+    {
+      "question": "Can I convert an entire band recording?",
+      "answer": "Use a solo voice. The tool follows one pitch at a time, so chords, drums or other singers may lead it to the wrong notes."
+    },
+    {
+      "question": "How can I save the result?",
+      "answer": "Listen or share a link for free. MP3 downloads are included with [Creator and Studio](/pricing/)."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Voice to Music",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web browser"
+  }
+}

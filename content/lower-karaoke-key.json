@@ -1,0 +1,30 @@
+{
+  "title": "How to Lower a Karaoke Track by One or Two Semitones",
+  "description": "Try a karaoke backing track one or two semitones lower at the original tempo. Check the verse and chorus before exporting.",
+  "h1": "Lower a karaoke track to fit your voice",
+  "heroText": "Find the highest line in the chorus and the lowest line in the verse. A useful key lets you sing both at a comfortable volume.",
+  "ctas": [
+    {
+      "label": "Try two semitones lower",
+      "href": "/change-audio-pitch/?shift=-2#editor",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "step-1",
+      "title": "Start with a half step",
+      "body": "A setting of −1 moves the backing down one semitone. A high E becomes E♭. Sing the line twice so you can compare the endings. If the high note still feels out of reach, try −2, which brings E down to D."
+    },
+    {
+      "id": "step-2",
+      "title": "Check the low end",
+      "body": "With the same −2 shift, a low A in the verse becomes G. If you lose that note, return to −1. When a guitarist is playing along in standard tuning, stick to whole semitone steps so they can change chords with you."
+    },
+    {
+      "id": "step-3",
+      "title": "Keep the timing for rehearsal",
+      "body": "The editor moves every sound in the file, including any guide vocal. Use an instrumental backing to hear yourself singing. If your band names keys instead of steps, [transpose by key](/song-key-changer/) and check the chart together."
+    }
+  ]
+}

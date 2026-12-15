@@ -1,0 +1,30 @@
+{
+  "title": "How to Put Spoken Words to Music in Four Beats",
+  "description": "Practice a four-beat spoken hook, hear how pitched vowels change the phrase and choose between keeping natural speech and a melodic effect.",
+  "h1": "How to put a spoken message to music",
+  "heroText": "Say “Save me a seat by the window.” Keep the sentence short enough to repeat in one breath. Where you put the emphasis matters more than singing in tune.",
+  "ctas": [
+    {
+      "label": "Try my spoken line",
+      "href": "/speech-to-song/#take",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "step-1",
+      "title": "Put the words on four beats",
+      "body": "Tap four times. Say “SAVE me” on the first tap, “a SEAT” on the second, “by the” on the third and “WIN-dow” on the fourth. Leave a little space before the next repeat."
+    },
+    {
+      "id": "step-2",
+      "title": "Give the pitch effect something to follow",
+      "body": "On the second take, lift “seat” slightly and stretch the vowel in “window.” Preview before adding backing. Speech to Song moves voiced sounds toward notes while keeping your timing. It won’t write new lyrics or sing a whole verse for you."
+    },
+    {
+      "id": "step-3",
+      "title": "Keep a personal message recognizable",
+      "body": "If the words start sounding clipped, say fewer syllables on each tap. To keep the natural rise and fall of a thank-you message, use [a voice memo with backing](/turn-your-voice-into-a-song/) instead."
+    }
+  ]
+}

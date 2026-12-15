@@ -1,0 +1,30 @@
+{
+  "title": "BPM Speed Calculator – Change Tempo Without Changing Key",
+  "description": "Convert an original BPM and target BPM to a playback speed. See the nearest supported tempo and open the editor with pitch preservation enabled.",
+  "h1": "BPM speed calculator",
+  "heroText": "Enter the tempo you have and the one you want. The editor moves in 1% steps, so check the actual BPM before exporting.",
+  "ctas": [
+    {
+      "label": "Open Speed Changer",
+      "href": "/change-audio-speed/?rate=80#editor",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "step-1",
+      "title": "Practice a fast passage",
+      "body": "For a 120 BPM recording you want to practice at 96 BPM, divide 96 by 120. Set speed to 0.80× and keep pitch on. A 32-second solo takes 40 seconds and you can play along in the original key."
+    },
+    {
+      "id": "step-2",
+      "title": "Why some tempos are approximate",
+      "body": "Changing 128 BPM to 100 calls for 78.125% speed. The closest available step is 78%, giving 99.84 BPM. Even that small difference can build up over a long track played against a fixed click."
+    },
+    {
+      "id": "step-3",
+      "title": "Check the beat count",
+      "body": "If the result sounds twice as fast as expected, you may have counted half-time in one track. Count the same drum pulse in both. This calculation assumes a steady tempo and won’t correct a performance that speeds up midway."
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import { recipeStyles } from "@/components/native/recipe-styles";
 import { stylesheetHref } from "@/lib/static-assets";
 import { isPreviewDeployment, siteConfig } from "@/lib/site-config";
 import content from "@/content/audio-joiner.json";
+import { GuideLinks } from "@/components/native/ToolGuide";
 import AudioJoiner from "./AudioJoiner";
 import "./join.css";
 
@@ -27,6 +28,7 @@ export default function JoinPage() {
             <AudioJoiner/>
           </div>
         </section>
+        <GuideLinks parent="/audio-joiner/" />
         <section className="shell effects-guide" aria-label="How to join audio">
           {content.sections.map(s=><article key={s.id}><h2>{s.title}</h2><p>{s.body}</p></article>)}
         </section>

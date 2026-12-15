@@ -10,8 +10,8 @@
     {
       "path": "/",
       "contentKey": "home",
-      "title": "Voice to Song AI – Turn Your Voice Into a Song | Voicetosong",
-      "description": "Turn your voice into a full song with AI. Upload a recording, pick a style and get a finished track — works right in your browser.",
+      "title": "Voice to Song AI – Turn Your Voice Into a Song Free",
+      "description": "Record or upload up to 28 seconds of singing. Add Pop, Ballad or EDM backing to your own voice. Listen and share free, with no sign-up. MP3 downloads require a plan.",
       "index": true,
       "canonical": "/",
       "navLabel": "Make a song",
@@ -43,7 +43,7 @@
       "copyContractRef": "copy:49e51ce3488fb4db20762e73130f87f3051e45ac3a8cdadf3c2672a97f4309e1",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-08"
+      "lastModified": "2026-12-15"
     },
     {
       "path": "/pricing/",
@@ -216,30 +216,52 @@
     {
       "path": "/turn-your-voice-into-a-song/",
       "contentKey": "turn-your-voice-into-a-song",
-      "title": "Voice to Song: How to Turn Your Voice Into a Song (Free Guide)",
-      "description": "How to turn your voice into a song: record one take of up to 28 seconds, pick Pop, Ballad or EDM, and Voicetosong mixes your voice over a backing track. Free to try.",
+      "title": "Voice Memo to Song – Add Music to Your Recording Free",
+      "description": "Turn a voice memo into a song. Upload M4A, MP3 or WAV, trim a clip up to 28 seconds and add Pop, Ballad or EDM backing. Listen free without signing up.",
       "index": true,
       "canonical": "/turn-your-voice-into-a-song/",
-      "navLabel": "Turn your voice into a song",
-      "role": "legal",
-      "routeArchetype": "legal",
+      "navLabel": "Voice Memo to Song",
+      "role": "tool",
+      "routeArchetype": "tool",
       "indexPolicy": "index",
-      "routeCompositionRequired": true,
-      "compositionIdOrTemplateFamily": "route:/privacy/",
-      "coverageMode": "inherited_template",
-      "representativeScreenId": null,
-      "designIrHash": "03ac9b0d1856900da3e2043fd636b692c7dfa5ecbc6c54056ffc020079ac42e6",
-      "requiredStates": [
-        "ready"
-      ],
-      "requiredActions": [
-        "navigate_document",
-        "return_to_product"
-      ],
-      "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
-      "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-08"
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/voice-to-music/",
+      "contentKey": "voice-to-music",
+      "title": "Voice to Music – Turn Your Voice Into an Instrument",
+      "description": "Sing a tune and hear it played back as a soft synth melody. Preview the notes, then add backing music to make a clip up to 28 seconds long.",
+      "index": true,
+      "canonical": "/voice-to-music/",
+      "navLabel": "Voice to Music",
+      "routeArchetype": "tool",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/humming-to-song/",
+      "contentKey": "humming-to-song",
+      "title": "Humming to Song – Make a Song From a Hummed Melody",
+      "description": "Hum a hook. Hear your hum doubled by a soft instrument one octave higher, then build a short song with Pop, Ballad or EDM backing.",
+      "index": true,
+      "canonical": "/humming-to-song/",
+      "navLabel": "Humming to Song",
+      "routeArchetype": "tool",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/speech-to-song/",
+      "contentKey": "speech-to-song",
+      "title": "Speech to Song – Turn Talking Into a Musical Clip",
+      "description": "Say a line with a little rhythm. Hear the vowels move toward musical notes while the words keep their timing. Add backing to make a clip up to 28 seconds long.",
+      "index": true,
+      "canonical": "/speech-to-song/",
+      "navLabel": "Speech to Song",
+      "routeArchetype": "tool",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
     },
     {
       "path": "/ai-song-cover-generator/",
@@ -267,13 +289,13 @@
       "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-11-30"
+      "lastModified": "2026-12-15"
     },
     {
       "path": "/voices/",
       "contentKey": "voices",
-      "title": "The Voicetosong Voice Library: Built-in Voice Styles and Their Sources",
-      "description": "Your own voice by default; Cartoon, Monster and Crooner are built-in synthetic voice styles; catalogue voices follow their provider's stated terms.",
+      "title": "What Can I Do With My Voice Recording? | Voicetosong",
+      "description": "Keep your original voice, tune a spoken line, layer a hum or play the melody on a synth. Preview your lead before choosing a backing track.",
       "index": true,
       "canonical": "/voices/",
       "navLabel": "Voice library",
@@ -295,7 +317,7 @@
       "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-11-30"
+      "lastModified": "2026-12-15"
     },
     {
       "path": "/usage-rights/",
@@ -356,62 +378,281 @@
     {
       "path": "/sped-up/",
       "contentKey": "sped-up",
-      "title": "Sped Up Audio Maker | Voicetosong",
-      "description": "Speed up your audio to 1.25×. The pitch rises with it. Preview and download an MP3 in your browser.",
+      "title": "Sped Up Song Maker – Speed Up Audio Online Free",
+      "description": "Speed up a song from 105% to 150% with a matching pitch lift. Preview your favorite part and export MP3 or WAV in your browser.",
       "index": true,
       "canonical": "/sped-up/",
       "navLabel": "Sped Up Audio Maker",
       "routeArchetype": "tool",
       "publicExposure": true,
-      "lastModified": "2026-12-02"
+      "lastModified": "2026-12-15"
     },
     {
       "path": "/nightcore/",
       "contentKey": "nightcore",
-      "title": "Nightcore Audio Maker | Voicetosong",
-      "description": "Speed up audio, raise its pitch and add a light brightness boost. Preview and download an MP3 in your browser.",
+      "title": "Nightcore Maker – Speed Up Songs and Adjust Bass Online",
+      "description": "Make a Nightcore edit from your own music. Hear the pitch rise with speed, adjust bass and reverb live, then save MP3 or WAV on your device.",
       "index": true,
       "canonical": "/nightcore/",
       "navLabel": "Nightcore Audio Maker",
       "routeArchetype": "tool",
       "publicExposure": true,
-      "lastModified": "2026-12-02"
+      "lastModified": "2026-12-15"
     },
     {
       "path": "/change-audio-speed/",
       "contentKey": "change-audio-speed",
-      "title": "Change Audio Speed Online — Keep Pitch or Tape Mode | Voicetosong",
-      "description": "Slow down or speed up audio from 0.5× to 2×. Keep the original pitch or choose tape mode, preview live, and export MP3 or WAV on your device.",
+      "title": "Audio Speed Changer – Change Tempo Without Changing Pitch",
+      "description": "Slow music down for practice or speed up a recording from 0.5× to 2×. Keep the original pitch or choose tape mode. Save MP3 or WAV locally.",
       "index": true,
       "canonical": "/change-audio-speed/",
       "navLabel": "Change Audio Speed Online",
       "routeArchetype": "tool",
       "publicExposure": true,
-      "lastModified": "2026-12-02"
+      "lastModified": "2026-12-15"
     },
     {
       "path": "/change-audio-pitch/",
       "contentKey": "change-audio-pitch",
-      "title": "Change Audio Pitch Online — Pitch Shifter | Voicetosong",
-      "description": "Raise or lower audio pitch without changing speed. Preview live, adjust up to 12 semitones and download MP3 or WAV locally in your browser.",
+      "title": "Pitch Shifter – Change Audio Pitch Without Changing Speed",
+      "description": "Raise or lower a backing track by up to 12 semitones without changing its tempo. Fine-tune in 0.1 steps and export MP3 or WAV for free.",
       "index": true,
       "canonical": "/change-audio-pitch/",
       "navLabel": "Change Audio Pitch Online",
       "routeArchetype": "tool",
       "publicExposure": true,
-      "lastModified": "2026-12-02"
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/key-finder/",
+      "contentKey": "key-finder",
+      "title": "Song Key Finder – Estimate the Key of an Audio File",
+      "description": "Find the likely major or minor key of a song from MP3, WAV or M4A. Compare two possible keys in your browser without sending the audio to a server.",
+      "index": true,
+      "canonical": "/key-finder/",
+      "navLabel": "Key Finder",
+      "routeArchetype": "tool",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/song-key-changer/",
+      "contentKey": "song-key-changer",
+      "title": "Song Key Changer – Transpose Audio Online Free",
+      "description": "Choose the original key and target key. Transpose a song up or down without changing tempo, preview the result and save MP3 or WAV in your browser.",
+      "index": true,
+      "canonical": "/song-key-changer/",
+      "navLabel": "Song Key Changer",
+      "routeArchetype": "tool",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
     },
     {
       "path": "/slowed-reverb/",
       "contentKey": "slowed-reverb",
-      "title": "Slowed + Reverb Audio Editor, Vaporwave Style | Voicetosong",
-      "description": "Slow audio, lower its pitch and add soft reverb for a Vaporwave-style mood. Preview and download an MP3 in your browser.",
+      "title": "Slowed and Reverb Maker – Slow Down Songs Online",
+      "description": "Try four slowed and reverb presets or set your own speed from 50% to 95%. Preview the mix and download MP3 or WAV without uploading the song.",
       "index": true,
       "canonical": "/slowed-reverb/",
       "navLabel": "Slowed + Reverb",
       "routeArchetype": "tool",
       "publicExposure": true,
-      "lastModified": "2026-12-02"
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/add-music-to-vocals/",
+      "contentKey": "add-music-to-vocals",
+      "title": "How to Add Music to Vocals Without Losing Your Voice",
+      "description": "Hear a vocal before and after backing, choose a style for a short chorus and learn how to keep words clear when the music comes in.",
+      "index": true,
+      "canonical": "/add-music-to-vocals/",
+      "navLabel": "How to add backing music to your vocals",
+      "routeArchetype": "article_guide",
+      "guideFor": "/",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/iphone-voice-memo-to-song/",
+      "contentKey": "iphone-voice-memo-to-song",
+      "title": "How to Turn an iPhone Voice Memo Into a Song",
+      "description": "Save an iPhone voice memo to Files, pick the best part of an M4A and turn it into a short song. Includes a worked example for a long recording.",
+      "index": true,
+      "canonical": "/iphone-voice-memo-to-song/",
+      "navLabel": "From iPhone Voice Memos to a song",
+      "routeArchetype": "article_guide",
+      "guideFor": "/turn-your-voice-into-a-song/",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/how-to-hum-a-melody/",
+      "contentKey": "how-to-hum-a-melody",
+      "title": "How to Hum a Melody for a Song Maker",
+      "description": "Try an eight-beat humming exercise, separate repeated notes and fix octave jumps before you add backing to a melody recorded on your phone.",
+      "index": true,
+      "canonical": "/how-to-hum-a-melody/",
+      "navLabel": "How to hum a melody a song maker can follow",
+      "routeArchetype": "article_guide",
+      "guideFor": "/humming-to-song/",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/spoken-word-to-music/",
+      "contentKey": "spoken-word-to-music",
+      "title": "How to Put Spoken Words to Music in Four Beats",
+      "description": "Practice a four-beat spoken hook, hear how pitched vowels change the phrase and choose between keeping natural speech and a melodic effect.",
+      "index": true,
+      "canonical": "/spoken-word-to-music/",
+      "navLabel": "How to put a spoken message to music",
+      "routeArchetype": "article_guide",
+      "guideFor": "/speech-to-song/",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/sing-a-synth-melody/",
+      "contentKey": "sing-a-synth-melody",
+      "title": "How to Sing a Synth Melody With Your Voice",
+      "description": "Use one voice to sketch a synth lead. Try a three-note test and learn how to avoid stray notes, missing attacks and sudden pitch jumps.",
+      "index": true,
+      "canonical": "/sing-a-synth-melody/",
+      "navLabel": "Turn a sung tune into a clean synth melody",
+      "routeArchetype": "article_guide",
+      "guideFor": "/voice-to-music/",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/birthday-song-lyrics/",
+      "contentKey": "birthday-song-lyrics",
+      "title": "How to Write Personal Birthday Song Lyrics With a Name",
+      "description": "Build a birthday chorus with a name, a real memory and a wish. See a worked four-line example and adapt it for a friend or parent.",
+      "index": true,
+      "canonical": "/birthday-song-lyrics/",
+      "navLabel": "Write birthday lyrics from one shared memory",
+      "routeArchetype": "article_guide",
+      "guideFor": "/music-gift/",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/sped-up-song-calculator/",
+      "contentKey": "sped-up-song-calculator",
+      "title": "Sped Up Song Calculator – Duration, BPM and Pitch",
+      "description": "Enter a song length, tempo and speed to see the new duration, BPM and pitch change. Open the song maker with your speed already set.",
+      "index": true,
+      "canonical": "/sped-up-song-calculator/",
+      "navLabel": "Sped up song calculator",
+      "routeArchetype": "article_guide",
+      "guideFor": "/sped-up/",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/bpm-speed-calculator/",
+      "contentKey": "bpm-speed-calculator",
+      "title": "BPM Speed Calculator – Change Tempo Without Changing Key",
+      "description": "Convert an original BPM and target BPM to a playback speed. See the nearest supported tempo and open the editor with pitch preservation enabled.",
+      "index": true,
+      "canonical": "/bpm-speed-calculator/",
+      "navLabel": "BPM speed calculator",
+      "routeArchetype": "article_guide",
+      "guideFor": "/change-audio-speed/",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/nightcore-settings/",
+      "contentKey": "nightcore-settings",
+      "title": "Nightcore Settings for Clear Vocals – Speed, Bass and Reverb",
+      "description": "Compare 110%, 120% and 125% Nightcore speeds. Balance bass and reverb when high notes get sharp or fast lyrics blur.",
+      "index": true,
+      "canonical": "/nightcore-settings/",
+      "navLabel": "Nightcore settings for clear vocals",
+      "routeArchetype": "article_guide",
+      "guideFor": "/nightcore/",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/slowed-reverb-settings/",
+      "contentKey": "slowed-reverb-settings",
+      "title": "Slowed and Reverb Settings – Three Mixes to Try",
+      "description": "Compare subtle, classic and deep slowed mixes. Choose a speed and reverb amount for clear lyrics, longer chords or an ambient instrumental.",
+      "index": true,
+      "canonical": "/slowed-reverb-settings/",
+      "navLabel": "Slowed and reverb settings by ear",
+      "routeArchetype": "article_guide",
+      "guideFor": "/slowed-reverb/",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/lower-karaoke-key/",
+      "contentKey": "lower-karaoke-key",
+      "title": "How to Lower a Karaoke Track by One or Two Semitones",
+      "description": "Try a karaoke backing track one or two semitones lower at the original tempo. Check the verse and chorus before exporting.",
+      "index": true,
+      "canonical": "/lower-karaoke-key/",
+      "navLabel": "Lower a karaoke track to fit your voice",
+      "routeArchetype": "article_guide",
+      "guideFor": "/change-audio-pitch/",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/relative-major-and-minor/",
+      "contentKey": "relative-major-and-minor",
+      "title": "Relative Major and Minor Keys – Chart and Listening Test",
+      "description": "Compare all twelve relative key pairs. Try a listening test to decide whether a melody resolves to C major or A minor when the key finder gives two choices.",
+      "index": true,
+      "canonical": "/relative-major-and-minor/",
+      "navLabel": "How to tell relative major and minor keys apart",
+      "routeArchetype": "article_guide",
+      "guideFor": "/key-finder/",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/transpose-c-to-d/",
+      "contentKey": "transpose-c-to-d",
+      "title": "Transpose C Major to D Major – Chords and Audio",
+      "description": "Move C major up two semitones to D major. See all seven chord changes, try a chorus and apply the shift to a recording at the same tempo.",
+      "index": true,
+      "canonical": "/transpose-c-to-d/",
+      "navLabel": "Transpose C major to D major",
+      "routeArchetype": "article_guide",
+      "guideFor": "/song-key-changer/",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/transpose-a-minor-to-g-minor/",
+      "contentKey": "transpose-a-minor-to-g-minor",
+      "title": "Transpose A Minor to G Minor – Chord Chart and Audio",
+      "description": "Lower an A minor track by two semitones without slowing it down. See the new chords for a minor verse and how to handle an E7 turnaround.",
+      "index": true,
+      "canonical": "/transpose-a-minor-to-g-minor/",
+      "navLabel": "Transpose A minor to G minor",
+      "routeArchetype": "article_guide",
+      "guideFor": "/song-key-changer/",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
+    },
+    {
+      "path": "/combine-voice-memos/",
+      "contentKey": "combine-voice-memos",
+      "title": "How to Combine Voice Memos Into One MP3",
+      "description": "Arrange phone recordings in order, check the joins and save a single MP3. See how to fit a group greeting within the ten-minute limit.",
+      "index": true,
+      "canonical": "/combine-voice-memos/",
+      "navLabel": "Combine voice memos into one MP3",
+      "routeArchetype": "article_guide",
+      "guideFor": "/audio-joiner/",
+      "publicExposure": true,
+      "lastModified": "2026-12-15"
     }
   ],
   "nav": [
@@ -447,6 +688,10 @@
         {
           "label": "Change Audio Speed",
           "href": "/change-audio-speed/"
+        },
+        {
+          "label": "Song Key Changer",
+          "href": "/song-key-changer/"
         },
         {
           "label": "Change Audio Pitch",

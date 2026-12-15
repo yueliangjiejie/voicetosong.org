@@ -1,0 +1,80 @@
+{
+  "title": "Transpose A Minor to G Minor – Chord Chart and Audio",
+  "description": "Lower an A minor track by two semitones without slowing it down. See the new chords for a minor verse and how to handle an E7 turnaround.",
+  "h1": "Transpose A minor to G minor",
+  "heroText": "Choose A as the starting note and G as the target, then go down two semitones. Am–F–C–G becomes Gm–E♭–B♭–F.",
+  "ctas": [
+    {
+      "label": "Set A → G, down 2",
+      "href": "/song-key-changer/?shift=ag#editor",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "step-1",
+      "title": "Move the natural minor chords",
+      "body": "G natural minor contains B♭ and E♭. The chart keeps the starting chord quality, so the diminished chord on B moves to A diminished and the minor chord on D moves to C minor.",
+      "table": {
+        "columns": [
+          "A minor",
+          "G minor"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "Am",
+              "Gm"
+            ]
+          },
+          {
+            "cells": [
+              "Bdim",
+              "Adim"
+            ]
+          },
+          {
+            "cells": [
+              "C",
+              "B♭"
+            ]
+          },
+          {
+            "cells": [
+              "Dm",
+              "Cm"
+            ]
+          },
+          {
+            "cells": [
+              "Em",
+              "Dm"
+            ]
+          },
+          {
+            "cells": [
+              "F",
+              "E♭"
+            ]
+          },
+          {
+            "cells": [
+              "G",
+              "F"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "step-2",
+      "title": "Keep the pull of the dominant",
+      "body": "If your verse ends with E7–Am, play D7–Gm. E7 uses G♯ to lead back to A. That raised note becomes F♯ leading to G. Replacing D7 with Dm would change the color of the turnaround."
+    },
+    {
+      "id": "step-3",
+      "title": "Choose the lower octave",
+      "body": "Moving up ten semitones reaches the same key name, but lifts the vocal nearly an octave. Choose Down −2 for an easier high note and check whether the bass still comes through on small speakers."
+    }
+  ]
+}

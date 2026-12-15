@@ -1,0 +1,30 @@
+{
+  "title": "Slowed and Reverb Settings – Three Mixes to Try",
+  "description": "Compare subtle, classic and deep slowed mixes. Choose a speed and reverb amount for clear lyrics, longer chords or an ambient instrumental.",
+  "h1": "Slowed and reverb settings by ear",
+  "heroText": "Try the same ten seconds at each setting. Pick a sustained sound followed by silence so you can hear exactly when the reverb fades.",
+  "ctas": [
+    {
+      "label": "Try the subtle preset",
+      "href": "/slowed-reverb/?rate=90&room=15#editor",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "step-1",
+      "title": "For lyrics, try 90% speed and 15% reverb",
+      "body": "A 90 BPM track drops to 81 BPM. Listen for the gap between words. If the verse stays clear but the chorus feels crowded, take the reverb down a little before changing speed."
+    },
+    {
+      "id": "step-2",
+      "title": "For a spacious chorus, try 80% and 28%",
+      "body": "The Classic preset stretches a three-minute track to 3:45 before the effect tail. The editor allows another 2.2 seconds for the reverb to decay. Leave that space if you plan to [join another clip](/audio-joiner/) afterward."
+    },
+    {
+      "id": "step-3",
+      "title": "For a sparse instrumental, try 70% and 40%",
+      "body": "Long pads can carry the extra space. If the bass turns muddy, reduce reverb first. If the notes themselves feel too low, [slow the tempo with pitch preserved](/change-audio-speed/) instead."
+    }
+  ]
+}

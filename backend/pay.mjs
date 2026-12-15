@@ -209,6 +209,7 @@ export async function checkout(request, env, url) {
   const moment = ["result", "limit", "export", "return", "page"].find(m => m === url.searchParams.get("moment")) || "page";
   const ref = url.searchParams.get("sfr");
   const attribution = {
+    provider: "waffo", test: webhookEnvironment(env) === "test",
     plan, plan_id: plan, offer_id: plan, moment, variant: url.searchParams.get("variant") === "mp3" ? "mp3" : "default",
     ...(/^[a-f0-9]{16}$/.test(ref ?? "") ? { ref } : {}),
   };
@@ -422,14 +423,17 @@ export function readWaffoEvent(event) {
   const productMeta = data.productMetadata && typeof data.productMetadata === "object" ? data.productMetadata : {};
   const mode = String(event?.mode ?? "").trim().toLowerCase();
   const type = String(event?.eventType ?? "").trim();
-  const amount = data.chargedAmount ?? data.amount;
+  const amount = type.startsWith("refund.") ? data.refundedAmount ?? data.amount : data.chargedAmount ?? data.amount;
+  const paymentId = String(data.paymentId ?? "").trim();
   const currency = String(data.currency ?? "").toUpperCase();
   return {
     // Waffo shares entity IDs across event types. A retry keeps the business event key.
-    id: event?.eventId ? type + "|" + event.eventId : String(event?.id ?? "").trim()
+    id: event?.eventId ? type + "|" + event.eventId :
+      type === "subscription.payment_succeeded" && paymentId ? type + "|" + paymentId : String(event?.id ?? "").trim()
       || [data.orderId, type, data.currentPeriodEnd, data.orderStatus, data.paymentStatus, data.refundStatus].filter(Boolean).join("|"),
     type,
     mode: mode === "prod" ? "production" : mode,
+    paymentId,
     orderId: String(data.orderId ?? "").trim(),
     email: String(data.buyerEmail ?? "").trim().toLowerCase(),
     account: String(orderMeta.account ?? data.merchantProvidedBuyerIdentity ?? "").trim(),
@@ -495,8 +499,18 @@ async function applyEventToEntitlements(env, info) {
   const grants = info.tier ? (tiers[info.tier] ? (tiers[info.tier].grants ?? info.tier) : null) : undefined;
   if (GRANT_EVENTS.has(info.type)) {
     if (!info.account && !info.email) return { applied: false, note: "no_account" };
-    if (grants === null) return { applied: false, note: "unmapped_product" };
-    const plan = grants ?? "free";
+    if (!grants) return { applied: false, note: "unmapped_product" };
+    // A payment can arrive after its refund. Never restore that payment's access.
+    if (info.orderId && await env.DB.prepare(
+      `SELECT 1 FROM webhook_events w
+       LEFT JOIN shipsite_events e ON e.name='checkout_refunded' AND json_valid(e.props)
+         AND json_extract(e.props,'$.webhook_id')=w.id
+       WHERE w.order_id=? AND w.mode=? AND w.type IN ('refund.succeeded','order.refunded')
+         AND (?='' OR coalesce(json_extract(e.props,'$.payment_id'),?)=?) LIMIT 1`
+    ).bind(info.orderId, info.mode, info.paymentId, info.paymentId, info.paymentId).first()) {
+      return { applied: false, note: "already_refunded" };
+    }
+    const plan = grants;
     let validUntil = validUntilFor(info);
     if (info.orderId && !info.currentPeriodEnd && info.type === "subscription.payment_succeeded") {
       const existing = await env.DB.prepare("SELECT valid_until FROM entitlements WHERE provider_order_id = ?")
@@ -510,13 +524,15 @@ async function applyEventToEntitlements(env, info) {
       .run();
     // Activation and payment notifications can both arrive for one charge.
     if (info.type === "order.completed" || info.type === "subscription.payment_succeeded") await recordEvent(env, "checkout_completed", "/api/pay/webhook", {
+      provider: "waffo", test: webhookEnvironment(env) === "test",
+      plan_id: String(plan), offer_id: info.tier || String(plan),
       plan: String(plan),
       tier: info.tier || String(plan),
       amount_usd: typeof info.amountUsd === "number" ? info.amountUsd : null,
       currency: info.currency || null,
       period: info.billingPeriod || null,
       event_type: info.type,
-      order_id: info.orderId || null,
+      order_id: info.orderId || null, payment_id: info.paymentId || null, webhook_id: info.id,
     });
     // The plan is paid: the abandonment reminder has done its job and is
     // cleared, so a returning buyer is never asked to recover a paid plan.
@@ -537,6 +553,13 @@ async function applyEventToEntitlements(env, info) {
   }
   if (END_EVENTS.has(info.type)) {
     const ended = await endPlan(env, info);
+    if (info.type === "refund.succeeded" || info.type === "order.refunded") {
+      await recordEvent(env, "checkout_refunded", "/api/pay/webhook", {
+        provider: "waffo", test: webhookEnvironment(env) === "test",
+        order_id: info.orderId || null, payment_id: info.paymentId || null, webhook_id: info.id,
+        amount_usd: info.amountUsd, currency: info.currency || null, entitlement_matched: ended,
+      });
+    }
     return ended ? { applied: true, plan: "free" } : { applied: false, note: "no_matching_entitlement" };
   }
   if (CANCEL_AT_END_EVENTS.has(info.type)) {

@@ -33,21 +33,25 @@ function readSaved():Saved|undefined{
 }
 const stages=["Who","Story","Music","Keepsake"];
 
-export default function Gift({css,js,cover}:{css:string;js:string;cover:string}) {
+export default function Gift({css,js,cover,birthday}:{css:string;js:string;cover:string;birthday?:"mom"|"anyone"}) {
   const [saved,setSaved]=useState<Saved>();
   const [resume,setResume]=useState<Saved>();
   const [remember,setRemember]=useState(false);
   useEffect(()=>setSaved(readSaved()),[]);
   const [step,setStep]=useState(0);
-  const [person,setPerson]=useState(0);
-  const [to,setTo]=useState("");
+  const [person,setPerson]=useState(birthday==="anyone"?4:0);
+  const [to,setTo]=useState(birthday==="mom"?"Mom":"");
   const [nickname,setNickname]=useState("");
   const [we,setWe]=useState(false);
   const [from,setFrom]=useState("");
   const [memory,setMemory]=useState("");
   const [note,setNote]=useState("");
   const [index,setIndex]=useState(2);
-  const [occasion,setOccasion]=useState(occasions[0]);
+  const [occasion,setOccasion]=useState(birthday?"Birthday":occasions[0]);
+  const forBirthday=occasion==="Birthday";
+  const forMom=forBirthday&&person===0;
+  const heading=forMom?"A birthday song for Mom":forBirthday?"Your personalized birthday song":"Give a memory a melody.";
+  const intro=forMom?"Remember a birthday she made special for you? Turn that moment into a song from you or the whole family. Preview it before you buy.":forBirthday?"Start with their nickname and a joke only you two get. Add a birthday wish, pick a sound and preview the gift before you buy.":null;
   const [story,setStory]=useState(emptyStory);
   const [guided,setGuided]=useState(true);
   const [alternate,setAlternate]=useState(false);
@@ -265,8 +269,8 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
     <div className="shell mg-layout">
       <section className="mg-intro">
         <p className="mg-kicker">Music Gift</p>
-        <h1>{step===0?"Give a memory a melody.":<>A song for <em>{recipient}.</em></>}</h1>
-        <p className="mg-copy">{step===0?offer?.singing?"Tell your story. Read and rewrite the lyrics for free, then hear a sample before you decide.":"Turn a memory into lyrics. Add a voice, music and photos, then send a song they can keep.":step===1?"A small detail can bring a whole day back.":step===2?"Hear how your words feel with music.":"Ready for the finishing touches?"}</p>
+        <h1>{step===0?heading:<>A song for <em>{recipient}.</em></>}</h1>
+        <p className="mg-copy">{step===0?intro??(offer?.singing?"Tell your story. Read and rewrite the lyrics for free, then hear a sample before you decide.":"Turn a memory into lyrics. Add a voice, music and photos, then send a song they can keep."):step===1?"A small detail can bring a whole day back.":step===2?"Hear how your words feel with music.":"Ready for the finishing touches?"}</p>
         {step===0&&<DemoVideo name="music-gift" title="A song for Mom" duration="0:34"/>}
         <div className="mg-sleeve">
           <div className={"mg-vinyl"+(playing?" mg-spin":"")}/>
@@ -311,9 +315,9 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
           </>}
           {step===1&&<>
             <div className="mg-options mg-modes">{["Guide me","Write freely"].map((title,i)=><button key={title} type="button" aria-pressed={guided===(i===0)} onClick={()=>setGuided(!i)}>{title}</button>)}</div>
-            <label>One moment with {recipient}<textarea required maxLength={200} rows={3} value={memory} placeholder={prompts[person]} onChange={e=>setMemory(e.target.value)}/></label>
+            <label>One moment with {recipient}<textarea required maxLength={200} rows={3} value={memory} placeholder={forMom?"You stayed up late making that lopsided rocket cake for my eighth birthday.":forBirthday?"We always send the same terrible birthday pun at midnight.":prompts[person]} onChange={e=>setMemory(e.target.value)}/></label>
             {guided&&<StoryPrompts memory={memory} person={person} story={story} onChange={setStory}/>}
-            <label>Which line do you want {recipient} to hear?<textarea required maxLength={240} rows={3} placeholder={person===0?"Come a little closer, Mom. Today I’ll hold the umbrella.":"Something you’ve always meant to say…"} value={note} onChange={e=>setNote(e.target.value)}/></label>
+            <label>Which line do you want {recipient} to hear?<textarea required maxLength={240} rows={3} placeholder={forMom?"Today we’re lighting the candles for you, Mom.":forBirthday?"Here’s to another year of laughing together.":person===0?"Come a little closer, Mom. Today I’ll hold the umbrella.":"Something you’ve always meant to say…"} value={note} onChange={e=>setNote(e.target.value)}/></label>
             <small>This line stays in your draft as written. You can edit it before making music.</small>
           </>}
           {step===2&&<>

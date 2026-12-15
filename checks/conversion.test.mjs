@@ -107,3 +107,16 @@ test("same browser keeps the finished guest song after sign-in, MP3 still requir
   job.owner_key="user:different";
   assert.equal((await call(path,same)).status,404);
 });
+
+test("browser events cannot count as verified payments or server results", async () => {
+  const { events } = fixture();
+  const url = new URL("https://example.test/api/_site/events");
+  const db = {prepare: () => ({bind: (_,name) => ({ run: () => events.push(name) })})};
+  for (const name of ["checkout_completed", "checkout_started", "checkout_refunded", "upload_accepted", "generation_succeeded", "task_complete", "clip_selected"]) {
+    const request = new Request(url, {method: "POST", body: JSON.stringify({name, path:"/", props:{tool:"voice-to-song"}})});
+    await handleApi(request, {DB:db}, url, {});
+  }
+  const local = new Request(url, {method: "POST", body: JSON.stringify({name:"task_complete",path:"/change-audio-pitch/"})});
+  await handleApi(local, {DB:db}, url, {});
+  assert.deepEqual(events, ["clip_selected", "task_complete"]);
+});

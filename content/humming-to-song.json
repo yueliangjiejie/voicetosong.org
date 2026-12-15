@@ -1,0 +1,64 @@
+{
+  "title": "Humming to Song – Make a Song From a Hummed Melody",
+  "description": "Hum a hook. Hear your hum doubled by a soft instrument one octave higher, then build a short song with Pop, Ballad or EDM backing.",
+  "h1": "Humming to Song",
+  "heroText": "Hum a hook. Hear your hum doubled by a soft instrument one octave higher, then build a short song with Pop, Ballad or EDM backing.",
+  "ctas": [
+    {
+      "label": "Start recording",
+      "href": "#take",
+      "primary": true
+    },
+    {
+      "label": "See download plans",
+      "href": "/pricing/"
+    }
+  ],
+  "sections": [
+    {
+      "id": "rights-and-limits",
+      "title": "How to hum a clear hook",
+      "body": "Take a breath, hum the chorus twice and leave a pause in between. Pick the stronger version in the clip selector if your recording runs over 28 seconds.",
+      "items": [
+        {
+          "title": "Record or upload",
+          "body": "Use the mic or open a voice file up to 20 MB. For longer recordings, choose up to 28 seconds first."
+        },
+        {
+          "title": "Preview the lead",
+          "body": "Hear the new sound in your browser for free. Replace the recording to try another line before you use a song credit."
+        },
+        {
+          "title": "Add music",
+          "body": "Choose a style and press Make my song to send the processed clip for backing and mixing. Listen and share your first song of the day free."
+        }
+      ]
+    },
+    {
+      "id": "faq",
+      "title": "Humming to Song questions",
+      "body": ""
+    }
+  ],
+  "faq": [
+    {
+      "question": "Why is there a higher note?",
+      "answer": "A quiet synth doubles the notes it hears one octave up. Your original hum stays in the foreground. To hear just an instrument, try [Voice to Music](/voice-to-music/)."
+    },
+    {
+      "question": "Will it write lyrics for me?",
+      "answer": "The melody is the focus here. You can hum without words. For a song built from a personal story, try [Music Gift](/music-gift/)."
+    },
+    {
+      "question": "How can I save the result?",
+      "answer": "Listen or share a link for free. MP3 downloads are included with [Creator and Studio](/pricing/)."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Humming to Song",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web browser"
+  }
+}

@@ -12,12 +12,12 @@
     {
       "id": "cover-not-impersonation",
       "title": "A cover, not an impersonation",
-      "body": "The voice in the result is the voice that was recorded. Voicetosong does not clone an artist's voice from a song, and the library holds only built-in synthetic voice styles of non-real characters, each row naming its source and licence. Using a famous singer's recording to make it sound like them is outside what the tool does."
+      "body": "The vocal comes from your performance. The tool does not replace the singer in an existing track or clone an artist’s voice."
     },
     {
       "id": "how-to-make-one",
       "title": "How to make one",
-      "body": "Record the song yourself, in one take: up to 28 seconds on the free plan (longer takes are planned, not available yet). Choose Pop, Ballad or EDM for the backing. Press Make my song and listen to the mix. On [a paid plan](/pricing/) the MP3 downloads; on the free plan the song plays and gets a share link, and a download is not part of what free includes."
+      "body": "Record a take or [select up to 28 seconds from a longer memo](/turn-your-voice-into-a-song/). Choose Pop, Ballad or EDM and press Make my song. Listen and share free. [Creator and Studio](/pricing/) include MP3 downloads. If the chorus sits too high, [try a lower karaoke key](/lower-karaoke-key/) for practice before you record your voice on its own."
     },
     {
       "id": "rights-of-a-cover",
@@ -27,7 +27,7 @@
     {
       "id": "where-to-go-next",
       "title": "Where to go next",
-      "body": "The voice library page lists the voices that are licensed for use on the site, and the usage rights page sets out what a free song and a paid song each allow. To build the song on your own recording instead of a library voice, the guide on [turn my voice into a song](/turn-your-voice-into-a-song/) covers it step by step."
+      "body": "[Hear a vocal with backing](/add-music-to-vocals/), explore [ways to use your recording](/voices/) or check [usage rights](/usage-rights/) before sharing."
     }
   ]
 }

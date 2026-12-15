@@ -1,0 +1,110 @@
+{
+  "title": "Relative Major and Minor Keys – Chart and Listening Test",
+  "description": "Compare all twelve relative key pairs. Try a listening test to decide whether a melody resolves to C major or A minor when the key finder gives two choices.",
+  "h1": "How to tell relative major and minor keys apart",
+  "heroText": "C major and A minor use the same seven natural notes. Listen for the chord that feels like a resting place, especially after the last sung line.",
+  "ctas": [
+    {
+      "label": "Check a recording",
+      "href": "/key-finder/#editor",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "step-1",
+      "title": "Listen for the landing",
+      "body": "Play C–F–G–C, then Am–Dm–Em–Am. Pause on each last chord. Both loops use only white piano keys, but each points to a different home note. Stop your recording just before the final chord and hum the note you expect."
+    },
+    {
+      "id": "step-2",
+      "title": "Find the relative minor",
+      "body": "Count down three semitones from the major root. Starting at C, move through B and B♭ to A. To go from minor to its relative major, count up three semitones. The chart uses one common spelling for each pair.",
+      "table": {
+        "columns": [
+          "Major",
+          "Relative minor"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "C",
+              "Am"
+            ]
+          },
+          {
+            "cells": [
+              "D♭",
+              "B♭m"
+            ]
+          },
+          {
+            "cells": [
+              "D",
+              "Bm"
+            ]
+          },
+          {
+            "cells": [
+              "E♭",
+              "Cm"
+            ]
+          },
+          {
+            "cells": [
+              "E",
+              "C♯m"
+            ]
+          },
+          {
+            "cells": [
+              "F",
+              "Dm"
+            ]
+          },
+          {
+            "cells": [
+              "F♯",
+              "D♯m"
+            ]
+          },
+          {
+            "cells": [
+              "G",
+              "Em"
+            ]
+          },
+          {
+            "cells": [
+              "A♭",
+              "Fm"
+            ]
+          },
+          {
+            "cells": [
+              "A",
+              "F♯m"
+            ]
+          },
+          {
+            "cells": [
+              "B♭",
+              "Gm"
+            ]
+          },
+          {
+            "cells": [
+              "B",
+              "G♯m"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "step-3",
+      "title": "When the estimate stays ambiguous",
+      "body": "A repeated loop may never settle. Compare the bass at the ends of several phrases, or run the finder on a separate chorus recording. Moving every note down three semitones turns C major into A major. It won’t rewrite the tune in A minor."
+    }
+  ]
+}

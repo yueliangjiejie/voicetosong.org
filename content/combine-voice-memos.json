@@ -1,0 +1,30 @@
+{
+  "title": "How to Combine Voice Memos Into One MP3",
+  "description": "Arrange phone recordings in order, check the joins and save a single MP3. See how to fit a group greeting within the ten-minute limit.",
+  "h1": "Combine voice memos into one MP3",
+  "heroText": "For a group birthday message, put the introduction first, alternate short and long greetings, then finish with everyone’s sign-off. The clips play one after another.",
+  "ctas": [
+    {
+      "label": "Join my recordings",
+      "href": "/audio-joiner/",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "step-1",
+      "title": "Plan the length before adding clips",
+      "body": "Twelve greetings of 40 seconds each take eight minutes. Add a 15-second opening and a 30-second ending and you’ll have 8:45, leaving 75 seconds before the ten-minute limit. Keep each file under 30 MB."
+    },
+    {
+      "id": "step-2",
+      "title": "Prepare recordings from different phones",
+      "body": "Save the voice memos to Files or Downloads. If a browser can’t decode M4A, try a WAV or MP3 export from the original device. Trim long pauses in the recorder first. The joiner preserves the gaps already in a file."
+    },
+    {
+      "id": "step-3",
+      "title": "Check each handoff",
+      "body": "Play the last few seconds of one clip and the first words of the next. Use the arrows to reorder the greetings, join them, then listen across each boundary. There’s no overlap or crossfade. To put music underneath one message, [make a song from that memo](/turn-your-voice-into-a-song/)."
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { reportEvent } from "@/lib/events";
 import { encodeAudio } from "@/lib/audio/exports";
 
 type Clip = { name: string; url: string; audio: AudioBuffer };
@@ -78,6 +79,7 @@ export default function AudioJoiner() {
   async function join() {
     const signal = controller.current!.signal;
     setError("");
+    reportEvent("task_start", { tool: "audio-joiner" });
     setBusy("Joining…");
     try {
       const length = clips.reduce((n,c) => n + c.audio.length, 0);
@@ -90,8 +92,13 @@ export default function AudioJoiner() {
         offset += audio.length;
       }
       const mp3 = await encodeAudio(mix, "mp3-128", signal, pct => setBusy("Encoding " + Math.round(pct) + "%"));
-      if (!signal.aborted) setResult(remember(mp3));
+      if (!signal.aborted) {
+        setResult(remember(mp3));
+        reportEvent("task_complete", { tool: "audio-joiner" });
+      }
     } catch {
+      if (signal.aborted) return;
+      reportEvent("task_error", { tool: "audio-joiner", reason: "encode" });
       setError("Couldn’t export this mix. Try fewer or shorter clips and join again.");
     } finally {
       setBusy("");
@@ -128,8 +135,10 @@ export default function AudioJoiner() {
     </li>)}</ol>
     <div className="join-bottom">
       <span role="status">{busy || (clips.length<2 ? "Add at least two clips to start." : clips.length+" clips · "+time(total))}</span>
-      {result ? <><audio controls src={result} aria-label="Preview joined audio"/><a className="effects-render" href={result} download="joined.mp3">Download MP3</a></>
+      {result ? <><audio controls src={result} aria-label="Preview joined audio"/><a className="effects-render" href={result} download="joined.mp3" onClick={() => reportEvent("export", { tool: "audio-joiner", format: "mp3" })}>Download MP3</a></>
         : <button className="effects-render" disabled={!!busy || clips.length<2} onClick={join}>Join as MP3</button>}
     </div>
+    {result && <p>Sending a group greeting? Download the MP3 first, then <a className="quiet-link" href="/music-gift/"
+      onClick={() => reportEvent("join_to_gift")}>add photos and a note in Music Gift</a>. Choose Use my MP3 to attach your file (up to 10 MB).</p>}
   </div>;
 }

@@ -1,0 +1,30 @@
+{
+  "title": "Nightcore Settings for Clear Vocals – Speed, Bass and Reverb",
+  "description": "Compare 110%, 120% and 125% Nightcore speeds. Balance bass and reverb when high notes get sharp or fast lyrics blur.",
+  "h1": "Nightcore settings for clear vocals",
+  "heroText": "Start at 120% speed, leave bass at zero and keep reverb off. Listen to the fastest line in the chorus before adding anything else.",
+  "ctas": [
+    {
+      "label": "Try Nightcore at 120%",
+      "href": "/nightcore/?rate=120#editor",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "step-1",
+      "title": "Match the lift to the singer",
+      "body": "For a 130 BPM song, 110% gives 143 BPM and lifts the voice about 1.65 semitones. At 120% you get 156 BPM and about 3.16 semitones. The 125% preset reaches 162.5 BPM and about 3.86 semitones. Drop back one step if the words run together."
+    },
+    {
+      "id": "step-2",
+      "title": "Tame sharp consonants",
+      "body": "Nightcore adds a small brightness boost. If “s” sounds become distracting, compare [a plain sped up edit](/sped-up/) at the same speed. Match playback volume so louder doesn’t automatically sound better."
+    },
+    {
+      "id": "step-3",
+      "title": "Keep the beat distinct",
+      "body": "Raise bass a little if the kick feels thin. Add a little reverb, then listen through the pause before the chorus. If the last syllable hangs over the first beat, back the reverb down."
+    }
+  ]
+}

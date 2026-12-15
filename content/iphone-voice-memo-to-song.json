@@ -1,0 +1,35 @@
+{
+  "title": "How to Turn an iPhone Voice Memo Into a Song",
+  "description": "Save an iPhone voice memo to Files, pick the best part of an M4A and turn it into a short song. Includes a worked example for a long recording.",
+  "h1": "From iPhone Voice Memos to a song",
+  "heroText": "Keep your original memo intact. Save a copy to Files, then select the line you want the music to follow.",
+  "ctas": [
+    {
+      "label": "Choose my voice memo",
+      "href": "/turn-your-voice-into-a-song/#take",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "step-1",
+      "title": "Get the memo out of the recorder",
+      "body": "Open Voice Memos, select your recording and open the more menu. Choose Share, then Save to Files. Pick a folder you can find again, such as Downloads. In the song maker, choose the saved file from that folder."
+    },
+    {
+      "id": "step-2",
+      "title": "Find the hook in a long memo",
+      "body": "Suppose the good take begins at 1:12 and ends at 1:28. Try Start at 71 seconds and Length at 18 seconds. This gives you a second on either side. Play it once, then choose Use this clip. The selected part can be up to 28 seconds."
+    },
+    {
+      "id": "step-3",
+      "title": "If the file won’t open",
+      "body": "Check that the copy has downloaded from iCloud and is within 20 MB. For a larger recording, duplicate it in Voice Memos and shorten the copy before saving it again. If M4A decoding fails, try an actual MP3 or WAV export. Renaming the extension won’t convert the audio."
+    },
+    {
+      "id": "step-4",
+      "title": "Keep the sound you meant to capture",
+      "body": "Use the memo tool to keep your own voice with new backing. If the memo is just a melody and you want to leave the room sounds behind, try [a synth lead](/voice-to-music/)."
+    }
+  ]
+}

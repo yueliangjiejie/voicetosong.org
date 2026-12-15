@@ -1,0 +1,30 @@
+{
+  "title": "How to Sing a Synth Melody With Your Voice",
+  "description": "Use one voice to sketch a synth lead. Try a three-note test and learn how to avoid stray notes, missing attacks and sudden pitch jumps.",
+  "h1": "Turn a sung tune into a clean synth melody",
+  "heroText": "The instrument follows the pitch of a single voice. You can sketch the tune with nonsense syllables and leave the words out of the result.",
+  "ctas": [
+    {
+      "label": "Hear my synth lead",
+      "href": "/voice-to-music/#take",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "step-1",
+      "title": "Test three notes before a full phrase",
+      "body": "Sing “doo, doo, daa” on a low, middle and high note. Hold the last one twice as long. Preview the synth. Listen for three separate starts and a steady final note before recording anything longer."
+    },
+    {
+      "id": "step-2",
+      "title": "Fix a note that wobbles",
+      "body": "A slide between pitches can turn into extra notes. Make the move quicker and leave a short breath between the two vowels. If the synth follows a guitar in the background, switch to headphones and record the vocal alone."
+    },
+    {
+      "id": "step-3",
+      "title": "Choose the right output",
+      "body": "Voice to Music gives you a synth melody you can mix with backing. It doesn’t export a MIDI file or split chords into separate parts. For a more vocal texture, try [humming the same phrase](/humming-to-song/)."
+    }
+  ]
+}

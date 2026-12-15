@@ -1,0 +1,80 @@
+{
+  "title": "Transpose C Major to D Major – Chords and Audio",
+  "description": "Move C major up two semitones to D major. See all seven chord changes, try a chorus and apply the shift to a recording at the same tempo.",
+  "h1": "Transpose C major to D major",
+  "heroText": "Move every note up one whole step. C–G–Am–F becomes D–A–Bm–G. The rhythm and the major or minor quality of each chord stay intact.",
+  "ctas": [
+    {
+      "label": "Set C → D, up 2",
+      "href": "/song-key-changer/?shift=cd#editor",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "step-1",
+      "title": "Read the new chord chart",
+      "body": "In D major the third and seventh scale degrees are F♯ and C♯. Keep those sharps when writing the melody, even if you only need four chords for the accompaniment.",
+      "table": {
+        "columns": [
+          "C major",
+          "D major"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "C",
+              "D"
+            ]
+          },
+          {
+            "cells": [
+              "Dm",
+              "Em"
+            ]
+          },
+          {
+            "cells": [
+              "Em",
+              "F♯m"
+            ]
+          },
+          {
+            "cells": [
+              "F",
+              "G"
+            ]
+          },
+          {
+            "cells": [
+              "G",
+              "A"
+            ]
+          },
+          {
+            "cells": [
+              "Am",
+              "Bm"
+            ]
+          },
+          {
+            "cells": [
+              "Bdim",
+              "C♯dim"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "step-2",
+      "title": "Check the highest note",
+      "body": "A melody that reaches E5 now reaches F♯5. Sing the chorus before committing. Taking C down ten semitones also lands on D, but puts the entire performance an octave below the +2 version."
+    },
+    {
+      "id": "step-3",
+      "title": "Match a guitar to the audio",
+      "body": "On a standard-tuned guitar, a capo at fret two lets you play the old C shapes while sounding in D. If you play the new D shapes directly, leave the capo off. Use the original recording for the +2 export so you don’t shift it twice."
+    }
+  ]
+}

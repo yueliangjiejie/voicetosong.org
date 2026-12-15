@@ -1,0 +1,35 @@
+{
+  "title": "How to Add Music to Vocals Without Losing Your Voice",
+  "description": "Hear a vocal before and after backing, choose a style for a short chorus and learn how to keep words clear when the music comes in.",
+  "h1": "How to add backing music to your vocals",
+  "heroText": "A bare vocal gives the backing room to fit your timing. Start with one line you can sing twice the same way. Listen for the first consonant and the last held note in the example below.",
+  "ctas": [
+    {
+      "label": "Add backing to my voice",
+      "href": "/#take",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "step-1",
+      "title": "Pick the part people will remember",
+      "body": "Try singing “Leave the porch light on” twice, holding “on” the second time. A short pickup before “leave” helps the phrase land. Keep the whole take within 28 seconds. If you already have a long recording, [pick a section of your voice memo](/turn-your-voice-into-a-song/)."
+    },
+    {
+      "id": "step-2",
+      "title": "Choose an arrangement by ear",
+      "body": "Try Pop when the two lines have a clear pulse. Choose Ballad if the held note is the point of the phrase. For a short repeated chant, start with EDM. The song maker generates new backing. It doesn’t place your voice over an instrumental file you supply."
+    },
+    {
+      "id": "step-3",
+      "title": "Check the mix on a phone speaker",
+      "body": "Play the result quietly. If you can hear the beat but lose the word “porch,” check the original take for room noise or another song playing in the background. Record a closer, unaccompanied take using headphones for any reference track."
+    },
+    {
+      "id": "step-4",
+      "title": "What can I keep?",
+      "body": "Listen and share your first song of the day free. For an MP3, check [download plans](/pricing/). If all you need is an instrumental version of the tune, try [Voice to Music](/voice-to-music/)."
+    }
+  ]
+}

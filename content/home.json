@@ -1,8 +1,8 @@
 {
-  "title": "Voice to Song AI – Turn Your Voice Into a Song | Voicetosong",
-  "description": "Turn your voice into a full song with AI. Upload a recording, pick a style and get a finished track — works right in your browser.",
+  "title": "Voice to Song AI – Turn Your Voice Into a Song Free",
+  "description": "Record or upload up to 28 seconds of singing. Add Pop, Ballad or EDM backing to your own voice. Listen and share free, with no sign-up. MP3 downloads require a plan.",
   "h1": "Voicetosong: Turn Your Voice Into a Song",
-  "heroText": "Record a line, hum a melody or upload a voice memo, pick Pop, Ballad or EDM, and Voicetosong returns one finished song that sings in your voice — a voice to song in one take. The first song each day is free, no signup.",
+  "heroText": "Sing a line, hum a melody or [upload a voice memo](/turn-your-voice-into-a-song/). Choose up to 28 seconds and add Pop, Ballad or EDM backing. Your voice stays in the mix. Listen and share free. [MP3 downloads require a plan](/pricing/).",
   "ctas": [
     {
       "label": "Record my voice",
@@ -19,11 +19,11 @@
     {
       "id": "how-it-works",
       "title": "How the voice to song tool works",
-      "body": "Six steps from a recording to a song you can send — [turn my voice into a song](/turn-your-voice-into-a-song/) is the full walk-through, covering each one.",
+      "body": "Start with the mic or [turn a voice memo into a song](/turn-your-voice-into-a-song/) from your phone.",
       "steps": [
         {
-          "title": "Pick who sings",
-          "body": "My voice is the default; [the voice library](/voices/) holds built-in synthetic characters."
+          "title": "Pick your lead",
+          "body": "Use your own voice here, or explore the [other ways to use a recording](/voices/)."
         },
         {
           "title": "Choose a style",
@@ -31,11 +31,11 @@
         },
         {
           "title": "Record or upload",
-          "body": "Use the mic on the page, or drop in a phone memo as WAV, MP3 or M4A — up to 28 seconds is enough."
+          "body": "Record here or choose a WAV, MP3 or M4A file. For a longer take, preview and select up to 28 seconds."
         },
         {
-          "title": "Wait through three labelled stages",
-          "body": "The progress bar names each stage as it runs, so a slow run is never a stopped one."
+          "title": "Follow the progress bar",
+          "body": "Keep this tab open while the backing track is made and mixed with your voice."
         },
         {
           "title": "Listen, then share or download",
@@ -50,10 +50,10 @@
     {
       "id": "rights-and-limits",
       "title": "Whose voice, what you can do with it",
-      "body": "Your own voice or a library voice — nothing else sings here.",
+      "body": "This song maker uses the voice in your recording.",
       "items": [
         {
-          "title": "Your voice, or a library voice",
+          "title": "Use a recording you can share",
           "body": "No cloning and no voice-to-voice conversion; what you upload must be your own or one you have permission to use."
         },
         {
@@ -66,7 +66,7 @@
         },
         {
           "title": "Every plan has a ceiling",
-          "body": "A song is one completed generation, and [Free, Creator and Studio](/pricing/) each cap how many you make a month."
+          "body": "You get one free song per day. Check [Creator and Studio](/pricing/) for monthly song limits and MP3 downloads."
         }
       ]
     },
@@ -79,23 +79,23 @@
   "faq": [
     {
       "question": "Do I need an account to make a song?",
-      "answer": "Not for the first one — one song a day without signing in; the paid Creator and Studio plans are on [the pricing page](/pricing/)."
+      "answer": "You can make one free song a day without signing in. [Compare plans](/pricing/) for more songs and MP3 downloads."
     },
     {
       "question": "Will my song sound like the artist I copied the tune from?",
-      "answer": "No — the style sets the beat and instruments, but the vocal is the one you picked: your own recording or a library voice, never a named artist."
+      "answer": "The backing changes with your style choice. You’ll hear your own recording as the lead."
     },
     {
       "question": "Where does the finished song go after I listen?",
-      "answer": "It waits in your history with a read-only share link; the MP3 waits for a Creator or Studio plan — a cover image for it is drawn in [the song cover guide](/ai-song-cover-generator/)."
+      "answer": "Use the share button to copy a listening link. Creator and Studio also include MP3 downloads."
     },
     {
       "question": "What happens when my free song for the day is used?",
-      "answer": "The tool says plainly that the free song for today is used and offers the next step: come back tomorrow, or read the pricing page for the paid plans."
+      "answer": "Come back tomorrow for another free song or [choose a plan](/pricing/) to make more today."
     },
     {
-      "question": "Can I use a cartoon voice instead of my own?",
-      "answer": "Yes — Cartoon, Monster and Crooner are options in the Who sings it select, each marked with its source and licence."
+      "question": "Can I make music without keeping my voice?",
+      "answer": "Yes. [Voice to Music](/voice-to-music/) plays the notes of your melody on a synth. Preview the instrumental lead before adding a backing track."
     },
     {
       "question": "How does a song I send to a friend open?",
@@ -147,7 +147,7 @@
             "name": "Will my song sound like the artist I copied the tune from?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No — the style sets the beat and instruments, but the vocal is the one you picked: your own recording or a library voice, never a named artist."
+              "text": "The backing changes with your style choice. You’ll hear your own recording as the lead."
             }
           },
           {
@@ -155,7 +155,7 @@
             "name": "Where does the finished song go after I listen?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "It waits in your history with a read-only share link; the MP3 waits for a Creator or Studio plan."
+              "text": "Use the share button to copy a listening link. Creator and Studio also include MP3 downloads."
             }
           },
           {
@@ -168,10 +168,10 @@
           },
           {
             "@type": "Question",
-            "name": "Can I use a cartoon voice instead of my own?",
+            "name": "Can I make music without keeping my voice?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes — Cartoon, Monster and Crooner are options in the Who sings it select, each marked with its source and licence."
+              "text": "Yes. Voice to Music plays the notes of your melody on a synth. Preview the instrumental lead before adding a backing track."
             }
           },
           {

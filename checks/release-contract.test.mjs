@@ -76,3 +76,22 @@ test("release includes the local joiner and both playable demos", () => {
     assert.match(read(base + ".en.vtt"), /^WEBVTT[\s\S]*-->/);
   }
 });
+
+test("release retains the voice, gift, key and editing entry points", () => {
+  const { routes } = JSON.parse(read("lib/site-config.json"));
+  const registry = read("components/native/registry.tsx");
+  for (const slug of ["turn-your-voice-into-a-song", "voice-to-music", "speech-to-song", "humming-to-song", "key-finder", "song-key-changer"]) {
+    const route = "/" + slug + "/";
+    assert.ok(registry.includes(route) && routes.some(r=>r.path===route && r.index), route);
+  }
+  for (const slug of ["birthday-song-for-mom","personalized-birthday-song"]) {
+    assert.ok(read("app/" + slug + "/page.tsx").includes("GiftPage"));
+    assert.ok(read("app/sitemap.ts").includes("/" + slug + "/"));
+  }
+  const guides = routes.filter(r => r.guideFor);
+  assert.ok(guides.length >= 15 && registry.includes("ToolGuide"));
+  for (const g of guides) assert.ok(JSON.parse(read("content/" + g.contentKey + ".json")).sections.length >= 3);
+  assert.ok(statSync("public/sounds/demo-mix-6s.mp3").size > 50000);
+  assert.ok(read("backend/api.mjs").includes('"upload_accepted"'));
+  assert.ok(read("backend/pay.mjs").includes('"checkout_refunded"'));
+});

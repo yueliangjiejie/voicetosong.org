@@ -24,3 +24,23 @@ test("a finished backing has its own bounded mobile recovery window", async () =
   assert.equal(await sweepExpiredJobs(env), 1);
   db.close();
 });
+
+test("saved mixes report their tool page once and identify automated playback checks", async () => {
+  const { api, db } = await fixture();
+  const { readFileSync } = await import("node:fs");
+  db.prepare("UPDATE jobs SET status='working', stage='awaiting_mix', duration_seconds=8 WHERE id=?").run(job);
+  const form = new FormData();
+  form.append("mix", new Blob([readFileSync("public/sounds/sample-voice-8s.wav")], {type:"audio/wav"}), "sample.wav");
+  form.append("entry", "/speech-to-song/");
+  form.append("probe", "1");
+  const send = () => api(new Request(origin + "/api/generate/" + job + "/mix", {
+    method:"POST", headers:{Cookie:"shipsite_session=alice"}, body:form,
+  }));
+  assert.equal((await send()).status, 200);
+  assert.equal((await send()).status, 409);
+  const results = db.prepare("SELECT path,props FROM shipsite_events WHERE name='task_complete'").all();
+  assert.equal(results.length, 1);
+  assert.equal(results[0].path, "/speech-to-song/");
+  assert.equal(JSON.parse(results[0].props).probe, 1);
+  db.close();
+});

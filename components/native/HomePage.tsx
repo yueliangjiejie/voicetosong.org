@@ -2,11 +2,13 @@ import { existsSync } from "node:fs";
 import Link from "next/link";
 
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
+import type { Lead } from "@/lib/audio/melody";
 import DemoVideo from "./DemoVideo";
 import VoiceToSongTool from "@/components/native/VoiceToSongTool";
 import { RecoveryNotice } from "./RecoveryNotice";
 import { Inline, Paragraphs } from "@/components/native/Sections";
-import { siteConfig } from "@/lib/site-config";
+import { GuideLinks } from "./ToolGuide";
+import { siteConfig, type Route } from "@/lib/site-config";
 import type { PageContent, PageSection } from "@/lib/content";
 import { renderCopy } from "./PageSections";
 
@@ -61,7 +63,8 @@ function SectionHead({ section }: { section: PageSection }) {
   );
 }
 
-export default function HomePage({ content }: { content: PageContent }) {
+export default function HomePage({ route, content, memo = false, lead }: { route: Route; content: PageContent; memo?: boolean; lead?: Lead }) {
+  const inner = memo || !!lead;
   const primaryCta = content.ctas?.find((c) => c.primary);
   const secondaryCta = content.ctas?.find((c) => !c.primary);
 
@@ -70,20 +73,24 @@ export default function HomePage({ content }: { content: PageContent }) {
       <SiteHeader config={siteConfig} />
       <main id="main">
         <section className="hero-band" aria-labelledby="hero-title">
-          <div className="shell hero-grid">
+          <div className={inner ? "shell hero-grid voice-inner" : "shell hero-grid"}>
             <div className="hero-head">
               <h1 id="hero-title" className="hero-title">{content.h1}</h1>
-              <DemoVideo name="voice-to-song" title="Voice to song" duration="0:25" />
+              {inner ? <p className="hero-lead">{content.heroText}</p> : null}
+              {!inner && <DemoVideo name="voice-to-song" title="Voice to song" duration="0:25" />}
+              {inner && <a className="quiet-link" href="/demos/">Watch the song maker demo</a>}
             </div>
             <div className="hero-tool" id="take">
               <VoiceToSongTool
                 pricingHref="/pricing/"
+                memo={memo}
+                lead={lead}
                 hasExampleSong={existsSync("public/sounds/sample-voice-8s.wav") && existsSync("public/sounds/sample-song-8s.mp3")}
               />
               <RecoveryNotice />
             </div>
             <div className="hero-foot">
-              {content.heroText ? <p className="hero-lead">{renderCopy(content.heroText)}</p> : null}
+              {!inner && content.heroText ? <p className="hero-lead">{renderCopy(content.heroText)}</p> : null}
               {primaryCta || secondaryCta ? (
                 <p className="hero-links">
                   {primaryCta ? (
@@ -96,15 +103,30 @@ export default function HomePage({ content }: { content: PageContent }) {
                       {secondaryCta.label}
                     </Link>
                   ) : null}
-                  <a className="quiet-link" href="/demos/">Product demos</a>
-                  <a className="quiet-link" href="/music-gift/">Make a birthday music gift</a>
+                  {!inner && <a className="quiet-link" href="/demos/">Product demos</a>}
+                  <a className="quiet-link" href="/personalized-birthday-song/">Make a birthday song</a>
                 </p>
               ) : null}
             </div>
           </div>
           </section>
 
-        <section className="shell effects-home" aria-labelledby="effects-home-title">
+        <GuideLinks parent={route.path} />
+        <section className="shell effects-home" aria-labelledby="voice-inputs">
+          <div>
+            <p className="effects-eyebrow">START WITH YOUR VOICE</p>
+            <h2 id="voice-inputs">{inner ? "Try another kind of recording" : "What do you have in mind?"}</h2>
+            <p>Keep the sound of your recording, turn words into pitched vocals or play a melody without the words.</p>
+          </div>
+          <div className="effects-home-links">
+            {inner && <Link href="/">Voice to Song ↗</Link>}
+            {!memo && <Link href="/turn-your-voice-into-a-song/">Voice Memo to Song ↗</Link>}
+            {lead !== "instrument" && <Link href="/voice-to-music/">Voice to Music ↗</Link>}
+            {lead !== "humming" && <Link href="/humming-to-song/">Humming to Song ↗</Link>}
+            {lead !== "speech" && <Link href="/speech-to-song/">Speech to Song ↗</Link>}
+          </div>
+        </section>
+        {!inner && <section className="shell effects-home" aria-labelledby="effects-home-title">
           <div>
             <p className="effects-eyebrow">A QUICKER WAY TO PLAY WITH SOUND</p>
             <h2 id="effects-home-title">New mood, same track.</h2>
@@ -116,9 +138,11 @@ export default function HomePage({ content }: { content: PageContent }) {
             <Link href="/nightcore/">Nightcore <span aria-hidden="true">↗</span></Link>
             <Link href="/slowed-reverb/">Slowed + Reverb <span aria-hidden="true">↗</span></Link>
             <Link href="/change-audio-speed/">Change Audio Speed <span aria-hidden="true">↗</span></Link>
+            <Link href="/key-finder/">Key Finder <span aria-hidden="true">↗</span></Link>
+            <Link href="/song-key-changer/">Song Key Changer <span aria-hidden="true">↗</span></Link>
             <Link href="/change-audio-pitch/">Change Audio Pitch <span aria-hidden="true">↗</span></Link>
           </div>
-        </section>
+        </section>}
 
         {content.sections.map((section) => {
           if (section.id === "how-it-works") {
@@ -227,7 +251,7 @@ export default function HomePage({ content }: { content: PageContent }) {
 
         <section className="section section--closing" aria-label="Make your song">
           <div className="shell closing-row">
-            <h2>A take, a style, one press — your song is free to hear and share.</h2>
+            <h2>Listen and share your song for free.</h2>
             <a className="btn btn--primary" href="#take">
               Make my song
             </a>

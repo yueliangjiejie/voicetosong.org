@@ -1,105 +1,69 @@
 {
-  "title": "Turn Your Voice Into a Song — Record 28s, Get a Full Song Free",
-  "description": "Record 28 seconds of your voice or upload MP3, M4A or WAV, pick Pop, Ballad or EDM, and get a full song. Free to try — no sign-up for your first song.",
-  "h1": "Voice to song: turn your voice into a song",
-  "heroText": "Sing or speak for up to 28 seconds, choose a style, and Voicetosong builds a backing track around the take and mixes the two together. No instrument, no editing, no session musician.",
+  "title": "Voice Memo to Song – Add Music to Your Recording Free",
+  "description": "Turn a voice memo into a song. Upload M4A, MP3 or WAV, trim a clip up to 28 seconds and add Pop, Ballad or EDM backing. Listen free without signing up.",
+  "h1": "Turn a voice memo into a song",
+  "heroText": "Choose a recording from your phone. Pick up to 28 seconds and hear your own voice with a new backing track.",
+  "ctas": [
+    {
+      "label": "Choose a memo",
+      "href": "#take",
+      "primary": true
+    },
+    {
+      "label": "Compare download plans",
+      "href": "/pricing/"
+    }
+  ],
   "sections": [
     {
-      "id": "what-you-need",
-      "title": "What you need",
-      "body": "A phone, a laptop or a USB microphone, and a room without a fan or a television in it. Record straight into the page or upload a file you already have: MP3, WAV and M4A all work. A take is capped at 28 seconds on the free plan (longer takes are planned, not available yet), because that is the length the backing track is written to."
-    },
-    {
-      "id": "the-steps",
-      "title": "The steps, in the order the page asks for them",
-      "body": "Pick whose voice the song is built on: your own recording is the default, and the licensed library is there if you would rather use a voice you do not have to record. Choose the style the backing should be written in. Record or upload the take. Press Make my song. While it runs, the progress bar names each stage — reading the take, building the music, fitting the vocal — so a slow run is never a stopped one. When it comes back, listen to it in the player, and download the MP3 if [your plan](/pricing/) includes downloads."
-    },
-    {
-      "id": "what-comes-back",
-      "title": "What comes back",
-      "body": "One mixed track: your voice, in time and in tune with itself, sitting over a backing built for the style you chose. The melody and the timing stay yours. The result plays in full in the page before anything is asked of you, and every song gets a listen-only share link that opens for anyone without an account."
-    },
-    {
-      "id": "singing-that-survives-the-mix",
-      "title": "Recordings that survive the mix",
-      "body": "Sing or speak close to the microphone, at one steady pace, and keep the whole take in one go. A take that stops and starts leaves the backing with nothing to follow. Background noise is worth removing before you record rather than after: the mix has no separate control for it."
-    },
-    {
-      "id": "where-to-go-next",
-      "title": "Where to go next",
-      "body": "Read what the licensed voices are and how each one is credited, what you may do with a finished song on a free and a paid plan, and how an AI song cover differs from a voice conversion."
-    },
-    {
-      "id": "voice-memo-to-song-steps",
-      "title": "Turn a voice memo into a song: the full steps",
-      "body": "If you are wondering how to turn a voice memo into a song, the whole path is four moves, and none of them need an editor. One: find the memo — the take you recorded on your phone in one go, close to the microphone. Two: drop it on the page, or record the same take fresh with the mic button; the page reads MP3, WAV and M4A, so a voice memo to song needs no conversion step first. Three: pick the style the backing should be written in. Four: press Make my song, wait through the three labelled stages, and listen to the finished track in the player. If you would rather record my voice into a song live instead of digging up an old memo, the mic on the page takes the take directly and everything after that is the same."
-    },
-    {
-      "id": "m4a-and-phone-formats",
-      "title": "M4A to song: upload the phone recording as it is",
-      "body": "A phone's voice recorder saves M4A by default, and that is the format most people actually have, so m4a to song is the ordinary case here rather than an exception: drop the file on the page and it reads it directly. No app to convert with, no re-export to WAV, no renaming. MP3 and WAV work the same way if your recorder or your editing app saves those instead. What matters for the mix is not the container but the take inside it — one continuous recording, your voice the loudest thing in the file. A voice memo to song conversion that was trimmed or re-saved on the phone still uploads fine; the page listens to the audio, not the filename."
-    },
-    {
-      "id": "choosing-the-style",
-      "title": "Pick the style: one line, different songs",
-      "body": "The same take turns into three different songs depending on the style you hand it. Pop sets a brighter tempo and a band behind you. Ballad slows the backing down and leaves more room around the vocal, so a spoken line lands closer to a quiet verse. EDM tightens the timing against a steady beat and puts the voice over synths. The words and the pitch stay yours in every case — the style rewrites the instruments around the take, not the take itself. If you are not sure which fits, make the song twice with the same recording; the two results in the player answer the question faster than any description."
-    },
-    {
-      "id": "before-and-after",
-      "title": "Before and after: the raw take against the finished song",
-      "body": "Before: a single voice memo, thirty seconds of one person singing or speaking into a phone in a ordinary room, dry and thin, with whatever the room sounded like baked in. After: the same voice, pulled into time and tune with itself, sitting on top of a backing track written to the style, mixed so the vocal leads and the instruments carry it. That gap — memo in, song out — is the whole point when you record my voice into a song: nothing about the recording is replaced by another singer, it is finished. Play the result in full in the page before deciding anything about it, and hear the share link the way a friend would."
-    },
-    {
-      "id": "lyrics-and-melody-follow-your-voice",
-      "title": "How the lyrics and melody follow your voice",
-      "body": "The tool does not hand your take to a different singer. The melody is read off the pitch and rhythm of your own recording, and the words are the words you sang or spoke, so what comes back follows your phrasing — where you breathed, where you held a note, where you rushed. That is why one steady take matters more than a perfect one: the backing is written to follow the shape of what you gave it. Sing the line the way you want it sung and the arrangement builds around that; mumble the take and the song follows the mumble just as faithfully."
-    },
-    {
-      "id": "when-a-take-does-not-work",
-      "title": "When the song does not come out right: noise, length, language",
-      "body": "Most takes that come back wrong fail for one of three reasons, and each has a fix worth trying before you blame the tool.",
+      "id": "rights-and-limits",
+      "title": "From your phone to a finished clip",
+      "body": "Start with a chorus, a hummed idea or a line you want someone to remember.",
       "items": [
         {
-          "title": "Noise",
-          "body": "A fan, a television or traffic in the recording confuses the pitch and timing the melody is read from. Re-record in a quieter room, close to the microphone, rather than trying to clean the old file — the mix has no separate noise control."
+          "title": "Find your recording",
+          "body": "On iPhone, open Voice Memos, tap the recording, then choose Share and Save to Files. On Android, look in Recordings or Audio in your file picker."
         },
         {
-          "title": "Length",
-          "body": "A take capped at 28 seconds is what the backing is written to. A memo much shorter than that leaves the arrangement little to follow; a much longer one is trimmed. If the song sounds like it starts or ends mid-thought, re-record the line as one take of roughly that length."
+          "title": "Keep the best line",
+          "body": "Choose a file up to 20 MB. For longer recordings, move Start past any silence and adjust Length. Preview the clip and press Use this clip. Your original stays intact."
         },
         {
-          "title": "Language",
-          "body": "Singing or speaking in a language the model handles poorly, or switching languages mid-take, makes the melody fit less tightly. One language for the whole take, sung at a steady pace, gives the arrangement something consistent to hold onto."
+          "title": "Add a backing track",
+          "body": "Try Ballad for a quiet message, Pop for a chorus or EDM for a rhythmic hook. Make your song, then listen and share a link for free."
         }
       ]
     },
     {
-      "id": "common-questions",
-      "title": "Common questions",
-      "body": "Short answers to the things people ask before their first song.",
-      "items": [
-        {
-          "title": "Do I need to install anything?",
-          "body": "No. The recording, the style, the mix and the player all live on the page — a browser and a microphone or a saved memo are the whole setup."
-        },
-        {
-          "title": "Can I use a memo I recorded last week?",
-          "body": "Yes, as long as it is your own voice and one continuous take; upload it and pick the style as normal."
-        },
-        {
-          "title": "Does the song keep my words and tune?",
-          "body": "Yes — the melody and timing come from your take, and no other singer is substituted in."
-        },
-        {
-          "title": "Can other people listen without an account?",
-          "body": "Yes — every song gets a listen-only share link that opens for anyone, with no sign-in."
-        }
-      ]
-    },
-    {
-      "id": "start-now",
-      "title": "Turn my voice into a song: start now",
-      "body": "Everything on this page happens in [the Voicetosong tool](/): upload or record your voice, pick Pop, Ballad or EDM, and it builds the full song around your take for you to play in the page and download when it is right. Record my voice into a song in one take — no instrument, no editing, no account for the first song of the day."
+      "id": "faq",
+      "title": "Voice memo questions",
+      "body": ""
     }
-  ]
+  ],
+  "faq": [
+    {
+      "question": "Can I use a one-minute memo?",
+      "answer": "Yes. Choose up to 28 seconds in your browser. Only that section is sent for processing when you make your song. See [how recordings are stored](/privacy/)."
+    },
+    {
+      "question": "Will a spoken memo turn into singing?",
+      "answer": "Your words, pitch and timing stay as recorded. For a sung version of a written memory, try [Music Gift](/music-gift/)."
+    },
+    {
+      "question": "What if my phone recording won’t open?",
+      "answer": "Try M4A, WAV or MP3. Audio support depends on your browser. If the file is larger than 20 MB, shorten it on your phone first."
+    },
+    {
+      "question": "Can I download the finished clip?",
+      "answer": "Listen and share your first song of the day free without an account. [Creator and Studio](/pricing/) include MP3 downloads. The same 28-second clip limit applies to every plan."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Voice Memo to Song",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web browser",
+    "url": "https://voicetosong.org/turn-your-voice-into-a-song/"
+  }
 }

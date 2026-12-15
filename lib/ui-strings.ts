@@ -34,11 +34,9 @@ export type UiStrings = {
   takeDuration: (seconds: number) => string;
   readErrorTitle: string;
   readErrorBody: string;
-  takeTooLongTitle: string;
   resumeLostBody: string;
   mixErrorTitle: string;
   mixErrorBody: string;
-  takeTooLongBody: string;
   tooLongNote: (limit: number) => string;
   uploadLimit: (limit: string, paid: boolean) => string;
   clipLimit: (length: string, limit: string) => string;
@@ -223,17 +221,14 @@ const en: UiStrings = {
   takeDuration: s => s < 60 ? `${Math.round(s)} seconds` : `${Math.round(s / 60)} minutes`,
   readErrorTitle: "Could not read that file",
   readErrorBody: "Try an MP3, WAV, M4A, AAC or OGG recording. Very short or silent files cannot be turned into a song.",
-  takeTooLongTitle: "This recording is longer than the engine can take",
   resumeLostBody:
     "Your song was not finished on the server. Start again with the same recording: it takes about a minute.",
-  takeTooLongBody:
-    "After decoding, this file runs past the length limit for a solo voice take (28 seconds), so no song was started. Trim the recording to 28 seconds or less and upload it again; a shorter file size alone does not help, the decoded length is what counts.",
   mixErrorTitle: "We couldn’t finish the mix",
   mixErrorBody:
     "Try again to finish the mix. We’ll check your existing song first.",
   tooLongNote: (limit: number) =>
     `That recording is longer than ${Math.round(limit / 60)} minutes, so the song uses its first ${Math.round(limit / 60)} minutes.`,
-  uploadLimit: (limit: string, paid: boolean) => `Max ${limit.replace(" / ", " · ")}`,
+  uploadLimit: (limit: string, paid: boolean) => `Choose up to ${limit.replace(" / ", " · Files up to ")}`,
   clipLimit: (length: string, limit: string) => `Your clip: ${length} of ${limit} per take.`,
 
   styleLabel: "Pick a style",
@@ -393,7 +388,7 @@ const en: UiStrings = {
   stripPlan: "Listen and share free; the MP3 download is plan-verified",
   demoTitle: "No recording handy?",
   demoAction: "Try a sample voice",
-  demoNote: "It uses your one free song for today.",
+  demoNote: "Preview the sample free. Making a song uses one song credit.",
   demoCredit: "Sample voice: The Gettysburg Address, read for LibriVox (public domain).",
   waveVoiceLabel: (s: string) => `Waveform of the voice, ${s}`,
   moreOptions: "More options",
@@ -440,7 +435,7 @@ const pt: UiStrings = {
   readingFile: "Lendo a gravação…",
   readingHint: "Conferindo o arquivo…",
   takeDuration: s => s < 60 ? `${Math.round(s)} segundos` : `${Math.round(s / 60)} minutos`,
-  uploadLimit: limit => `Máximo de ${limit.replace(" / ", " · ")}`,
+  uploadLimit: limit => `Selecione até ${limit.replace(" / ", " · Arquivos até ")}`,
   clipLimit: (length, limit) => `Seu áudio tem ${length} de ${limit} permitidos.`,
   moreOptions: "Mais opções",
   idleHint: "Sua música vai aparecer aqui.",
@@ -453,13 +448,11 @@ const pt: UiStrings = {
   waitRetrying: "Verificando…",
   readErrorTitle: "Não foi possível abrir o áudio",
   readErrorBody: "Tente outro arquivo de áudio com pelo menos um segundo de voz.",
-  takeTooLongTitle: "Gravação muito longa",
-  takeTooLongBody: "Corte o áudio para no máximo 28 segundos e envie de novo.",
   needVoice: "Adicione sua voz primeiro.",
   needVoiceBody: "Grave ou envie um áudio para começar.",
   demoTitle: "Não tem uma gravação?",
   demoAction: "Usar um exemplo",
-  demoNote: "Isso usa a música grátis de hoje.",
+  demoNote: "Ouça a amostra grátis. Criar uma música usa um crédito.",
   estimate: "Leva cerca de um minuto. Mantenha esta aba aberta.",
   longerWait: "Ainda estamos trabalhando. Mantenha esta aba aberta. Não precisa enviar de novo.",
   stageChecking: "Verificando a conexão…",

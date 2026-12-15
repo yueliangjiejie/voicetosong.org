@@ -1,7 +1,7 @@
 {
-  "title": "Change Audio Speed Online — Keep Pitch or Tape Mode | Voicetosong",
-  "description": "Slow down or speed up audio from 0.5× to 2×. Keep the original pitch or choose tape mode, preview live, and export MP3 or WAV on your device.",
-  "h1": "Change Audio Speed",
+  "title": "Audio Speed Changer – Change Tempo Without Changing Pitch",
+  "description": "Slow music down for practice or speed up a recording from 0.5× to 2×. Keep the original pitch or choose tape mode. Save MP3 or WAV locally.",
+  "h1": "Audio Speed Changer",
   "heroText": "Slow down or speed up audio from 0.5× to 2×. Keep the pitch, preview live, then export MP3 or WAV.",
   "ctas": [],
   "sections": [
@@ -41,7 +41,7 @@
     },
     {
       "question": "What files can I use?",
-      "answer": "Choose audio you own or have permission to edit, up to 10 minutes and under 30 MB. MP3 and WAV are the most reliable formats; M4A and OGG decoding depends on your browser. These are provisional limits, not a guarantee for every device."
+      "answer": "Choose audio you own or have permission to edit, up to 10 minutes and under 30 MB. MP3 and WAV are the most reliable formats; M4A and OGG decoding depends on your browser. If your phone runs low on memory, try a shorter clip."
     },
     {
       "question": "Is my audio uploaded?",
@@ -65,11 +65,11 @@
     },
     {
       "question": "Does it change the song key independently?",
-      "answer": "No. This page changes speed and lets you retain pitch or link it to speed. Use the separate Change Audio Pitch tool to shift musical key; its current duration restoration remains experimental."
+      "answer": "To change pitch at the original speed, use [Audio Pitch Shifter](/change-audio-pitch/). If you know the starting and target keys, use [Song Key Changer](/song-key-changer/)."
     },
     {
-      "question": "Is Change Audio Speed part of a paid plan?",
-      "answer": "Yes: Change Audio Speed is one of the five sound-effect tools covered by Audio Tools PRO, together with Change Audio Pitch, Sped Up, Nightcore, Slowed + Reverb. That plan is coming soon; until it opens, Change Audio Speed is free to use with no account. See [the pricing page](/pricing/#audio-tools-pro)."
+      "question": "Do I need a subscription to export?",
+      "answer": "No. You can preview and download MP3 or WAV here for free. [Voice to Song plans](/pricing/) cover generated songs. They aren’t required for this editor."
     }
   ]
 }

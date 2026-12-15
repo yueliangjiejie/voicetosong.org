@@ -3,6 +3,7 @@ import rawSiteConfig from "./site-config.json";
 export type Route = {
   path: string;
   contentKey: string;
+  guideFor?: string;
   title: string;
   description: string;
   index: boolean;

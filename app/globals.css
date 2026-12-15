@@ -308,3 +308,42 @@ main h3{font-size:clamp(19px,1.6vw,22px);line-height:1.25;letter-spacing:-.005em
   .site-header .brand{gap:4px;font-size:16px}
   .site-header .menu-toggle,.site-header .account-area .btn{padding-inline:8px;white-space:nowrap;font-size:14px}
 }
+
+.clip-picker { display:grid; gap:6px; min-width:0; margin-block:4px 20px; text-align:left }
+.clip-picker h2 { font-size:1.25rem; margin:0 }
+.clip-picker p { font-size:14px; line-height:1.5; margin:0; color:var(--muted) }
+.clip-picker label { display:flex; justify-content:space-between; font-size:14px; font-variant-numeric:tabular-nums }
+.clip-picker input { width:100%; min-height:36px; margin:0; accent-color:var(--accent); cursor:pointer }
+.clip-wave { position:relative; margin-block:10px; border-radius:10px; background:#282235; overflow:hidden }
+.clip-wave canvas { display:block; width:100%; height:64px }
+.clip-wave div { position:absolute; inset-block:0; border:2px solid #ffe2a2; background:#f2c14e22; box-shadow:0 0 0 100vw #191326b5 }
+.clip-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px }
+.clip-actions button { min-height:44px }
+.tool-row.memo-row .dropzone { order:-1 }
+.key-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.effects-sped-up .effects-settings .key-pair label { display:grid; gap:6px; font-size:15px }
+.effects-sped-up .effects-settings .key-pair select { min-width:0; width:100%; min-height:44px; border-radius:10px; border:1px solid var(--line); background:white; color:var(--text); padding:8px; font:inherit }
+.voice-inner .hero-head .hero-title { letter-spacing:-.05em; text-wrap:balance; margin-bottom:16px }
+.voice-inner .hero-head .quiet-link { display:inline-block; margin-top:14px }
+.voice-inner .hero-head { align-self:start }
+@media(max-width:760px){.voice-inner .hero-head .hero-title { font-size:clamp(32px,9vw,42px) }}
+.effects-settings .detected-key { display:block; font-size:clamp(24px,3vw,36px); line-height:1.15; color:#172b55 }
+
+.guide-links { display:flex; flex-wrap:wrap; gap:10px 28px; padding-block:24px; }
+.guide-links a,.tool-guide .quiet-link { color:#164fae; text-decoration:underline; text-underline-offset:4px; font-weight:600; padding-block:10px; }
+.tool-guide .guide-hero { padding:clamp(20px,4vw,54px); border-radius:22px; margin-block:24px; }
+.tool-guide .guide-hero h1 { margin-top:20px; max-width:24ch; }
+.tool-guide .guide-grid { padding-bottom:64px; align-items:start; }
+.tool-guide .guide-body a { color:#164fae; text-decoration:underline; }
+.tool-guide .guide-body section { margin-bottom:30px; scroll-margin-top:90px; }
+.tool-guide table { width:100%; background:white; border-collapse:collapse; }
+.tool-guide th,.tool-guide td { padding:10px 18px; text-align:left; border-bottom:1px solid #d7e0f4; }
+.tool-guide thead { background:#ebf2ff; }
+.guide-calc { margin-top:22px; background:white; border:1px solid #cfdefa; border-radius:18px; padding:20px; max-width:650px; }
+.guide-fields { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:14px; }
+.guide-fields label { display:grid; min-width:0; gap:6px; font-weight:600; color:#243a60; }
+.guide-fields input,.guide-fields audio { width:100%; min-width:0; }
+.guide-fields input { background:#f6f9ff; border:1px solid #a3b9de; border-radius:10px; padding:10px; font-size:17px; }
+.guide-calc output { display:block; margin:16px 0; font-size:1.14rem; color:#164da4; font-weight:700; }
+.tool-guide #try { scroll-margin-top:100px; }
+@media(max-width:620px){.guide-fields{grid-auto-flow:row;grid-template-columns:minmax(0,1fr)}}

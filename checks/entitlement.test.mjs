@@ -94,6 +94,7 @@ test("signed prod subscription events grant once, record the charged USD string 
   const rows = live.DB.raw.prepare("SELECT props FROM shipsite_events WHERE name='checkout_completed'").all();
   assert.equal(rows.length, 1);
   assert.equal(JSON.parse(rows[0].props).amount_usd, 3.49);
+  assert.equal(JSON.parse(rows[0].props).test, false);
   await send({ ...paid, eventType: "subscription.canceled", eventId: "order-1" }, live);
   assert.equal(await planFor(live, ACCOUNT), "free");
 });
@@ -130,6 +131,8 @@ test("a valid signature is accepted and grants the plan with a valid-until date"
   assert.equal(body.valid_until, ev.data.currentPeriodEnd);
   assert.equal(await planFor(e, ACCOUNT), "studio");
   const row = e.DB.raw.prepare("SELECT * FROM entitlements WHERE sub = ?").get(ACCOUNT);
+  const eventRow = e.DB.raw.prepare("SELECT props FROM shipsite_events WHERE name='checkout_completed'").get();
+  assert.equal(JSON.parse(eventRow.props).test, true);
   assert.equal(row.provider, "waffo");
   assert.equal(row.provider_order_id, ev.data.orderId);
   assert.equal(row.valid_until, ev.data.currentPeriodEnd);
@@ -386,4 +389,29 @@ test("a duplicate notification refreshes target_date without duplicating ledger 
   for (const r of e.DB.raw.prepare("SELECT target_date FROM fulfillment_ledger WHERE order_id = 'ord_renew_1'").all()) {
     assert.equal(r.target_date, later);
   }
+});
+
+test("one payment counts once, a renewal counts separately and a refund stays traceable", async () => {
+  const e = env();
+  const payment = { paymentId:"first", chargedAmount:"9.99", currency:"USD" };
+  await send(event("subscription.payment_succeeded",payment),e);
+  await send(event("subscription.payment_succeeded",payment),e);
+  await send(event("subscription.payment_succeeded",{...payment,paymentId:"renewal"}),e);
+  await send(event("refund.succeeded",{...payment,paymentId:"renewal",refundedAmount:"9.99"}),e);
+  const rows = e.DB.raw.prepare("SELECT name,props FROM shipsite_events WHERE name IN ('checkout_completed','checkout_refunded') ORDER BY rowid").all();
+  assert.deepEqual(rows.map(r=>[r.name,JSON.parse(r.props).payment_id]),[
+    ["checkout_completed","first"], ["checkout_completed","renewal"], ["checkout_refunded","renewal"]
+  ]);
+  assert.ok(rows.every(r=>JSON.parse(r.props).test && JSON.parse(r.props).amount_usd===9.99));
+  assert.equal(await planFor(e,ACCOUNT),"free");
+});
+
+test("signed refund without a grant is recorded but a late charge cannot re-enable that order", async () => {
+  const e=env();
+  await send(event("refund.succeeded",{paymentId:"p1",refundedAmount:"9.99",currency:"USD"}),e);
+  const late=await send(event("subscription.payment_succeeded",{paymentId:"p1"}),e);
+  assert.equal(late.body.applied,false);
+  assert.equal(await planFor(e,ACCOUNT),"free");
+  assert.equal(e.DB.raw.prepare("SELECT count(*) n FROM shipsite_events WHERE name='checkout_refunded'").get().n,1);
+  assert.equal(e.DB.raw.prepare("SELECT count(*) n FROM shipsite_events WHERE name='checkout_completed'").get().n,0);
 });

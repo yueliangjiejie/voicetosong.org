@@ -1,0 +1,50 @@
+{
+  "title": "Song Key Changer – Transpose Audio Online Free",
+  "description": "Choose the original key and target key. Transpose a song up or down without changing tempo, preview the result and save MP3 or WAV in your browser.",
+  "h1": "Song Key Changer",
+  "heroText": "Take a song from C to D, or bring a high chorus down to your range. Choose two keys, listen, then save the track at its original tempo.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "transpose",
+      "title": "How to change the key of a song",
+      "body": "Select the original key from your sheet music or chord chart, then pick a target. Play the chorus and compare it with the original before exporting."
+    },
+    {
+      "id": "c-to-d",
+      "title": "C major to D major",
+      "body": "Choose C and D, then Up. The whole recording moves up two semitones. A C–F–G progression becomes D–G–A. The singer and instruments move together."
+    },
+    {
+      "id": "a-to-g",
+      "title": "A minor to G minor",
+      "body": "Choose A and G, then Down. Lowering the song two semitones keeps its minor character and gives you a little more space on high notes."
+    },
+    {
+      "id": "direction",
+      "title": "Higher or lower?",
+      "body": "C to G can go up seven semitones or down five. Both land in G, but the lower version may be easier to sing. Try both with the same short section."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Does this find the original key?",
+      "answer": "You enter the starting key. The tool calculates the shift from the two notes you choose."
+    },
+    {
+      "question": "Can I change major to minor?",
+      "answer": "Transposing moves every note by the same amount. A major song stays major and a minor song stays minor."
+    },
+    {
+      "question": "Can I fine-tune by less than a semitone?",
+      "answer": "Use [Change Audio Pitch](/change-audio-pitch/) to adjust by tenths of a semitone."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Song Key Changer",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web browser"
+  }
+}

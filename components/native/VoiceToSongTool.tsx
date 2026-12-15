@@ -1,5 +1,6 @@
 "use client";
 import { encodeMp3 } from "@/lib/encode-mp3";
+import { melody, type Lead } from "@/lib/audio/melody";
 import { AppHook } from "@/components/native/AppHook";
 import { reportEvent } from "@/lib/events";
 
@@ -233,6 +234,79 @@ function drawWaveform(canvas: HTMLCanvasElement | null, buffer: AudioBuffer): vo
   }
 }
 
+type LongTake = { file: File; buffer: AudioBuffer };
+
+function ClipPicker({ take, limit, onUse, onCancel }: {
+  take: LongTake; limit: number; onUse: (clip: AudioBuffer) => void; onCancel: () => void;
+}) {
+  const { buffer } = take;
+  const [start, setStart] = useState(0);
+  const [length, setLength] = useState(limit);
+  const [playing, setPlaying] = useState(false);
+  const [error, setError] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const player = useRef<AudioBufferSourceNode | null>(null);
+  const audio = useRef<AudioContext | null>(null);
+  const seconds = Math.min(length, limit, buffer.duration - start);
+  useEffect(() => {
+    drawWaveform(canvas.current, buffer);
+    return () => { void audio.current?.close(); };
+  }, [buffer]);
+
+  function stop() {
+    player.current?.stop();
+    player.current = null;
+    setPlaying(false);
+  }
+  function previewClip() {
+    if (playing) return stop();
+    setError(false);
+    try {
+      const ctx = audio.current ??= new AudioContext();
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ctx.destination);
+      source.onended = () => { if (player.current === source) stop(); };
+      player.current = source;
+      source.start(0, start, seconds);
+      setPlaying(true);
+      void ctx.resume().catch(() => { stop(); setError(true); });
+    } catch { setError(true); }
+  }
+  function confirmClip() {
+    stop();
+    const offset = Math.round(start * buffer.sampleRate);
+    const frames = Math.min(buffer.length - offset, Math.round(seconds * buffer.sampleRate));
+    const clip = new AudioBuffer({ length: frames, sampleRate: buffer.sampleRate, numberOfChannels: Math.min(2, buffer.numberOfChannels) });
+    for (let ch = 0; ch < clip.numberOfChannels; ch++) {
+      clip.getChannelData(ch).set(buffer.getChannelData(ch).subarray(offset, offset + frames));
+    }
+    onUse(clip);
+  }
+  return (
+    <section className="clip-picker" aria-labelledby="clip-title">
+      <h2 id="clip-title">Choose your favorite part</h2>
+      <p>Your recording is {fmtTime(buffer.duration)}. Only the selected clip is sent when you make your song.</p>
+      <div className="clip-wave" aria-hidden="true">
+        <canvas ref={canvas} width={600} height={64} />
+        <div style={{left: start / buffer.duration * 100 + "%", width: seconds / buffer.duration * 100 + "%"}} />
+      </div>
+      <label htmlFor="clip-start">Start <strong>{start.toFixed(1)}s</strong></label>
+      <input id="clip-start" type="range" min="0" max={Math.floor((buffer.duration - 1) * 10) / 10} step="0.1" value={start}
+        onChange={e => { stop(); setStart(Number(e.target.value)); }} />
+      <label htmlFor="clip-length">Length <strong>{seconds.toFixed(1)}s</strong></label>
+      <input id="clip-length" type="range" min="1" max={Math.min(limit, Math.floor((buffer.duration - start) * 10) / 10)} step="0.1" value={seconds}
+        onChange={e => { stop(); setLength(Number(e.target.value)); }} />
+      <div className="clip-actions">
+        <button type="button" className="btn btn--secondary" onClick={previewClip}>{playing ? "Stop preview" : "Preview clip"}</button>
+        <button type="button" className="btn btn--primary" onClick={confirmClip}>Use this clip</button>
+        <button type="button" className="link-quiet" onClick={onCancel}>Cancel</button>
+      </div>
+      {error && <p role="alert">Preview unavailable. Try again or choose another recording.</p>}
+    </section>
+  );
+}
+
 const PlayIcon = () => (
   <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
     <path d="M4 2.5l8.5 5.5L4 13.5z" fill="currentColor" />
@@ -246,8 +320,12 @@ const PauseIcon = () => (
 
 export default function VoiceToSongTool({
   pricingHref,
+  lead,
+  memo = false,
   hasExampleSong = false,
 }: {
+  lead?: Lead;
+  memo?: boolean;
   hasExampleSong?: boolean;
   pricingHref: string;
 }) {
@@ -271,10 +349,12 @@ export default function VoiceToSongTool({
     }
   };
   const [phase, setPhase] = useState<Phase>("idle");
+  const leadName = lead === "speech" ? "Pitched speech" : lead === "instrument" ? "Instrumental melody" : "Layered hum";
   const [style, setStyle] = useState("pop");
   const [planCode, setPlanCode] = useState("");
   const [voiceChoice, setVoiceChoice] = useState("own");
   const [library, setLibrary] = useState<LibraryVoice[] | null>(LIBRARY_FALLBACK);
+  const [longTake, setLongTake] = useState<LongTake | null>(null);
   const [voice, setVoice] = useState<VoiceFile | null>(null);
   const fileSequence = useRef(0);
   const restoreMix = useRef<SavedJob | null>(null);
@@ -422,7 +502,7 @@ export default function VoiceToSongTool({
   }, []);
 
   const acceptFile = useCallback(
-    async (file: File) => {
+    async (file: File, clip?: AudioBuffer) => {
       if (phaseRef.current === "working") {
         // Never a silent click: the click is answered next to the control.
         setFileError(strings.uploadBusy);
@@ -431,6 +511,7 @@ export default function VoiceToSongTool({
       cancelMic("upload");
       previewAudio.current?.pause();
       const selection = ++fileSequence.current;
+      setLongTake(null);
       setFileError(null);
       if (voiceUrlRef.current) URL.revokeObjectURL(voiceUrlRef.current);
       voiceUrlRef.current = null;
@@ -451,12 +532,22 @@ export default function VoiceToSongTool({
       setReading(true);
       try {
         if (file.size > 20 * 1024 * 1024) throw new Error("too-big");
-        const buffer = await decodeAudio(file);
+        let buffer = clip ?? await decodeAudio(file);
         if (selection !== fileSequence.current) return;
         if (buffer.duration < 1) throw new Error("too-short");
         // Limit by the decoded take, not the file header (ACE-Step window: 28 s solo voice).
         const maxTake = maxAudioSecondsRef.current;
-        if (maxTake && buffer.duration > maxTake) throw new Error("too-long-decoded");
+        if (maxTake && buffer.duration > maxTake) {
+          setLongTake({ file, buffer });
+          reportEvent("clip_picker_shown", { tool: "voice-to-song" });
+          return;
+        }
+        if (lead) {
+          const samples = melody(buffer.getChannelData(0), buffer.sampleRate, lead);
+          if (!samples) throw new Error("no-melody");
+          buffer = new AudioBuffer({length: samples.length, sampleRate: buffer.sampleRate, numberOfChannels: 1});
+          buffer.getChannelData(0).set(samples);
+        }
         // Everything the engine receives is a real PCM16 WAV re-encoded from
         // the decoded AudioBuffer — correct extension, MIME and duration — so
         // the server's strict validation decodes exactly what was measured
@@ -479,7 +570,8 @@ export default function VoiceToSongTool({
           clearSavedJob();
         }
         reportEvent("upload", { tool: "voice-to-song", seconds: Math.round(buffer.duration), bytes: wavBlob.size });
-        const url = URL.createObjectURL(file);
+        if (clip) reportEvent("clip_selected", { tool: "voice-to-song", seconds: Math.round(buffer.duration) });
+        const url = URL.createObjectURL(clip || lead ? wavFile : file);
         voiceUrlRef.current = url;
         setVoice({
           file: wavFile,
@@ -491,16 +583,19 @@ export default function VoiceToSongTool({
         requestAnimationFrame(() => drawWaveform(voiceCanvasRef.current, buffer));
       } catch (error) {
         if (selection !== fileSequence.current) return;
+        if (error instanceof Error && error.message === "no-melody") {
+          setFileError("No clear pitch found. Try a sustained, louder voice without background music.");
+          reportEvent("task_error", { operation: "upload", reason: "no_melody" });
+          return;
+        }
         reportEvent("task_error", {
           attempt_id: attemptId(),
           reason:
             error instanceof Error && error.message === "too-big"
               ? "too_large"
-              : error instanceof Error && error.message === "too-long-decoded"
-                ? "too_long"
-                : error instanceof Error && error.message === "too-short"
-                  ? "too_short"
-                  : "unsupported_format",
+              : error instanceof Error && error.message === "too-short"
+                ? "too_short"
+                : "unsupported_format",
           operation: "upload",
         });
         if (sourceRef.current === "record" && error instanceof Error && error.message === "too-short") {
@@ -508,21 +603,18 @@ export default function VoiceToSongTool({
           return;
         }
         setPhase("error");
-        if (error instanceof Error && error.message === "too-long-decoded") {
-          setMsg({ kind: "error", title: strings.takeTooLongTitle, body: strings.takeTooLongBody });
-        } else if (error instanceof Error && error.message === "too-short") {
+        if (error instanceof Error && error.message === "too-short") {
           setMsg({ kind: "error", title: "Recording too short", body: "Record at least one second of voice, then try again." });
         } else {
           setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.readErrorBody });
         }
-        setFileError(error instanceof Error && error.message === "too-long-decoded" ? strings.takeTooLongBody :
-          error instanceof Error && error.message === "too-big" ? "Choose a file up to 20 MB." :
+        setFileError(error instanceof Error && error.message === "too-big" ? "Choose a file up to 20 MB." :
           error instanceof Error && error.message === "too-short" ? "Record at least one second." : strings.readErrorBody);
       } finally {
         if (selection === fileSequence.current) setReading(false);
       }
     },
-    [strings, cancelMic],
+    [strings, cancelMic, lead],
   );
 
   const stopRecording = useCallback(() => {
@@ -1011,6 +1103,8 @@ export default function VoiceToSongTool({
     const mix = await buildMix(id, take, seconds, ticket, setPct);
     if (ticket.cancelled) return null;
     const form = new FormData();
+    form.append("entry", location.pathname);
+    if (navigator.webdriver) form.append("probe", "1");
     form.append("mix", new File([mix], "mix.mp3", { type: "audio/mpeg" }));
     mixStep.current = "mix_upload";
     const res = await fetch(`/api/generate/${id}/mix`, {
@@ -1137,6 +1231,7 @@ export default function VoiceToSongTool({
     // The visitor has started the tool: report it now, whatever the engine says
     // below (the press with a take loaded is the start, as owner-accounts.md
     // "Events" defines task_start: the visitor starts the core action).
+    if (!resume) attemptIdRef.current = null;
     startCountRef.current += 1;
     startedAtRef.current = startedAt;
     reportEvent(resume ? "task_retry" : "task_start", {
@@ -1187,11 +1282,15 @@ export default function VoiceToSongTool({
         stepRef.current = "upload";
         jobErrorCode.current = null;
         const fd = new FormData();
+        fd.append("entry", location.pathname);
+        fd.append("attempt_id", attemptId());
+        if (navigator.webdriver) fd.append("probe", "1");
         fd.append("source", voice.file);
         fd.append("style", style);
         fd.append("voice", voiceChoice);
         fd.append("duration", String(songSeconds));
         if (planCode.trim()) fd.append("plan_code", planCode.trim());
+        reportEvent("upload_submitted", { attempt_id: attemptId() });
         const res = await fetch("/api/generate", { method: "POST", body: fd });
         const body = (await res.json().catch(() => ({}))) as ApiErr & { job?: { id?: string } };
         readAllowance(res);
@@ -1368,6 +1467,7 @@ export default function VoiceToSongTool({
   };
 
   const reset = () => {
+    setLongTake(null);
     ++fileSequence.current;
     restoreMix.current = null;
     setReading(false);
@@ -1471,9 +1571,9 @@ export default function VoiceToSongTool({
   const quotaUsed = allowance && allowance.used >= allowance.limit;
   const signIn = strings.signInSongs(tiers.free.limits.songs_per_month);
   const limitText = strings.takeDuration(takeCap);
-  const controlsDisabled = !mounted || reading || demoLoading || phase === "working";
+  const controlsDisabled = !!longTake || !mounted || reading || demoLoading || phase === "working";
   const primaryLabel =
-    !mounted ? "Loading song maker…" : reading ? strings.readingFile : phase === "working" ? strings.primaryWorking : voice ? strings.primaryReady : strings.primaryNotReady;
+    longTake ? "Choose a clip first" : !mounted ? "Loading song maker…" : reading ? strings.readingFile : phase === "working" ? strings.primaryWorking : voice ? strings.primaryReady : strings.primaryNotReady;
 
   return (
     <div className="tool-zone" translate={mounted ? undefined : "no"} lang={portuguese ? "pt-BR" : undefined}>
@@ -1486,7 +1586,7 @@ export default function VoiceToSongTool({
         data-tool-blocker={blocker ?? undefined}
         data-tool-implementation={blocker ? "unsupported" : undefined}
       >
-        {hasExampleSong && !voice && !reading && !recording && phase === "idle" && !restoreMix.current && (
+        {hasExampleSong && !lead && !longTake && !voice && !reading && !recording && phase === "idle" && !restoreMix.current && (
           <div className="take-comparison">
             <audio ref={previewAudio} preload="none" onPause={() => setPreviewTrack("")} />
             <p>8-second preview · No credits used</p>
@@ -1498,11 +1598,15 @@ export default function VoiceToSongTool({
         {quotaUsed && !voice && !recording && !requestingMic && !reading && phase === "idle" && !restoreMix.current && (
           <p className="take-guidance" data-quota-note>
             {me?.signed_in ? strings.quotaUserTitle : (
-              <><span>{strings.quotaAnonTitle} </span><a href="/api/auth/google/start?return=/%23take">{signIn}</a></>
+              <><span>{strings.quotaAnonTitle} </span><a href={memo ? "/api/auth/google/start?return=/turn-your-voice-into-a-song/%23take" : "/api/auth/google/start?return=/%23take"}>{signIn}</a></>
             )}
           </p>
         )}
-        <div className={`tool-row${voice ? " tool-row--single" : ""}`}>
+        {longTake ? (
+          <ClipPicker take={longTake} limit={takeCap} onCancel={() => setLongTake(null)}
+            onUse={clip => void acceptFile(longTake.file, clip)} />
+        ) : (
+        <div className={`tool-row${memo ? " memo-row" : ""}${voice ? " tool-row--single" : ""}`}>
           {voice ? (
             <label
               className={`dropzone dropzone--swap${dragOver ? " is-over" : ""}${phase === "error" && !voice ? " is-missing" : ""}`}
@@ -1545,7 +1649,7 @@ export default function VoiceToSongTool({
                 onClick={recording ? stopRecording : startRecording}
                 disabled={controlsDisabled || requestingMic}
               >
-                <span>{!mounted ? "Loading recorder…" : requestingMic ? strings.mic.pending : recording ? strings.recordStop : strings.recordStart}</span>
+                <span>{!mounted ? "Loading recorder…" : requestingMic ? strings.mic.pending : recording ? strings.recordStop : lead === "humming" ? "Record your hum" : lead === "speech" ? "Record a spoken line" : strings.recordStart}</span>
                 {recording ? (
                   <span className="record-timer">
                     <span>{strings.recordTimerLabel} </span><span translate="no">{fmtTime(recordSecs)}</span>
@@ -1591,7 +1695,7 @@ export default function VoiceToSongTool({
                     else if (!reading) setFileError(null);
                   }}
                 />
-                <strong>{reading ? strings.readingFile : strings.dropTitle}</strong>
+                <strong>{reading ? strings.readingFile : memo ? "Choose a voice memo" : strings.dropTitle}</strong>
                 <span className="field-hint" role="status">
                   {reading ? strings.readingHint : strings.dropHint}
                 </span>
@@ -1605,6 +1709,7 @@ export default function VoiceToSongTool({
             </>
           )}
         </div>
+        )}
         {voice ? (
           <div className="voice-ready">
             <div className="voice-ready__meta">
@@ -1620,11 +1725,11 @@ export default function VoiceToSongTool({
                 type="button"
                 className={`icon-btn${voicePlaying ? " is-playing" : ""}`}
                 onClick={toggleVoice}
-                aria-label={voicePlaying ? strings.voicePause : strings.voicePreview}
+                aria-label={voicePlaying ? strings.voicePause : lead ? "Preview "+leadName.toLowerCase() : strings.voicePreview}
                 aria-pressed={voicePlaying}
               >
                 {voicePlaying ? <PauseIcon /> : <PlayIcon />}
-                <span>{voicePlaying ? strings.voicePause : strings.voicePreview}</span>
+                <span>{voicePlaying ? strings.voicePause : lead ? "Preview "+leadName.toLowerCase() : strings.voicePreview}</span>
               </button>
               <button type="button" className="link-quiet" disabled={controlsDisabled} onClick={reset}>
                 {strings.voiceReplace}
@@ -1632,7 +1737,7 @@ export default function VoiceToSongTool({
             </div>
           </div>
         ) : null}
-        <audio ref={voiceAudioRef} src={voice?.url} preload="metadata" onPlay={() => setVoicePlaying(true)} onPause={() => setVoicePlaying(false)} onEnded={() => setVoicePlaying(false)} />
+        <audio ref={voiceAudioRef} src={voice?.url} preload="metadata" onPlaying={() => { setVoicePlaying(true); reportEvent("lead_preview", { kind: lead ?? (memo ? "memo" : "voice") }); }} onPause={() => setVoicePlaying(false)} onEnded={() => setVoicePlaying(false)} />
         <div className="tool-controls">
           <div className="field">
             <label htmlFor="vts-style">{strings.styleLabel}</label>
@@ -1649,14 +1754,14 @@ export default function VoiceToSongTool({
               <option value="edm">{strings.styleEdm}</option>
             </select>
           </div>
-          <div className="field">
+          {lead ? <div className="field"><span>Lead track</span><strong>{leadName}</strong></div> : <div className="field">
             <label htmlFor="vts-voice">{strings.voiceLabel}</label>
             {/* The generation endpoint sings with the visitor's own recording
                 only: no library catalogue is offered, and no URL preselects one. */}
             <select id="vts-voice" className="select" data-tool-input="voice" value={voiceChoice} onChange={(e) => setVoiceChoice(e.target.value)}>
               <option value="own">{strings.voiceOwn}</option>
             </select>
-          </div>
+          </div>}
         </div>
         <div className="tool-primary-zone capability-actions">
           <button
@@ -1666,7 +1771,7 @@ export default function VoiceToSongTool({
             data-jtbd-action="generate-song"
             data-tool-state={!mounted ? "loading" : phase === "working" ? "working" : "ready"}
             disabled={controlsDisabled || recording || requestingMic}
-            aria-busy={controlsDisabled || undefined}
+            aria-busy={(!mounted || reading || demoLoading || phase === "working") || undefined}
             aria-disabled={reading || !voice || phase === "working" ? true : undefined}
             onClick={onPrimary}
           >
@@ -1807,7 +1912,7 @@ export default function VoiceToSongTool({
               <div className="result-title">
                 <h3>{strings.resultTitle}</h3>
                 <p className="result-facts">
-                  {result.used?.voice && result.used?.style
+                  {lead ? styleLabel + " · " + leadName : result.used?.voice && result.used?.style
                     ? strings.usedLine(result.used.style, result.used.voice, String(result.used.voice_source ?? "your recording"))
                     : strings.songOf(styleLabel, strings.ownVoiceShort)}, {fmtTime(result.seconds)}
                 </p>
@@ -1899,14 +2004,14 @@ export default function VoiceToSongTool({
           ) : null}
         </div>
       </section>
-      <div className="demo-block">
+      {!voice && !longTake && <div className="demo-block">
         <p className="demo-title">{strings.demoTitle}</p>
         <button type="button" className="demo-btn" data-shipsite-example disabled={controlsDisabled || recording || requestingMic} aria-busy={demoLoading} onClick={() => void loadDemo()}>
           {demoLoading ? strings.readingFile : strings.demoAction}
         </button>
         <p className="demo-note">{strings.demoNote}</p>
         <p className="demo-credit" data-shipsite-example-credit>{strings.demoCredit}</p>
-      </div>
+      </div>}
     </div>
   );
 }

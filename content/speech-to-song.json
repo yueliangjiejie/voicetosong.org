@@ -1,0 +1,64 @@
+{
+  "title": "Speech to Song – Turn Talking Into a Musical Clip",
+  "description": "Say a line with a little rhythm. Hear the vowels move toward musical notes while the words keep their timing. Add backing to make a clip up to 28 seconds long.",
+  "h1": "Speech to Song",
+  "heroText": "Say a line with a little rhythm. Hear the vowels move toward musical notes while the words keep their timing. Add backing to make a clip up to 28 seconds long.",
+  "ctas": [
+    {
+      "label": "Start recording",
+      "href": "#take",
+      "primary": true
+    },
+    {
+      "label": "See download plans",
+      "href": "/pricing/"
+    }
+  ],
+  "sections": [
+    {
+      "id": "rights-and-limits",
+      "title": "Give your voice a little lift",
+      "body": "Try saying “I kept the light on for you” with a rise on “light” and a long “you.” Preview how the pitches settle before choosing a backing style.",
+      "items": [
+        {
+          "title": "Record or upload",
+          "body": "Use the mic or open a voice file up to 20 MB. For longer recordings, choose up to 28 seconds first."
+        },
+        {
+          "title": "Preview the lead",
+          "body": "Hear the new sound in your browser for free. Replace the recording to try another line before you use a song credit."
+        },
+        {
+          "title": "Add music",
+          "body": "Choose a style and press Make my song to send the processed clip for backing and mixing. Listen and share your first song of the day free."
+        }
+      ]
+    },
+    {
+      "id": "faq",
+      "title": "Speech to Song questions",
+      "body": ""
+    }
+  ],
+  "faq": [
+    {
+      "question": "How does the speech effect work?",
+      "answer": "The tool moves voiced sounds toward a C major pentatonic scale. It keeps pauses and consonants, so the result sounds like tuned speech. It won’t invent lyrics or extend the recording."
+    },
+    {
+      "question": "Why do some words sound unchanged?",
+      "answer": "A whisper, a fast syllable or a breath may have too little pitch to tune. Try a slower line in a clear speaking voice and stretch out the vowels."
+    },
+    {
+      "question": "How can I save the result?",
+      "answer": "Listen or share a link for free. MP3 downloads are included with [Creator and Studio](/pricing/)."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Speech to Song",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web browser"
+  }
+}
