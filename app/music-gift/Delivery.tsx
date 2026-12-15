@@ -23,9 +23,11 @@ async function checkout(id:string,body?:FormData) {
   location.assign(data.url);
 }
 
-export function Buy({letter,source,offer}:{letter:Letter;source:string;offer:Offer}) {
+export function Buy({letter,source,offer,restart}:{letter:Letter;source:string;offer:Offer;restart:()=>void}) {
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
+  const [expired,setExpired]=useState(false);
+  const [invite,setInvite]=useState(false);
   const [signedIn,setSignedIn]=useState(offer.signedIn);
   const order=useRef("");
   useEffect(()=>{
@@ -39,13 +41,15 @@ export function Buy({letter,source,offer}:{letter:Letter;source:string;offer:Off
     if(busy)return;
     setBusy(true);setError("");
     try{
-      const form=await packageLetter(letter,source);
+      const form=await packageLetter({...letter,invite},source);
       order.current ||= crypto.randomUUID().replaceAll("-","");
       await checkout(order.current,form);
     }catch(e){
       const reason=e instanceof Error ? e.message : "";
       if(reason==="login_required")setSignedIn(false);
-      setError(reason==="checkout_closed"?"Checkout is unavailable. No payment has been taken.":
+      if(reason==="preview_expired")setExpired(true);
+      setError(reason==="preview_expired"?"Your previews expired. Make fresh ones for free before paying.":
+        reason==="checkout_closed"?"Checkout is unavailable. No payment has been taken.":
         reason==="check_file_size"?"Use fewer photos. The gift must be under 16 MB.":
         reason==="invalid_gift"?"Check the MP3 and photos, then try again.":
         reason==="too_many_drafts"?"You have five pending gifts. Return to an earlier checkout or try again tomorrow.":
@@ -54,12 +58,14 @@ export function Buy({letter,source,offer}:{letter:Letter;source:string;offer:Off
     }
   }
   return <section className="mg-offer">
-    <div><h2>Make it theirs</h2>
-      <p>Full MP3, offline keepsake, gift link and printable QR card.</p>
+    <div><h2>Send the full gift to {letter.to}</h2>
+      <p>{letter.clips?"Both full performances are ready. Choose one to share and download both MP3s.":"Get this full recording as an MP3."} Includes a gift page, printable QR card and offline keepsake.</p>
+      <label className="mg-invite"><input type="checkbox" disabled={busy} checked={invite} onChange={e=>{setInvite(e.target.checked);order.current="";}}/>Invite one private voice reply</label>
+      {invite&&<small>The first person with the link can reply. Only you can play or delete it in My gifts.</small>}
       <small>One payment · No subscription · Anyone with the link can listen for 30 days.</small>
-      <small>Checkout uploads your gift. Unpaid drafts expire after 24 hours.</small>
+      <small>Find your order in My gifts with the same Google account. Pending orders expire after 24 hours. <a href="/refund-policy/#music-gift" target="_blank" rel="noreferrer">Order help and refunds</a></small>
     </div>
-    <div>{signedIn?<button className="btn btn--primary" disabled={busy} onClick={buy}>{busy?"Opening checkout…":"Unlock gift · $"+offer.price}</button>:
+    <div>{expired?<button className="btn btn--primary" onClick={restart}>Make new previews</button>:signedIn?<button className="btn btn--primary" disabled={busy} onClick={buy}>{busy?"Opening checkout…":"Unlock gift · $"+offer.price}</button>:
       <><a className="btn btn--primary" href="/api/auth/google/start?return=%2Fmusic-gift%2F%23signed-in" target="_blank" rel="noopener noreferrer">Sign in to buy · ${offer.price}</a><small>Return to this tab after signing in.</small></>}
       {error&&<p role="alert">{error}</p>}</div>
   </section>;
@@ -124,6 +130,7 @@ async function packageLetter(letter:Letter,source:string){
   const form=new FormData();
   for(const key of ["to","from","note"] as const)form.set(key,letter[key]);
   form.set("source",source);
+  if(letter.clips)form.set("clips",JSON.stringify(letter.clips));
   if(letter.photoLines)form.set("photoLines",JSON.stringify(letter.photoLines));
   if(letter.invite)form.set("invite","1");
   if(letter.sung){form.set("sung","1");form.set("times",JSON.stringify(letter.times));}
@@ -225,6 +232,46 @@ function VoiceReply({id,recipient}:{id:string;recipient:boolean}){
   </section>;
 }
 
+function PaidTakes({id,letter,other,player,reload}:{id:string;letter:Letter;other:string;player:React.RefObject<HTMLDivElement|null>;reload:()=>void}){
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  const [marks,setMarks]=useState<number[]>([]);
+  const selected=letter.selected??0;
+  async function save(switching:boolean,ending?:string){
+    setBusy(true);setNotice("");
+    try{
+      const body=new FormData();
+      body.set("selected",String(switching?1-selected:selected));
+      if(ending)body.set("ending",await (await fetch(ending)).blob(),"ending.mp3");
+      if(!switching&&marks.length===letter.lines.length)body.set("times",JSON.stringify(marks));
+      if(!(await call("choose",id,body)).ok)throw Error();
+      setMarks([]);setNotice("Gift updated. Your link and QR code stay the same.");reload();
+    }catch{setNotice("We couldn’t save that change. Reopen My gifts to check your song.");}
+    finally{setBusy(false);}
+  }
+  return <section className="mg-offer">
+    <div><h2>Pick the song they’ll hear</h2>
+      <p>Take {selected+1} is on your gift page. Listen to the other performance below.</p>
+      <audio controls src={other} preload="metadata" aria-label="Other performance" style={{maxWidth:"100%"}}/>
+      <div className="mg-guide">
+        <button className="btn btn--secondary" disabled={busy} onClick={()=>void save(true)}>Use take {2-selected}</button>
+        <a className="mg-link" href={other} download={"Voicetosong-take-"+(2-selected)+".mp3"}>Download take {2-selected}</a>
+      </div>
+      <details><summary>Sync lyrics or add a spoken ending</summary>
+        <small>Play the selected song above and mark each line as it starts.</small>
+        {marks.length<letter.lines.length?<button className="mg-link" disabled={busy} onClick={()=>{
+          const t=player.current?.querySelector("audio")?.currentTime??0;
+          if(t>(marks.at(-1)??-1))setMarks([...marks,t]);
+        }}>Mark · {letter.lines[marks.length]}</button>:<button className="mg-link" disabled={busy} onClick={()=>void save(false)}>Save timing</button>}
+        {!!marks.length&&<button className="mg-link" disabled={busy} onClick={()=>setMarks([])}>Reset marks</button>}
+        <small>Recording adds your voice to this take when you stop. Anyone with your link will hear it.</small>
+        <VoiceNote key={letter.song.slice(-30)} ending track={letter.song} onBusy={setBusy} onReady={url=>void save(false,url)}/>
+      </details>
+      {notice&&<p role="status">{notice}</p>}
+    </div>
+  </section>;
+}
+
 export function Delivery({id,recipient,css,js,cover}:Assets & {id:string;recipient:boolean}){
   const [letter,setLetter]=useState<Letter>();
   const [link,setLink]=useState("");
@@ -233,6 +280,8 @@ export function Delivery({id,recipient,css,js,cover}:Assets & {id:string;recipie
   const [retry,setRetry]=useState(false);
   const [login,setLogin]=useState(false);
   const [shared,setShared]=useState(false);
+  const [alternate,setAlternate]=useState("");
+  const [revision,setRevision]=useState(0);
   const player=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     let active=true,timer:number,attempts=0;
@@ -259,8 +308,11 @@ export function Delivery({id,recipient,css,js,cover}:Assets & {id:string;recipie
         if(!response.ok)throw Error();
         const data=await response.formData();
         const song=await dataURL(data.get("song") as Blob);
+        const second=data.get("alternate");
+        const other=second instanceof Blob?await dataURL(second):"";
         const photos=await Promise.all(data.getAll("photo").map(p=>dataURL(p as Blob)));
         if(!active)return;
+        setAlternate(other);setRetry(false);
         setLetter({...JSON.parse(String(data.get("details"))),cover,photos,song});
         if(!recipient&&(token||data.get("token")))setLink(location.origin+"/music-gift/#open="+(token||data.get("token")));
         setUntil(expiry(Number(data.get("expires"))));
@@ -270,7 +322,7 @@ export function Delivery({id,recipient,css,js,cover}:Assets & {id:string;recipie
     }
     void load();
     return ()=>{active=false;clearTimeout(timer);};
-  },[id,recipient,cover]);
+  },[id,recipient,cover,revision]);
   useEffect(()=>{
     if(!letter||!player.current)return;
     const close=openLetter(player.current,letter);
@@ -292,6 +344,7 @@ export function Delivery({id,recipient,css,js,cover}:Assets & {id:string;recipie
         <div ref={player}/>
         {letter.invite&&(recipient||link)&&<VoiceReply id={id} recipient={recipient}/>}
         {!recipient&&<>
+          {alternate&&<PaidTakes id={id} letter={letter} other={alternate} player={player} reload={()=>setRevision(n=>n+1)}/>}
           <LinkPanel id={id} link={link} until={until} short={shared} onRevoke={()=>setLink("")}/>
           <Exports letter={letter} link={link} until={until} css={css} js={js} hideDownloads={shared}/>
         </>}

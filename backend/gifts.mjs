@@ -1,5 +1,5 @@
 import { giftLyrics } from "./gift-lyrics.mjs";
-import { canSing, giftSong } from "./gift-song.mjs";
+import { canSing, giftSong, storeTrack } from "./gift-song.mjs";
 import { Buffer } from "node:buffer";
 import { WaffoPancake } from "@waffo/pancake-ts";
 import { anonCookie, parseCookies, sha256Hex, json, randomToken, sessionFor, getAudio, recordEvent } from "./store.mjs";
@@ -47,8 +47,26 @@ async function saveDraft(request, env, session, id, ownsSong, sharing = false) {
   const photos = form.getAll("photo");
   if (photos.length>6) return invalid();
   const track = tracks.find(t=>t.file===source);
-  let song;
-  if (track && sharing) {
+  let song,versions;
+  if(source==="vocals"){
+    if(sharing)return invalid();
+    let ids;
+    try{ids=JSON.parse(form.get("clips"));}catch{return invalid();}
+    if(!Array.isArray(ids)||ids.length!==2||!ids.every(v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v))||ids[0]===ids[1])return invalid();
+    const words=await sha256Hex(lyrics.split("\n").map(s=>s.trim()).filter(Boolean).join("\n"));
+    versions=[];
+    for(const key of ids){
+      const row=await env.DB.prepare("SELECT details FROM music_gifts WHERE id=? AND state='preview' AND expires>?").bind(key,now).first();
+      if(!row)return json({error:"preview_expired"},410);
+      const take=JSON.parse(row.details);
+      if(take.words!==words || versions.some(v=>v.version===take.version||v.style!==take.style))return invalid();
+      const chunks=await env.DB.prepare("SELECT bytes FROM gift_files WHERE gift=? AND part=0 ORDER BY chunk").bind(key).all();
+      const audio=Buffer.concat(chunks.results.map(p=>Buffer.from(p.bytes,"base64")));
+      if(mp3Duration(audio)?.seconds!==take.length)return invalid();
+      versions.push({...take,audio:audio.buffer.slice(audio.byteOffset,audio.byteOffset+audio.length)});
+    }
+    song=versions[0].audio;
+  } else if (track && sharing) {
     song = null; // Serve the existing audio asset instead of persisting duplicate MP3s.
   } else if (track) {
     const asset = await env.ASSETS.fetch(new Request(new URL(track.file,request.url)));
@@ -72,8 +90,8 @@ async function saveDraft(request, env, session, id, ownsSong, sharing = false) {
   const lines = builtIn ? track.lines : personal;
   let times = builtIn ? track.times : lines.map((_,i)=>length*i/lines.length);
   const dedication=builtIn && verse ? personal : undefined;
-  const sung=source==="upload" && form.get("sung")==="1";
-  if(sung&&form.has("times")){
+  const sung=!!versions || (source==="upload" && form.get("sung")==="1");
+  if(!versions&&sung&&form.has("times")){
     try{times=JSON.parse(form.get("times"));}catch{return invalid();}
     if(!Array.isArray(times)||times.length!==lines.length||times.length>12||
       !times.every((t,i)=>Number.isFinite(t)&&t>=0&&t<length&&(!i||t>times[i-1])))return invalid();
@@ -84,20 +102,19 @@ async function saveDraft(request, env, session, id, ownsSong, sharing = false) {
     if(!Array.isArray(photoLines)||photoLines.length!==photos.length||photoLines[0]!==0||
       !photoLines.every((n,i)=>Number.isInteger(n)&&n<lines.length&&(!i||n>photoLines[i-1])))return invalid();
   }
-  const invite=sharing&&form.get("invite")==="1"||undefined;
-  const details = JSON.stringify({to,from,note,lines,times,verse,builtIn,sung,dedication,photoLines,invite,asset:sharing && track ? track.file : undefined});
+  const invite=form.get("invite")==="1"||undefined;
+  const lengths=versions?.map(v=>v.length);
+  const details = JSON.stringify({to,from,note,lines,times,lengths,selected:versions?0:undefined,verse,builtIn,sung,dedication,photoLines,invite,asset:sharing && track ? track.file : undefined});
   const token=sharing?randomToken(24):null;
   const writes = [env.DB.prepare("INSERT INTO music_gifts(id,owner,product,details,created,expires,state,token) VALUES(?,?,?,?,?,?,?,?)")
     .bind(id,session.user_sub,product,details,now,now+DAY,sharing?"shared":"pending",token)];
+  if(versions)writes.push(...storeTrack(env,id,-2,versions[1].audio));
   for (let part=song?0:1;part<=photos.length;part++) {
     const photo = photos[part-1];
     if (part && (!photo?.size || photo.type!=="image/jpeg" || photo.size>2*1024*1024)) return invalid();
     const file = part ? await photo.arrayBuffer() : song;
     if (part && (file.byteLength<4 || new DataView(file).getUint16(0)!==0xffd8)) return invalid();
-    for (let offset=0;offset<file.byteLength;offset+=700000) {
-      writes.push(env.DB.prepare("INSERT INTO gift_files(gift,part,chunk,bytes) VALUES(?,?,?,?)")
-        .bind(id,part,offset/700000,Buffer.from(file,offset,Math.min(700000,file.byteLength-offset)).toString('base64')));
-    }
+    writes.push(...storeTrack(env,id,part,file));
   }
   await env.DB.batch(writes);
   if(sharing){
@@ -108,10 +125,16 @@ async function saveDraft(request, env, session, id, ownsSong, sharing = false) {
 }
 
 async function deliver(env,row,owner,request) {
-  const parts = await env.DB.prepare("SELECT part,bytes FROM gift_files WHERE gift=? AND part>=0 ORDER BY part,chunk").bind(row.id).all();
+  const details=JSON.parse(row.details);
+  const parts = await env.DB.prepare("SELECT part,bytes FROM gift_files WHERE gift=? AND (part>0 OR part=? OR part=?) ORDER BY part,chunk")
+    .bind(row.id,details.selected===1?-2:0,owner&&details.lengths?(details.selected===1?0:-2):1).all();
   const files = [];
-  for (const item of parts.results) (files[item.part] ??= []).push(Buffer.from(item.bytes,'base64'));
-  const asset=JSON.parse(row.details).asset;
+  const alternate=[];
+  for(const item of parts.results){
+    const target=item.part>0?item.part:item.part===(details.selected===1?-2:0)?0:-2;
+    (target===-2?alternate:(files[target]??=[])).push(Buffer.from(item.bytes,"base64"));
+  }
+  const asset=details.asset;
   if(!files[0]){
     if(!tracks.some(t=>t.file===asset))return missing();
     const res=await env.ASSETS.fetch(new Request(new URL(asset,request.url)));
@@ -120,6 +143,7 @@ async function deliver(env,row,owner,request) {
   }
   const data = new FormData();
   data.set("details",row.details);
+  if(owner&&alternate.length)data.set("alternate",new Blob(alternate,{type:"audio/mpeg"}),"alternate.mp3");
   data.set("expires",String(row.expires));
   if (owner && row.token) data.set("token",row.token);
   files.forEach((chunks,i)=>data.append(i?"photo":"song",new Blob(chunks,{type:i?"image/jpeg":"audio/mpeg"}),i?"photo.jpg":"song.mp3"));
@@ -152,13 +176,13 @@ export async function gifts(request,env,url,enabled,ownsSong) {
   if(action==="reply"){
     if(!/^[a-f0-9]{48}$/.test(id))return missing();
     if(request.headers.get("content-type")!=="audio/mpeg"||Number(request.headers.get("content-length"))>260000)return invalid();
-    const row=await env.DB.prepare("SELECT id FROM music_gifts WHERE token=? AND state='shared' AND expires>? AND json_extract(details,'$.invite')=1").bind(id,Date.now()).first();
+    const row=await env.DB.prepare("SELECT id FROM music_gifts WHERE token=? AND state IN ('shared','paid') AND expires>? AND json_extract(details,'$.invite')=1").bind(id,Date.now()).first();
     if(!row)return missing();
     const audio=await request.arrayBuffer();
     const duration=mp3Duration(audio)?.seconds;
     if(audio.byteLength>260000||!duration||duration<1||duration>16)return invalid();
     // Negative parts are private and are never part of a recipient download.
-    const saved=await env.DB.prepare("INSERT OR IGNORE INTO gift_files(gift,part,chunk,bytes) SELECT id,-1,0,? FROM music_gifts WHERE id=? AND token=? AND state='shared' AND expires>? AND json_extract(details,'$.invite')=1")
+    const saved=await env.DB.prepare("INSERT OR IGNORE INTO gift_files(gift,part,chunk,bytes) SELECT id,-1,0,? FROM music_gifts WHERE id=? AND token=? AND state IN ('shared','paid') AND expires>? AND json_extract(details,'$.invite')=1")
       .bind(Buffer.from(audio).toString("base64"),row.id,id,Date.now()).run();
     return saved.meta.changes ? json({ok:true}) : json({error:"already_replied"},409);
   }
@@ -179,7 +203,7 @@ export async function gifts(request,env,url,enabled,ownsSong) {
     const sender=session || {user_sub:owner || "guest:"+await sha256Hex(key),context:{kind:"anon",ownerKey:"anon:"+key},cookie:guest?null:anonCookie(key)};
     return saveDraft(request,env,sender,id,ownsSong,true);
   }
-  if(row?.state==="shared"){
+  if(row?.state==="shared" || (row?.state==="paid" && (action==="reply-audio"||action==="delete-reply"))){
     if(action==="status")return json({state:row.state,token:row.token,expires:row.expires});
     if(action==="reply-audio"){
       const reply=await env.DB.prepare("SELECT bytes FROM gift_files WHERE gift=? AND part=-1").bind(id).first();
@@ -230,6 +254,38 @@ export async function gifts(request,env,url,enabled,ownsSong) {
   if (!row) return missing();
   if (action==="status") return json({state:row.state,retry:row.state==="pending" && row.created+3600000>Date.now()});
   if (row.state!=="paid") return missing();
+  if(action==="choose"){
+    if(Number(request.headers.get("content-length"))>4*1024*1024)return invalid();
+    const form=await request.formData().catch(()=>null);
+    const details=JSON.parse(row.details);
+    if(!details.lengths||!["0","1"].includes(form?.get("selected")))return invalid();
+    const selected=Number(form.get("selected"));
+    const ending=form.get("ending");
+    const writes=[];
+    if(ending){
+      if(selected!==details.selected||!ending.size||ending.type!=="audio/mpeg")return invalid();
+      const audio=await ending.arrayBuffer();
+      const duration=mp3Duration(audio)?.seconds;
+      if(!duration||duration<=details.lengths[selected]||duration>details.lengths[selected]+25||duration>105)return invalid();
+      const part=selected===1?-2:0;
+      writes.push(env.DB.prepare("DELETE FROM gift_files WHERE gift=? AND part=?").bind(id,part),...storeTrack(env,id,part,audio));
+      details.lengths[selected]=duration;
+    }
+    details.selected=selected;
+    details.cues??={};
+    if(form.has("times")){
+      let times;
+      try{times=JSON.parse(form.get("times"));}catch{return invalid();}
+      if(!Array.isArray(times)||times.length!==details.lines.length||
+        !times.every((t,i)=>Number.isFinite(t)&&t>=0&&t<details.lengths[selected]&&(!i||t>times[i-1])))return invalid();
+      details.cues[selected]=times;
+    }
+    details.times=details.cues[selected]??details.lines.map((_,i)=>details.lengths[selected]*i/details.lines.length);
+    writes.push(env.DB.prepare("UPDATE music_gifts SET details=? WHERE id=? AND state='paid' AND owner=? AND expires>?")
+      .bind(JSON.stringify(details),id,session.user_sub,Date.now()));
+    await env.DB.batch(writes);
+    return json({ok:true});
+  }
   if (action==="download") return deliver(env,row,true,request);
   if (action==="revoke") {
     await env.DB.prepare("UPDATE music_gifts SET token=NULL WHERE id=? AND owner=?").bind(id,session.user_sub).run();

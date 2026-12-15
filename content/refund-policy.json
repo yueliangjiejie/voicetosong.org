@@ -12,6 +12,11 @@
   ],
   "sections": [
     {
+      "id": "music-gift",
+      "title": "Music Gift orders",
+      "body": "Music Gift is a one-time purchase. If payment succeeded but the gift is missing, sign in with the same account and check My gifts before paying again. [Contact us](/contact/#write) with your order reference if you still need help. A successful refund disables the gift link, QR code and online downloads. Previously saved files stay on the devices that downloaded them."
+    },
+    {
       "id": "refund-status",
       "title": "What your refund status means",
       "body": "Open the Waffo Buyer Portal from your order confirmation email and find the original purchase. A subscription marked **Cancelled** only tells you about renewal. Check the refund status separately.",

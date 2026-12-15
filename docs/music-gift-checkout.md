@@ -1,6 +1,6 @@
 # Music Gift checkout
 
-The one-time Music Gift product costs USD 9.90. Live gift checkout is off until payment and delivery are verified. While it is off, a sender can share a card for 24 hours without a subscription. The existing plan and free song sharing flows stay separate. A buyer signs in to recover the order. A recipient opens the private link without signing in. A forwarded link works for anyone who has it.
+The one-time Music Gift product costs USD 9.90. Production offers free lyric editing and short previews. Before checkout the server saves both AI performances for one hour and returns only an excerpt of each. A signed payment unlocks both files and a 30-day gift page. An imported or preset song includes only the selected recording. Existing free links expire on their original schedule. The local studio retains the free card flow. The existing plan and free song sharing flows stay separate. A buyer signs in to recover the order. A recipient opens the private link without signing in. A forwarded link works for anyone who has it.
 
 ## Verification
 

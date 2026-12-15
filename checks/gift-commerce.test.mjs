@@ -87,3 +87,62 @@ test("a mismatched catalog price cannot create checkout, and the signed order st
   assert.equal((await call("open",order.get("token"),"")).status,404);
   assert.equal(db.prepare("SELECT plan FROM entitlements WHERE sub='alice'").get().plan,"studio");
 });
+
+test("only a verified buyer can unlock two complete vocals and choose the shared take",async t=>{
+  const {api,env,call,event,provider,merchant,db}=await fixture();
+  Object.assign(env,{GIFT_SINGING_ENABLED:"true",MAGENTA_BACKING_URL:"https://bridge.example",MAGENTA_BRIDGE_TOKEN:"test"});
+  const second=Buffer.from(song);
+  second[second.length-3]^=1;
+  t.mock.method(globalThis,"fetch",async(url,init)=>String(url).includes("bridge.example")
+    ? new Response(JSON.parse(init.body).version?second:song,{headers:{"Content-Type":"audio/mpeg"}}):provider(url,init));
+  const clips=[];
+  const choice=new FormData();choice.set("selected","1");
+  for(const version of [0,1]){
+    const preview=await api(new Request("https://voicetosong.org/api/gifts/sing",{method:"POST",
+      headers:{Origin:"https://voicetosong.org","X-Gift-Id":"e".repeat(32),"Content-Type":"application/json"},
+      body:JSON.stringify({lyrics:"Rain\nSun",style:"warm",version})}));
+    assert.equal(preview.status,200);
+    const bytes=await preview.arrayBuffer();
+    const {mp3Duration}=await import("../backend/validate.mjs");
+    assert.ok(bytes.byteLength<song.length && mp3Duration(bytes).seconds<=15);
+    clips.push(preview.headers.get("X-Gift-Preview"));
+  }
+  const form=gift("vocals");
+  form.set("invite","1");
+  form.set("clips",JSON.stringify([clips[0],"6".repeat(64)]));
+  assert.equal((await call("checkout",id,"alice",form)).status,410);
+  form.set("clips",JSON.stringify([clips[0],clips[0]]));
+  assert.equal((await call("checkout",id,"alice",form)).status,400);
+  form.set("clips",JSON.stringify(clips));
+  form.set("lyrics","Other words");
+  assert.equal((await call("checkout",id,"alice",form)).status,400);
+  assert.equal(merchant.length,0);
+  form.set("lyrics","Rain\nSun");
+  assert.equal((await call("checkout",id,"alice",form)).status,200);
+  assert.equal((await call("download",id)).status,404);
+  assert.equal((await call("choose",id,"alice",choice)).status,404);
+  db.prepare("DELETE FROM music_gifts WHERE state='preview'").run();
+  assert.equal((await (await event(id)).json()).applied,true);
+  const paid=await (await call("download",id)).formData();
+  assert.deepEqual(Buffer.from(await paid.get("song").arrayBuffer()),song);
+  assert.deepEqual(Buffer.from(await paid.get("alternate").arrayBuffer()),second);
+  const token=paid.get("token");
+  assert.equal((await call("choose",id,"bob",choice)).status,404);
+  assert.equal((await call("choose",id,"alice",choice)).status,200);
+  choice.set("times","[0,99]");
+  assert.equal((await call("choose",id,"alice",choice)).status,400);
+  choice.set("times","[0.7,3.5]");
+  assert.equal((await call("choose",id,"alice",choice)).status,200);
+  const voice=new Blob([song.subarray(0,80000)],{type:"audio/mpeg"});
+  assert.equal((await call("reply",token,"",voice)).status,200);
+  assert.equal((await call("reply-audio",id,"bob")).status,404);
+  assert.equal((await call("reply-audio",id)).status,200);
+  const received=await (await call("open",token,"")).formData();
+  assert.deepEqual(JSON.parse(received.get("details")).times,[.7,3.5]);
+  assert.equal(received.getAll("photo").length,0);
+  assert.equal(received.has("alternate"),false);
+  assert.deepEqual(Buffer.from(await received.get("song").arrayBuffer()),second);
+  await event(id,{},"refund.succeeded");
+  assert.equal((await call("open",token,"")).status,404);
+  db.close();
+});

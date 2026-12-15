@@ -114,7 +114,48 @@ const page=(b,mobile)=>b.newPage({locale:'en-US',viewport:mobile?{width:390,heig
  await q.reload();await q.getByText(/may have expired/).waitFor()
  console.log('revoked paid link denied')
 
+ // Both preview responses contain clips. The buyer chooses the only full take recipients hear.
+ Object.assign(env,{GIFT_SINGING_ENABLED:"true",MAGENTA_BACKING_URL:"https://bridge.example",MAGENTA_BRIDGE_TOKEN:"test"})
+ const takes=[song,fs.readFileSync(root+"/public/music-gift/example.mp3")]
+ globalThis.fetch=async(url,init)=>String(url).includes("bridge.example")?
+   new Response(takes[JSON.parse(init.body).version],{headers:{"Content-Type":"audio/mpeg"}}):provider(url,init)
+ await p.goto(base+"/music-gift/")
+ await p.locator("input[required]").first().fill("Mom")
+ await p.locator("input[required]").last().fill("Ellie")
+ await click("Tell your story →")
+ await p.locator("textarea[required]").first().fill("Your sleeve was wet.")
+ await p.locator("textarea[required]").last().fill("I will hold the umbrella.")
+ await click("Choose the music →")
+ await click("Review & sing →")
+ await click("Generate my song")
+ await p.waitForFunction(()=>document.querySelector(".mg-song[controls]")?.duration>0)
+ assert((await p.locator(".mg-song").evaluate(a=>a.duration))<15.1)
+ assert(await p.getByText("Preview my gift",{exact:true}).isDisabled())
+ await click("Prepare second preview")
+ await click("Switch to take 1")
+ await click("Preview my gift")
+ assert.equal(await p.getByText("Save MP3",{exact:true}).count(),0)
+ await click("Unlock gift · $9.90")
+ await p.waitForURL("https://checkout.example/**")
+ await event(newOrder)
+ await p.goto(merchant[1].params.successUrl)
+ await p.getByLabel("Gift link").waitFor()
+ const paidLink=await p.getByLabel("Gift link").inputValue()
+ await dl("Save MP3","take-1.mp3");await dl("Download take 2","take-2.mp3")
+ assert(fs.readFileSync(dir+"take-1.mp3").equals(takes[0]))
+ assert(fs.readFileSync(dir+"take-2.mp3").equals(takes[1]))
+ await click("Use take 2")
+ await p.getByText("Use take 1",{exact:true}).waitFor()
+ assert.equal(await p.getByLabel("Gift link").inputValue(),paidLink)
+ await q.goto(paidLink)
+ await q.locator(".unseal").click()
+ assert.equal(await q.getByLabel("Other performance").count(),0)
+ assert(Buffer.from(await q.locator(".letter audio").evaluate(a=>a.src.split(",")[1]),"base64").equals(takes[1]))
+ await p.screenshot({path:dir+"two-takes.png",fullPage:true})
+ console.log("Paid takes, excerpt and recipient selection OK")
+ db.prepare("DELETE FROM music_gifts WHERE id=?").run(newOrder)
  // Isolated local fixture only. Exercise the live site's guest card mode separately.
+ delete env.GIFT_SINGING_ENABLED
  delete env.GIFT_CHECKOUT_ENABLED
  env.SHIPSITE_ENVIRONMENT='production'
  signedIn=false
@@ -156,7 +197,7 @@ const page=(b,mobile)=>b.newPage({locale:'en-US',viewport:mobile?{width:390,heig
  await click('Turn off link')
  await p.getByText('Link and QR code turned off.').waitFor()
  await q.reload();await q.getByText(/may have expired/).waitFor()
- assert.equal(merchant.length,1)
+ assert.equal(merchant.length,2)
  console.log('guest story, QR, anonymous playback, recovery and revocation passed')
  assert.deepEqual(errors,[])
  console.log('revoked link denied, no page errors')

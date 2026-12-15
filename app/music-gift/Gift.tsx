@@ -112,7 +112,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
   }
   const personal=finalTake||recorded||own;
   const custom=!!(personal||job);
-  const source=job||(personal?"upload":track.file);
+  const source=accepted?.receipt?"vocals":job||(personal?"upload":track.file);
   const photoWords=!custom&&index<2?track.lines:songLines;
   const wordKey=photoWords.join("\n");
   const photoLines=sequence?.words===wordKey&&sequence.starts.length===photos.length?sequence.starts:undefined;
@@ -215,6 +215,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
 
   async function preview(){
     if(busy||recording)return;
+    if(accepted?.receipt&&!other?.receipt){setError("Prepare both previews first.");return;}
     if(ai&&!accepted){setError("Generate the current lyrics first.");return;}
     if(!lyrics.trim()){setError("Write a verse or restore the suggested one.");return;}
     stop();setBusy("Wrapping your song…");
@@ -229,7 +230,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
       const duration=custom?audio.current?.duration:track.seconds;
       if(!duration||!Number.isFinite(duration))throw Error();
       const builtIn=!custom&&index<2;
-      setLetter({to:to.trim(),from:from.trim(),note:note.trim(),sung:!!accepted,song,cover,photos,photoLines,builtIn,verse:true,
+      setLetter({clips:accepted?.receipt&&other?.receipt?[accepted.receipt,other.receipt]:undefined,to:to.trim(),from:from.trim(),note:note.trim(),sung:!!accepted,song,cover,photos,photoLines,builtIn,verse:true,
         dedication:builtIn?words:undefined,lines:builtIn?track.lines:words,
         times:builtIn?track.times:accepted&&marks.length===words.length?marks:words.map((_,i)=>duration*i/words.length)});
       requestAnimationFrame(()=>window.scrollTo({top:0,behavior:"instant"}));
@@ -245,7 +246,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
         <span>{offer?.enabled?"Free preview · Up to 15 seconds":"Recipient preview · Open it as they will"}</span>
       </div>
       <div ref={player} />
-      {offer?.enabled?<Buy offer={offer} letter={letter} source={source}/>:
+      {offer?.enabled?<Buy offer={offer} letter={letter} source={source} restart={()=>{setLetter(undefined);setTake(undefined);setPrevious(undefined);go(3);}}/>:
         offer?.sharing?<ShareCard local={offer.local} letter={letter} source={source} css={css} js={js}/>:
         <><p className="mg-help" role="status">{offer?"Online links are unavailable. Keep this page open or edit your gift.":"Checking sharing options…"}</p>
         {offer?.offline&&!job&&<Exports letter={letter} css={css} js={js}/>}</>}
@@ -256,7 +257,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
       <section className="mg-intro">
         <p className="mg-kicker">Music Gift</p>
         <h1>{step===0?"Give a memory a melody.":<>A song for <em>{recipient}.</em></>}</h1>
-        <p className="mg-copy">{step===0?offer?.singing?"Write about a moment you shared. Hear it sung, add photos and send a personal song.":"Turn a memory into lyrics. Add a voice, music and photos, then send a song they can keep.":step===1?"A small detail can bring a whole day back.":step===2?"Hear how your words feel with music.":"Ready for the finishing touches?"}</p>
+        <p className="mg-copy">{step===0?offer?.singing?"Tell your story. Read and rewrite the lyrics for free, then hear a sample before you decide.":"Turn a memory into lyrics. Add a voice, music and photos, then send a song they can keep.":step===1?"A small detail can bring a whole day back.":step===2?"Hear how your words feel with music.":"Ready for the finishing touches?"}</p>
         <div className="mg-sleeve">
           <div className={"mg-vinyl"+(playing?" mg-spin":"")}/>
           <figure><img src={photos[0]||cover} alt={photos.length?"Selected cover":"Illustrated gift cover"} />
@@ -340,10 +341,11 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
               }}/>Save this draft on this device</label>
               <small>When you generate, save one draft with names, story and lyrics. It expires after 12 hours. Reopen here to resume. The studio may need to sing again after 15 minutes.</small>
             </div>}
+            {ai&&offer?.enabled&&<small>Two AI performances · Preview up to 15 seconds of each for free. Pay once to hear both full songs, pick one to send and add your own ending.</small>}
             {ai?<Singer pending={remember&&resume?.lyrics===lyrics&&resume.index===index?resume:undefined} onStart={persist} onFinish={id=>{if(remember)discard(id);}} onRecord={()=>{stop();setPreferAI(false);}} style={style} disabled={recording||stale} lyrics={lyrics} take={accepted} onTake={chooseTake} other={other} onStop={stop} onBusy={setSinging}/>:
               <small>{background?"Read or sing these lines to add your voice. Without a recording, only the instruments play.":!custom&&index<2?"Your note appears alongside the original song. To sing it yourself, choose an instrumental.":"Your verse appears on screen. The audio stays as recorded."}</small>}
             {!custom&&index<2&&<button type="button" className="mg-link" onClick={()=>select(mood+2)}>Sing my own verse instead</button>}
-            {accepted&&<details className="mg-sync">
+            {accepted&&!accepted.receipt&&<details className="mg-sync">
               <summary>Sync the lyrics by ear · {marks.length}/{songLines.length}</summary>
               <small>Play the song above. Tap each line as it starts. Incomplete timings use the automatic estimate.</small>
               {marks.length<songLines.length&&<button type="button" className="btn btn--secondary" disabled={locked} onClick={()=>{
@@ -357,7 +359,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
                 <button className="mg-link" type="button" onClick={()=>setTiming(undefined)}>Use estimated timing</button>
               </div>}
             </details>}
-            {accepted&&<div className="mg-guide">
+            {accepted&&!accepted.receipt&&<div className="mg-guide">
               {!singing&&<VoiceNote ending track={accepted.url} onReady={url=>setEnding({take:accepted,url})} onBusy={v=>{if(v)stop();setRecording(v);}}/>}
               {ending?.take===accepted&&<button type="button" className="mg-link" disabled={locked} onClick={()=>{stop();setEnding(undefined);}}>Remove spoken ending</button>}
             </div>}
@@ -381,9 +383,9 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
           {error&&<p role="alert">{error}</p>}
           <div className="mg-next">
             {step>0&&<button type="button" className="mg-link" disabled={locked} onClick={()=>go(step-1)}>Back</button>}
-            <button className="btn btn--primary btn--big" disabled={locked||(ai&&step===3&&!accepted)}>{busy||["Tell your story →","Choose the music →",ai?"Review & sing →":"See my verse →","Preview my gift"][step]}</button>
+            <button className="btn btn--primary btn--big" disabled={locked||(ai&&step===3&&(!accepted||(!!accepted.receipt&&!other?.receipt)))}>{busy||["Tell your story →","Choose the music →",ai?"Review & sing →":"See my verse →","Preview my gift"][step]}</button>
           </div>
-          <small className="mg-free">{offer?.enabled?'Free preview · $'+offer.price+' per gift · No subscription':offer?.local?"Local studio · Download your gift to send it":offer?.sharing?"Free to send · Links last 24 hours":"Free to preview"}</small>
+          <small className="mg-free">{offer?.enabled?'Free lyrics & preview · $'+offer.price+' once to download and share':offer?.local?"Local studio · Download your gift to send it":offer?.sharing?"Free to send · Links last 24 hours":"Free to preview"}</small>
         </fieldset>
       </form>
     </div>

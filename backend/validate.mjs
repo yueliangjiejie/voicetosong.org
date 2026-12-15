@@ -18,7 +18,8 @@ function toArrayBuffer(b) {
   return ArrayBuffer.isView(b) ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b;
 }
 
-export function mp3Duration(bytes) {
+export function mp3Duration(bytes, excerpt = false) {
+  const offsets = excerpt ? [] : null;
   bytes = toArrayBuffer(bytes);
   const v = new DataView(bytes);
   let pos = 0;
@@ -73,10 +74,18 @@ export function mp3Duration(bytes) {
         if (flags & 1 && pos + 16 <= end) xingFrames = v.getUint32(pos + 12);
       }
     }
+    if (offsets && pos+frameLen<=end) offsets.push(pos);
     frames += 1;
     pos += frameLen;
   }
   if (!sampleRate) return null;
+  if (offsets) {
+    // Only complete middle frames. Omit the file header and its full-length seek table.
+    const count = Math.min(Math.floor(15*sampleRate/samplesPerFrame),Math.floor(offsets.length/2));
+    if (!count) return null;
+    const start = Math.floor((offsets.length-count)/2);
+    return bytes.slice(offsets[start],offsets[start+count]);
+  }
   if (xingFrames > 0 && frames < xingFrames) frames = xingFrames;
   return { seconds: (frames * samplesPerFrame) / sampleRate, sampleRate, bytes: bytes.byteLength };
 }
