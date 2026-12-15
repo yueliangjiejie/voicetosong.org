@@ -68,7 +68,7 @@ export default function DemosPage() {
           </summary>
           <video className="demo-video" controls preload="none" playsInline poster="/demos/music-gift.jpg" aria-label="Recorded Music Gift demo with English captions">
             <source src="/demos/music-gift.mp4" type="video/mp4" />
-            <track src="/demos/music-gift-demo.en.vtt" kind="subtitles" srclang="en" label="English" default />
+            <track src="/demos/music-gift-demo.en.vtt" kind="subtitles" srcLang="en" label="English" default />
             Your browser can’t play embedded video. <a href="/demos/music-gift.mp4">Download the demo (MP4)</a>.
           </video>
         </details>
