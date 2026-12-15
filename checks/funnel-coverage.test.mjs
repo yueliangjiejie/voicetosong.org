@@ -33,21 +33,23 @@ test("every funnel stage has an emitter on a real interaction path", () => {
   assert.ok(gifts.includes('"gift_checkout_requested"'));
 
   // 2 heard the result: the shared-song player and the gift letter playback.
-  assert.match(read("components/native/SharePlayer.tsx"), /reportEvent\("shared_song_play"\)/);
+  // Match the emitter itself, not one formatting of it: the player may pass
+  // playback props and the call may wrap lines, so only the event name is pinned.
+  assert.match(read("components/native/SharePlayer.tsx"), /reportEvent\(\s*"shared_song_play"/);
   assert.ok(read("checks/release-contract.test.mjs").includes("gift_play_ended"));
 
   // 3 checkout opened, on both funnels (the whole subscription sequence is
   // asserted end to end by checks/conversion.test.mjs).
   assert.ok(gifts.includes('"gift_checkout_opened"'));
-  assert.match(pay, /recordEvent\(env, "checkout_started"/);
-  assert.match(pay, /recordEvent\(env, "checkout_opened"/);
+  assert.match(pay, /recordEvent\(env,\s*"checkout_started"/);
+  assert.match(pay, /recordEvent\(env,\s*"checkout_opened"/);
   const conversion = read("checks/conversion.test.mjs");
   assert.ok(conversion.includes('"checkout_started"'));
   assert.ok(conversion.includes('"checkout_opened"'));
 
   // 4 paid: only the verified provider webhook records the money.
   assert.ok(gifts.includes('"gift_paid"'));
-  assert.match(pay, /recordEvent\(env, "checkout_completed"/);
+  assert.match(pay, /recordEvent\(env,\s*"checkout_completed"/);
 
   // 5 delivered (the fixed miss: served gift files were never recorded).
   assert.match(gifts, /recordEvent\(env,"gift_delivered"/);
