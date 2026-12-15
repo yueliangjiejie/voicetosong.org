@@ -9,6 +9,7 @@ import { WAFFO_WEBHOOK_PUBLIC_KEYS } from "./waffo-webhook-keys.mjs";
 import productMap from "./product-map.json" with { type: "json" };
 // Official SDK. Checkout sessions are created through WaffoPancake, whose RSA
 // request signing works on Workers (wrangler.toml sets nodejs_compat).
+import { retrySignIn } from "./auth.mjs";
 import { giftEvent } from "./gifts.mjs";
 import { WaffoPancake } from "@waffo/pancake-ts";
 
@@ -211,7 +212,13 @@ export async function checkout(request, env, url) {
     plan, plan_id: plan, offer_id: plan, moment, variant: url.searchParams.get("variant") === "mp3" ? "mp3" : "default",
     ...(/^[a-f0-9]{16}$/.test(ref ?? "") ? { ref } : {}),
   };
-  if (!session || url.searchParams.get("resume") !== "login") {
+  const resuming = url.searchParams.get("resume") === "login";
+  if (!session && resuming && wantsHtml(request)) {
+    await recordEvent(env, "checkout_session_missing", url.pathname, attribution);
+    return html("Your sign-in didn’t carry over",
+      `Allow cookies for Voicetosong and continue in the same browser. You haven’t been charged.</p><p>${retrySignIn(url.pathname + url.search)}`, 401);
+  }
+  if (!session || !resuming) {
     try { await recordEvent(env, "checkout_requested", url.pathname, attribution); } catch {}
   }
   try {

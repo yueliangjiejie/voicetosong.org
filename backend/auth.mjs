@@ -2,7 +2,7 @@
 // shipsite_sessions contract; entitlements come from the payment webhook or a
 // redeemed plan code. While GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are not on
 // the Worker, every sign-in route answers an honest "not connected" state.
-import { html, json, randomToken, sha256Hex, parseCookies, ownerContext, allowanceFor, songLimitFor } from "./store.mjs";
+import { html, json, recordEvent, randomToken, sha256Hex, parseCookies, ownerContext, allowanceFor, songLimitFor } from "./store.mjs";
 import tiers from "./tiers.json" with { type: "json" };
 
 function wantsHtml(request) {
@@ -10,7 +10,20 @@ function wantsHtml(request) {
 }
 
 function safeReturn(value) {
-  return value && /^\/(?!\/)/.test(value) ? value : "/";
+  if (!value || value.length > 1024 || !/^\/(?!\/)/.test(value) || /[\\\x00-\x1f]/.test(value)) return "/";
+  const url = new URL(value, "https://local.invalid");
+  if (url.pathname.startsWith("//")) return "/";
+  return url.pathname + url.search + url.hash;
+}
+
+function purpose(path) {
+  if (path.startsWith("/api/pay/checkout?")) return "checkout";
+  if (path.startsWith("/music-gift/")) return "gift";
+  return "site";
+}
+
+export function retrySignIn(path) {
+  return `<a href="/api/auth/google/start?return=${encodeURIComponent(safeReturn(path))}">Try Google sign-in again</a>`;
 }
 
 // GET /api/auth/config — whether this Worker carries the site's own Google
@@ -30,19 +43,24 @@ export async function googleStart(request, env, url) {
       ? new Response(null, { status: 302, headers: { Location: "/?sign_in=google_auth_not_configured", "Cache-Control": "no-store" } })
       : json({ error: "google_auth_not_configured" }, 409);
   }
-  const returnTo = safeReturn(url.searchParams.get("return"));
+  const from = request.headers.get("referer");
+  const referrer = from && URL.canParse(from) ? new URL(from) : null;
+  const pricing = referrer?.origin === url.origin && /^\/pricing\/?$/.test(referrer.pathname);
+  const returnTo = safeReturn(url.searchParams.get("return") ?? (pricing ? "/pricing/" : "/"));
   const state = randomToken(16);
   const redirect = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   redirect.searchParams.set("client_id", env.GOOGLE_CLIENT_ID);
   redirect.searchParams.set("redirect_uri", `${url.origin}/api/auth/google/callback`);
   redirect.searchParams.set("response_type", "code");
   redirect.searchParams.set("scope", "openid email");
-  redirect.searchParams.set("state", `${state}|${returnTo}`);
+  // Each tab keeps its own destination. Only the opaque nonce travels to Google.
+  redirect.searchParams.set("state", state);
+  await recordEvent(env, "google_signin_started", url.pathname, { purpose: purpose(returnTo) });
   return new Response(null, {
     status: 302,
     headers: {
       Location: redirect.toString(),
-      "Set-Cookie": `vts_oauth=${state}; HttpOnly; Secure; SameSite=Lax; Max-Age=600; Path=/`,
+      "Set-Cookie": `__Host-vts_oauth_${state}=${encodeURIComponent(returnTo)}; HttpOnly; Secure; SameSite=Lax; Max-Age=600; Path=/`,
       "Cache-Control": "no-store",
     },
   });
@@ -50,32 +68,28 @@ export async function googleStart(request, env, url) {
 
 export async function googleCallback(request, env, url) {
   const code = url.searchParams.get("code");
-  const [state, returnToRaw] = (url.searchParams.get("state") ?? "").split("|");
-  const cookieState = (parseCookies(request).vts_oauth ?? "").split("|")[0];
-  const returnTo = safeReturn(returnToRaw);
-  if (!code || !state || state !== cookieState) {
-    return html("Sign-in could not start", "That sign-in link has expired. Close this page and start again from the tool.", 400);
+  const [state, legacyPath] = (url.searchParams.get("state") ?? "").split("|");
+  const cookies = parseCookies(request);
+  // Allow a sign-in already in flight when this release goes live.
+  const legacy = legacyPath !== undefined && cookies.vts_oauth === state;
+  const key = legacy ? "vts_oauth" : `__Host-vts_oauth_${state}`;
+  const valid = /^[a-f0-9]{32}$/.test(state) && Boolean(cookies[key]);
+  const returnTo = safeReturn(valid ? (legacy ? legacyPath : cookies[key]) : "/");
+  const clear = response => {
+    if (valid) response.headers.append("Set-Cookie", `${key}=; HttpOnly; Secure; SameSite=Lax; Max-Age=0; Path=/`);
+    response.headers.set("Referrer-Policy", "no-referrer");
+    return response;
+  };
+  const failed = async (reason, message, status) => {
+    await recordEvent(env, "google_signin_failed", url.pathname, { purpose: purpose(returnTo), reason });
+    return clear(html("Sign-in wasn’t completed", `${message}</p><p>${retrySignIn(returnTo)} · <a href="/pricing/">View plans</a>`, status));
+  };
+  if (!valid) return failed("expired", "This sign-in has expired. Allow cookies and try again in the same browser.", 400);
+  if (!code || url.searchParams.has("error")) {
+    return failed(url.searchParams.get("error") === "access_denied" ? "cancelled" : "authorization", "You haven’t signed in. You can try again when you’re ready.", 400);
   }
-  const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      code,
-      client_id: env.GOOGLE_CLIENT_ID,
-      client_secret: env.GOOGLE_CLIENT_SECRET,
-      redirect_uri: `${url.origin}/api/auth/google/callback`,
-      grant_type: "authorization_code",
-    }),
-  });
-  if (!tokenRes.ok) return html("Sign-in failed", "Google did not confirm the sign-in. Close this page and try again.", 502);
-  const tokens = await tokenRes.json().catch(() => null);
-  if (!tokens?.access_token) return html("Sign-in failed", "Google did not confirm the sign-in. Close this page and try again.", 502);
-  const uiRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
-    headers: { Authorization: `Bearer ${tokens.access_token}` },
-  });
-  if (!uiRes.ok) return html("Sign-in failed", "Google did not share an account for this sign-in. Try again.", 502);
-  const ui = await uiRes.json().catch(() => null);
-  if (!ui?.sub) return html("Sign-in failed", "Google did not share an account for this sign-in. Try again.", 502);
+  const ui = await googleIdentity(code, env, url.origin).catch(() => null);
+  if (!ui?.sub) return failed("provider", "We couldn’t confirm your Google account. Please try again.", 502);
 
   const token = randomToken(32);
   const hash = await sha256Hex(token);
@@ -85,14 +99,37 @@ export async function googleCallback(request, env, url) {
   )
     .bind(randomToken(12), hash, String(ui.sub), ui.email ?? null, expires)
     .run();
-  return new Response(null, {
+  await recordEvent(env, "google_signin_succeeded", url.pathname, { purpose: purpose(returnTo) });
+  return clear(new Response(null, {
     status: 302,
     headers: {
       Location: returnTo,
       "Set-Cookie": `shipsite_session=${token}; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000; Path=/`,
       "Cache-Control": "no-store",
     },
+  }));
+}
+
+async function googleIdentity(code, env, origin) {
+  const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code,
+      client_id: env.GOOGLE_CLIENT_ID,
+      client_secret: env.GOOGLE_CLIENT_SECRET,
+      redirect_uri: `${origin}/api/auth/google/callback`,
+      grant_type: "authorization_code",
+    }),
   });
+  if (!tokenRes.ok) return null;
+  const tokens = await tokenRes.json().catch(() => null);
+  if (!tokens?.access_token) return null;
+  const uiRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+    headers: { Authorization: `Bearer ${tokens.access_token}` },
+  });
+  if (!uiRes.ok) return null;
+  return uiRes.json();
 }
 
 export async function authMe(request, env) {
