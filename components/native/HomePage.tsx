@@ -48,14 +48,6 @@ function StageStrip() {
   );
 }
 
-function MusicEqualizer() {
-  return (
-    <div className="music-equalizer" aria-hidden="true">
-      {[0, 1, 2, 3, 4].map((bar) => <span key={bar} />)}
-    </div>
-  );
-}
-
 function SectionHead({ section }: { section: PageSection }) {
   return (
     <div className="section-head">
@@ -81,8 +73,7 @@ export default function HomePage({ content }: { content: PageContent }) {
           <div className="shell hero-grid">
             <div className="hero-head">
               <h1 id="hero-title" className="hero-title">{content.h1}</h1>
-              <MusicEqualizer />
-              <DemoVideo name="voice-to-song" title="From a voice recording to a song" label="Watch how it works · 0:25" />
+              <DemoVideo name="voice-to-song" title="Voice to song" duration="0:25" />
             </div>
             <div className="hero-tool" id="take">
               <VoiceToSongTool

@@ -96,6 +96,15 @@
 .mg-intro .mg-copy{font-size:18px;line-height:1.55;color:#475375}
 .mg-intro .mg-kicker{font-size:11px;color:#4d5ca3;letter-spacing:.16em}
 .mg-intro .mg-sleeve{max-width:335px}
+.mg-intro:has(.product-demo){align-self:start}
+@media(min-width:901px){
+  .mg-intro:has(.product-demo){display:grid;grid-template-columns:minmax(0,1fr) 28%;column-gap:14px;align-items:center}
+  .mg-intro:has(.product-demo) h1{font-size:clamp(42px,3.9vw,57px);margin:10px 0 14px}
+  .mg-intro:has(.product-demo) .mg-sleeve{grid-column:2;grid-row:1/3;width:100%;margin:0}
+  .mg-intro:has(.product-demo) .mg-copy{grid-column:1/-1}
+  .mg-intro:has(.product-demo) figure{border-radius:9px}
+  .mg-intro:has(.product-demo) figure img{border-radius:6px}
+}
 .mg .mg-progress{list-style:none;display:flex;gap:5px;padding:0;margin:0 0 26px}
 .mg-progress li{flex:1;border-top:3px solid #e4e8f2;color:#66728b;font-size:12px;padding-top:6px}
 .mg-progress .filled{border-color:#5268d6}

@@ -61,6 +61,9 @@ test("gift sandbox uses a separate database, a one-time SKU and separate one-tim
 });
 
 test("release includes the local joiner and both playable demos", () => {
+  const demo = read("components/native/DemoVideo.tsx");
+  assert.match(demo, /<video\b[^>]*playsInline/);
+  assert.doesNotMatch(demo, /<dialog|showModal\(/, "Keep both hero videos visible in the page");
   const home = read("components/native/HomePage.tsx");
   assert.ok(home.includes('href="/audio-joiner/"') && home.includes('href="/demos/"'));
   assert.ok(read("app/audio-joiner/page.tsx").includes("<AudioJoiner"));

@@ -8,6 +8,7 @@ One line per entry: `- date · what — why: reason (from where)`.
 An owner decision that relays your words reads `- date · intent — owner's words: "…" — examples, not rules: … — why: …`: your words kept verbatim, the intent in one sentence, and what you named only as an example.
 
 ## Owner decisions
+- 2026-12-15 · 首页和 /music-gift/ 第一步须首屏直接展示可原位播放的实录视频，保留内嵌播放器、静音预览、声音开关及开始操作时暂停。勿退回仅有按钮、弹窗或跳转。 — why: 站长反馈用户打开页面就应该看到视频。
 - 2026-12-15 · 站长追加授权：增长 Agent 持续开发真实可用的小工具，转化 Agent 负责真实操作演示视频和转化改进。以最新 main 为基线，核对封存源码并通过功能、浏览器与发布检查后可直接上线这类增量，无需逐项确认。不得以旧分支、失败预览覆盖现网或擅改支付权益。 — owner's words: "按照你说的，全面优化落地吧，尤具是白动开发小工具和生成产品演示视频，直接上线(由shipsite增长和转化Agent负责迭代站点)" — why: 新授权取代对上述增量的预览限制，保留现网保护。
 - 2026-12-15 · 恢复自动工作，保护现网。每次基于最新 GitHub main（须包含 f6624f4769e480876daab943295d93dcf27fdc78），核对最终构建来源。不得重发旧预览、强推或覆盖外部部署。涉及受保护功能或来源不明时必须 owner_review，未经站长确认禁止合并发布。 — owner's words: "ShipSite 显示网站已上线，自动工作目前处于暂停状态。是否可以启动自动工作了，你安排他不能覆盖你的成果哦" — why: 旧构建可能丢失已发布功能。
 - 2026-12-15 · 保留录音成曲、五工具、订阅、独立预览库及 Music Gift 正式收款。免费完整歌词、重写、每版最多 15 秒试听，两版备齐后一次性 USD 9.90，验签后交付完整双版本、MP3、二维码、30 天礼物页及订单找回。保留 Gemma 作词、本机 ACE-Step 演唱、相册、语音、撤销与旧链接至到期。保留 prebuild，npm test 和 npm run build 失败禁止发布。 — why: 取代旧的暂停、关闭收款及免费分享完整礼物方案。
