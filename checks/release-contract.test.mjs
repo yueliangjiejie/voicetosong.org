@@ -30,13 +30,22 @@ test("an unavailable engine cannot pass the song acceptance case", () => {
 test("the gift builder and share flow stay in the release archive", () => {
   const editor = read("app/music-gift/Gift.tsx");
   const delivery = read("app/music-gift/Delivery.tsx");
-  for (const key of ["<VoiceNote", "setMemory", "setEdits", "<ShareCard", "hashchange"]) {
+  for (const key of ["<StoryPrompts", "<Lyricist", "<Singer", "<VoiceNote", "setMemory", "setEdits", "<ShareCard", "hashchange"]) {
     assert.ok(editor.includes(key), "Missing gift flow: " + key);
   }
-  for (const key of ["QRCodeSVG", 'call("share"', 'call("revoke"', "gift_play_ended"]) {
+  for (const key of ["<PaidTakes", "<VoiceReply", 'call("choose"', "QRCodeSVG", 'call("share"', 'call("revoke"', "gift_play_ended"]) {
     assert.ok(delivery.includes(key), "Missing gift delivery: " + key);
   }
-  assert.ok(read("package.json").includes("checks/gift-sharing.test.mjs"));
+  const { scripts } = JSON.parse(read("package.json"));
+  for (const suite of ["gift-sharing", "gift-story", "gift-commerce", "gift-ai"]) {
+    assert.ok(scripts.prebuild.includes("checks/" + suite + ".test.mjs"), "Missing prebuild check: " + suite);
+  }
+});
+
+test("production gift keeps songwriting and singing enabled", () => {
+  const config = read("wrangler.toml");
+  assert.match(config.split("[env.production.ai]")[1]?.split("[")[0] ?? "", /^binding = "AI"$/m);
+  assert.match(config.split("[env.production.vars]")[1].split("[")[0], /^GIFT_SINGING_ENABLED = "true"$/m);
 });
 
 test("gift sandbox uses a separate database, a one-time SKU and separate one-time checkouts",()=>{
