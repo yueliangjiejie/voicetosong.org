@@ -103,8 +103,11 @@ async function saveDraft(request, env, session, id, ownsSong, sharing = false) {
       !photoLines.every((n,i)=>Number.isInteger(n)&&n<lines.length&&(!i||n>photoLines[i-1])))return invalid();
   }
   const invite=form.get("invite")==="1"||undefined;
+  const selected=versions?.[0].version;
+  versions?.sort((a,b)=>a.version-b.version);
+  if(versions)song=versions[0].audio;
   const lengths=versions?.map(v=>v.length);
-  const details = JSON.stringify({to,from,note,lines,times,lengths,selected:versions?0:undefined,verse,builtIn,sung,dedication,photoLines,invite,asset:sharing && track ? track.file : undefined});
+  const details = JSON.stringify({to,from,note,lines,times,lengths,selected,verse,builtIn,sung,dedication,photoLines,invite,asset:sharing && track ? track.file : undefined});
   const token=sharing?randomToken(24):null;
   const writes = [env.DB.prepare("INSERT INTO music_gifts(id,owner,product,details,created,expires,state,token) VALUES(?,?,?,?,?,?,?,?)")
     .bind(id,session.user_sub,product,details,now,now+DAY,sharing?"shared":"pending",token)];

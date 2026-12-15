@@ -151,8 +151,16 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
       refreshOffer();
     }
     route();
+    // Back from Waffo can restore the disabled checkout button from the browser cache.
+    function restoreOrder(event:PageTransitionEvent){
+      if(event.persisted && new URLSearchParams(location.search).has("order"))location.reload();
+    }
+    window.addEventListener("pageshow",restoreOrder);
     window.addEventListener("hashchange",route);
-    return ()=>window.removeEventListener("hashchange",route);
+    return ()=>{
+      window.removeEventListener("pageshow",restoreOrder);
+      window.removeEventListener("hashchange",route);
+    };
   },[]);
   function refreshOffer(){
     void fetch("/api/gifts/offer?mine",{cache:"no-store",signal:AbortSignal.timeout(12000)}).then(async r=>{

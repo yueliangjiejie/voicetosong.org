@@ -118,6 +118,14 @@ test("only a verified buyer can unlock two complete vocals and choose the shared
   assert.equal((await call("checkout",id,"alice",form)).status,400);
   assert.equal(merchant.length,0);
   form.set("lyrics","Rain\nSun");
+  form.set("clips",JSON.stringify([...clips].reverse()));
+  const otherOrder="d".repeat(32);
+  assert.equal((await call("checkout",otherOrder,"alice",form)).status,200);
+  await event(otherOrder);
+  const picked=await (await call("download",otherOrder)).formData();
+  assert.equal(JSON.parse(picked.get("details")).selected,1);
+  assert.deepEqual(Buffer.from(await picked.get("song").arrayBuffer()),second);
+  form.set("clips",JSON.stringify(clips));
   assert.equal((await call("checkout",id,"alice",form)).status,200);
   assert.equal((await call("download",id)).status,404);
   assert.equal((await call("choose",id,"alice",choice)).status,404);

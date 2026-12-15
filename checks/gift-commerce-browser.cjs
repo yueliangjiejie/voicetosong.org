@@ -73,8 +73,14 @@ const page=(b,mobile)=>b.newPage({locale:'en-US',viewport:mobile?{width:390,heig
  await p.waitForURL('https://checkout.example/**',{timeout:10000})
  const order=merchant[0].params
  assert.equal(order.metadata.gift,newOrder)
- await p.goto(order.successUrl)
- await p.getByText(/Payment hasn’t been/).waitFor()
+ // Restoring the cached editor on Back must re-read payment state.
+ await p.goto(base+"/music-gift/")
+ await p.getByText("Tell your story →",{exact:true}).waitFor()
+ await p.evaluate(url=>{
+   history.replaceState(null,"",url)
+   dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true}))
+ },order.successUrl)
+ await p.getByText(/Payment hasn’t been/).waitFor({timeout:10000})
  assert.equal(await p.getByText('Save MP3',{exact:true}).count(),0)
  console.log('return alone cannot unlock')
  assert((await (await event(newOrder)).json()).applied)
