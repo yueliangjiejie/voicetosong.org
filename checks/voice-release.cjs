@@ -34,7 +34,7 @@ execFileSync("ffmpeg",["-loglevel","error","-y","-stream_loop","4","-i","public/
     });
     const response=await p.goto(base+"/turn-your-voice-into-a-song/?check="+Date.now(),{waitUntil:"domcontentloaded"});
     assert.equal(response.status(),200);
-    await p.locator("input[type=file]").first().setInputFiles(dir+"/recording.m4a");
+    await p.locator("input[name=take]:enabled").setInputFiles(dir+"/recording.m4a");
     await p.locator("#clip-start").fill("8");
     await p.locator("#clip-length").fill("8");
     await p.getByRole("button",{name:"Use this clip"}).click();
