@@ -10,7 +10,7 @@ const time = (s: number) => s < 1 ? "<1s" : Math.floor(s / 60) + ":" + String(Ma
 export default function AudioJoiner() {
   const [clips, setClips] = useState<Clip[]>([]);
   const [result, setResult] = useState("");
-  const [busy, setBusy] = useState("");
+  const [busy, setBusy] = useState("Loading audio tools…");
   const [error, setError] = useState("");
   const urls = useRef(new Set<string>());
   const controller = useRef<AbortController | null>(null);
@@ -20,6 +20,7 @@ export default function AudioJoiner() {
     const active = urls.current;
     const work = new AbortController();
     controller.current = work;
+    setBusy("");
     return () => {
       work.abort();
       active.forEach(url => URL.revokeObjectURL(url));
@@ -104,7 +105,7 @@ export default function AudioJoiner() {
       e.preventDefault();
       void add(Array.from(e.dataTransfer.files));
     }}>
-      <label className="effects-render">{clips.length ? "+ Add more clips" : "Choose audio files"}
+      <label className="effects-render">{busy || (clips.length ? "+ Add more clips" : "Choose audio files")}
         <input type="file" accept="audio/*" multiple disabled={!!busy} onChange={e=>{
           void add(Array.from(e.target.files ?? []));
           e.target.value = "";
