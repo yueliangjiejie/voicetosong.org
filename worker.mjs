@@ -262,6 +262,24 @@ export default {
         console.warn(`csp-route-unmapped:${routeKey} — withholding script-src (fail-open)`);
       }
     }
+    // Some static asset responses ignore the single byte range requested by video players.
+    if (response.status === 200 && requestUrl.pathname.startsWith("/demos/") &&
+        headers.get("Content-Type")?.startsWith("video/mp4")) {
+      headers.set("Accept-Ranges", "bytes");
+      const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("Range") || "");
+      if (request.method === "GET" && range && (range[1] || range[2]) && !request.headers.has("If-Range")) {
+        const file = await response.blob();
+        const start = range[1] ? Number(range[1]) : Math.max(0, file.size - Number(range[2]));
+        const end = range[1] && range[2] ? Math.min(Number(range[2]), file.size - 1) : file.size - 1;
+        headers.delete("Content-Length");
+        if (start > end) {
+          headers.set("Content-Range", "bytes */" + file.size);
+          return new Response(null, {status:416, headers});
+        }
+        headers.set("Content-Range", `bytes ${start}-${end}/${file.size}`);
+        return new Response(file.slice(start, end + 1), {status:206, headers});
+      }
+    }
     const status = permanentRedirectStatus(response.status);
     return new Response(response.body, { status, statusText: status === response.status ? response.statusText : status === 404 ? "Not Found" : "Permanent Redirect", headers });
   },
