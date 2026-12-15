@@ -19,5 +19,16 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const content = await loadPageContent(homeRoute.contentKey, homeRoute);
-  return <PageRenderer route={homeRoute} content={content} config={siteConfig} />;
+  // Product demo entry: a quiet text teaser only — no video or poster bytes
+  // load on the home page; playback happens on /demos/ after a click.
+  return <>
+    <PageRenderer route={homeRoute} content={content} config={siteConfig} />
+    <section aria-label="Product demo video" style={{ maxWidth: "1060px", margin: "36px auto 72px", padding: "0 20px" }}>
+      <div className="app-hook" style={{ margin: "0" }}>
+        <strong>See how a gift is made</strong>
+        <span>Watch a short recorded Music Gift demo — English captions, hosted here, loaded only after you press play.</span>
+        <a className="quiet-link" href="/demos/">Watch the demo →</a>
+      </div>
+    </section>
+  </>;
 }
