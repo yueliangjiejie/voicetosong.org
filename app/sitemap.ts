@@ -20,5 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: normalizeRoutePath(route.path) === "/" ? "weekly" as const : "monthly" as const,
       priority: normalizeRoutePath(route.path) === "/" ? 0.8 : 0.6,
     })));
-  return [...primary, { url: absoluteSiteUrl("/music-gift/") }, ...locales];
+  const tools = ["/music-gift/", "/audio-joiner/", "/demos/"].map(path => ({url: absoluteSiteUrl(path)}))
+    .filter(tool => !primary.some(route => route.url === tool.url));
+  return [...primary, ...tools, ...locales];
 }

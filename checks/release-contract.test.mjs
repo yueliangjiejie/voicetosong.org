@@ -2,7 +2,7 @@
 // Inspect the tree being built, even when its branch name looks correct.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 
 const read = file => readFileSync(file, "utf8");
 
@@ -57,5 +57,19 @@ test("gift sandbox uses a separate database, a one-time SKU and separate one-tim
     const sku=name==="preview"?"PROD_4LZWNEsjKdURv6Eh6MYTq8":"PROD_3jacVr7aGnwmYK8WRmrFL5";
     assert.ok(settings.includes('GIFT_PRODUCT_ID = "'+sku+'"'));
     assert.ok(settings.includes('GIFT_CHECKOUT_ENABLED = "true"'));
+  }
+});
+
+test("release includes the local joiner and both playable demos", () => {
+  const home = read("components/native/HomePage.tsx");
+  assert.ok(home.includes('href="/audio-joiner/"') && home.includes('href="/demos/"'));
+  assert.ok(read("app/audio-joiner/page.tsx").includes("<AudioJoiner"));
+  assert.ok(read("app/audio-joiner/AudioJoiner.tsx").includes("encodeAudio("));
+  for (const name of ["voice-to-song", "music-gift"]) {
+    assert.ok(read("app/demos/page.tsx").includes(name));
+    assert.ok((name === "voice-to-song" ? home : read("app/music-gift/Gift.tsx")).includes('<DemoVideo name="' + name + '"'));
+    const base = "public/demos/" + name;
+    assert.ok(statSync(base + ".mp4").size > 100000 && statSync(base + ".jpg").size > 1000);
+    assert.match(read(base + ".en.vtt"), /^WEBVTT[\s\S]*-->/);
   }
 });

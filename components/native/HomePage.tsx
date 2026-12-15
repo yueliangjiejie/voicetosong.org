@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import Link from "next/link";
 
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
+import DemoVideo from "./DemoVideo";
 import VoiceToSongTool from "@/components/native/VoiceToSongTool";
 import { RecoveryNotice } from "./RecoveryNotice";
 import { Inline, Paragraphs } from "@/components/native/Sections";
@@ -81,6 +82,7 @@ export default function HomePage({ content }: { content: PageContent }) {
             <div className="hero-head">
               <h1 id="hero-title" className="hero-title">{content.h1}</h1>
               <MusicEqualizer />
+              <DemoVideo name="voice-to-song" title="From a voice recording to a song" label="Watch how it works · 0:25" />
             </div>
             <div className="hero-tool" id="take">
               <VoiceToSongTool
@@ -103,6 +105,7 @@ export default function HomePage({ content }: { content: PageContent }) {
                       {secondaryCta.label}
                     </Link>
                   ) : null}
+                  <a className="quiet-link" href="/demos/">Product demos</a>
                   <a className="quiet-link" href="/music-gift/">Make a birthday music gift</a>
                 </p>
               ) : null}
@@ -117,6 +120,7 @@ export default function HomePage({ content }: { content: PageContent }) {
             <p>Speed up and lift the pitch, or slow it down with reverb. Edit your own audio in the browser and take an MP3 with you.</p>
           </div>
           <div className="effects-home-links">
+            <Link href="/audio-joiner/">Audio Joiner <span aria-hidden="true">↗</span></Link>
             <Link href="/sped-up/">Sped Up <span aria-hidden="true">↗</span></Link>
             <Link href="/nightcore/">Nightcore <span aria-hidden="true">↗</span></Link>
             <Link href="/slowed-reverb/">Slowed + Reverb <span aria-hidden="true">↗</span></Link>

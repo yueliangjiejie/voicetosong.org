@@ -1,0 +1,68 @@
+{
+  "title": "Audio Joiner Online — Join Audio Files Into One MP3 | Voicetosong",
+  "description": "Join two or more audio files into one MP3 in your browser. Reorder, remove and preview each clip, then download the joined track. Nothing is uploaded.",
+  "h1": "Audio Joiner",
+  "heroText": "Put two or more recordings back to back as one track. Order them, listen to each, then join and download an MP3 — all on your device.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "bring-your-recordings",
+      "title": "Bring your own recordings",
+      "body": "Choose or drop your recordings here. MP3 and WAV work in most browsers. Support for M4A and OGG varies by device."
+    },
+    {
+      "id": "order-and-trim-the-list",
+      "title": "Order the clips, remove what you do not want",
+      "body": "Move each clip up or down to set the order. Remove any takes you want to leave out."
+    },
+    {
+      "id": "listen-before-you-join",
+      "title": "Listen to each clip before joining",
+      "body": "Play the end of one clip and the start of the next to check how they sound together."
+    },
+    {
+      "id": "join-and-download",
+      "title": "Join the clips and download the MP3",
+      "body": "Select Join as MP3 to hear the full track. You can still reorder the clips and join again before downloading."
+    },
+    {
+      "id": "limits",
+      "title": "Limits to keep in mind",
+      "body": "Choose files under 30 MB each and keep the combined duration within 10 minutes. If your phone runs low on memory, try shorter clips."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Is my audio uploaded anywhere?",
+      "answer": "No. The browser reads and joins your audio locally."
+    },
+    {
+      "question": "What files can I use?",
+      "answer": "Choose MP3 or WAV files you own or have permission to edit. Your browser may also support M4A and OGG."
+    },
+    {
+      "question": "How many clips can I join?",
+      "answer": "Add at least two clips. The total duration can be up to 10 minutes."
+    },
+    {
+      "question": "Can I change the order or remove a clip?",
+      "answer": "Yes. Use the arrows to change the order or select Remove to drop a clip."
+    },
+    {
+      "question": "What do I get when I join the clips?",
+      "answer": "You get a single stereo MP3 at 128 kbps. Tracks play one after another."
+    },
+    {
+      "question": "Can I use it on a phone?",
+      "answer": "Yes. Choose files from your phone, reorder them and save the finished MP3."
+    },
+    {
+      "question": "What happens if joining fails?",
+      "answer": "Try a shorter clip or a different file format. You can retry without restarting the page."
+    },
+    {
+      "question": "Is an account required?",
+      "answer": "No. You can use Audio Joiner for free without signing in."
+    }
+  ]
+}

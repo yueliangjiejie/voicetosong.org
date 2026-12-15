@@ -1,0 +1,7 @@
+.demo-list{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:24px;padding:0;margin:32px 0 0}
+.demo-list li{padding:16px;border-radius:22px;background:#fff;border:1px solid #d7e0f4;color:#132654}
+.demo-video{display:block;width:100%;aspect-ratio:4/3;border-radius:14px;background:#10263d}
+.demo-list h2{margin:20px 0 6px;line-height:1.2;font-size:24px}
+.demo-list p,.demo-footnote{font-size:16px;line-height:1.5;color:#46577a}
+.demo-list a{display:inline-block;color:#264ab6;padding:14px 0 6px}
+.demo-footnote{margin-top:26px}

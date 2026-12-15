@@ -451,6 +451,10 @@
         {
           "label": "Change Audio Pitch",
           "href": "/change-audio-pitch/"
+        },
+        {
+          "label": "Audio Joiner",
+          "href": "/audio-joiner/"
         }
       ]
     }

@@ -9,6 +9,7 @@ import { draftSong, occasions, shortSong, songProblem } from "./story.mjs";
 import { emptyStory, StoryPrompts } from "./StoryPrompts";
 import { Lyricist } from "./Lyricist";
 import { Singer, type Take } from "./Singer";
+import DemoVideo from "@/components/native/DemoVideo";
 import VoiceNote from "./VoiceNote";
 import "./letter.css";
 
@@ -70,7 +71,6 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
   const [playing,setPlaying]=useState(false);
   const [elapsed,setElapsed]=useState(0);
   const audio=useRef<HTMLAudioElement>(null);
-  const demo=useRef<HTMLDialogElement>(null);
   const player=useRef<HTMLDivElement>(null);
   const [offer,setOffer]=useState<Offer>();
   const [destination,setDestination]=useState<{id:string;recipient:boolean}>();
@@ -267,22 +267,7 @@ export default function Gift({css,js,cover}:{css:string;js:string;cover:string})
         <p className="mg-kicker">Music Gift</p>
         <h1>{step===0?"Give a memory a melody.":<>A song for <em>{recipient}.</em></>}</h1>
         <p className="mg-copy">{step===0?offer?.singing?"Tell your story. Read and rewrite the lyrics for free, then hear a sample before you decide.":"Turn a memory into lyrics. Add a voice, music and photos, then send a song they can keep.":step===1?"A small detail can bring a whole day back.":step===2?"Hear how your words feel with music.":"Ready for the finishing touches?"}</p>
-        {step===0&&<>
-          <button type="button" className="mg-demo-play" onClick={()=>{
-            const dialog=demo.current!;
-            dialog.showModal();
-            void dialog.querySelector("video")!.play().catch(()=>{});
-          }}>▶ Watch a gift come together · 0:34</button>
-          <dialog ref={demo} className="mg-demo" aria-label="Music Gift demo" onClose={e=>{
-            const video=e.currentTarget.querySelector("video")!;
-            video.pause();video.currentTime=0;
-          }}>
-            <div><strong>A birthday song for Mom</strong>
-              <button type="button" className="mg-link" onClick={()=>demo.current?.close()}>Close</button>
-            </div>
-            <video playsInline controls preload="none" aria-label="Music Gift walkthrough with English captions" poster="/demos/music-gift.jpg" src="/demos/music-gift.mp4"/>
-          </dialog>
-        </>}
+        {step===0&&<DemoVideo name="music-gift" title="A birthday song for Mom" label="Watch a gift come together · 0:34"/>}
         <div className="mg-sleeve">
           <div className={"mg-vinyl"+(playing?" mg-spin":"")}/>
           <figure><img src={photos[0]||cover} alt={photos.length?"Selected cover":"Illustrated gift cover"} />

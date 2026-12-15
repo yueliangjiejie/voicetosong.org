@@ -1,0 +1,7 @@
+.product-demo-play{grid-column:1/-1;justify-self:start;background:#eef1ff;color:#30439e;border:1px solid #ccd5ff;border-radius:24px;padding:10px 15px;font:600 14px/1.5 var(--font-text);margin-top:9px;cursor:pointer}
+.product-demo-play:hover{background:#e0e7ff}
+.product-demo{padding:0;border:0;border-radius:18px;width:min(94vw,106vh,920px);margin:auto;color:#132654;background:white}
+.product-demo::backdrop{background:#0e1c3ac9}
+.product-demo>div{display:flex;align-items:center;justify-content:space-between;padding:3px 18px}
+.product-demo video{display:block;width:100%;aspect-ratio:4/3;background:#111}
+.product-demo button{color:#264ca6;cursor:pointer;padding:12px;background:transparent;border:0;font-weight:600}
