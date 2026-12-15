@@ -53,7 +53,7 @@
     },
     {
       "question": "Can I process several recordings?",
-      "answer": "Yes. Batch exports below accepts up to 10 uniquely named files and processes them one at a time with the current effect and format. Batch uses each whole recording rather than the single-track trim range."
+      "answer": "Yes. Batch exports below accepts up to 10 uniquely named files and processes them one at a time with the current effect and format. Batch uses each whole recording rather than the single-track trim range. To play several files back to back as one track instead, use [the Audio Joiner tool](/audio-joiner/)."
     },
     {
       "question": "How is this different from Sped Up or Nightcore?",

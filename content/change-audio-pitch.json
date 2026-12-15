@@ -72,7 +72,7 @@
     },
     {
       "question": "What can I download?",
-      "answer": "MP3 at 128 or 320 kbps, or uncompressed 16-bit stereo WAV. A higher bitrate or WAV cannot restore detail missing from the source."
+      "answer": "MP3 at 128 or 320 kbps, or uncompressed 16-bit stereo WAV. A higher bitrate or WAV cannot restore detail missing from the source. To stitch several finished files together into one track first, see [the Audio Joiner tool](/audio-joiner/)."
     },
     {
       "question": "Will the audio sound exactly like the original?",

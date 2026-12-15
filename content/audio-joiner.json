@@ -1,0 +1,68 @@
+{
+  "title": "Audio Joiner Online — Join Audio Files Into One MP3 | Voicetosong",
+  "description": "Join two or more audio files into one MP3 in your browser. Reorder, remove and preview each clip, then download the joined track. Nothing is uploaded.",
+  "h1": "Audio Joiner",
+  "heroText": "Put two or more recordings back to back as one track. Order them, listen to each, then join and download an MP3 — all on your device.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "bring-your-recordings",
+      "title": "Bring your own recordings",
+      "body": "Choose or drop two or more audio files you own into the tool above. MP3 and WAV are the most reliable; M4A and OGG depend on your browser's decoding support, with files up to 10 minutes and under 30 MB each. Your recordings stay on this device: they are decoded and joined in your browser, and nothing is uploaded to a server."
+    },
+    {
+      "id": "order-and-trim-the-list",
+      "title": "Order the clips, remove what you do not want",
+      "body": "Each imported file appears as a card in the join list. Move a clip up or down until the running order is right, and remove any clip you no longer need. The joined track plays the clips in list order, one after another."
+    },
+    {
+      "id": "listen-before-you-join",
+      "title": "Listen to each clip before joining",
+      "body": "Play any clip in the list to hear it on its own before you commit to the joined result. That way a misordered take or a wrong file is caught in the list, not in the finished MP3."
+    },
+    {
+      "id": "join-and-download",
+      "title": "Join the clips and download the MP3",
+      "body": "When the order sounds right, join the clips into one track and download it as an MP3. The joining and the MP3 encoding both happen locally in your browser, so the finished file is yours the moment it is written — it is never sent anywhere first."
+    },
+    {
+      "id": "limits",
+      "title": "Limits to keep in mind",
+      "body": "How many clips you can join, and how long the joined track can be, depends on your device's memory, not on a server. A phone handles shorter and fewer clips than a laptop. If a join fails, the tool says so and offers a retry; nothing has left your device, so starting again costs nothing but a moment."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Is my audio uploaded anywhere?",
+      "answer": "No. Importing, ordering, previewing, joining and the MP3 encoding all run in this browser on this device. Your recordings never leave your phone or computer, which is why this tool suits private recordings you would rather not upload."
+    },
+    {
+      "question": "What files can I use?",
+      "answer": "Use audio you own or have permission to edit, up to 10 minutes and under 30 MB per file. MP3 and WAV are the most reliable; M4A and OGG decoding depends on your browser. Clips with different formats or sample rates are decoded and joined in the browser's own audio format."
+    },
+    {
+      "question": "How many clips can I join?",
+      "answer": "At least two, and more if your device has the memory for it. The practical ceiling is the total length of all clips together, not a fixed count. On a phone, keep the total modest; on a laptop you can join longer sets."
+    },
+    {
+      "question": "Can I change the order or remove a clip?",
+      "answer": "Yes. Every imported file sits in the join list, where you can move it up or down and remove it. Preview a clip in place to check it before joining."
+    },
+    {
+      "question": "What do I get when I join the clips?",
+      "answer": "One playable MP3 that contains the clips in list order, downloaded straight from the browser. The export happens entirely on your device, so the download works even if you go offline afterwards."
+    },
+    {
+      "question": "Can I use it on a phone?",
+      "answer": "Yes. The tool is built to work in a current mobile browser at phone width: import, reorder, preview, join and download all work on the small screen. Large sets of long clips are better suited to a laptop."
+    },
+    {
+      "question": "What happens if joining fails?",
+      "answer": "The tool reports the error instead of giving you a broken file, with a way to try again. Since nothing was uploaded, a failed join has not leaked your recordings — just re-import if needed and retry."
+    },
+    {
+      "question": "Is an account required?",
+      "answer": "No. Audio Joiner is free to use with no account and no sign-in. A current browser with Web Audio support is needed over HTTPS or localhost."
+    }
+  ]
+}
