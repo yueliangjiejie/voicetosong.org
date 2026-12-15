@@ -31,8 +31,10 @@ test("saved mixes report their tool page once and identify automated playback ch
   db.prepare("UPDATE jobs SET status='working', stage='awaiting_mix', duration_seconds=8 WHERE id=?").run(job);
   const form = new FormData();
   form.append("mix", new Blob([readFileSync("public/sounds/sample-voice-8s.wav")], {type:"audio/wav"}), "sample.wav");
-  form.append("entry", "/speech-to-song/");
-  form.append("probe", "1");
+  db.prepare("INSERT INTO shipsite_events (id,name,path,props) VALUES (?,?,?,?)")
+    .run("evt_upload_" + job, "upload_accepted", "/speech-to-song/", JSON.stringify({job_id:job, probe:1}));
+  // A restored job may be mixed from a different page with no client flags.
+  form.append("entry", "/");
   const send = () => api(new Request(origin + "/api/generate/" + job + "/mix", {
     method:"POST", headers:{Cookie:"shipsite_session=alice"}, body:form,
   }));
@@ -42,5 +44,8 @@ test("saved mixes report their tool page once and identify automated playback ch
   assert.equal(results.length, 1);
   assert.equal(results[0].path, "/speech-to-song/");
   assert.equal(JSON.parse(results[0].props).probe, 1);
+  const engine = db.prepare("SELECT path,props FROM shipsite_events WHERE name='generation_succeeded'").get();
+  assert.equal(engine.path, "/speech-to-song/");
+  assert.equal(JSON.parse(engine.props).probe, 1);
   db.close();
 });

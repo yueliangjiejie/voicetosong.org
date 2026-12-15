@@ -65,8 +65,22 @@ export function maxAudioSeconds(env) {
   return MAX_VOICE_SECONDS;
 }
 
-async function recordGeneration(env, ok, jobId, reason) {
-  return recordEvent(env, ok ? "generation_succeeded" : "generation_failed", "/", { job_id: jobId, ok, reason_class: ok ? "success" : reasonClass(reason), reason: ok ? null : reason });
+// Carry the server-accepted source through retries without scanning the event log.
+async function recordGeneration(env, jobId, reason, operation, form) {
+  let entry;
+  try {
+    entry = await env.DB.prepare("SELECT path, json_extract(props, '$.probe') AS probe FROM shipsite_events WHERE id=? AND name='upload_accepted'")
+      .bind("evt_upload_" + jobId).first();
+  } catch { /* Older jobs can finish without attribution. */ }
+  const path = entry?.path ?? (form ? songEntry(form) : "/");
+  const probe = entry?.probe ?? Number(form?.get("probe") === "1");
+  const props = { job_id: jobId, probe };
+  const ok = !reason;
+  await recordEvent(env, ok ? "generation_succeeded" : "generation_failed", path, {
+    ...props, ok, reason_class: ok ? "success" : reasonClass(reason), reason: reason || null,
+  });
+  if (!ok) await recordEvent(env, "task_error", path, { ...props, reason, operation });
+  return { path, probe };
 }
 
 // Post-purchase entitlement usage: one entitlement_usage event (the same
@@ -251,8 +265,7 @@ function startBacking(env, job) {
     .catch(async (err) => {
       console.error("backing_failed", job.id, err?.message ?? err);
       const reason = String(err?.message ?? "generation_failed").slice(0, 80);
-      await recordEvent(env, "task_error", "/", { job_id: job.id, reason, operation: "backing" });
-      await recordGeneration(env, false, job.id, reason);
+      await recordGeneration(env, job.id, reason, "backing");
       await recordHealth(env, { kind: "generation", ok: false, reason, jobId: job.id, detail: bridgeAnswerText(err) || undefined });
       await env.DB.prepare("UPDATE jobs SET status = 'error', error = ?, completed_at = ?, last_error_status = ?, last_error_body = ? WHERE id = ? AND stage = 'backing_pending'")
         .bind(String(err?.message ?? "generation_failed").slice(0, 200), new Date().toISOString(), err?.status ?? null, err?.body ?? null, job.id)
@@ -388,7 +401,7 @@ async function generate(request, env, url, execCtx) {
   await recordEvent(env, "upload_accepted", songEntry(form), {
     attempt_id: /^[a-f0-9]{16}$/.test(attempt ?? "") ? attempt : null,
     job_id: id, probe: form.get("probe") === "1" ? 1 : 0,
-  });
+  }, "evt_upload_" + id);
   keepAlive(execCtx, startBacking(env, { id, style, voiceDuration: songDuration }));
   const fresh = await allowanceFor(env, ctx);
   const headers = {};
@@ -430,9 +443,8 @@ async function restartIfNeeded(env, job, execCtx) {
   if (expired) {
     const closed = await env.DB.prepare("UPDATE jobs SET status = 'error', error = 'generation_timed_out' WHERE id = ? AND status = 'working' AND stage = ?").bind(job.id, job.stage).run();
     if (!closed.meta.changes) return getJob(env, job.id);
-    await recordGeneration(env, false, job.id, "generation_timed_out");
+    await recordGeneration(env, job.id, "generation_timed_out", job.stage);
     await recordHealth(env, { kind: "generation", ok: false, reason: "generation_timed_out", jobId: job.id, detail: wait ? `after ${wait.tries} bridge tries` : job.stage });
-    await recordEvent(env, "task_error", "/", { job_id: job.id, reason: "generation_timed_out", operation: job.stage });
     return getJob(env, job.id);
   }
   // After MAX_RESTARTS relaunches the deadline decides, so a step running in
@@ -579,10 +591,9 @@ async function mix(request, env, url, id, execCtx) {
       .bind(mixKey, mixKey, duration, new Date().toISOString(), id)
       .run();
     if (!saved.meta.changes) return json({ error: "bad_stage" }, 409);
-    await recordGeneration(env, true, id, null);
+    const { path, probe } = await recordGeneration(env, id, null, "mix", form);
     await recordHealth(env, { kind: "generation", ok: true, jobId: id, latencyMs: Date.now() - Date.parse(job.created_at), detail: "own voice mix" });
-    const path = songEntry(form);
-    await recordEvent(env, "task_complete", path, { job_id: id, style: job.style, voice: "own", probe: form.get("probe") === "1" ? 1 : 0 });
+    await recordEvent(env, "task_complete", path, { job_id: id, style: job.style, voice: "own", probe });
     // The song a paid plan promised is delivered: one usage event against the
     // sold songs_per_month entitlement (anon and free mixes emit none).
     await recordEntitlementUsage(env, ctx.kind === "user" ? ctx.sub : null, id, "songs_per_month", "song_generated");
