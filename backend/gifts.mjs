@@ -134,8 +134,14 @@ export async function gifts(request,env,url,enabled,ownsSong) {
   const id = request.headers.get("X-Gift-Id") || "";
   if (action==="open") {
     if (!/^[a-f0-9]{48}$/.test(id)) return missing();
-    const row = await env.DB.prepare("SELECT id,details,expires FROM music_gifts WHERE token=? AND state IN ('paid','shared') AND expires>?").bind(id,Date.now()).first();
-    return row ? deliver(env,row,false,request) : missing();
+    const row = await env.DB.prepare("SELECT id,details,state,expires FROM music_gifts WHERE token=? AND state IN ('paid','shared') AND expires>?").bind(id,Date.now()).first();
+    if (!row) return missing();
+    const served = await deliver(env,row,false,request);
+    // Delivery stage of the funnel (the fixed miss: an opened gift link never
+    // reached shipsite_events). Counted only once the files actually served,
+    // and recordEvent never throws, so a failed write cannot block the gift.
+    if (served.ok) await recordEvent(env,"gift_delivered","/music-gift/",{shared:row.state==="shared"});
+    return served;
   }
   if (!idPattern.test(id)) return invalid();
   if(action==="share" && !sharing)return json({error:"sharing_closed"},503);
@@ -189,7 +195,13 @@ export async function gifts(request,env,url,enabled,ownsSong) {
   if (!row) return missing();
   if (action==="status") return json({state:row.state,retry:row.state==="pending" && row.created+3600000>Date.now()});
   if (row.state!=="paid") return missing();
-  if (action==="download") return deliver(env,row,true,request);
+  if (action==="download") {
+    const served = await deliver(env,row,true,request);
+    // Download stage of the funnel (the fixed miss: the buyer's MP3 save never
+    // reached shipsite_events). Counted only on a good response.
+    if (served.ok) await recordEvent(env,"gift_downloaded","/music-gift/",{});
+    return served;
+  }
   if (action==="revoke") {
     await env.DB.prepare("UPDATE music_gifts SET token=NULL WHERE id=? AND owner=?").bind(id,session.user_sub).run();
     return json({ok:true});

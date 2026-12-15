@@ -195,6 +195,55 @@ export function eventId() {
   return `evt_${randomToken(8)}`;
 }
 
+// --- funnel aggregation ------------------------------------------------------
+// The owner's six-stage funnel: started -> listened -> checkout opened ->
+// paid & first use -> delivered -> downloaded. Both funnels feed the same
+// stages (the song tool reports through /api/_site/events, the gift backend
+// records here), so every stage lists every event name its emitters use. A
+// summary can never silently drop a recorded event: a returned name that
+// matches no stage still comes back under "other", and the still-open
+// abandoned checkouts are counted alongside the paid events so the gap
+// between "opened checkout" and "paid" stays visible (the abandoned,
+// delivery and download paths are all read, never filtered away).
+export const FUNNEL_STAGES = [
+  { stage: "started", names: ["task_start", "gift_checkout_requested", "gift_link_created"] },
+  { stage: "listened", names: ["song_first_play", "shared_song_play", "gift_play_started", "gift_play_ended"] },
+  { stage: "checkout_opened", names: ["checkout_started", "checkout_opened", "gift_checkout_opened"] },
+  { stage: "paid_first_use", names: ["checkout_completed", "gift_paid"] },
+  { stage: "delivered", names: ["gift_delivered"] },
+  { stage: "downloaded", names: ["export", "gift_downloaded"] },
+];
+
+export async function funnelSummary(env, { since } = {}) {
+  const sinceIso = typeof since === "string" && since ? since : new Date(Date.now() - 30 * 86400000).toISOString();
+  const counts = {};
+  try {
+    const rows = await env.DB.prepare("SELECT name, COUNT(*) AS n FROM shipsite_events WHERE at >= ? GROUP BY name")
+      .bind(sinceIso)
+      .all();
+    for (const row of rows?.results ?? []) if (row?.name) counts[row.name] = row.n;
+  } catch (err) {
+    console.warn("funnel_events_read_failed", err?.message ?? err);
+  }
+  let abandonedOpen = 0;
+  try {
+    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM abandoned_checkouts WHERE expires_at > ?")
+      .bind(new Date().toISOString())
+      .first();
+    abandonedOpen = row?.n ?? 0;
+  } catch (err) {
+    console.warn("funnel_abandoned_read_failed", err?.message ?? err);
+  }
+  const stages = FUNNEL_STAGES.map(({ stage, names }) => ({
+    stage,
+    total: names.reduce((sum, name) => sum + (counts[name] ?? 0), 0),
+    events: Object.fromEntries(names.map((name) => [name, counts[name] ?? 0])),
+  }));
+  const known = new Set(FUNNEL_STAGES.flatMap(({ names }) => names));
+  const other = Object.fromEntries(Object.entries(counts).filter(([name]) => !known.has(name)));
+  return { since: sinceIso, stages, abandoned_open: abandonedOpen, other };
+}
+
 // --- fulfillment ledger ------------------------------------------------------
 // One row per sold promise: when a verified billing event grants a paid plan,
 // each entitlement the bought tier promises (backend/tiers.json only —
