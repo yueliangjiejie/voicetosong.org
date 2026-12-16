@@ -200,6 +200,7 @@ if(mode==='translated'){
  await p.locator('.dropzone--swap').waitFor()
  await btn.click()
  await p.locator('.stage-line').first().waitFor()
+ await p.evaluate(()=>{
    const text=document.createTreeWalker(document.querySelector('.stage-line'),NodeFilter.SHOW_TEXT)
    const nodes=[]
    while(text.nextNode())if(text.currentNode.textContent.trim()&&!text.currentNode.parentElement.closest('[translate=no]'))nodes.push(text.currentNode)
