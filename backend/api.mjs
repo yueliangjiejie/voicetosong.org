@@ -903,7 +903,7 @@ async function contactInbox(request, env) {
 // A browser can report intent and playback. Only the Worker can confirm
 // checkout, billing, or a server render. Local audio editors finish in-browser.
 function serverOutcome(name, path) {
-  return /^(upload_accepted|checkout_(requested|started|start|opened|completed|refunded|login_required|error)|purchase|payment_succeeded|generation_.*|entitlement_usage|gift_checkout_.*|gift_paid|gift_refunded)$/.test(name)
+  return /^(google_signin_.*|checkout_session_missing|upload_accepted|checkout_(requested|started|start|opened|completed|refunded|login_required|error)|purchase|payment_succeeded|generation_.*|entitlement_usage|gift_checkout_.*|gift_paid|gift_refunded)$/.test(name)
     || (["task_complete", "tool_result", "result", "result_produced"].includes(name)
       && !/^\/(sped-up|nightcore|slowed-reverb|change-audio-speed|change-audio-pitch|audio-joiner|key-finder|song-key-changer)\/?$/.test(path));
 }
@@ -1040,6 +1040,7 @@ export async function handleApi(request, env, url, execCtx) {
     if (seg[0] === "auth") {
       if (seg.length === 2 && seg[1] === "config") return auth.authConfig(env);
       if (seg[1] === "google" && seg[2] === "start") return auth.googleStart(request, env, url);
+      if (seg[1] === "google" && seg[2] === "complete" && request.method === "GET") return auth.googleComplete(request, env);
       if (seg[1] === "google" && seg[2] === "callback") return auth.googleCallback(request, env, url);
       if (seg[1] === "me" && request.method === "GET") return auth.authMe(request, env);
       if (seg[1] === "logout" && request.method === "POST") return auth.authLogout(request, env);

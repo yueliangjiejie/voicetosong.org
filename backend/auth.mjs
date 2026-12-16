@@ -2,7 +2,7 @@
 // shipsite_sessions contract; entitlements come from the payment webhook or a
 // redeemed plan code. While GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are not on
 // the Worker, every sign-in route answers an honest "not connected" state.
-import { html, json, recordEvent, randomToken, sha256Hex, parseCookies, ownerContext, allowanceFor, songLimitFor } from "./store.mjs";
+import { html, json, recordEvent, randomToken, sha256Hex, parseCookies, sessionFor, ownerContext, allowanceFor, songLimitFor } from "./store.mjs";
 import tiers from "./tiers.json" with { type: "json" };
 
 function wantsHtml(request) {
@@ -37,6 +37,15 @@ export function authConfig(env) {
   });
 }
 
+// Traffic labels are for reporting only. Browsers without Fetch Metadata can still sign in.
+function loginTraffic(request) {
+  const h = request.headers;
+  if (/bot|spider|crawler|headless|curl\/|python-requests/i.test(h.get("user-agent") || "") ||
+      /prefetch/i.test(h.get("sec-purpose") || h.get("purpose") || "")) return "automated";
+  return h.get("sec-fetch-user") === "?1" && h.get("sec-fetch-mode") === "navigate" &&
+    h.get("sec-fetch-site") === "same-origin" ? "interaction" : "unknown";
+}
+
 export async function googleStart(request, env, url) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
     return wantsHtml(request)
@@ -55,7 +64,11 @@ export async function googleStart(request, env, url) {
   redirect.searchParams.set("scope", "openid email");
   // Each tab keeps its own destination. Only the opaque nonce travels to Google.
   redirect.searchParams.set("state", state);
-  await recordEvent(env, "google_signin_started", url.pathname, { purpose: purpose(returnTo) });
+  const traffic = loginTraffic(request);
+  await recordEvent(env, "google_signin_started", url.pathname, {
+    purpose: purpose(returnTo), traffic, probe: Number(traffic === "automated"),
+    flow: (await sha256Hex(state)).slice(0, 20),
+  });
   return new Response(null, {
     status: 302,
     headers: {
@@ -75,13 +88,14 @@ export async function googleCallback(request, env, url) {
   const key = legacy ? "vts_oauth" : `__Host-vts_oauth_${state}`;
   const valid = /^[a-f0-9]{32}$/.test(state) && Boolean(cookies[key]);
   const returnTo = safeReturn(valid ? (legacy ? legacyPath : cookies[key]) : "/");
+  const event = { purpose: purpose(returnTo), ...(valid ? { flow: (await sha256Hex(state)).slice(0, 20) } : {}) };
   const clear = response => {
     if (valid) response.headers.append("Set-Cookie", `${key}=; HttpOnly; Secure; SameSite=Lax; Max-Age=0; Path=/`);
     response.headers.set("Referrer-Policy", "no-referrer");
     return response;
   };
   const failed = async (reason, message, status) => {
-    await recordEvent(env, "google_signin_failed", url.pathname, { purpose: purpose(returnTo), reason });
+    await recordEvent(env, "google_signin_failed", url.pathname, { ...event, reason });
     return clear(html("Sign-in wasn’t completed", `${message}</p><p>${retrySignIn(returnTo)} · <a href="/pricing/">View plans</a>`, status));
   };
   if (!valid) return failed("expired", "This sign-in has expired. Allow cookies and try again in the same browser.", 400);
@@ -99,7 +113,7 @@ export async function googleCallback(request, env, url) {
   )
     .bind(randomToken(12), hash, String(ui.sub), ui.email ?? null, expires)
     .run();
-  await recordEvent(env, "google_signin_succeeded", url.pathname, { purpose: purpose(returnTo) });
+  await recordEvent(env, "google_signin_succeeded", url.pathname, event);
   return clear(new Response(null, {
     status: 302,
     headers: {
@@ -108,6 +122,15 @@ export async function googleCallback(request, env, url) {
       "Cache-Control": "no-store",
     },
   }));
+}
+
+// The recording stays in the original tab. Only close the sign-in tab once the
+// browser has returned the new session cookie to this origin.
+export async function googleComplete(request, env) {
+  if (!await sessionFor(env, request)) {
+    return html("Sign-in couldn’t be confirmed", "Allow cookies for this site and try again. Keep your recording tab open.</p><p>" + retrySignIn("/api/auth/google/complete"), 401);
+  }
+  return html("You’re signed in", "Return to your original tab to continue making your song. You can close this tab.<script>try { new BroadcastChannel('vts-login').postMessage('refresh') } catch {} window.close()</script>");
 }
 
 async function googleIdentity(code, env, origin) {

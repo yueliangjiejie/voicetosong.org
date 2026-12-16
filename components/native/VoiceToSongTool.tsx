@@ -1,6 +1,7 @@
 "use client";
 import { encodeMp3 } from "@/lib/encode-mp3";
 import { melody, type Lead } from "@/lib/audio/melody";
+import { takeLogin, watchSignIn } from "@/components/AccountArea";
 import { AppHook } from "@/components/native/AppHook";
 import { reportEvent } from "@/lib/events";
 
@@ -722,6 +723,11 @@ export default function VoiceToSongTool({
       .then((j: Me | null) => {
         if (j) setMe(j);
         if (j?.allowance) setAllowance(j.allowance);
+        if (j?.signed_in && quotaShownRef.current === "sign_in") {
+          quotaShownRef.current = null;
+          setMsg(prev => prev?.actions === "upgrade" ? null : prev);
+          setPhase(prev => prev === "error" ? "idle" : prev);
+        }
       })
       .catch(() => {});
   };
@@ -984,7 +990,12 @@ export default function VoiceToSongTool({
       if (e.persisted) refreshAllowance();
     };
     window.addEventListener("pageshow", onShow);
-    return () => { window.removeEventListener("pageshow", onShow); cancelRef.current.cancelled = true; };
+    const stop = watchSignIn(refreshAllowance);
+    return () => {
+      window.removeEventListener("pageshow", onShow);
+      stop();
+      cancelRef.current.cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1579,6 +1590,7 @@ export default function VoiceToSongTool({
     <div className="tool-zone" translate={mounted ? undefined : "no"} lang={portuguese ? "pt-BR" : undefined}>
       <section
         className="tool-card"
+        data-keep-take={voice || longTake || recording || reading ? "" : undefined}
         data-capability="voice-to-song"
         data-operation="tool-spec"
         data-state={phase}
@@ -1890,7 +1902,10 @@ export default function VoiceToSongTool({
                   {allowance?.resets_at && Number.isFinite(Date.parse(allowance.resets_at)) ? (
                     <p>Resets {new Date(allowance.resets_at).toLocaleString()}</p>
                   ) : null}
-                  {!me?.signed_in ? <a className="btn btn--secondary" href="/api/auth/google/start?return=/%23take">{signIn}</a> : null}
+                  {!me?.signed_in && <>
+                    <a className="btn btn--secondary" href={takeLogin} target="_blank" rel="noopener">{signIn}</a>
+                    <small>{portuguese ? "O Google abre em outra aba. Volte aqui para continuar com seu áudio." : "Google opens in a new tab. Come back here to use your recording."}</small>
+                  </>}
                   <a className="link-quiet" href={pricingHref}>
                     {strings.quotaUpgrade}
                   </a>

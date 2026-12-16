@@ -111,3 +111,39 @@ test("header sign-in on Pricing returns to Pricing, without starting a purchase"
   assert.equal((await callback(state)).headers.get("location"),"/pricing/");
   assert.equal(merchant.length,0);
 });
+
+test("recording tab completion verifies the new session before asking to return", async t => {
+  const { visit, start, callback, merchant, db } = await browser(t);
+  const done = "/api/auth/google/complete";
+  const missing = await visit(done);
+  assert.equal(missing.status, 401);
+  assert.match(await missing.text(), /Try Google sign-in again/);
+  const state = await start("/api/auth/google/start?return="+encodeURIComponent(done));
+  assert.equal((await callback(state)).headers.get("location"), done);
+  const result = await visit(done);
+  assert.equal(result.status, 200);
+  assert.match(await result.text(), /original tab/);
+  const events = db.prepare("SELECT props FROM shipsite_events WHERE name LIKE 'google_signin_%'").all();
+  assert.equal(events.length, 2);
+  const [startEvent, successEvent] = events.map(e => JSON.parse(e.props));
+  assert.match(startEvent.flow, /^[0-9a-f]{20}$/);
+  assert.equal(startEvent.flow, successEvent.flow);
+  assert.ok(!JSON.stringify(events).includes(state));
+  assert.equal(merchant.length, 0);
+});
+
+test("login reports distinguish clicks, automation and unclassified traffic without rejecting visitors", async t => {
+  const { api, db } = await browser(t);
+  const gesture = { "sec-fetch-user": "?1", "sec-fetch-mode": "navigate", "sec-fetch-site": "same-origin" };
+  for (const headers of [gesture, { ...gesture, "user-agent": "HeadlessChrome" }, {"user-agent":"DotBot"}, {}, { ...gesture, "sec-fetch-site": "none" }]) {
+    const res = await api(new Request(origin+"/api/auth/google/start", {headers}));
+    assert.equal(res.status, 302);
+  }
+  const events = db.prepare("SELECT props FROM shipsite_events WHERE name='google_signin_started' ORDER BY rowid").all();
+  assert.deepEqual(events.map(e => JSON.parse(e.props).traffic), ["interaction","automated","automated","unknown","unknown"]);
+  assert.doesNotMatch(JSON.stringify(events), /HeadlessChrome|DotBot/);
+  for (const name of ["google_signin_succeeded","google_signin_started","google_signin_failed","checkout_session_missing"]) {
+    await api(new Request(origin+"/api/_site/events", {method:"POST",body:JSON.stringify({name})}));
+    assert.equal(db.prepare("SELECT count(*) n FROM shipsite_events WHERE name=?").get(name).n, name==="google_signin_started" ? 5 : 0);
+  }
+});
