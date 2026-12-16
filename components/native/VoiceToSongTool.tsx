@@ -814,7 +814,9 @@ export default function VoiceToSongTool({
       return;
     }
     if (status === 429 || err === "site_daily_cap") {
-      setMsg({ kind: "error", title: strings.siteCapTitle, body: strings.siteCapBody });
+      // Every ended run names its own reason code (no silent endings), even
+      // where retrying now cannot help; the cap resets at midnight UTC.
+      setMsg({ kind: "error", title: strings.siteCapTitle, body: strings.siteCapBody, code: err || "site_daily_cap" });
       return;
     }
     if (status === 401 && err === "login_required") {

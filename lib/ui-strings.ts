@@ -328,6 +328,16 @@ const en: UiStrings = {
         "The result could not be saved. Nothing was spent: run the same take once more.",
       audio_too_long: "This take is longer than the limit for your plan. Shorten it and try again.",
       upload_too_long: "This upload is longer than the limit for your plan. Shorten it and try again.",
+      upload_too_short:
+        "That recording is shorter than one second of voice. Record a little more, or use a longer file, then try again.",
+      upload_invalid:
+        "The server could not decode that recording. Re-save it as MP3 or WAV and try again.",
+      upload_duration_mismatch:
+        "The uploaded recording did not match the length measured on the page, so it was refused. Run the same take once more.",
+      backing_unavailable:
+        "The backing track could not be produced for this take. Nothing was spent: run the same take once more.",
+      engine_unavailable:
+        "The song engine is not reachable right now, so this run could not start. Nothing was spent: try again in a few minutes.",
       missing_voice: "No voice recording reached the song engine. Record again or upload the file once more.",
       missing_duration: "The length of your recording could not be measured. Re-save it as MP3 or WAV and try again.",
       generation_failed:
