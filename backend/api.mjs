@@ -626,7 +626,6 @@ function libraryVoiceAvailability(_env, voiceId) {
   });
 }
 
-// Starts a failed song again from the recording the visitor already sent.
 async function deleteGeneration(request, env, id) {
   if (!/^[a-f0-9]{8,64}$/.test(id)) return json({ error: "bad_request" }, 400);
   const row = await env.DB.prepare("SELECT id, owner_key, voice_key, backing_key, mix_key, song_key FROM jobs WHERE id = ?")
@@ -653,30 +652,54 @@ async function deleteGeneration(request, env, id) {
   return json({ ok: true, deleted: true });
 }
 
+// Starts a failed song again from the recording the visitor already sent: the
+// original job id, its style, its take length and the take itself are all
+// reused, so a retry never creates a second job and the free allowance one
+// song already occupies is never charged twice. Every answer carries the
+// task's own reason code (generation_failed, bridge_offline, ...) so the page
+// can keep showing why the take failed beside the retry it started.
 async function retryGeneration(request, env, url, id, execCtx) {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const job = await getJob(env, id);
   if (!job) return json({ error: "not_found" }, 404);
   const ctx = await ownerContext(env, request);
   if (ctx.ownerKey !== job.owner_key) return json({ error: "not_found" }, 404);
+  const reason = job.error ?? null;
+  const headers = {};
+  const allowance = await allowanceFor(env, ctx);
+  if (allowance) Object.assign(headers, allowanceHeaders(allowance, ctx.plan));
   // A job still waiting for the studio is not an error: "try now" simply
-  // brings its next attempt forward.
+  // brings its next attempt forward. Idempotent: clearing the due date twice
+  // changes nothing, and startBacking keeps one backing step per job id.
   if (job.status === "working" && job.stage === "backing_pending") {
     await env.DB.prepare("UPDATE jobs SET next_retry_at = NULL WHERE id = ?").bind(id).run();
     const next = await getJob(env, id);
     keepAlive(execCtx, startBacking(env, { id, style: next.style, voiceDuration: next.duration_seconds ?? 30 }));
-    return json({ status: "working", stage: "backing_pending", waiting: waitingFacts(next) });
+    return json({ status: "working", stage: "backing_pending", waiting: waitingFacts(next), error: reason }, 200, headers);
   }
-  if (job.status !== "error" || !job.voice_key) return json({ error: "not_retryable", message: "This song cannot be started again. Record a new take." }, 409);
-  await env.DB.prepare(
+  if (job.status !== "error" || !job.voice_key) {
+    return json({ error: "not_retryable", reason, message: "This song cannot be started again. Record a new take." }, 409, headers);
+  }
+  // The conditional update is the idempotency gate: only the request whose
+  // write flips the failed row back to working restarts the song, writes the
+  // one health line and starts the one backing render. A double click or a
+  // racing second request loses the write, reads the now-working job and
+  // answers with the state the winner already produced.
+  const restarted = await env.DB.prepare(
     "UPDATE jobs SET status = 'working', stage = 'backing_pending', error = NULL, attempts = 0, bridge_state = NULL, bridge_tries = 0, bridge_since = NULL, next_retry_at = NULL, created_at = ?, backing_key = NULL, mix_key = NULL, song_key = NULL WHERE id = ? AND status = 'error'",
   )
     .bind(new Date().toISOString(), id)
     .run();
+  if (restarted.meta?.changes !== 1) {
+    const current = (await getJob(env, id)) ?? job;
+    return json({ status: current.status, stage: current.stage, waiting: waitingFacts(current), error: current.error ?? reason }, 200, headers);
+  }
   await recordHealth(env, { kind: "generation", ok: true, jobId: id, detail: "restarted by visitor" });
   const next = await getJob(env, id);
   keepAlive(execCtx, startBacking(env, { id, style: next.style, voiceDuration: next.duration_seconds ?? 30 }));
-  return json({ status: "working", stage: "backing_pending" });
+  // The job row clears its error on the restart; the response carries the
+  // original reason code until the next status poll takes over.
+  return json({ status: "working", stage: "backing_pending", error: reason }, 200, headers);
 }
 
 // --- audio streaming ---------------------------------------------------------
