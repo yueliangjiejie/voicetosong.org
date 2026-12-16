@@ -109,6 +109,8 @@ type Msg = {
   title: string;
   body?: string;
   actions?: "upgrade" | "retry";
+  /** The task's own error code the reason text was rendered from. */
+  code?: string;
 } | null;
 type VoiceFile = { file: File; name: string; seconds: number; sizeMB: string; url: string };
 type Result = { url: string; seconds: number; used?: { voice?: string; style?: string; voice_source?: string } | null };
@@ -782,7 +784,7 @@ export default function VoiceToSongTool({
       setConnected(false);
       setPhase("idle");
       reportEvent("task_error", { attempt_id: attemptId(), reason: err, operation: "preflight" });
-      setMsg({ kind: "notice", title: strings.notConnectedTitle, body: strings.notConnectedBody });
+      setMsg({ kind: "notice", title: strings.notConnectedTitle, body: strings.notConnectedBody, actions: "retry", code: err });
       return;
     }
     if (status === 429 || err === "site_daily_cap") {
@@ -827,6 +829,7 @@ export default function VoiceToSongTool({
       title: strings.providerErrorTitle,
       body: strings.reason(err || "provider_error"),
       actions: "retry",
+      code: err || "provider_error",
     });
   };
 
@@ -971,14 +974,22 @@ export default function VoiceToSongTool({
     } catch {
       if (ticket.cancelled) return;
       if (jobErrorCode.current) {
-        clearSavedJob();
+        // The failed job keeps its place on this device: the retry entry below
+        // restarts the same server job through the idempotent retry endpoint
+        // instead of leaving the failure silent after a refresh.
         refreshAllowance();
-        setMsg({ kind: "error", title: strings.providerErrorTitle, body: strings.reason(jobErrorCode.current) });
+        setMsg({
+          kind: "error",
+          title: strings.providerErrorTitle,
+          body: strings.reason(jobErrorCode.current),
+          actions: "retry",
+          code: jobErrorCode.current,
+        });
       } else if (mixStep.current) {
         reportEvent("task_error", { job_id: saved.id, reason: "mix_failed", operation: "mix", detail: mixStep.current });
-        setMsg({ kind: "error", title: strings.mixErrorTitle, body: strings.mixErrorBody, actions: "retry" });
+        setMsg({ kind: "error", title: strings.mixErrorTitle, body: strings.mixErrorBody, actions: "retry", code: "mix_failed" });
       } else {
-        setMsg({ kind: "error", title: strings.timeoutErrorTitle, body: strings.timeoutErrorBody, actions: "retry" });
+        setMsg({ kind: "error", title: strings.timeoutErrorTitle, body: strings.timeoutErrorBody, actions: "retry", code: "generation_timed_out" });
       }
       setPhase("error");
     }
@@ -1201,8 +1212,13 @@ export default function VoiceToSongTool({
     // resuming never spends a new allowance unit, so the exhausted-quota guard
     // below must not block it.
     const resume = mixJobRef.current;
+    // A take whose job already failed on the server restarts that same job:
+    // the backend's idempotent retry reuses the stored take and the same job
+    // id, so no second allowance unit is spent — the exhausted-quota guard
+    // must not block it. A genuinely new job is still refused by the server.
+    const priorJob = !resume && voice && phaseRef.current === "error" && jobIdRef.current ? jobIdRef.current : "";
     if (allowance && allowance.used < allowance.limit) quotaShownRef.current = null;
-    if (!resume && allowance && allowance.used >= allowance.limit) {
+    if (!resume && !priorJob && allowance && allowance.used >= allowance.limit) {
       // The quota is used up and there is no resumable job: the finished song
       // and the kept recording stay on screen, no POST is sent and no
       // paywall_shown is reported twice — the exhausted state is shown in
@@ -1285,7 +1301,7 @@ export default function VoiceToSongTool({
           else {
             reportEvent("task_error", { attempt_id: attemptId(), reason: "status_unreachable", operation: "preflight" });
             setPhase("error");
-            setMsg({ kind: "error", title: "Couldn’t check the connection", body: "Your recording is still here. Check your connection and try again.", actions: "retry" });
+            setMsg({ kind: "error", title: "Couldn’t check the connection", body: "Your recording is still here. Check your connection and try again.", actions: "retry", code: "status_unreachable" });
           }
           return;
         }
@@ -1295,27 +1311,43 @@ export default function VoiceToSongTool({
         // this run with the last one's failure.
         stepRef.current = "upload";
         jobErrorCode.current = null;
-        const fd = new FormData();
-        fd.append("entry", location.pathname);
-        fd.append("attempt_id", attemptId());
-        if (navigator.webdriver) fd.append("probe", "1");
-        fd.append("source", voice.file);
-        fd.append("style", style);
-        fd.append("voice", voiceChoice);
-        fd.append("duration", String(songSeconds));
-        if (planCode.trim()) fd.append("plan_code", planCode.trim());
-        reportEvent("upload_submitted", { attempt_id: attemptId() });
-        const res = await fetch("/api/generate", { method: "POST", body: fd });
-        const body = (await res.json().catch(() => ({}))) as ApiErr & { job?: { id?: string } };
-        readAllowance(res);
-        if (!res.ok) {
-          await holdBusy(pressedAt);
-          failFrom(res.status, body);
-          return;
+        // A take that already has a failed job on the server restarts that job
+        // through the backend's idempotent retry endpoint: the server reuses
+        // its stored take and the same job id, so the free allowance one run
+        // already spent is never spent twice. A refused restart (the job is
+        // gone, or the server answers not_retryable) falls through to the
+        // fresh POST below, exactly as before.
+        const prior = jobIdRef.current;
+        if (prior) {
+          const restarted = await fetch(`/api/generate/${prior}/retry`, { method: "POST" })
+            .then((r) => r.ok)
+            .catch(() => false);
+          if (ticket.cancelled) return;
+          if (restarted) id = prior;
         }
-        const created = body?.job?.id ? String(body.job.id) : "";
-        if (!created) throw new Error("no-job");
-        id = created;
+        if (!id) {
+          const fd = new FormData();
+          fd.append("entry", location.pathname);
+          fd.append("attempt_id", attemptId());
+          if (navigator.webdriver) fd.append("probe", "1");
+          fd.append("source", voice.file);
+          fd.append("style", style);
+          fd.append("voice", voiceChoice);
+          fd.append("duration", String(songSeconds));
+          if (planCode.trim()) fd.append("plan_code", planCode.trim());
+          reportEvent("upload_submitted", { attempt_id: attemptId() });
+          const res = await fetch("/api/generate", { method: "POST", body: fd });
+          const body = (await res.json().catch(() => ({}))) as ApiErr & { job?: { id?: string } };
+          readAllowance(res);
+          if (!res.ok) {
+            await holdBusy(pressedAt);
+            failFrom(res.status, body);
+            return;
+          }
+          const created = body?.job?.id ? String(body.job.id) : "";
+          if (!created) throw new Error("no-job");
+          id = created;
+        }
       }
       stepRef.current = "backing";
       if (!resume) setChipNow(1);
@@ -1378,10 +1410,10 @@ export default function VoiceToSongTool({
         // login_required) opens the upgrade prompt, in failFrom below.
         setMsg(
           reason === "timeout"
-            ? { kind: "error", title: strings.timeoutErrorTitle, body: strings.timeoutErrorBody, actions: "retry" }
+            ? { kind: "error", title: strings.timeoutErrorTitle, body: strings.timeoutErrorBody, actions: "retry", code: why }
             : reason === "mix_failed" || reason === "backing-missing"
-            ? { kind: "error", title: strings.mixErrorTitle, body: strings.mixErrorBody, actions: "retry" }
-            : { kind: "error", title: strings.providerErrorTitle, body: strings.reason(why), actions: "retry" },
+            ? { kind: "error", title: strings.mixErrorTitle, body: strings.mixErrorBody, actions: "retry", code: reason }
+            : { kind: "error", title: strings.providerErrorTitle, body: strings.reason(why), actions: "retry", code: why },
         );
       }
     }
@@ -1389,12 +1421,25 @@ export default function VoiceToSongTool({
 
   const onPrimary = () => { void run(); };
 
-  // A failed generation keeps the visitor's recording: one button starts a
-  // fresh job from it instead of leaving a dead end.
+  // A failed generation keeps the visitor's recording: one button restarts
+  // the same job through the backend's idempotent retry endpoint (its stored
+  // take is reused, so no second allowance unit is ever spent) or, without a
+  // kept job, starts a fresh one from the take still in this tab.
   const retry = () => {
     if (phaseRef.current === "working" || reading) return;
     const saved = !voice && loadSavedJob();
-    if (saved) { void restore(saved); return; }
+    if (saved) {
+      // The take of this failed job lives on the server: the retry endpoint
+      // resets the same job id, then the page polls it like a restored job. A
+      // refused retry leaves the poll to restate the reason in place.
+      phaseRef.current = "working";
+      setPhase("working");
+      setMsg(null);
+      void fetch(`/api/generate/${saved.id}/retry`, { method: "POST" })
+        .catch(() => null)
+        .then(() => restore(saved));
+      return;
+    }
     setMsg(null);
     setPhase("idle");
     void run();
@@ -1896,10 +1941,12 @@ export default function VoiceToSongTool({
             <div
               className={`tool-message tool-message--${msg.kind}`}
               data-tool-message={msg.variant ?? msg.kind}
+              data-tool-reason={msg.code}
               role={msg.kind === "error" ? "alert" : "status"}
             >
               <h3>{msg.title}</h3>
               {msg.body ? <p>{renderCopy(msg.body)}</p> : null}
+              {msg.code ? <p className="tool-note" translate="no">{msg.code}</p> : null}
               {msg.actions === "upgrade" ? (
                 <div className="message-actions">
                   {allowance?.resets_at && Number.isFinite(Date.parse(allowance.resets_at)) ? (

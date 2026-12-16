@@ -330,6 +330,12 @@ const en: UiStrings = {
       upload_too_long: "This upload is longer than the limit for your plan. Shorten it and try again.",
       missing_voice: "No voice recording reached the song engine. Record again or upload the file once more.",
       missing_duration: "The length of your recording could not be measured. Re-save it as MP3 or WAV and try again.",
+      generation_failed:
+        "The song engine stopped before this take was finished. Your recording is kept on the server: press Try again to run the same take once more.",
+      voice_missing:
+        "The recording of this take is no longer on the server, so the same take cannot run again. Nothing more was charged: start once more with a fresh recording.",
+      "job-gone":
+        "This song's record is no longer on the server, so it cannot be retried from here. Nothing was charged again: start once more with the same recording.",
     };
     return (
       why[code] ??
