@@ -250,7 +250,10 @@ function ClipPicker({ take, limit, onUse, onCancel }: {
   const player = useRef<AudioBufferSourceNode | null>(null);
   const audio = useRef<AudioContext | null>(null);
   const seconds = Math.min(length, limit, buffer.duration - start);
+  const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.parentElement?.scrollIntoView({ block: "center" });
     drawWaveform(canvas.current, buffer);
     return () => { void audio.current?.close(); };
   }, [buffer]);
@@ -287,8 +290,8 @@ function ClipPicker({ take, limit, onUse, onCancel }: {
   }
   return (
     <section className="clip-picker" aria-labelledby="clip-title">
-      <h2 id="clip-title">Choose your favorite part</h2>
-      <p>Your recording is {fmtTime(buffer.duration)}. Only the selected clip is sent when you make your song.</p>
+      <h2 id="clip-title" tabIndex={-1} ref={heading}>Choose your favorite part</h2>
+      <p>Your audio is {fmtTime(buffer.duration)}. Select up to {limit} seconds, then tap <strong>Use this clip</strong> to continue.</p>
       <div className="clip-wave" aria-hidden="true">
         <canvas ref={canvas} width={600} height={64} />
         <div style={{left: start / buffer.duration * 100 + "%", width: seconds / buffer.duration * 100 + "%"}} />
@@ -299,6 +302,7 @@ function ClipPicker({ take, limit, onUse, onCancel }: {
       <label htmlFor="clip-length">Length <strong>{seconds.toFixed(1)}s</strong></label>
       <input id="clip-length" type="range" min="1" max={Math.min(limit, Math.floor((buffer.duration - start) * 10) / 10)} step="0.1" value={seconds}
         onChange={e => { stop(); setLength(Number(e.target.value)); }} />
+      <p className="clip-selection">Selected {start.toFixed(1)}s – {(start + seconds).toFixed(1)}s</p>
       <div className="clip-actions">
         <button type="button" className="btn btn--secondary" onClick={previewClip}>{playing ? "Stop preview" : "Preview clip"}</button>
         <button type="button" className="btn btn--primary" onClick={confirmClip}>Use this clip</button>
@@ -362,6 +366,7 @@ export default function VoiceToSongTool({
   const restoreMix = useRef<SavedJob | null>(null);
   const playedJob = useRef<string | null>(null);
   const [reading, setReading] = useState(false);
+  const [picker, setPicker] = useState<"choosing" | "cancelled" | null>(null);
   // A rejected or ignored take, said beside the upload control itself.
   const [fileError, setFileError] = useState<string | null>(null);
   const [demoLoading, setDemoLoading] = useState(false);
@@ -396,6 +401,20 @@ export default function VoiceToSongTool({
   const [allowance, setAllowance] = useState<{ used: number; limit: number; period: string; resets_at?: string | null } | null>(null);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const attachPicker = useCallback((input: HTMLInputElement | null) => {
+    fileRef.current = input;
+    if (!input) return;
+    // Returning to the tab alone does not mean the system picker was cancelled.
+    const cancel = () => {
+      setPicker("cancelled");
+      if (mayReport()) reportEvent("file_picker_cancelled");
+    };
+    input.addEventListener("cancel", cancel);
+    return () => {
+      input.removeEventListener("cancel", cancel);
+      fileRef.current = null;
+    };
+  }, []);
   useEffect(() => {
     if (!micState || micState === "pending") return;
     const row = fileRef.current?.closest(".tool-row");
@@ -513,6 +532,7 @@ export default function VoiceToSongTool({
       }
       cancelMic("upload");
       previewAudio.current?.pause();
+      setPicker(null);
       const selection = ++fileSequence.current;
       setLongTake(null);
       setFileError(null);
@@ -583,7 +603,12 @@ export default function VoiceToSongTool({
           sizeMB: (wavBlob.size / 1048576).toFixed(1),
           url,
         });
-        requestAnimationFrame(() => drawWaveform(voiceCanvasRef.current, buffer));
+        requestAnimationFrame(() => {
+          drawWaveform(voiceCanvasRef.current, buffer);
+          if (clip && selection === fileSequence.current) {
+            fileRef.current?.closest(".tool-card")?.querySelector<HTMLButtonElement>("[data-tool-primary]")?.focus();
+          }
+        });
       } catch (error) {
         if (selection !== fileSequence.current) return;
         if (error instanceof Error && error.message === "no-melody") {
@@ -632,6 +657,7 @@ export default function VoiceToSongTool({
   const startRecording = useCallback(async () => {
     if (micRequest.current || recorderRef.current?.state === "recording") return;
     previewAudio.current?.pause();
+    setPicker(null);
     setMsg(null);
     setFileError(null);
     setPhase("idle");
@@ -1192,9 +1218,10 @@ export default function VoiceToSongTool({
     if (reading || demoLoading || phaseRef.current === "working") return;
     if (!voice) {
       if (fileError) { fileRef.current?.focus(); return; }
-      setPhase("error");
+      setPicker(null);
       setBlocker(null);
-      setMsg({ kind: "error", variant: "empty", title: strings.needVoice, body: strings.needVoiceBody });
+      setMsg({ kind: "notice", variant: "empty", title: strings.needVoice });
+      fileRef.current?.closest(".tool-row")?.scrollIntoView({ block: "center" });
       return;
     }
     // A kept job (a mix failure or a lost response held it) resumes first:
@@ -1481,6 +1508,7 @@ export default function VoiceToSongTool({
   };
 
   const reset = () => {
+    setPicker(null);
     setLongTake(null);
     ++fileSequence.current;
     restoreMix.current = null;
@@ -1586,6 +1614,45 @@ export default function VoiceToSongTool({
   const signIn = strings.signInSongs(tiers.free.limits.songs_per_month);
   const limitText = strings.takeDuration(takeCap);
   const controlsDisabled = !!longTake || !mounted || reading || demoLoading || phase === "working";
+  const pickerHint = picker === "choosing"
+    ? (portuguese ? "Selecione um áudio no seu dispositivo." : "Select audio on your device.")
+    : picker === "cancelled"
+      ? voice ? (portuguese ? "Sua gravação foi mantida." : "Your recording is unchanged.")
+        : (portuguese ? "Nenhum arquivo selecionado. Tente de novo." : "No file selected. Tap to try again.")
+      : null;
+  function selectFile(file: File, method: "picker" | "drop") {
+    if (recording || controlsDisabled) return;
+    if (mayReport()) reportEvent("file_selected", { method });
+    sourceRef.current = "upload";
+    void acceptFile(file);
+  }
+  const fileInput = (
+    <input
+      ref={attachPicker}
+      type="file"
+      disabled={controlsDisabled || recording}
+      className="vh-input"
+      accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm"
+      name="take" data-tool-input="take"
+      aria-label={voice ? strings.dropSwap : strings.dropChoose}
+      onClick={() => {
+        if (requestingMic) cancelMic("upload");
+        if (msg?.variant === "empty" || fileError) {
+          setFileError(null);
+          setMsg(null);
+          setPhase("idle");
+        }
+        setPicker("choosing");
+        if (mayReport()) reportEvent("file_picker_requested");
+      }}
+      onChange={e => {
+        const file = e.target.files?.[0];
+        e.target.value = ""; // A retry with the same file must also fire change.
+        if (file) selectFile(file, "picker");
+        else setPicker("cancelled");
+      }}
+    />
+  );
   const primaryLabel =
     longTake ? "Choose a clip first" : !mounted ? "Loading song maker…" : reading ? strings.readingFile : phase === "working" ? strings.primaryWorking : voice ? strings.primaryReady : strings.primaryNotReady;
 
@@ -1617,8 +1684,13 @@ export default function VoiceToSongTool({
             )}
           </p>
         )}
+        {msg?.variant === "empty" && <p className="take-guidance" role="status">{msg.title}</p>}
         {longTake ? (
-          <ClipPicker take={longTake} limit={takeCap} onCancel={() => setLongTake(null)}
+          <ClipPicker take={longTake} limit={takeCap} onCancel={() => {
+            if (mayReport()) reportEvent("clip_cancelled");
+            setLongTake(null);
+            requestAnimationFrame(() => fileRef.current?.focus());
+          }}
             onUse={clip => void acceptFile(longTake.file, clip)} />
         ) : (
         <div className={`tool-row${memo ? " memo-row" : ""}${voice ? " tool-row--single" : ""}`}>
@@ -1635,25 +1707,12 @@ export default function VoiceToSongTool({
                 setDragOver(false);
                 const f = e.dataTransfer.files?.[0];
                 if (fileRef.current) fileRef.current.value = "";
-                if (f) { sourceRef.current = "upload"; void acceptFile(f); }
+                if (f) selectFile(f, "drop");
               }}
             >
-              <input
-                ref={fileRef}
-                type="file"
-                disabled={controlsDisabled}
-                className="vh-input"
-                accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm"
-                name="take" data-tool-input="take"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  // Allow re-picking the same file: clear the input's value
-                  // so the browser fires change for an identical selection.
-                  e.target.value = "";
-                  if (f) { sourceRef.current = "upload"; void acceptFile(f); }
-                }}
-              />
+              {fileInput}
               <strong>{strings.dropSwap}</strong>
+              {pickerHint && <span className="field-hint" role="status">{pickerHint}</span>}
               <span className="dz-choose">{strings.dropChoose}</span>
             </label>
           ) : (
@@ -1688,31 +1747,15 @@ export default function VoiceToSongTool({
                 onDrop={(e) => {
                   e.preventDefault();
                   setDragOver(false);
-                  if (recording || controlsDisabled) return;
                   const f = e.dataTransfer.files?.[0];
                   if (fileRef.current) fileRef.current.value = "";
-                  if (f) { sourceRef.current = "upload"; void acceptFile(f); }
+                  if (f) selectFile(f, "drop");
                 }}
               >
-                <input
-                  ref={fileRef}
-                  type="file"
-                  disabled={controlsDisabled || recording}
-                  className="vh-input"
-                  accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm"
-                  name="take" data-tool-input="take"
-                  onClick={() => { if (requestingMic) cancelMic("upload"); }}
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    // Reset, so choosing the same file again is a new change.
-                    e.target.value = "";
-                    if (f) { sourceRef.current = "upload"; void acceptFile(f); }
-                    else if (!reading) setFileError(null);
-                  }}
-                />
+                {fileInput}
                 <strong>{reading ? strings.readingFile : memo ? "Choose a voice memo" : strings.dropTitle}</strong>
                 <span className="field-hint" role="status">
-                  {reading ? strings.readingHint : strings.dropHint}
+                  {reading ? strings.readingHint : pickerHint ?? strings.dropHint}
                 </span>
                 <span className="dz-choose">{recording ? strings.stopToUpload : requestingMic ? strings.uploadInstead : mounted ? strings.dropChoose : "Loading…"}</span>
                 {fileError ? (
@@ -1753,7 +1796,7 @@ export default function VoiceToSongTool({
           </div>
         ) : null}
         <audio ref={voiceAudioRef} src={voice?.url} preload="metadata" onPlaying={() => { setVoicePlaying(true); reportEvent("lead_preview", { kind: lead ?? (memo ? "memo" : "voice") }); }} onPause={() => setVoicePlaying(false)} onEnded={() => setVoicePlaying(false)} />
-        <div className="tool-controls">
+        <div className="tool-controls" hidden={!!longTake}>
           <div className="field">
             <label htmlFor="vts-style">{strings.styleLabel}</label>
             <select
@@ -1778,7 +1821,7 @@ export default function VoiceToSongTool({
             </select>
           </div>}
         </div>
-        <div className="tool-primary-zone capability-actions">
+        <div className="tool-primary-zone capability-actions" hidden={!!longTake}>
           <button
             type="button"
             className="btn btn--primary btn--big primary"
@@ -1787,7 +1830,6 @@ export default function VoiceToSongTool({
             data-tool-state={!mounted ? "loading" : phase === "working" ? "working" : "ready"}
             disabled={controlsDisabled || recording || requestingMic}
             aria-busy={(!mounted || reading || demoLoading || phase === "working") || undefined}
-            aria-disabled={reading || !voice || phase === "working" ? true : undefined}
             onClick={onPrimary}
           >
             {phase === "working" ? <span className="btn-spinner" aria-hidden="true" /> : null}
@@ -1807,7 +1849,7 @@ export default function VoiceToSongTool({
             <p className="tool-allowance">{strings.allowanceLine(allowance.used, allowance.limit, allowance.period)}</p>
           ) : null}
         </div>
-        <p className="tool-limit" data-tool-limit="upload">
+        <p className="tool-limit" data-tool-limit="upload" hidden={!!longTake}>
           {voice
             ? strings.clipLimit(fmtTime(voice.seconds), limitText)
             : strings.uploadLimit(
@@ -1892,7 +1934,7 @@ export default function VoiceToSongTool({
               ) : null}
             </div>
           ) : null}
-          {msg ? (
+          {msg && msg.variant !== "empty" ? (
             <div
               className={`tool-message tool-message--${msg.kind}`}
               data-tool-message={msg.variant ?? msg.kind}
