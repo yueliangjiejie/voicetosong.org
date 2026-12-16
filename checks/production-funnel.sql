@@ -44,3 +44,16 @@ WITH orders AS (
 )
 SELECT tier,paid,refunded,canceled,active,ledger,count(*) orders FROM verified
 GROUP BY tier,paid,refunded,canceled,active,ledger;
+
+-- Count requests, not people. Post-login redirects are a separate leg.
+-- checkout_opened is the server redirect, not a confirmed payment page view.
+SELECT name, coalesce(json_extract(props,'$.traffic'),'legacy') traffic,
+  coalesce(json_extract(props,'$.moment'),'unknown') moment,
+  json_extract(props,'$.resumed') resumed, json_extract(props,'$.test') test,
+  count(*) events
+FROM shipsite_events
+WHERE datetime(at)>=datetime('now','-7 days') AND json_valid(props)
+  AND path='/api/pay/checkout'
+  AND name IN ('checkout_requested','checkout_login_required','checkout_session_missing',
+               'checkout_error','checkout_opened')
+GROUP BY 1,2,3,4,5;

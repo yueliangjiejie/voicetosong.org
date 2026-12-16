@@ -2,13 +2,13 @@
   "title": "Voicetosong Pricing: One Free Song a Day",
   "description": "One song a day free, no signup: the complete song, unwatermarked, with a share link. Creator is $9.99 a month and Studio $24.99 a month, each with a cheaper yearly option.",
   "h1": "Voicetosong pricing",
-  "heroText": "For people who make songs with their voice. One song a day is free and needs no account. Creator and Studio below add more songs, MP3 downloads and commercial use.",
+  "heroText": "Make one free song a day. Get Creator or Studio for MP3 downloads and commercial use.",
   "ctas": [],
   "sections": [
     {
       "id": "plans",
-      "title": "Plans",
-      "body": "Choose Free, Creator or Studio for voice recordings. [Music Gift](/music-gift/) is sold separately for $9.90 per gift. Read and revise lyrics and hear excerpts for free. One payment unlocks the full song, downloads and a 30-day gift link with a QR code. Cancelling stops future renewals. For an existing charge, see [refund eligibility](/refund-policy/#when-a-refund-applies) and [refund times](/refund-policy/#refund-timing).",
+      "title": "Choose your plan",
+      "body": "All plans use clips up to 28 seconds. Sign in with Google for checkout. Prices in USD.",
       "items": [
         {
           "title": "Free",
@@ -24,7 +24,7 @@
         },
         {
           "title": "Studio",
-          "body": "A plan for people making songs every day: $24.99 a month, with the longest voice uploads and priority in the queue. Paid every month until you cancel."
+          "body": "Studio includes 120 songs and 120 MP3 downloads a month for $24.99. Renews monthly until canceled."
         },
         {
           "title": "Studio, billed yearly",
@@ -49,7 +49,7 @@
             "cells": [
               "Price",
               "$0",
-              "$9.99 / month",
+              "$3.49 first month for new customers, then $9.99/month. Otherwise $9.99/month.",
               "$24.99 / month"
             ]
           },
@@ -64,17 +64,17 @@
           {
             "cells": [
               "Songs",
-              "One song a day",
+              "1 a day as a guest or 30 a month when signed in",
               "60 songs a month",
               "120 songs a month"
             ]
           },
           {
             "cells": [
-              "Voice upload length",
-              "Up to 28 seconds (3 minutes on the full engine)",
-              "Same as Free",
-              "Up to 8 minutes"
+              "Voice clip per song",
+              "Up to 28 seconds",
+              "Up to 28 seconds",
+              "Up to 28 seconds"
             ]
           },
           {
@@ -95,10 +95,10 @@
           },
           {
             "cells": [
-              "MP3 download",
-              "No",
-              "Yes",
-              "Yes"
+              "MP3 downloads",
+              "None",
+              "60 a month",
+              "120 a month"
             ]
           },
           {
@@ -107,14 +107,6 @@
               "No",
               "Yes",
               "Yes"
-            ]
-          },
-          {
-            "cells": [
-              "Generation queue",
-              "Standard",
-              "Standard",
-              "Priority"
             ]
           }
         ]

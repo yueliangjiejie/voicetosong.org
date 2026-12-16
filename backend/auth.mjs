@@ -38,7 +38,7 @@ export function authConfig(env) {
 }
 
 // Traffic labels are for reporting only. Browsers without Fetch Metadata can still sign in.
-function loginTraffic(request) {
+export function requestTraffic(request) {
   const h = request.headers;
   if (/bot|spider|crawler|headless|curl\/|python-requests/i.test(h.get("user-agent") || "") ||
       /prefetch/i.test(h.get("sec-purpose") || h.get("purpose") || "")) return "automated";
@@ -64,7 +64,7 @@ export async function googleStart(request, env, url) {
   redirect.searchParams.set("scope", "openid email");
   // Each tab keeps its own destination. Only the opaque nonce travels to Google.
   redirect.searchParams.set("state", state);
-  const traffic = loginTraffic(request);
+  const traffic = requestTraffic(request);
   await recordEvent(env, "google_signin_started", url.pathname, {
     purpose: purpose(returnTo), traffic, probe: Number(traffic === "automated"),
     flow: (await sha256Hex(state)).slice(0, 20),

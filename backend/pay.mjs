@@ -9,7 +9,7 @@ import { WAFFO_WEBHOOK_PUBLIC_KEYS } from "./waffo-webhook-keys.mjs";
 import productMap from "./product-map.json" with { type: "json" };
 // Official SDK. Checkout sessions are created through WaffoPancake, whose RSA
 // request signing works on Workers (wrangler.toml sets nodejs_compat).
-import { retrySignIn } from "./auth.mjs";
+import { retrySignIn, requestTraffic } from "./auth.mjs";
 import { giftEvent } from "./gifts.mjs";
 import { WaffoPancake } from "@waffo/pancake-ts";
 
@@ -208,12 +208,14 @@ export async function checkout(request, env, url) {
   }
   const moment = ["result", "limit", "export", "return", "page"].find(m => m === url.searchParams.get("moment")) || "page";
   const ref = url.searchParams.get("sfr");
+  const resuming = url.searchParams.get("resume") === "login";
+  const traffic = requestTraffic(request);
   const attribution = {
+    traffic, probe: Number(traffic === "automated"), resumed: resuming,
     provider: "waffo", test: webhookEnvironment(env) === "test",
     plan, plan_id: plan, offer_id: plan, moment, variant: url.searchParams.get("variant") === "mp3" ? "mp3" : "default",
     ...(/^[a-f0-9]{16}$/.test(ref ?? "") ? { ref } : {}),
   };
-  const resuming = url.searchParams.get("resume") === "login";
   if (!session && resuming && wantsHtml(request)) {
     await recordEvent(env, "checkout_session_missing", url.pathname, attribution);
     return html("Your sign-in didn’t carry over",
@@ -227,7 +229,7 @@ export async function checkout(request, env, url) {
   } catch {}
   if (!salesOpen()) {
     try {
-      await recordEvent(env, "checkout_error", url.pathname, { plan, reason: "sales_closed" });
+      await recordEvent(env, "checkout_error", url.pathname, { ...attribution, reason: "sales_closed" });
     } catch {}
     return wantsHtml(request)
       ? html(

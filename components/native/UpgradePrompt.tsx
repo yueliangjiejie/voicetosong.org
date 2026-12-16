@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { mayReport } from "@/lib/shipsite-events";
 import { reportEvent } from "@/lib/events";
 import siteConfig from "@/lib/site-config.json";
 import tiers from "@/backend/tiers.json";
@@ -35,7 +36,7 @@ function useOfferView(reason: string, enabled: boolean) {
       window.clearTimeout(timer);
       if (!visible || document.hidden || recorded.current === reason) return;
       timer = window.setTimeout(() => {
-        if (document.hidden || !visible || recorded.current === reason) return;
+        if (document.hidden || !visible || recorded.current === reason || !mayReport()) return;
         recorded.current = reason;
         const moment = reason === "after_result" ? "result" : reason === "free_limit_downloads" ? "export" : "limit";
         reportEvent("paywall_shown", {
@@ -108,24 +109,27 @@ export function UpgradePrompt({ reason, onClose }: { reason: string; onClose?: (
   );
 }
 
-export function ResultOffer({ paidPlan, signedIn, keepSong }: { keepSong: () => void; paidPlan?: string | null; signedIn: boolean }) {
+export function ResultOffer({ paidPlan, signedIn, keepSong, downloadRequested }: { downloadRequested: boolean; keepSong: () => void; paidPlan?: string | null; signedIn: boolean }) {
   const enabled = siteConfig.publicSalesAllowed === true && !paidPlan;
   const card = useOfferView("after_result", enabled);
   if (!enabled) return null;
+  const moment = downloadRequested ? "export" : "result";
   return (
     <div ref={card} tabIndex={-1} className="tool-message tool-message--offer" role="region" aria-label="Creator plan" data-upgrade-reason="after_result">
-      <h4 className="tool-message__title">Keep this song as an MP3</h4>
+      <h4 aria-live="polite" className="tool-message__title">
+        {downloadRequested ? "Download this song with Creator" : "Want an MP3 to keep?"}
+      </h4>
       <p className="tool-message__body">
-        Listen and share for free. Creator includes {CREATOR_SONGS} songs and {CREATOR_DOWNLOADS} MP3 downloads a month.
+        {downloadRequested ? "You can still copy a free listening link. " : "Listening and sharing are free. "}
+        Creator includes {CREATOR_SONGS} songs and {CREATOR_DOWNLOADS} MP3 downloads a month, plus commercial use.
       </p>
+      <p className="tool-note">${CREATOR_INTRO.toFixed(2)} for the first month for new customers. Regular price and renewals are ${CREATOR_PRICE.toFixed(2)}/month until canceled.</p>
       <div className="tool-message__actions">
-        <a className="btn btn--primary" onClick={keepSong} href="/api/pay/checkout?plan=creator&moment=result&variant=mp3" data-shipsite-checkout data-product="creator"
-           data-shipsite-cta data-shipsite-moment="result" data-shipsite-offer="creator" data-shipsite-variant="mp3">
-          Get Creator — ${CREATOR_INTRO.toFixed(2)} first month
+        <a className="btn btn--primary" onClick={keepSong} href={`/api/pay/checkout?plan=creator&moment=${moment}&variant=mp3`} data-shipsite-checkout data-product="creator"
+           data-shipsite-cta data-shipsite-moment={moment} data-shipsite-offer="creator" data-shipsite-variant="mp3">
+          {signedIn ? "Continue to Creator checkout" : "Continue with Google"}
         </a>
-        <p className="tool-note">New customers only, once. Renews at ${CREATOR_PRICE.toFixed(2)}/month until canceled.
-          {!signedIn && " Sign in with Google before checkout."}</p>
-        <a className="link-quiet" onClick={keepSong} href="/pricing/">Compare plans</a>
+        <a className="link-quiet" onClick={keepSong} href="/pricing/#plans">Compare plans</a>
       </div>
     </div>
   );

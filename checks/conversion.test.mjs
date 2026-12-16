@@ -43,13 +43,23 @@ function fixture(environment = "preview", returning = false) {
       },
     }) }) },
   };
-  const call = (path, cookie, method="GET") => {
+  const call = (path, cookie, method="GET", headers={}) => {
     const url = new URL(path, "https://example.test");
-    return handleApi(new Request(url, { method, headers: { cookie, accept: "text/html" } }), env, url, {});
+    return handleApi(new Request(url, { method, headers: { cookie, accept: "text/html", ...headers } }), env, url, {});
   };
   return { call, events, job, setPlan: value => { plan = value; } };
 }
 
+test("checkout traffic separates browser gestures, automated fetches and unknown requests", async () => {
+  const gesture = {"sec-fetch-user":"?1","sec-fetch-site":"same-origin","sec-fetch-mode":"navigate"};
+  for (const [headers, traffic] of [[gesture,"interaction"],[{...gesture,"user-agent":"ExampleBot"},"automated"],[{"sec-purpose":"prefetch"},"automated"],[{},"unknown"]]) {
+    const { call, events } = fixture();
+    assert.equal((await call("/api/pay/checkout?plan=creator&moment=export", "vts_anon="+guest, "GET", headers)).status,302);
+    assert.deepEqual(events.map(e=>e.traffic),[traffic,traffic]);
+    assert.ok(events.every(e=>e.probe === Number(traffic==="automated")));
+    assert.ok(events.every(e=>e.moment==="export" && !e.resumed && !("user-agent" in e)));
+  }
+});
 test("sign-in resume counts one buy and one valid redirect, never a payment", async t => {
   const { call, events } = fixture();
   const sessions = mockCheckout(t);
@@ -62,6 +72,7 @@ test("sign-in resume counts one buy and one valid redirect, never a payment", as
   assert.equal(second.status,302);
   assert.equal(sessions[0].promotionCode, undefined);
   assert.deepEqual(events.map(e=>e.name),["checkout_requested","checkout_login_required","checkout_started","checkout_opened"]);
+  assert.deepEqual(events.map(e=>e.resumed),[false,false,true,true]);
   assert.equal(events[2].offer_id,"creator");
   assert.equal(events[2].moment,"result");
   assert.equal(events[2].plan_id,"creator");

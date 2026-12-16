@@ -3,6 +3,7 @@ import { encodeMp3 } from "@/lib/encode-mp3";
 import { melody, type Lead } from "@/lib/audio/melody";
 import { takeLogin, watchSignIn } from "@/components/AccountArea";
 import { AppHook } from "@/components/native/AppHook";
+import { mayReport } from "@/lib/shipsite-events";
 import { reportEvent } from "@/lib/events";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -379,6 +380,7 @@ export default function VoiceToSongTool({
   const [elapsed, setElapsed] = useState(0);
   const [msg, setMsg] = useState<Msg>(null);
   const [result, setResult] = useState<Result | null>(null);
+  const [downloadRequested, setDownloadRequested] = useState(false);
   const [giftAvailable, setGiftAvailable] = useState(false);
   useEffect(() => {
     if (!result) return;
@@ -1150,6 +1152,7 @@ export default function VoiceToSongTool({
     setWait(null);
     // The song is finished: nothing is left to resume.
     mixJobRef.current = null;
+    setDownloadRequested(false);
     setResult({ url: r.audio_url, seconds: r.duration_seconds, used: r.used ?? null });
     setSongDur(r.duration_seconds);
     setSongAt(0);
@@ -1983,7 +1986,6 @@ export default function VoiceToSongTool({
                 onLoadedMetadata={(e) => setSongDur(e.currentTarget.duration || result.seconds)}
               />
               <div className="result-actions">
-                {jobId && giftAvailable && <a className="btn btn--secondary" href={"/music-gift/#song="+encodeURIComponent(jobId)}>Send as a gift</a>}
                 {canDownload || planCode.trim() ? (
                   <button type="button" className="btn btn--secondary" onClick={() => void download()} disabled={dl.state === "busy"}>
                     {dl.state === "busy" ? strings.downloadPreparing : dl.state === "ready" ? strings.downloadReady : strings.downloadLocked}
@@ -1996,18 +1998,22 @@ export default function VoiceToSongTool({
                   // Free: the share link is the first action; the MP3 download is
                   // a paid capability and is labelled as one, plainly.
                   <button type="button" className="btn btn--secondary tool-download-locked" onClick={() => {
-                    reportEvent("download_intent", { moment: "export", plan_id: "creator" });
-                    resultRef.current?.querySelector<HTMLElement>("[data-upgrade-reason]")?.focus();
+                    if (!downloadRequested && mayReport()) reportEvent("download_intent", { moment: "export", plan_id: "creator" });
+                    setDownloadRequested(true);
+                    const offer = resultRef.current?.querySelector<HTMLElement>("[data-upgrade-reason='after_result']");
+                    offer?.focus({ preventScroll: true });
+                    offer?.scrollIntoView({ block: "center" });
                   }}>
                     {strings.downloadLockedPaid}
                   </button>
                 )}
+                {jobId && giftAvailable && <a className="btn btn--secondary" href={"/music-gift/#song="+encodeURIComponent(jobId)}>Send as a gift</a>}
                 <button type="button" className="link-quiet" onClick={reset}>
                   {strings.resetAction}
                 </button>
               </div>
               {dl.note ? <p className="tool-note">{dl.note}</p> : null}
-              <ResultOffer keepSong={keepSong} signedIn={!!me?.signed_in} paidPlan={canDownload ? me?.plan ?? "creator" : null} />
+              <ResultOffer downloadRequested={downloadRequested} keepSong={keepSong} signedIn={!!me?.signed_in} paidPlan={canDownload ? me?.plan ?? "creator" : null} />
               {dl.state === "ready" ? <AppHook variant="download" /> : null}
               <details className="tool-more"><summary>Save this tool to your phone</summary><AppHook variant="result" /></details>
               {shareLink ? (

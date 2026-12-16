@@ -271,6 +271,7 @@ export default function Gift({css,js,cover,birthday}:{css:string;js:string;cover
         <p className="mg-kicker">Music Gift</p>
         <h1>{step===0?heading:<>A song for <em>{recipient}.</em></>}</h1>
         <p className="mg-copy">{step===0?intro??(offer?.singing?"Tell your story. Read and rewrite the lyrics for free, then hear a sample before you decide.":"Turn a memory into lyrics. Add a voice, music and photos, then send a song they can keep."):step===1?"A small detail can bring a whole day back.":step===2?"Hear how your words feel with music.":"Ready for the finishing touches?"}</p>
+        {step===0&&offer?.enabled&&<p className="mg-copy"><strong>Preview free. Pay ${offer.price} once.</strong> Keep the full MP3 and share a 30-day gift link with a QR code.</p>}
         {step===0&&<DemoVideo name="music-gift" title="A song for Mom" duration="0:34"/>}
         <div className="mg-sleeve">
           <div className={"mg-vinyl"+(playing?" mg-spin":"")}/>

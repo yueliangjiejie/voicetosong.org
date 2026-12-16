@@ -5,48 +5,21 @@ import { siteConfig } from "@/lib/site-config";
 import { Paragraphs, DataTable } from "@/components/native/Sections";
 import type { PageContent, PageSection } from "@/lib/content";
 import { renderCopy } from "./PageSections";
+import tiers from "@/backend/tiers.json";
 import { RecoveryNotice } from "./RecoveryNotice";
 
-type Plan = {
-  id: string;
-  name: string;
-  features: string[];
-  /** First-period price for new customers (backend/tiers.json intro_offer). */
-  introPrice?: string;
-  /** The pricing contract's monthly price (backend/tiers.json). */
-  price?: string;
-  /** The same plan billed yearly (backend/tiers.json), with its own checkout link. */
-  annualId?: string;
-  annualPrice?: string;
-  /** The yearly plan's monthly equivalent (annualPrice / 12), shown as its big figure. */
-  annualMonthly?: string;
-};
-
-const PLANS: Plan[] = [
-  {
-    id: "free",
-    name: "Free",
-    features: ["1 song a day as a guest", "30 songs a month when signed in", "Free listening and sharing", "No MP3 downloads"],
-  },
-  {
-    id: "creator",
-    name: "Creator",
-    price: "$9.99",
-    introPrice: "$3.49",
-    annualId: "creator-annual",
-    annualPrice: "$96",
-    annualMonthly: "$8",
-    features: ["60 songs a month", "60 MP3 downloads a month", "Commercial use"],
-  },
-  {
-    id: "studio",
-    name: "Studio",
-    price: "$24.99",
-    annualId: "studio-annual",
-    annualPrice: "$240",
-    annualMonthly: "$20",
-    features: ["120 songs a month", "120 MP3 downloads a month", "Commercial use", "Priority generation queue"],
-  },
+const PLANS = [
+  { id: "free", name: "Free", audience: "Listen and share",
+    features: [`${tiers.anonymous.limits.songs_per_day} song a day as a guest`, `${tiers.free.limits.songs_per_month} songs a month when signed in`, "Free listening links"] },
+  ...([tiers.creator, tiers.studio] as const).map(plan => {
+    const annual = plan.id === "creator" ? tiers["creator-annual"] : tiers["studio-annual"];
+    return {
+      id: plan.id, name: plan.name, audience: plan.id === "creator" ? "Download and publish" : "For frequent releases",
+      price: plan.price_usd, intro: "intro_offer" in plan ? plan.intro_offer.price_usd : null,
+      annual, savings: (12 * plan.price_usd - annual.price_usd).toFixed(2),
+      features: [`${plan.limits.songs_per_month} songs a month`, `${plan.limits.downloads_per_month} MP3 downloads a month`, "Commercial use", "Free listening links"],
+    };
+  }),
 ];
 
 export default function PricingPage({ content }: { content: PageContent }) {
@@ -57,89 +30,69 @@ export default function PricingPage({ content }: { content: PageContent }) {
       return (
         <section className="section section--tight" id="plans" key={section.id}>
           <div className="shell">
-            <h2>{section.title}</h2>
+            <h2 className="sr-only">{section.title}</h2>
             {section.body ? <p className="section-lead">{renderCopy(section.body)}</p> : null}
+            <div className="billing-toggle" role="radiogroup" aria-label="Billing period">
+              <input type="radio" name="billing" id="billing-monthly" defaultChecked />
+              <label htmlFor="billing-monthly">Monthly</label>
+              <input type="radio" name="billing" id="billing-annual" />
+              <label htmlFor="billing-annual">Yearly</label>
+            </div>
             <div className="tier-grid">
               {PLANS.map((plan) => (
                 <article
-                  className={plan.id === "free" ? "tier tier--popular" : "tier"}
+                  className={plan.id === "creator" ? "tier tier--popular" : "tier"}
                   id={`plan-${plan.id}`}
                   key={plan.id}
                 >
-                  {plan.id === "free" ? <p className="tier-badge">Available now</p> : null}
+                  <p className="tier-badge">{plan.audience}</p>
                   <h3 className="tier-name">{plan.name}</h3>
-                  <div className="tier-price-block" data-billing="monthly">
-                    <p className="tier-price">
-                      <span className="tier-figure">{plan.introPrice ?? plan.price ?? "$0"}</span>
-                      {plan.introPrice && plan.price ? (
-                        <>
-                          <s className="tier-was">{plan.price}</s>
-                          <span className="tier-figure-unit"> / first month</span>
-                        </>
-                      ) : plan.price ? (
-                        <span className="tier-figure-unit"> / month</span>
-                      ) : null}
-                    </p>
-                    <p className="tier-meta">
-                      {plan.id === "creator"
-                        ? "then $9.99/mo — the intro price is your first month, once, as a new customer"
-                        : plan.price
-                          ? <>
-                              billed monthly; refunds are described in{" "}
-                              <a href="/refund-policy/">the refund policy</a>
-                            </>
-                          : "no card, no account"}
-                    </p>
-                  </div>
-                  <div className="tier-price-block" data-billing="yearly">
-                    <p className="tier-price">
-                      <span className="tier-figure">{plan.annualMonthly ?? plan.annualPrice ?? "$0"}</span>
-                      {plan.annualPrice ? <span className="tier-figure-unit"> / month</span> : null}
-                    </p>
-                    <p className="tier-meta">
-                      {plan.annualPrice
-                        ? `billed ${plan.annualPrice} yearly; save 20% against paying monthly`
-                        : "no card, no account"}
-                    </p>
-                  </div>
+                  {"annual" in plan ? (
+                    <>
+                      <div className="tier-price-block" data-billing="monthly">
+                        <p className="tier-price"><span className="tier-figure">${plan.intro ?? plan.price}</span>
+                          <span className="tier-per">{plan.intro ? "first month" : "/ month"}</span></p>
+                        <p className="tier-meta">{plan.intro
+                          ? `New customers only. Then $${plan.price}/month until canceled.`
+                          : "Renews monthly until canceled."}</p>
+                      </div>
+                      <div className="tier-price-block" data-billing="annual">
+                        <p className="tier-price"><span className="tier-figure">${plan.annual.price_usd}</span><span className="tier-per">/ year</span></p>
+                        <p className="tier-meta">${plan.annual.per_month_usd}/month equivalent. Save ${plan.savings} vs. 12 months at the regular rate. Renews yearly until canceled.</p>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="tier-price-block">
+                      <p className="tier-price"><span className="tier-figure">$0</span></p>
+                      <p className="tier-meta">No card required. MP3s require a paid plan.</p>
+                    </div>
+                  )}
                   <ul className="tier-features">
                     {plan.features.map((feature) => (
                       <li key={feature}>{feature}</li>
                     ))}
                   </ul>
-                  {plan.price ? (
-                    <>
-                      <p className="tier-meta">Monthly</p>
-                      <a className="tier-cta tier-cta--paid" href={`/api/pay/checkout?plan=${plan.id}`} data-shipsite-checkout data-shipsite-cta data-shipsite-moment="page" data-shipsite-variant="mp3" data-shipsite-offer={plan.id} data-product={plan.id}>
-                        {plan.introPrice
-                          ? `Get ${plan.name} — ${plan.introPrice} first month, then ${plan.price}/month`
-                          : `Get ${plan.name} — ${plan.price}/month`}
+                  {"annual" in plan ? (
+                    [plan.id, plan.annual.id].map(id => (
+                      <a key={id} className="tier-cta tier-cta--paid" data-billing={id === plan.id ? "monthly" : "annual"}
+                         href={`/api/pay/checkout?plan=${id}`} data-shipsite-checkout data-shipsite-cta data-shipsite-moment="page"
+                         data-shipsite-variant="mp3" data-shipsite-offer={id} data-product={id}>
+                        Choose {plan.name} {id === plan.id ? "monthly" : "yearly"}
                       </a>
-                    </>
-                  ) : null}
-                  {plan.annualId ? (
-                    <>
-                      <p className="tier-meta">Yearly</p>
-                      <a className="tier-cta tier-cta--paid" href={`/api/pay/checkout?plan=${plan.annualId}`} data-shipsite-checkout data-shipsite-cta data-shipsite-moment="page" data-shipsite-variant="mp3" data-shipsite-offer={plan.annualId} data-product={plan.annualId}>
-                        {`Get ${plan.name} yearly — ${plan.annualPrice} a year ($${plan.annualId === "creator-annual" ? "8" : "20"} a month)`}
-                      </a>
-                    </>
+                    ))
                   ) : (
-                    <a className="tier-cta tier-cta--free" href="/">
-                      Make a free song
-                    </a>
+                    <a className="tier-cta tier-cta--free" href="/#take">Make a free song</a>
                   )}
                 </article>
               ))}
             </div>
             <RecoveryNotice />
             <p className="tier-soon-note">
-              Subscriptions are managed from this page: the{" "}
-              <a href="/api/pay/portal" data-shipsite-billing-portal>
-                manage or cancel a subscription
-              </a>{" "}
-              link opens the plan's billing page, where payment details are changed and a
-              subscription is cancelled; it asks you to sign in first if you are not.
+              <a href="/api/pay/portal" data-shipsite-billing-portal>Manage or cancel a subscription</a>
+              {" · "}<a href="/refund-policy/">Refund policy</a>
+            </p>
+            <p className="tier-soon-note">Giving a song? <a href="/music-gift/">Preview a Music Gift for free</a>.
+              {" "}Pay $9.90 once for an MP3 and a 30-day gift link with a QR code. Sold separately.
             </p>
           </div>
         </section>
