@@ -106,6 +106,8 @@ type Msg = {
   variant?: "empty" | "not_connected" | "provider" | "quota" | "offline";
   title: string;
   body?: string;
+  /** The task's own error code the reason text was mapped from (data-tool-error). */
+  code?: string;
   actions?: "upgrade" | "retry";
 } | null;
 type VoiceFile = { file: File; name: string; seconds: number; sizeMB: string; url: string };
@@ -428,6 +430,16 @@ export default function VoiceToSongTool({
   // The job a failed run keeps, so its retry resumes the same job (poll or mix
   // upload) instead of generating a second one and spending the allowance again.
   const mixJobRef = useRef<{ id: string; songSeconds: number } | null>(null);
+  // A job that ended in an error on the server, so the retry button can restart
+  // this same row through the backend's idempotent POST /retry (one allowance
+  // charge for the song whatever the retries) instead of a fresh POST.
+  const failedJobRef = useRef<{ id: string; canRetry: boolean; songSeconds: number } | null>(null);
+  // The same for a job restored from storage, whose take lives on the server:
+  // after the restart, restore() fetches the kept take back by its hash.
+  const failedRestoreRef = useRef<{ saved: SavedJob; canRetry: boolean } | null>(null);
+  // can_retry of the last status read, so a terminal failure knows whether the
+  // server kept the take for an idempotent restart.
+  const canRetryRef = useRef(false);
   // The quota prompt (and its paywall_shown report) fires once per show, not on every press.
   const quotaShownRef = useRef<string | null>(null);
 
@@ -526,6 +538,9 @@ export default function VoiceToSongTool({
       // from a failed attempt, so no stale wall or old job survives the change.
       setPaywall(null);
       mixJobRef.current = null;
+      failedJobRef.current = null;
+      failedRestoreRef.current = null;
+      canRetryRef.current = false;
       jobIdRef.current = null;
       mixBufferRef.current = null;
       setPhase("idle");
@@ -818,6 +833,7 @@ export default function VoiceToSongTool({
       kind: "error",
       title: strings.providerErrorTitle,
       body: strings.reason(err || "provider_error"),
+      code: err || "provider_error",
       actions: "retry",
     });
   };
@@ -905,6 +921,7 @@ export default function VoiceToSongTool({
       if (j.status === "working" && (j.stage === "backing_pending" || j.waiting)) setChipNow(1);
       if (j.status === "failed" || j.status === "error") {
         jobErrorCode.current = j.error || "provider_error";
+        canRetryRef.current = j.can_retry === true;
         throw new Error(jobErrorCode.current);
       }
       if (j.result || j.stage === "awaiting_mix") return j;
@@ -928,6 +945,9 @@ export default function VoiceToSongTool({
     setMsg(null);
     setOfflineSince(null);
     jobErrorCode.current = null;
+    canRetryRef.current = false;
+    failedJobRef.current = null;
+    failedRestoreRef.current = null;
     try {
       const job = await pollJob(saved.id, ticket, Date.now(), w => setPct(Math.min(55, 14 + w * 0.6)), true);
       if (!job || ticket.cancelled) return;
@@ -965,7 +985,18 @@ export default function VoiceToSongTool({
       if (jobErrorCode.current) {
         clearSavedJob();
         refreshAllowance();
-        setMsg({ kind: "error", title: strings.providerErrorTitle, body: strings.reason(jobErrorCode.current) });
+        // The failed job keeps its take on the server: with can_retry the retry
+        // button restarts this same job (a single allowance charge) and
+        // restore() finishes the mix from the kept take.
+        const retryable = canRetryRef.current && !!saved.take;
+        failedRestoreRef.current = retryable ? { saved, canRetry: true } : null;
+        setMsg({
+          kind: "error",
+          title: strings.providerErrorTitle,
+          body: strings.reason(jobErrorCode.current),
+          code: jobErrorCode.current,
+          ...(retryable ? { actions: "retry" } : {}),
+        });
       } else if (mixStep.current) {
         reportEvent("task_error", { job_id: saved.id, reason: "mix_failed", operation: "mix", detail: mixStep.current });
         setMsg({ kind: "error", title: strings.mixErrorTitle, body: strings.mixErrorBody, actions: "retry" });
@@ -1139,6 +1170,9 @@ export default function VoiceToSongTool({
     setWait(null);
     // The song is finished: nothing is left to resume.
     mixJobRef.current = null;
+    failedJobRef.current = null;
+    failedRestoreRef.current = null;
+    canRetryRef.current = false;
     setResult({ url: r.audio_url, seconds: r.duration_seconds, used: r.used ?? null });
     setSongDur(r.duration_seconds);
     setSongAt(0);
@@ -1218,6 +1252,9 @@ export default function VoiceToSongTool({
     // Stop a double press before the working state has rendered.
     phaseRef.current = "working";
     setPaywall(null);
+    // This run supersedes any failed job the retry button was holding.
+    failedJobRef.current = null;
+    failedRestoreRef.current = null;
     const pressedAt = Date.now();
     const startedAt = pressedAt;
     const ticket: Ticket = { cancelled: false };
@@ -1281,6 +1318,7 @@ export default function VoiceToSongTool({
         // this run with the last one's failure.
         stepRef.current = "upload";
         jobErrorCode.current = null;
+        canRetryRef.current = false;
         const fd = new FormData();
         fd.append("entry", location.pathname);
         fd.append("attempt_id", attemptId());
@@ -1345,7 +1383,16 @@ export default function VoiceToSongTool({
           reason === "status_unreachable" ||
           reason === "backing-missing" ||
           reason === "mix_failed";
-        if (!transient) { mixJobRef.current = null; clearSavedJob(); }
+        if (!transient) {
+          mixJobRef.current = null;
+          clearSavedJob();
+          // The failed job stays one click away from the server's idempotent
+          // restart when it kept the take: this retry reuses the job row, so
+          // the song is never charged a second allowance unit.
+          failedJobRef.current = jobIdRef.current
+            ? { id: jobIdRef.current, canRetry: canRetryRef.current, songSeconds }
+            : null;
+        }
         refreshAllowance();
         reportEvent("task_error", {
           attempt_id: attemptId(),
@@ -1364,10 +1411,10 @@ export default function VoiceToSongTool({
         // login_required) opens the upgrade prompt, in failFrom below.
         setMsg(
           reason === "timeout"
-            ? { kind: "error", title: strings.timeoutErrorTitle, body: strings.timeoutErrorBody, actions: "retry" }
+            ? { kind: "error", title: strings.timeoutErrorTitle, body: strings.timeoutErrorBody, code: reason, actions: "retry" }
             : reason === "mix_failed" || reason === "backing-missing"
-            ? { kind: "error", title: strings.mixErrorTitle, body: strings.mixErrorBody, actions: "retry" }
-            : { kind: "error", title: strings.providerErrorTitle, body: strings.reason(why), actions: "retry" },
+            ? { kind: "error", title: strings.mixErrorTitle, body: strings.mixErrorBody, code: reason, actions: "retry" }
+            : { kind: "error", title: strings.providerErrorTitle, body: strings.reason(why), code: why, actions: "retry" },
         );
       }
     }
@@ -1375,12 +1422,64 @@ export default function VoiceToSongTool({
 
   const onPrimary = () => { void run(); };
 
-  // A failed generation keeps the visitor's recording: one button starts a
-  // fresh job from it instead of leaving a dead end.
+  // A failed generation keeps the visitor's recording: one button either
+  // restarts the same failed job on the server (the backend's idempotent
+  // POST /retry reuses the job row, so the song is never charged twice) or,
+  // when the server cannot restart it, starts a fresh job from the take here.
+  const retryFailedJob = async (failed: { id: string; songSeconds?: number }, saved?: SavedJob) => {
+    if (phaseRef.current === "working") return;
+    phaseRef.current = "working";
+    setPhase("working");
+    setMsg(null);
+    setPaywall(null);
+    setBlocker(null);
+    setPreflight(null);
+    setPct(8);
+    const pressedAt = Date.now();
+    try {
+      const res = await fetch(`/api/generate/${failed.id}/retry`, { method: "POST" });
+      const body = (await res.json().catch(() => ({}))) as JobView & ApiErr;
+      if (!res.ok) {
+        await holdBusy(pressedAt);
+        // The restart was refused (the take is gone, or the job cannot be
+        // restarted): the reason stands and Try again falls back to a fresh run.
+        failedJobRef.current = null;
+        failedRestoreRef.current = null;
+        canRetryRef.current = false;
+        failFrom(res.status, body);
+        return;
+      }
+    } catch {
+      await holdBusy(pressedAt);
+      setPhase("error");
+      setMsg({ kind: "error", title: strings.timeoutErrorTitle, body: strings.timeoutErrorBody, actions: "retry" });
+      return;
+    }
+    if (saved) {
+      // The restored job holds no recording in this tab: the server kept the
+      // take, and restore() fetches it back by its hash to finish the mix.
+      failedRestoreRef.current = null;
+      void restore(saved);
+      return;
+    }
+    // The same job is working again: rejoin it through the resume path, which
+    // polls this job id and never spends a second allowance unit.
+    mixJobRef.current = {
+      id: failed.id,
+      songSeconds: failed.songSeconds ?? Math.min(Math.round(voice?.seconds ?? 0), songLimit),
+    };
+    phaseRef.current = "idle";
+    void run();
+  };
+
   const retry = () => {
     if (phaseRef.current === "working" || reading) return;
     const saved = !voice && loadSavedJob();
     if (saved) { void restore(saved); return; }
+    const failed = failedJobRef.current;
+    if (failed?.id && failed.canRetry) { void retryFailedJob(failed); return; }
+    const failedSaved = failedRestoreRef.current;
+    if (failedSaved?.canRetry) { void retryFailedJob({ id: failedSaved.saved.id }, failedSaved.saved); return; }
     setMsg(null);
     setPhase("idle");
     void run();
@@ -1483,6 +1582,9 @@ export default function VoiceToSongTool({
     setPaywall(null);
     // The job is dropped with the result: a fresh start makes a fresh job.
     mixJobRef.current = null;
+    failedJobRef.current = null;
+    failedRestoreRef.current = null;
+    canRetryRef.current = false;
     setChipNow(-1);
     setPct(0);
     setDl({ state: "locked" });
@@ -1881,6 +1983,7 @@ export default function VoiceToSongTool({
             <div
               className={`tool-message tool-message--${msg.kind}`}
               data-tool-message={msg.variant ?? msg.kind}
+              data-tool-error={msg.code ?? undefined}
               role={msg.kind === "error" ? "alert" : "status"}
             >
               <h3>{msg.title}</h3>
@@ -1899,7 +2002,7 @@ export default function VoiceToSongTool({
               ) : null}
               {msg.actions === "retry" ? (
                 <div className="message-actions">
-                  <button type="button" className="btn-secondary tool-retry" onClick={retry}>
+                  <button type="button" className="btn btn--secondary tool-retry" data-tool-retry onClick={retry}>
                     {strings.retryAction}
                   </button>
                 </div>
