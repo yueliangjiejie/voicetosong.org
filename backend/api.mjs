@@ -665,18 +665,27 @@ async function retryGeneration(request, env, url, id, execCtx) {
     await env.DB.prepare("UPDATE jobs SET next_retry_at = NULL WHERE id = ?").bind(id).run();
     const next = await getJob(env, id);
     keepAlive(execCtx, startBacking(env, { id, style: next.style, voiceDuration: next.duration_seconds ?? 30 }));
-    return json({ status: "working", stage: "backing_pending", waiting: waitingFacts(next) });
+    return json({ status: "working", stage: "backing_pending", waiting: waitingFacts(next), reason: next.error ?? null });
   }
-  if (job.status !== "error" || !job.voice_key) return json({ error: "not_retryable", message: "This song cannot be started again. Record a new take." }, 409);
-  await env.DB.prepare(
+  if (job.status !== "error" || !job.voice_key) return json({ error: "not_retryable", reason: job.error ?? null, message: "This song cannot be started again. Record a new take." }, 409);
+  // Idempotent by job id: the reset only lands while the row is still 'error',
+  // so a double click or a replayed POST rejoins the job that is already
+  // running again instead of starting a second backing step, and reusing the
+  // same row keeps this song at a single allowance charge.
+  const reset = await env.DB.prepare(
     "UPDATE jobs SET status = 'working', stage = 'backing_pending', error = NULL, attempts = 0, bridge_state = NULL, bridge_tries = 0, bridge_since = NULL, next_retry_at = NULL, created_at = ?, backing_key = NULL, mix_key = NULL, song_key = NULL WHERE id = ? AND status = 'error'",
   )
     .bind(new Date().toISOString(), id)
     .run();
+  if (!reset.meta.changes) {
+    const current = await getJob(env, id);
+    if (!current) return json({ error: "not_found" }, 404);
+    return json({ status: current.status, stage: current.stage, waiting: waitingFacts(current), reason: job.error ?? null });
+  }
   await recordHealth(env, { kind: "generation", ok: true, jobId: id, detail: "restarted by visitor" });
   const next = await getJob(env, id);
   keepAlive(execCtx, startBacking(env, { id, style: next.style, voiceDuration: next.duration_seconds ?? 30 }));
-  return json({ status: "working", stage: "backing_pending" });
+  return json({ status: "working", stage: "backing_pending", waiting: waitingFacts(next), reason: job.error ?? null });
 }
 
 // --- audio streaming ---------------------------------------------------------
