@@ -112,6 +112,12 @@ export function canonicalHostRedirectFor(requestUrl, env) {
   return url.toString();
 }
 
+const pageAliases = new Map([
+  ["/team", "/about/"],
+  ["/privacy-policy", "/privacy/"],
+  ["/pitch-changer", "/change-audio-pitch/"],
+]);
+
 // - The asset layer's trailing-slash redirect (/pricing -> /pricing/) is a
 //   307, which says "temporary"; the slash URL is the canonical one for
 //   good, so the redirect says so (308 keeps the method like 307 does).
@@ -157,6 +163,18 @@ export default {
         "X-Content-Type-Options": "nosniff",
       });
       return new Response(null, { status: 301, headers: canonicalHeaders });
+    }
+    if (request.method === "GET" || request.method === "HEAD") {
+      const target = pageAliases.get(requestUrl.pathname.replace(/\/$/, ""));
+      if (target) {
+        requestUrl.pathname = target;
+        return new Response(null, { status: 308, headers: {
+          Location: requestUrl.href,
+          "Cache-Control": "public, max-age=3600",
+          "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
+          "X-Content-Type-Options": "nosniff",
+        } });
+      }
     }
     // Full preset recordings are read through the internal asset binding at checkout.
     if (env.GIFT_CHECKOUT_ENABLED === "true") {

@@ -5,8 +5,8 @@ const bundle=build('import {createRoot,hydrateRoot} from "react-dom/client";if(r
 const prerender=build('import {renderToString} from "react-dom/server";root.innerHTML=renderToString(tool)')
 ;(async()=>{
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-background-networking','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
-try{await Promise.all(['trim','race','reload','paid','error','reading','quota','mixrestore','autoMix','offline','probeRetry','probeDown','probeBridge','mixNet','mixDecode','mixDrop','mixLostReply','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
-const p=await browser.newPage({viewport:{width:390,height:640},locale:mode==='translated'?'fr-FR':mode==='micPT'?'pt-BR':'en-US',serviceWorkers:'block'})
+try{await Promise.all(['picker','trim','race','reload','paid','error','reading','quota','mixrestore','autoMix','offline','probeRetry','probeDown','probeBridge','mixNet','mixDecode','mixDrop','mixLostReply','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
+const p=await browser.newPage({viewport:{width:390,height:640},hasTouch:mode==='picker'||mode==='trim',locale:mode==='translated'?'fr-FR':mode==='micPT'?'pt-BR':'en-US',serviceWorkers:'block'})
 let releaseUpload
 const uploading=new Promise(resolve=>{releaseUpload=resolve})
 let stems=0,probes=0,starts=0,polls=0,mixes=0,err=[],id='1234567890abcdef12345678'
@@ -80,6 +80,34 @@ if(mode==='reload')await p.evaluate(id=>localStorage.setItem('voicetosong.job',J
 if(mode==='reading')await p.evaluate(()=>{const org=File.prototype.arrayBuffer;File.prototype.arrayBuffer=async function(){await new Promise(ok=>setTimeout(ok,900));return org.call(this)}})
 await p.addScriptTag({content:bundle})
 const btn=p.locator('[data-tool-primary]'),events=()=>p.evaluate(()=>window.__shipsiteEvents?.map(e=>e.name)||[])
+const choose = async () => {
+ const [dialog]=await Promise.all([p.waitForEvent('filechooser'),p.locator('.dz-choose').tap()])
+ return dialog
+}
+if(mode==='picker'){
+ const file='public/sounds/sample-voice-8s.wav'
+ const input=p.locator('input[name=take]')
+ await input.locator('..').waitFor()
+ await btn.evaluate(b=>b.click())
+ const cancelled=await choose()
+ await (cancelled.element()).dispatchEvent('cancel',{bubbles:true})
+ if(!/No file selected/.test(await p.locator('.dropzone').innerText())||await input.isDisabled())err.push('no cancel recovery')
+ await (await choose()).setFiles({name:'private.wav',mimeType:'audio/wav',buffer:Buffer.from('broken')})
+ await p.locator('.dropzone [role=alert]').waitFor()
+ await (await choose()).setFiles(file)
+ await p.locator('.voice-ready').waitFor()
+ const swap=await choose()
+ await swap.element().dispatchEvent('cancel',{bubbles:true})
+ if(!await p.locator('.voice-ready').count()||!await btn.isEnabled())err.push('lost take after cancel')
+ await (await choose()).setFiles(file)
+ await p.waitForFunction(()=>window.__shipsiteEvents.filter(e=>e.name==='upload').length===2)
+ const seen=await events()
+ for(const [name,n] of [['file_picker_requested',5],['file_picker_cancelled',2],['file_selected',3],['task_error',1]]){
+  if(seen.filter(v=>v===name).length!==n)err.push('wrong '+name+' count')
+ }
+ if(starts||await p.evaluate(()=>JSON.stringify(window.__shipsiteEvents).includes('private.wav')))err.push('unexpected submission or filename')
+ return
+}
 if(mode==='trim'){
  const file=await p.evaluate(()=>{
   const bytes=new Uint8Array(44+36*8000*2),view=new DataView(bytes.buffer)
@@ -90,13 +118,25 @@ if(mode==='trim'){
   for(let i=0;i<8000*36;i++)view.setInt16(44+i*2,i<8000*5?0:8000*Math.sin(i*0.12),true)
   return btoa(bytes.reduce((s,n)=>s+String.fromCharCode(n),''))
  })
- await p.locator('input[type=file]').first().setInputFiles({name:'memo.wav',mimeType:'audio/wav',buffer:Buffer.from(file,'base64')})
+ const cancelled=await choose()
+ await cancelled.element().dispatchEvent('cancel',{bubbles:true})
+ await p.getByText('No file selected.',{exact:false}).waitFor()
+ const memo={name:'memo.wav',mimeType:'audio/wav',buffer:Buffer.from(file,'base64')}
+ await (await choose()).setFiles(memo)
+ await p.locator('#clip-start').waitFor()
+ if(!await p.locator('#clip-title').evaluate(h=>h===document.activeElement)||!/28/.test(await p.locator('.clip-picker p').first().innerText()))err.push('missing clip guidance')
+ await p.getByRole('button',{name:'Cancel',exact:true}).tap()
+ if(!(await events()).includes('clip_cancelled')||starts)err.push('clip cancel')
+ await (await choose()).setFiles(memo)
  await p.locator('#clip-start').fill('6')
  await p.locator('#clip-length').fill('12')
+ if(!/6\.0s.*18\.0s/.test(await p.locator('.clip-selection').innerText()))err.push('incorrect selection times')
  await p.getByRole('button',{name:'Preview clip'}).click()
  if(starts||!await btn.isDisabled())err.push('premature submission')
  await p.getByRole('button',{name:'Use this clip'}).click()
  await p.locator('.voice-ready').waitFor()
+ await p.waitForFunction(()=>document.activeElement.matches('[data-tool-primary]'))
+ if(!await btn.isEnabled()||starts)err.push('clip confirmation')
  await btn.click()
  await p.locator('.tool-result').waitFor()
  if(!take||take.length!==44+12*take.readUInt32LE(28)||!take.subarray(100,400).some(Boolean)||starts!==1)err.push('wrong clip')
