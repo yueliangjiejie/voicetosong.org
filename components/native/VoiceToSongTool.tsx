@@ -94,7 +94,7 @@ type JobView = {
   can_retry?: boolean;
   used?: { voice?: string; style?: string; voice_source?: string } | null;
 };
-type ApiErr = { error?: string; message?: string; allowance?: { used: number; limit: number; period: string; resets_at?: string | null } | null };
+type ApiErr = { error?: string; message?: string; reason?: string | null; allowance?: { used: number; limit: number; period: string; resets_at?: string | null } | null };
 type Me = {
   signed_in?: boolean;
   email?: string;
@@ -1048,6 +1048,16 @@ export default function VoiceToSongTool({
       const j = (await r.json().catch(() => ({}))) as JobView & ApiErr;
       if (r.ok && j.waiting) setWait(j.waiting);
       else if (r.ok) setWait(null);
+      else if (j.error === "not_retryable" || j.error === "not_found") {
+        // A refused "try again now" is never a silent click: the job's own
+        // reason stands in the same place, with the fresh-run retry beside it.
+        setWait(null);
+        setPhase("error");
+        const why = j.reason || (j.error === "not_found" ? "job-gone" : "provider_error");
+        setMsg({ kind: "error", title: strings.providerErrorTitle, body: strings.reason(why), actions: "retry", code: why });
+      } else {
+        setOfflineSince((s) => s ?? Date.now());
+      }
     } catch {
       setOfflineSince((s) => s ?? Date.now());
     } finally {
