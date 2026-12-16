@@ -610,7 +610,8 @@ async function mix(request, env, url, id, execCtx) {
     // A built-in voice has no engine now (see libraryVoiceAvailability): a job
     // that still asks for one ends with its reason instead of stalling.
     await env.DB.prepare("UPDATE jobs SET status = 'error', error = 'voice_unavailable' WHERE id = ? AND status = 'working'").bind(id).run();
-    return json({ status: "error", error: "voice_unavailable", message: libraryVoiceAvailability().unavailable_reason, retry_with: "own" }, 409);
+    const unavailable = await libraryVoiceAvailability(env, voiceId);
+      return json({ status: "error", error: "voice_unavailable", message: unavailable.unavailable_reason, retry_with: "own" }, 409);
   }
 }
 
@@ -636,7 +637,10 @@ async function deleteGeneration(request, env, id) {
   if (!row) return json({ ok: true, deleted: false });
   const cookie = parseCookies(request);
   const anon = cookie.voicetosong_anon || "";
-  const owner = await ownerKeyFor(env, request).catch(() => null);
+  // Ownership is resolved the same way as every other generation route
+  // (ownerContext), so a visitor can delete only their own song.
+  const ownerCtx = await ownerContext(env, request).catch(() => null);
+  const owner = ownerCtx?.ownerKey ?? null;
   if (anon && row.owner_key !== anon && (!owner || row.owner_key !== owner)) return json({ error: "forbidden" }, 403);
   const keys = [row.voice_key, row.backing_key, row.mix_key, row.song_key].filter(Boolean);
   if (keys.length) {
