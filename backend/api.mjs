@@ -606,13 +606,16 @@ async function mix(request, env, url, id, execCtx) {
   await env.DB.prepare("UPDATE jobs SET stage = 'converting_pending', mix_key = ?, duration_seconds = ? WHERE id = ?")
     .bind(mixKey, duration, id)
     .run();
-  if (voiceId) {
-    // A built-in voice has no engine now (see libraryVoiceAvailability): a job
-    // that still asks for one ends with its reason instead of stalling.
-    await env.DB.prepare("UPDATE jobs SET status = 'error', error = 'voice_unavailable' WHERE id = ? AND status = 'working'").bind(id).run();
-    const unavailable = await libraryVoiceAvailability(env, voiceId);
-      return json({ status: "error", error: "voice_unavailable", message: unavailable.unavailable_reason, retry_with: "own" }, 409);
-  }
+  // A built-in voice has no engine now (see libraryVoiceAvailability): a job
+  // that still asks for one ends with its reason instead of stalling. Only the
+  // visitor's own take can be finished by this upload, so every other voice,
+  // a lib: entry or a legacy library name, answers with the same plain reason
+  // and keeps its take for a retry. The request always answers; it never ends
+  // without a response.
+  const namedVoice = voiceId || String(job.voice ?? "library");
+  await env.DB.prepare("UPDATE jobs SET status = 'error', error = 'voice_unavailable' WHERE id = ? AND status = 'working'").bind(id).run();
+  const unavailable = await libraryVoiceAvailability(env, namedVoice);
+  return json({ status: "error", error: "voice_unavailable", message: unavailable.unavailable_reason, retry_with: "own" }, 409);
 }
 
 // Whether a library voice can be used right now. The song's voice is the
