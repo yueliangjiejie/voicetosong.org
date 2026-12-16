@@ -43,7 +43,7 @@
       "copyContractRef": "copy:49e51ce3488fb4db20762e73130f87f3051e45ac3a8cdadf3c2672a97f4309e1",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-16"
     },
     {
       "path": "/pricing/",
@@ -289,7 +289,7 @@
       "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-16"
     },
     {
       "path": "/voices/",
@@ -421,7 +421,7 @@
       "navLabel": "Change Audio Pitch Online",
       "routeArchetype": "tool",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-16"
     },
     {
       "path": "/key-finder/",
