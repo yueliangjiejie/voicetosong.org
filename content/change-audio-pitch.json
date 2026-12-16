@@ -2,43 +2,48 @@
   "title": "Pitch Shifter – Change Audio Pitch Without Changing Speed",
   "description": "Raise or lower a backing track by up to 12 semitones without changing its tempo. Fine-tune in 0.1 steps and export MP3 or WAV for free.",
   "h1": "Audio Pitch Shifter",
-  "heroText": "Find a comfortable key. Raise or lower your song or voice without changing its speed. Hear adjustments live, then download MP3 or WAV.",
+  "heroText": "本页的浏览器变调引擎：±12半度、0.1半度微调、只变调不变速、批量导出 MP3/WAV",
   "ctas": [],
   "sections": [
     {
-      "id": "what-a-key-is",
-      "title": "What changing a key means (semitones)",
-      "body": "A key is the set of notes a song is built on, and moving it happens in semitones — the smallest step in Western music. Twelve semitones make one octave: shift +12 and every note sits an octave higher, shift −3 and it lands a minor third below. Musicians call this transposing. The melody, the lyrics and the timing all stay exactly as they were; only the pitch of every note moves by the same amount, which is why a shifted song still sounds like the same song."
-    },
-    {
-      "id": "upload-your-audio",
-      "title": "Upload your audio",
-      "body": "Choose or drop an audio file into the tool above. MP3 and WAV are the most reliable; M4A and OGG depend on your browser's decoding support, with files up to 10 minutes and under 30 MB. Audio stays in your browser. If you know both key names, try the [Song Key Changer](/song-key-changer/)."
-    },
-    {
-      "id": "up-or-down",
-      "title": "Choose up or down (± semitones)",
-      "body": "The pitch control runs from −12 to +12 semitones. Moving a song up brightens it and can lift a high backing track into a comfortable range; moving it down suits a deeper voice. Start small — one or two semitones usually sound most natural — and use the −1 and +1 buttons for whole steps, the slider for 0.1-semitone fine-tuning, and Reset to return to the original pitch."
-    },
-    {
       "id": "pitch-not-speed",
-      "title": "Only the key changes, not the speed: the difference between the two",
-      "body": "Changing the key and changing the speed are two different jobs. On this page the tempo, length and rhythm of your file stay exactly as they were; only the pitch moves. If you want the pace to change as well — a sped-up or slowed edit where the pitch follows the speed — use our separate Change Audio Speed tool, which also has a keep-pitch switch for the opposite choice."
+      "title": "只变调不变速：和变速有什么区别",
+      "body": "把一首歌唱高或唱低，和把它播放得更快或更慢，是两个不同的需求。本页的 pitch shifter 专做 change pitch without changing speed：只有每个音的音高整体移动，歌曲的时长、节奏和歌词时间轴完全不改变，所以处理后的伴奏仍然能和原速的排练、练习或视频剪辑对齐。如果你要的其实是变速——比如把 3 分钟的录音压到 2 分钟——请使用我们的 Change Audio Speed 工具，那里还可以选择让音高跟随速度（磁带模式）或保持音高。"
+    },
+    {
+      "id": "choose-audio",
+      "title": "选你要处理的音频",
+      "body": "把文件拖进上方工具，或点击选择。MP3 和 WAV 最稳定；M4A 和 OGG 取决于你浏览器的解码支持。文件上限 10 分钟、30 MB，音频全程留在你的浏览器里处理，不会上传。想给伴奏 change audio pitch 时，尽量选用没有削波、完整未裁剪的源文件，微调后的听感会更干净。如果你已经知道原曲和目标调，也可以配合 [Song Key Changer](/song-key-changer/) 直接换算升降幅度。"
+    },
+    {
+      "id": "shift-amount",
+      "title": "定升降幅度：±半度，0.1微调",
+      "body": "滑块范围是 −12 到 +12：向上或向下各一个八度的 semitone shift。先从小的幅度试起——1 到 2 个半音通常最自然。−1 和 +1 按钮做整半音步进，滑块支持 0.1 半音的微调，Reset 一键回到原始音高。导出使用的是渲染那一刻滑块上的数值，所以定好幅度再导出。"
+    },
+    {
+      "id": "key-for-vocal-range",
+      "title": "伴奏对不上你的音域？降几度合适",
+      "body": "伴奏太高唱不上去、太低够不着，是 transpose audio 最常见的理由。经验值：男声唱女声原调的伴奏，通常降 3 到 5 个半音；反过来则升 4 到 6 个。先试 ±2，再对照副歌最高音，每次 0.1 半音地找最舒服的位置。关键是 change song key without changing tempo——调移动了，速度不动，原速的排练伴奏和垫乐仍然合拍。不知道原曲是什么调，可以先 [Estimate the key](/key-finder/)，或 [pick a target key](/song-key-changer/) 直接算出该升降多少。"
     },
     {
       "id": "preview-vs-original",
-      "title": "Listen to the result against the original",
-      "body": "Press Play preview and move the slider while it plays: the pitch changes live, without starting the file over. The original player sits beside it for comparison. Check a vocal phrase and a busy section, and use the waveform and position slider to jump around; if the edges sound metallic or bubbly, step the shift back toward the original key."
+      "title": "原声对照试听",
+      "body": "按 Play preview 开始播放，拖动滑块时音高实时变化，不需要重新加载文件。旁边的原始播放器保留原声，方便逐段对照。重点检查一句人声和一个乐器密集的段落；如果边缘出现金属感或气泡声，把幅度往回调一点。波形和进度条可以快速跳到你想听的位置。"
     },
     {
       "id": "export-mp3",
-      "title": "Export your MP3",
-      "body": "When the preview sounds right, export the processed audio as MP3 at 128 or 320 kbps, or as an uncompressed 16-bit stereo WAV, and download it. The export uses the semitone value on the slider at the moment you render it. A higher bitrate or WAV cannot restore detail that was missing from the source."
+      "title": "导出 MP3 或 WAV",
+      "body": "试听满意后，导出为 MP3（128 或 320 kbps）或无损 16-bit 立体声 WAV，直接下载到本机。更高的码率或 WAV 不能补回源文件里缺失的细节。想把几首成品按顺序拼成一条音轨，见 [the Audio Joiner tool](/audio-joiner/)。"
+    },
+    {
+      "id": "batch",
+      "title": "批量处理多首歌",
+      "body": "批量导出最多接受 10 个不同名的文件，按当前的升降幅度和导出格式逐个处理，适合把整张歌单统一降调或升调。批量模式使用每首歌的完整音频，不走单曲的裁剪范围。处理能力取决于你的设备；手机内存紧张时建议分批进行。"
     },
     {
       "id": "faq",
-      "title": "FAQ: does pitch shifting cause distortion?",
-      "body": "Short answers to the questions visitors ask most about changing the pitch of a song or a voice."
+      "title": "常见问题：变调会失真吗",
+      "body": "关于变调会不会失真、能升降多少、支持哪些文件、音频是否上传等常见问题，短答案如下。"
     }
   ],
   "faq": [
