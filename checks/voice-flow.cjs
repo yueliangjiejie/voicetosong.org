@@ -5,7 +5,7 @@ const bundle=build('import {createRoot,hydrateRoot} from "react-dom/client";if(r
 const prerender=build('import {renderToString} from "react-dom/server";root.innerHTML=renderToString(tool)')
 ;(async()=>{
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-background-networking','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
-try{await Promise.all(['picker','trim','race','reload','paid','error','reading','quota','mixrestore','autoMix','offline','probeRetry','probeDown','probeBridge','mixNet','mixDecode','mixDrop','mixLostReply','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
+try{await Promise.all(['picker','trim','race','reload','paid','error','reading','quota','mixrestore','autoMix','offline','probeRetry','probeDown','probeBridge','mixNet','mixDecode','mixDrop','mixLostReply','return','share','translated','progress','retry','demoFail','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
 const p=await browser.newPage({viewport:{width:390,height:640},hasTouch:mode==='picker'||mode==='trim',locale:mode==='translated'?'fr-FR':mode==='micPT'?'pt-BR':'en-US',serviceWorkers:'block'})
 let releaseUpload
 const uploading=new Promise(resolve=>{releaseUpload=resolve})
@@ -28,6 +28,7 @@ await p.route('**/*',async r=>{
   return send({connected:true,ready:mode!=='offline',max_audio_seconds:28,max_upload_bytes:20971520})
  }
  if(s==='/api/auth/me')return send({plan:mode==='paid'?'creator':'anonymous',signed_in:mode==='paid',allowance:{used:mode==='quota'?1:0,limit:1,period:'day'}})
+ if(mode==='demoFail'&&s==='/api/generate'){starts++;return send({error:'provider_error'},503)}
  if(s==='/api/generate'){
   starts++
   if(mode==='race')return r.fulfill({json:{job:{id,status:'working'}},headers:{'X-Allowance-Remaining':'0','X-Allowance-Limit':'1','X-Allowance-Period':'day'}})
@@ -39,7 +40,6 @@ await p.route('**/*',async r=>{
   return mode==='error'?send({error:'provider_error'},503):send({job:{id,status:'working'}})
  }
  if(mode==='retry'&&s.endsWith('/audio')&&polls===1)return send({},503)
- if(mode==='demoFail'&&s==='/api/generate'){starts++;return send({error:'provider_error'},503)}
  if(s.endsWith('/audio')&&url.searchParams.get('stem')==='backing'){
    stems++
    if(mode==='mixDrop'||(mode==='mixNet'&&stems===1))return r.abort('timedout')
@@ -227,16 +227,6 @@ if(mode==='translated'){
    }
  })
  releaseUpload()
- return
-}
-if(mode==='demoFail'){
- await p.locator('input[type=file]').first().setInputFiles('public/sounds/sample-voice-8s.wav')
- await p.waitForTimeout(380)
- await btn.click()
- await p.waitForFunction(()=>!!localStorage.getItem('voicetosong.job'))
- await p.reload()
- await p.addScriptTag({content:bundle})
- await p.locator('.tool-retry').waitFor()
  return
 }
 if(!['reload','return','translated'].includes(mode)){
