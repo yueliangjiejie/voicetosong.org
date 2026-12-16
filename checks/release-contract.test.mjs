@@ -8,12 +8,12 @@ const read = file => readFileSync(file, "utf8");
 
 test("production build retains the recorder, preflight, mix recovery and gift entry", () => {
   const tool = read("components/native/VoiceToSongTool.tsx");
-  for (const key of ["mic_waiting", "mic_cancelled", "stageRechecking", "backing_download",
+  for (const key of ["file_picker_requested", "file_picker_cancelled", "clip_cancelled", "mic_waiting", "mic_cancelled", "stageRechecking", "backing_download",
     "backing_decode", "mix_upload", "song_play_ended", "/api/gifts/offer", "/music-gift/#song="]) {
     assert.ok(tool.includes(key), "Missing homepage behavior: " + key);
   }
   const cases = read("checks/voice-flow.cjs");
-  for (const scenario of ["micCancel", "probeRetry", "mixDrop", "mixLostReply"]) {
+  for (const scenario of ["picker", "trim", "micCancel", "probeRetry", "mixDrop", "mixLostReply"]) {
     assert.ok(cases.includes(scenario), "Missing browser case: " + scenario);
   }
   assert.ok(read("backend/pay.mjs").includes("giftEvent"), "Missing gift webhook routing");
