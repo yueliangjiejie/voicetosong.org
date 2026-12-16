@@ -819,7 +819,7 @@ export default function VoiceToSongTool({
     }
     if (status === 401 && err === "login_required") {
       // The refusal names the real allowance when it can; otherwise ask for it.
-      readAllowance(status === 401 ? new Response() : new Response(), body as { allowance?: Me["allowance"] } | undefined);
+      readAllowance(new Response(), body as { allowance?: Me["allowance"] } | undefined);
       if (!body?.allowance) refreshAllowance();
       quotaShownRef.current = "sign_in";
       reportEvent("sign_in_prompt", { where: "tool", reason: "sign_in", page: typeof window === "undefined" ? "/" : window.location.pathname });
@@ -2016,7 +2016,7 @@ export default function VoiceToSongTool({
               ) : null}
               {msg.actions === "retry" ? (
                 <div className="message-actions">
-                  <button type="button" className="btn-secondary tool-retry" onClick={retry}>
+                  <button type="button" className="btn btn--secondary tool-retry" onClick={retry}>
                     {strings.retryAction}
                   </button>
                 </div>
