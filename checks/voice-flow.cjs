@@ -39,6 +39,7 @@ await p.route('**/*',async r=>{
   return mode==='error'?send({error:'provider_error'},503):send({job:{id,status:'working'}})
  }
  if(mode==='retry'&&s.endsWith('/audio')&&polls===1)return send({},503)
+ if(mode==='demoFail'&&s==='/api/generate'){starts++;return send({error:'provider_error'},503)}
  if(s.endsWith('/audio')&&url.searchParams.get('stem')==='backing'){
    stems++
    if(mode==='mixDrop'||(mode==='mixNet'&&stems===1))return r.abort('timedout')
@@ -199,7 +200,6 @@ if(mode==='translated'){
  await p.locator('.dropzone--swap').waitFor()
  await btn.click()
  await p.locator('.stage-line').first().waitFor()
- await p.evaluate(()=>{
    const text=document.createTreeWalker(document.querySelector('.stage-line'),NodeFilter.SHOW_TEXT)
    const nodes=[]
    while(text.nextNode())if(text.currentNode.textContent.trim()&&!text.currentNode.parentElement.closest('[translate=no]'))nodes.push(text.currentNode)
@@ -212,6 +212,31 @@ if(mode==='translated'){
  })
  releaseUpload()
  await p.waitForFunction(()=>/Writing the backing track.*0:0[1-9]/.test(document.querySelector('.stage-line')?.textContent||''),null,{timeout:2800})
+}
+if(mode==='translated'){
+ await p.evaluate(()=>{
+   const text=document.createTreeWalker(document.querySelector('.stage-line'),NodeFilter.SHOW_TEXT)
+   const nodes=[]
+   while(text.nextNode())if(text.currentNode.textContent.trim()&&!text.currentNode.parentElement.closest('[translate=no]'))nodes.push(text.currentNode)
+   if(!nodes.length)throw Error("Missing timer for translation test")
+   for(const node of nodes){
+     const translated=document.createElement("font")
+     translated.textContent=node.textContent.replace("so far","écoulées")
+     node.replaceWith(translated)
+   }
+ })
+ releaseUpload()
+ return
+}
+if(mode==='demoFail'){
+ await p.locator('input[type=file]').first().setInputFiles('public/sounds/sample-voice-8s.wav')
+ await p.waitForTimeout(380)
+ await btn.click()
+ await p.waitForFunction(()=>!!localStorage.getItem('voicetosong.job'))
+ await p.reload()
+ await p.addScriptTag({content:bundle})
+ await p.locator('.tool-retry').waitFor()
+ return
 }
 if(!['reload','return','translated'].includes(mode)){
 
@@ -297,6 +322,14 @@ if(!['reload','return','translated'].includes(mode)){
   return
  }
  if(mode==='race'){await p.waitForTimeout(850);await p.evaluate(()=>{for(let i=0;i<4;i++)document.dispatchEvent(new Event('visibilitychange'))})}
+}
+if(mode==='demoFail'){
+ await p.locator('.tool-retry').waitFor()
+ const fault=await p.evaluate(()=>window.__shipsiteEvents.find(e=>e.name==='task_error')?.props)
+ if(!fault||fault.reason!=='provider_error'||fault.operation!=='upload')err.push('missing failure reason')
+ if(!await p.evaluate(()=>document.body.innerText.includes('The music engine returned an error')))err.push('reason not shown')
+ if(starts!==1||(await events()).filter(n=>n==='task_error').length!==1)err.push('unbounded retry or incorrect funnel')
+ return
 }
 if(['quota','error'].includes(mode)){await p.waitForTimeout(1350);if((await events()).includes('paywall_shown')||starts!==(mode==='quota'?0:1))err.push('false wall or duplicate');return}
 await p.waitForTimeout(4350)
