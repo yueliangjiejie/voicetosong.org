@@ -58,6 +58,12 @@ SHIPSITE_ENVIRONMENT = "preview"
 [env.production]
 name = "shipsite-site-prj-d807a706-b04-voicetosong"
 workers_dev = true
+# The owner's domain. custom_domain routes attach at the go-live deploy, DNS
+# included; until then nothing routes voicetosong.org to the Worker.
+routes = [
+  { pattern = "voicetosong.org", custom_domain = true },
+  { pattern = "www.voicetosong.org", custom_domain = true },
+]
 
 [env.production.ai]
 binding = "AI"
@@ -73,13 +79,6 @@ enabled = true
 
 [env.production.version_metadata]
 binding = "CF_VERSION_METADATA"
-
-# The owner's domain. custom_domain routes attach at the go-live deploy, DNS
-# included; until then nothing routes voicetosong.org to the Worker.
-routes = [
-  { pattern = "voicetosong.org", custom_domain = true },
-  { pattern = "www.voicetosong.org", custom_domain = true },
-]
 
 [triggers]
 crons = ["17 3 * * *"]
