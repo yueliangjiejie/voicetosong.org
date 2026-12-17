@@ -66,16 +66,20 @@
 .home-studio .demo-block { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:0 10px; padding:0; margin:0; border:none; background:none }
 .home-studio .demo-block p { margin:0; text-align:center }
 .home-studio .demo-btn { width:auto; min-width:0; background:none; color:#2948c4; border:0; text-decoration:underline; text-underline-offset:3px; padding:0; min-height:44px }
-.home-studio .demo-block .demo-note,.home-studio .demo-block .demo-credit { width:100%; font-size:13px }
+.home-studio .demo-block .demo-note { width:100%; font-size:13px }
+.sample-terms { font-size:13px; color:#465476; text-align:center }
+.sample-terms summary { cursor:pointer; padding:10px 0 }
+.sample-terms[open] { width:100% }
 .home-studio .hero-foot { border-top:1px solid #dbe0ee; padding-top:20px }
 .home-studio .hero-foot .hero-lead { margin:0; max-width:none; font-size:16px }
 .home-studio .hero-links { margin-top:10px }
 #how-it-works .product-demo { margin:20px auto 32px }
 @media(max-width:900px) {
-  .home-studio .hero-grid { max-width:620px; grid-template-areas:"head" "tool" "listen" "foot"; grid-template-columns:minmax(0,1fr); gap:20px }
+  .home-studio .hero-grid { max-width:620px; grid-template-areas:"head" "copy" "tool" "listen" "foot"; grid-template-columns:minmax(0,1fr); gap:20px }
   .home-studio .hero-head { display:contents }
   .home-studio .hero-title { grid-area:head; text-align:center; font-size:clamp(35px,10vw,54px) }
-  .studio-copy { display:none }
+  .studio-copy { grid-area:copy; text-align:center; font-size:15px; margin:-10px 0 0 }
+  .studio-copy span { display:none }
   .first-listen { grid-area:listen; margin:0 auto; position:relative; width:100% }
   .sleeve { position:absolute; width:78px; left:12px; top:50%; transform:translateY(-50%); pointer-events:none }
   .first-listen button svg { order:2; width:36px; height:36px; flex-shrink:0 }
@@ -86,7 +90,6 @@
   .home-studio .tool-card { padding:15px; border-radius:22px }
   .home-studio .tool-row { gap:12px }
   .home-studio .tool-zone { gap:6px }
-  .home-studio .demo-block .demo-credit { font-size:12px }
   .home-studio .hero-links { gap:10px 20px }
   .first-listen button { gap:10px; padding:15px 14px 15px 104px; min-height:82px }
   .first-listen button span { font-size:16px }

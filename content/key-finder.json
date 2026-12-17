@@ -1,13 +1,13 @@
 {
   "title": "Song Key Finder – Estimate the Key of an Audio File",
-  "description": "Find the likely major or minor key of a song from MP3, WAV or M4A. Compare two possible keys in your browser without sending the audio to a server.",
+  "description": "Use the song key finder to estimate the major or minor key of an MP3, WAV or M4A. Compare two possible keys without uploading your audio.",
   "h1": "Song Key Finder",
   "heroText": "Choose a recording to estimate its musical key and see a second possible match.",
   "ctas": [],
   "sections": [
     {
       "id": "estimate",
-      "title": "How the key estimate works",
+      "title": "How the song key finder compares two keys",
       "body": "The finder samples notes across the track and compares their strength with major and minor scales. It assumes standard tuning, with A at 440 Hz."
     },
     {

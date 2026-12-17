@@ -14,7 +14,7 @@ const PLANS = [
   ...([tiers.creator, tiers.studio] as const).map(plan => {
     const annual = plan.id === "creator" ? tiers["creator-annual"] : tiers["studio-annual"];
     return {
-      id: plan.id, name: plan.name, audience: plan.id === "creator" ? "Download and publish" : "For frequent releases",
+      id: plan.id, name: plan.name, audience: plan.id === "creator" ? "Recommended for MP3 downloads" : "For frequent releases",
       price: plan.price_usd, intro: "intro_offer" in plan ? plan.intro_offer.price_usd : null,
       annual, savings: (12 * plan.price_usd - annual.price_usd).toFixed(2),
       features: [`${plan.limits.songs_per_month} songs a month`, `${plan.limits.downloads_per_month} MP3 downloads a month`, "Commercial use", "Free listening links"],
@@ -75,7 +75,7 @@ export default function PricingPage({ content }: { content: PageContent }) {
                   {"annual" in plan ? (
                     [plan.id, plan.annual.id].map(id => (
                       <a key={id} className="tier-cta tier-cta--paid" data-billing={id === plan.id ? "monthly" : "annual"}
-                         rel="nofollow" href={`/api/pay/checkout?plan=${id}`} data-shipsite-checkout data-shipsite-cta data-shipsite-moment="page"
+                         rel="nofollow" href={`/api/pay/checkout?plan=${id}&moment=page&variant=mp3`} data-shipsite-checkout data-shipsite-cta data-shipsite-moment="page"
                          data-shipsite-variant="mp3" data-shipsite-offer={id} data-product={id}>
                         Choose {plan.name} {id === plan.id ? "monthly" : "yearly"}
                       </a>

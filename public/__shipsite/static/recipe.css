@@ -191,6 +191,12 @@ textarea.input{min-height:140px;padding:12px;resize:vertical;line-height:1.5}
 .tool-message p{color:var(--text-soft);font-size:15px}
 .tool-message--error h3{color:var(--danger)}
 .tool-message--notice h3{color:var(--accent)}
+.tool-result .tool-message--offer{background:#f1f5ff;border-color:#b5c7fc}
+.tool-message--offer .tool-message__title{font-size:19px;margin-bottom:6px}
+.tool-message--offer .tool-note strong{color:#2349be}
+.tool-message--offer .tool-message__actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:14px}
+.tool-message--offer .tool-message__actions a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:540px){.tool-message--offer .tool-message__actions a{width:100%}.tool-message--offer .tool-message__actions{gap:2px}}
 .message-actions{margin-top:10px}
 .tool-result{background:var(--panel);border-radius:14px;padding:16px;animation:result-in .32s ease-out}
 .result-title h3{font-size:17px}

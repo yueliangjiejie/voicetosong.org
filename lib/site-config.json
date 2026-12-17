@@ -11,7 +11,7 @@
       "path": "/",
       "contentKey": "home",
       "title": "Voice to Song AI – Make a Song With Your Own Voice",
-      "description": "Sing a short hook and add Pop, Ballad or EDM backing to your own voice. Make your first song free, listen and share a link. MP3 downloads require a paid plan.",
+      "description": "Try Voice to Song AI free. Record a line or upload a voice memo, add Pop, Ballad or EDM backing and share the song. MP3 downloads require a paid plan.",
       "index": true,
       "canonical": "/",
       "navLabel": "Make a song",
@@ -72,7 +72,7 @@
       "copyContractRef": "copy:49acaee9caadf4ca145c2cc23a69d5567f6595a7b013b97e5d91bc61f14588c5",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-08"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/contact/",
@@ -217,7 +217,7 @@
       "path": "/turn-your-voice-into-a-song/",
       "contentKey": "turn-your-voice-into-a-song",
       "title": "Voice Memo to Song – Trim a Recording and Add Music Free",
-      "description": "Turn a voice memo into a song. Upload M4A, MP3 or WAV, trim a clip up to 28 seconds and add Pop, Ballad or EDM backing. Listen free without signing up.",
+      "description": "Use Voice Memo to Song to trim an M4A, MP3 or WAV to 28 seconds and add backing music. Keep your own voice and listen free without signing up.",
       "index": true,
       "canonical": "/turn-your-voice-into-a-song/",
       "navLabel": "Voice Memo to Song",
@@ -231,19 +231,19 @@
       "path": "/voice-to-music/",
       "contentKey": "voice-to-music",
       "title": "Voice to Music – Turn Your Voice Into an Instrument",
-      "description": "Sing a tune and hear it played back as a soft synth melody. Preview the notes, then add backing music to make a clip up to 28 seconds long.",
+      "description": "Turn your voice into an instrumental melody with Voice to Music. Sing a tune, preview it on a soft synth and add backing music to a clip up to 28 seconds.",
       "index": true,
       "canonical": "/voice-to-music/",
       "navLabel": "Voice to Music",
       "routeArchetype": "tool",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/humming-to-song/",
       "contentKey": "humming-to-song",
       "title": "Humming to Song – Make a Song From a Hummed Melody",
-      "description": "Hum a hook. Hear your hum doubled by a soft instrument one octave higher, then build a short song with Pop, Ballad or EDM backing.",
+      "description": "Try Humming to Song with a short hum. Hear a soft instrument double your melody an octave higher, then add Pop, Ballad or EDM backing.",
       "index": true,
       "canonical": "/humming-to-song/",
       "navLabel": "Humming to Song",
@@ -255,7 +255,7 @@
       "path": "/speech-to-song/",
       "contentKey": "speech-to-song",
       "title": "Speech to Song – Turn Talking Into a Musical Clip",
-      "description": "Say a line with a little rhythm. Hear the vowels move toward musical notes while the words keep their timing. Add backing to make a clip up to 28 seconds long.",
+      "description": "Use Speech to Song to give a spoken message a melody. Keep the timing of your words, add backing music and share a clip up to 28 seconds.",
       "index": true,
       "canonical": "/speech-to-song/",
       "navLabel": "Speech to Song",
@@ -267,7 +267,7 @@
       "path": "/ai-song-cover-generator/",
       "contentKey": "ai-song-cover-generator",
       "title": "AI Song Cover Generator: Make a Cover With Your Own Voice",
-      "description": "What an AI song cover is, how Voicetosong makes one from your own recording, the difference between a cover and an artist impersonation, and the rights that come with it.",
+      "description": "Use the AI song cover generator with your own singing. Add a fresh backing track, hear your cover for free and learn what rights you need to share it.",
       "index": true,
       "canonical": "/ai-song-cover-generator/",
       "navLabel": "Make a song cover",
@@ -289,7 +289,7 @@
       "copyContractRef": "copy:e1a9c4f45f53fc618b66e79221535940ae83596ec17eb3bf8888e39f7778b6d7",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/voices/",
@@ -379,67 +379,67 @@
       "path": "/sped-up/",
       "contentKey": "sped-up",
       "title": "Sped Up Song Maker – Speed Up Audio Online Free",
-      "description": "Speed up a song from 105% to 150% with a matching pitch lift. Preview your favorite part and export MP3 or WAV in your browser.",
+      "description": "Use the sped up song maker to play a track at 105–150% speed. Preview the higher pitch, trim a favorite section and save an MP3 or WAV on your device.",
       "index": true,
       "canonical": "/sped-up/",
       "navLabel": "Sped Up Audio Maker",
       "routeArchetype": "tool",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/nightcore/",
       "contentKey": "nightcore",
       "title": "Nightcore Maker – Speed Up Songs and Adjust Bass Online",
-      "description": "Make a Nightcore edit from your own music. Hear the pitch rise with speed, adjust bass and reverb live, then save MP3 or WAV on your device.",
+      "description": "Try the Nightcore maker to speed up a song and lift its pitch. Adjust bass and reverb as you listen, then save your mix in your browser.",
       "index": true,
       "canonical": "/nightcore/",
       "navLabel": "Nightcore Audio Maker",
       "routeArchetype": "tool",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/change-audio-speed/",
       "contentKey": "change-audio-speed",
       "title": "Audio Speed Changer – Change Tempo Without Changing Pitch",
-      "description": "Slow music down for practice or speed up a recording from 0.5× to 2×. Keep the original pitch or choose tape mode. Save MP3 or WAV locally.",
+      "description": "Use the audio speed changer to slow down or speed up a song from 0.5× to 2×. Keep the pitch steady, preview the tempo and save an MP3 or WAV.",
       "index": true,
       "canonical": "/change-audio-speed/",
       "navLabel": "Change Audio Speed Online",
       "routeArchetype": "tool",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/change-audio-pitch/",
       "contentKey": "change-audio-pitch",
       "title": "Pitch Shifter – Change Audio Pitch Without Changing Speed",
-      "description": "Raise or lower a backing track by up to 12 semitones without changing its tempo. Fine-tune in 0.1 steps and export MP3 or WAV for free.",
+      "description": "Use the audio pitch shifter to raise or lower a song by semitones without changing its speed. Compare with the original and export MP3 or WAV.",
       "index": true,
       "canonical": "/change-audio-pitch/",
       "navLabel": "Change Audio Pitch Online",
       "routeArchetype": "tool",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/key-finder/",
       "contentKey": "key-finder",
       "title": "Song Key Finder – Estimate the Key of an Audio File",
-      "description": "Find the likely major or minor key of a song from MP3, WAV or M4A. Compare two possible keys in your browser without sending the audio to a server.",
+      "description": "Use the song key finder to estimate the major or minor key of an MP3, WAV or M4A. Compare two possible keys without uploading your audio.",
       "index": true,
       "canonical": "/key-finder/",
       "navLabel": "Key Finder",
       "routeArchetype": "tool",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/song-key-changer/",
       "contentKey": "song-key-changer",
       "title": "Song Key Changer – Transpose Audio Online Free",
-      "description": "Choose the original key and target key. Transpose a song up or down without changing tempo, preview the result and save MP3 or WAV in your browser.",
+      "description": "Transpose audio with the song key changer. Choose the original and target keys, listen at the same tempo and save your track in your browser.",
       "index": true,
       "canonical": "/song-key-changer/",
       "navLabel": "Song Key Changer",
@@ -451,13 +451,13 @@
       "path": "/slowed-reverb/",
       "contentKey": "slowed-reverb",
       "title": "Slowed and Reverb Maker – Slow Down Songs Online",
-      "description": "Try four slowed and reverb presets or set your own speed from 50% to 95%. Preview the mix and download MP3 or WAV without uploading the song.",
+      "description": "Use the slowed and reverb maker to stretch a song and add space between notes. Try four presets, fine-tune the mix and save it on your device.",
       "index": true,
       "canonical": "/slowed-reverb/",
       "navLabel": "Slowed + Reverb",
       "routeArchetype": "tool",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/add-music-to-vocals/",
@@ -541,7 +541,7 @@
       "path": "/sped-up-song-calculator/",
       "contentKey": "sped-up-song-calculator",
       "title": "Sped Up Song Calculator – Duration, BPM and Pitch",
-      "description": "Enter a song length, tempo and speed to see the new duration, BPM and pitch change. Open the song maker with your speed already set.",
+      "description": "Use the sped up song calculator to check duration, BPM and pitch at a faster speed. Find the setting that fits your chorus into a short video.",
       "index": true,
       "canonical": "/sped-up-song-calculator/",
       "navLabel": "Sped up song calculator",
@@ -554,7 +554,7 @@
       "path": "/bpm-speed-calculator/",
       "contentKey": "bpm-speed-calculator",
       "title": "BPM Speed Calculator – Change Tempo Without Changing Key",
-      "description": "Convert an original BPM and target BPM to a playback speed. See the nearest supported tempo and open the editor with pitch preservation enabled.",
+      "description": "Use the BPM speed calculator to turn your original and target tempos into a playback percentage. Check the nearest 1% setting before changing speed.",
       "index": true,
       "canonical": "/bpm-speed-calculator/",
       "navLabel": "BPM speed calculator",

@@ -1,13 +1,13 @@
 {
   "title": "Slowed and Reverb Maker – Slow Down Songs Online",
-  "description": "Try four slowed and reverb presets or set your own speed from 50% to 95%. Preview the mix and download MP3 or WAV without uploading the song.",
-  "h1": "Slowed Reverb Maker",
+  "description": "Use the slowed and reverb maker to stretch a song and add space between notes. Try four presets, fine-tune the mix and save it on your device.",
+  "h1": "Slowed and Reverb Maker",
   "heroText": "Slow a song down and let the notes ring out. Try four presets or adjust speed and reverb while you listen.",
   "ctas": [],
   "sections": [
     {
       "id": "what-is-slowed-reverb",
-      "title": "What the slowed and reverb sound is",
+      "title": "How the slowed and reverb maker changes a song",
       "body": "Slowed and reverb is a remix style built on two moves: the song plays at 50–95% of its original speed, so the pitch drops with it, and a convolution reverb adds space around every note. That combination is the warm, drifting sound behind most slowed reverb songs online. On this page the effect is a soft low-pass filter that rounds the highs, plus a 2.2-second reverb tail — an audio effect, not a full vaporwave production."
     },
     {

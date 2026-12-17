@@ -80,7 +80,7 @@ export default function HomePage({ route, content, memo = false, lead }: { route
               <h1 id="hero-title" className="hero-title">{!inner && content.h1 === "Turn Your Voice Into a Song" ? <>Turn Your Voice <em>Into a Song</em></> : content.h1}</h1>
               {inner ? <p className="hero-lead">{content.heroText}</p> : null}
               {!inner && <>
-                <p className="studio-copy">Sing a line or upload a voice memo.<br />We add the music. You stay the lead.</p>
+                <p className="studio-copy"><span>Sing a line or upload a voice memo.<br /></span>Voice to Song AI adds the backing track.</p>
                 <FirstListen />
               </>}
               {memo ? <a className="quiet-link" href="/iphone-voice-memo-to-song/">How to save an iPhone memo to Files</a>
@@ -210,7 +210,7 @@ export default function HomePage({ route, content, memo = false, lead }: { route
                   <figure className="stage-figure">
                     <StageStrip />
                     <figcaption>
-                      How the card reads while a song is made: the four stages tick off as they finish, and one bar tracks the whole job.
+                      Keep this tab open until you see Song complete.
                     </figcaption>
                   </figure>
                   {section.items?.length ? (

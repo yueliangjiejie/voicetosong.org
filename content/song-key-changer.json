@@ -1,13 +1,13 @@
 {
   "title": "Song Key Changer – Transpose Audio Online Free",
-  "description": "Choose the original key and target key. Transpose a song up or down without changing tempo, preview the result and save MP3 or WAV in your browser.",
+  "description": "Transpose audio with the song key changer. Choose the original and target keys, listen at the same tempo and save your track in your browser.",
   "h1": "Song Key Changer",
   "heroText": "Take a song from C to D, or bring a high chorus down to your range. Choose two keys, listen, then save the track at its original tempo.",
   "ctas": [],
   "sections": [
     {
       "id": "transpose",
-      "title": "How to change the key of a song",
+      "title": "How to transpose a track with the song key changer",
       "body": "Select the original key from your sheet music or chord chart, then pick a target. Play the chorus and compare it with the original before exporting."
     },
     {

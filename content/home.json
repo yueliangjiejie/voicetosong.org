@@ -1,8 +1,8 @@
 {
   "title": "Voice to Song AI – Make a Song With Your Own Voice",
-  "description": "Sing a short hook and add Pop, Ballad or EDM backing to your own voice. Make your first song free, listen and share a link. MP3 downloads require a paid plan.",
+  "description": "Try Voice to Song AI free. Record a line or upload a voice memo, add Pop, Ballad or EDM backing and share the song. MP3 downloads require a paid plan.",
   "h1": "Turn Your Voice Into a Song",
-  "heroText": "Sing a line, hum a melody or [upload a voice memo](/turn-your-voice-into-a-song/). Choose up to 28 seconds and add Pop, Ballad or EDM backing. Your voice stays in the mix. Listen and share free. [MP3 downloads require a plan](/pricing/).",
+  "heroText": "[Upload a voice memo](/turn-your-voice-into-a-song/) to try your chorus with Pop, Ballad or EDM backing.",
   "ctas": [
     {
       "label": "Record my voice",
@@ -10,7 +10,7 @@
       "primary": true
     },
     {
-      "label": "See what the plans include",
+      "label": "See pricing",
       "href": "/pricing/",
       "primary": false
     }
@@ -22,39 +22,27 @@
       "body": "Start with the mic or [turn a voice memo into a song](/turn-your-voice-into-a-song/) from your phone.",
       "steps": [
         {
-          "title": "Pick your lead",
-          "body": "Use your own voice here, or explore the [other ways to use a recording](/voices/)."
-        },
-        {
-          "title": "Choose a style",
-          "body": "Pop, Ballad or EDM — the style sets the tempo, the beat and the instruments; your voice stays the lead."
-        },
-        {
           "title": "Record or upload",
-          "body": "Record here or choose a WAV, MP3 or M4A file. For a longer take, preview and select up to 28 seconds."
+          "body": "Sing a line or choose a file. Trim longer recordings to your favorite 28 seconds. You can also [explore other ways to use a recording](/voices/)."
         },
         {
-          "title": "Follow the progress bar",
-          "body": "Keep this tab open while the backing track is made and mixed with your voice."
+          "title": "Make your song",
+          "body": "Press Make my song for a Pop backing, or pick Ballad or EDM. Keep this tab open while the music mixes with your voice."
         },
         {
-          "title": "Listen, then share or download",
-          "body": "The finished song plays in full, free on any plan."
-        },
-        {
-          "title": "Take the MP3 after checkout",
-          "body": "Creator or Studio unlocks the MP3 download and [commercial use](/usage-rights/)."
+          "title": "Listen and share",
+          "body": "Play the full song and copy a free listening link. Creator and Studio include MP3 downloads and [commercial use](/usage-rights/)."
         }
       ]
     },
     {
       "id": "rights-and-limits",
       "title": "Whose voice, what you can do with it",
-      "body": "This song maker uses the voice in your recording.",
+      "body": "Voice to Song keeps your recorded voice in the mix. Choose a recording you have permission to use.",
       "items": [
         {
           "title": "Use a recording you can share",
-          "body": "No cloning and no voice-to-voice conversion; what you upload must be your own or one you have permission to use."
+          "body": "Record your own voice or ask the singer for permission. The original performance stays in the song."
         },
         {
           "title": "Not for impersonating real people",
@@ -73,12 +61,12 @@
     {
       "id": "faq",
       "title": "Questions before your first take",
-      "body": "Before your first take: whether an account is needed, what happens when today's song is used, and which voice sings."
+      "body": ""
     }
   ],
   "faq": [
     {
-      "question": "Do I need an account to make a song?",
+      "question": "Can I use Voice to Song for free without an account?",
       "answer": "You can make one free song a day without signing in. [Compare plans](/pricing/) for more songs and MP3 downloads."
     },
     {
@@ -136,10 +124,10 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Do I need an account to make a song?",
+            "name": "Can I use Voice to Song for free without an account?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Not for the first one — one song a day without signing in; the paid Creator and Studio plans are on [the pricing page](/pricing/)."
+              "text": "You can make one free song a day without signing in. Compare plans for more songs and MP3 downloads."
             }
           },
           {

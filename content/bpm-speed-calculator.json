@@ -1,6 +1,6 @@
 {
   "title": "BPM Speed Calculator – Change Tempo Without Changing Key",
-  "description": "Convert an original BPM and target BPM to a playback speed. See the nearest supported tempo and open the editor with pitch preservation enabled.",
+  "description": "Use the BPM speed calculator to turn your original and target tempos into a playback percentage. Check the nearest 1% setting before changing speed.",
   "h1": "BPM speed calculator",
   "heroText": "Enter the tempo you have and the one you want. The editor moves in 1% steps, so check the actual BPM before exporting.",
   "ctas": [

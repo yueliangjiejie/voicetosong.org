@@ -1871,7 +1871,7 @@ export default function VoiceToSongTool({
               )}
         </p>
         {restoreMix.current ? <button type="button" className="link-quiet" onClick={reset}>Start over</button> : null}
-        {phase !== "success" && !canDownload && <p className="tool-note">Listen and share free. <a href={pricingHref}>MP3 downloads with Creator</a></p>}
+        {phase !== "success" && !canDownload && <p className="tool-note">{home && !me?.signed_in ? "One free song a day. " : "Listen and share free. "}<a href={pricingHref}>Paid MP3 downloads</a></p>}
         <details className="tool-more" hidden={choosing}>
           <summary>{strings.moreOptions}</summary>
           <div className="tool-more-body">
@@ -2080,13 +2080,16 @@ export default function VoiceToSongTool({
           ) : null}
         </div>
       </section>
-      {!voice && !longTake && <div className="demo-block">
-        <p className="demo-title">{strings.demoTitle}</p>
+      {!voice && !longTake && phase !== "success" && phase !== "working" && <div className="demo-block">
+        {!home && <p className="demo-title">{strings.demoTitle}</p>}
         <button type="button" className="demo-btn" data-shipsite-example disabled={controlsDisabled || recording || requestingMic} aria-busy={demoLoading} onClick={() => void loadDemo()}>
           {demoLoading ? strings.readingFile : strings.demoAction}
         </button>
-        <p className="demo-note">{strings.demoNote}</p>
-        <p className="demo-credit" data-shipsite-example-credit>{strings.demoCredit}</p>
+        {home ? <details className="sample-terms">
+          <summary>About the sample</summary>
+          <p data-shipsite-example-credit>{strings.demoCredit}</p>
+        </details> : <p className="demo-credit" data-shipsite-example-credit>{strings.demoCredit}</p>}
+        <p className="demo-note">{home ? "Free preview. Making a song uses one credit." : strings.demoNote}</p>
       </div>}
     </div>
   );

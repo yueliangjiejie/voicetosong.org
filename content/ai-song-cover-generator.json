@@ -1,12 +1,12 @@
 {
   "title": "AI Song Cover Generator: Make a Cover With Your Own Voice",
-  "description": "What an AI song cover is, how Voicetosong makes one from your own recording, the difference between a cover and an artist impersonation, and the rights that come with it.",
+  "description": "Use the AI song cover generator with your own singing. Add a fresh backing track, hear your cover for free and learn what rights you need to share it.",
   "h1": "AI song cover generator",
-  "heroText": "A cover is a new performance of a song you already know. Voicetosong records your performance and rebuilds the music under it, so the cover carries your voice rather than a copy of the original singer's.",
+  "heroText": "Sing a chorus you know. Add fresh backing music and hear your own voice in the cover.",
   "sections": [
     {
       "id": "what-a-cover-is",
-      "title": "What a cover is here",
+      "title": "What does the AI song cover generator do?",
       "body": "You perform the song: the melody, the words, the timing. Voicetosong writes a new backing in the style you pick and mixes your performance over it. The result is a recording of you singing, with an arrangement under it, not a synthetic singer standing in for you."
     },
     {

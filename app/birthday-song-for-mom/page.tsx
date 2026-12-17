@@ -3,7 +3,7 @@ import GiftPage from "../music-gift/GiftPage";
 
 export const metadata = {
   title: "Birthday Song for Mom – Make a Song From Your Memories",
-  description: "Write Mom a birthday song with a memory, a wish and a photo. Make it from you or the whole family. Review the lyrics and preview the music before buying.",
+  description: "Make a birthday song for Mom with a family memory, a wish and a photo. Edit the lyrics and preview the song before buying.",
   alternates: { canonical: "https://voicetosong.org/birthday-song-for-mom/" },
   robots: { index: !isPreviewDeployment(), follow: true },
 };

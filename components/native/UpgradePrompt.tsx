@@ -117,17 +117,17 @@ export function ResultOffer({ paidPlan, signedIn, keepSong, downloadRequested }:
   return (
     <div ref={card} tabIndex={-1} className="tool-message tool-message--offer" role="region" aria-label="Creator plan" data-upgrade-reason="after_result">
       <h4 aria-live="polite" className="tool-message__title">
-        {downloadRequested ? "Download this song with Creator" : "Want an MP3 to keep?"}
+        {downloadRequested ? "Get this song as an MP3" : "Keep a copy of your song"}
       </h4>
       <p className="tool-message__body">
-        {downloadRequested ? "You can still copy a free listening link. " : "Listening and sharing are free. "}
-        Creator includes {CREATOR_SONGS} songs and {CREATOR_DOWNLOADS} MP3 downloads a month, plus commercial use.
+        Creator includes {CREATOR_DOWNLOADS} MP3 downloads and {CREATOR_SONGS} songs a month, plus commercial use. Listening and sharing stay free.
       </p>
-      <p className="tool-note">${CREATOR_INTRO.toFixed(2)} for the first month for new customers. Regular price and renewals are ${CREATOR_PRICE.toFixed(2)}/month until canceled.</p>
+      <p className="tool-note"><strong>${CREATOR_INTRO.toFixed(2)} first month</strong> for new customers. Then ${CREATOR_PRICE.toFixed(2)}/month until canceled.</p>
+      {!signedIn && <p className="tool-note">Sign in with Google to review your order before paying.</p>}
       <div className="tool-message__actions">
         <a className="btn btn--primary" onClick={keepSong} rel="nofollow" href={`/api/pay/checkout?plan=creator&moment=${moment}&variant=mp3`} data-shipsite-checkout data-product="creator"
            data-shipsite-cta data-shipsite-moment={moment} data-shipsite-offer="creator" data-shipsite-variant="mp3">
-          {signedIn ? "Continue to Creator checkout" : "Continue with Google"}
+          {signedIn ? "Continue to checkout" : "Sign in with Google"}
         </a>
         <a className="link-quiet" onClick={keepSong} href="/pricing/#plans">Compare plans</a>
       </div>

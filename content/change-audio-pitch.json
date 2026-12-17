@@ -1,13 +1,13 @@
 {
   "title": "Pitch Shifter – Change Audio Pitch Without Changing Speed",
-  "description": "Raise or lower a backing track by up to 12 semitones without changing its tempo. Fine-tune in 0.1 steps and export MP3 or WAV for free.",
+  "description": "Use the audio pitch shifter to raise or lower a song by semitones without changing its speed. Compare with the original and export MP3 or WAV.",
   "h1": "Audio Pitch Shifter",
   "heroText": "Find a comfortable key. Raise or lower your song or voice without changing its speed. Hear adjustments live, then download MP3 or WAV.",
   "ctas": [],
   "sections": [
     {
       "id": "what-a-key-is",
-      "title": "What changing a key means (semitones)",
+      "title": "How the pitch shifter moves a song by semitones",
       "body": "A key is the set of notes a song is built on, and moving it happens in semitones — the smallest step in Western music. Twelve semitones make one octave: shift +12 and every note sits an octave higher, shift −3 and it lands a minor third below. Musicians call this transposing. The melody, the lyrics and the timing all stay exactly as they were; only the pitch of every note moves by the same amount, which is why a shifted song still sounds like the same song."
     },
     {

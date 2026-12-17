@@ -1,13 +1,13 @@
 {
   "title": "Audio Joiner – Merge Audio Files Into One MP3 Free",
-  "description": "Combine voice memos, MP3s or WAVs in order. Preview and rearrange clips up to 10 minutes total, then download one MP3. Audio stays on your device.",
+  "description": "Combine voice memos, MP3s or WAVs with the audio joiner. Arrange clips, check each transition and download one MP3 without uploading your recordings.",
   "h1": "Audio Joiner",
   "heroText": "Put two or more recordings back to back as one track. Order them, listen to each, then join and download an MP3 — all on your device.",
   "ctas": [],
   "sections": [
     {
       "id": "bring-your-recordings",
-      "title": "Bring your own recordings",
+      "title": "Which clips can I combine with the audio joiner?",
       "body": "Choose or drop your recordings here. MP3 and WAV work in most browsers. Support for M4A and OGG varies by device."
     },
     {

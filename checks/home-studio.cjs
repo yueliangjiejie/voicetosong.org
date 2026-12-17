@@ -38,6 +38,10 @@ fs.mkdirSync(dir, {recursive:true});
     }
     await p.setViewportSize({width:390,height:844});
     const preview=p.locator(".first-listen button");
+    await p.locator(".sample-terms summary").click();
+    assert(await p.locator("[data-shipsite-example-credit]").isVisible());
+    await p.locator(".sample-terms summary").click();
+    assert.equal(await p.locator("#how-it-works .steps-grid li").count(),3);
     await preview.click();
     await p.waitForFunction(()=>document.querySelector(".first-listen audio").currentTime>0.2);
     await preview.click();

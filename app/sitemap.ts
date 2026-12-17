@@ -22,7 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })));
   const tools = ["/music-gift/", "/birthday-song-for-mom/", "/personalized-birthday-song/", "/audio-joiner/", "/demos/"].map(path => ({
     url: absoluteSiteUrl(path),
-    ...(path === "/music-gift/" ? { lastModified: "2026-12-17" } : {}),
+    ...(path !== "/demos/" ? { lastModified: "2026-12-17" } : {}),
   }))
     .filter(tool => !primary.some(route => route.url === tool.url));
   return [...primary, ...tools, ...locales];

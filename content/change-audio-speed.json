@@ -1,13 +1,13 @@
 {
   "title": "Audio Speed Changer – Change Tempo Without Changing Pitch",
-  "description": "Slow music down for practice or speed up a recording from 0.5× to 2×. Keep the original pitch or choose tape mode. Save MP3 or WAV locally.",
+  "description": "Use the audio speed changer to slow down or speed up a song from 0.5× to 2×. Keep the pitch steady, preview the tempo and save an MP3 or WAV.",
   "h1": "Audio Speed Changer",
   "heroText": "Slow down or speed up audio from 0.5× to 2×. Keep the pitch, preview live, then export MP3 or WAV.",
   "ctas": [],
   "sections": [
     {
       "id": "how-it-works",
-      "title": "Change tempo. Choose what happens to pitch.",
+      "title": "How the audio speed changer keeps pitch steady",
       "body": "Keep the pitch is on by default: time stretching changes duration while aiming to retain the original musical key. Turn it off for tape mode, where pitch follows speed. Both the live preview and exported audio use the same local engine."
     },
     {

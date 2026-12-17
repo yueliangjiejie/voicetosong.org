@@ -1,8 +1,8 @@
 {
   "title": "Voice Memo to Song – Trim a Recording and Add Music Free",
-  "description": "Turn a voice memo into a song. Upload M4A, MP3 or WAV, trim a clip up to 28 seconds and add Pop, Ballad or EDM backing. Listen free without signing up.",
+  "description": "Use Voice Memo to Song to trim an M4A, MP3 or WAV to 28 seconds and add backing music. Keep your own voice and listen free without signing up.",
   "h1": "Turn a voice memo into a song",
-  "heroText": "Choose an M4A, MP3 or WAV file from your phone. Trim it to your favorite 28 seconds or less, then add backing music while keeping your original voice.",
+  "heroText": "Choose an M4A, MP3 or WAV up to 20 MB. Trim it to 28 seconds or less and add music behind your original voice.",
   "ctas": [
     {
       "label": "Choose a memo",
@@ -17,7 +17,7 @@
   "sections": [
     {
       "id": "rights-and-limits",
-      "title": "From your phone to a finished clip",
+      "title": "From voice memo to song on your phone",
       "body": "Start with a chorus, a hummed idea or a line you want someone to remember.",
       "items": [
         {

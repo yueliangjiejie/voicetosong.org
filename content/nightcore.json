@@ -1,13 +1,13 @@
 {
   "title": "Nightcore Maker – Speed Up Songs and Adjust Bass Online",
-  "description": "Make a Nightcore edit from your own music. Hear the pitch rise with speed, adjust bass and reverb live, then save MP3 or WAV on your device.",
-  "h1": "Nightcore Song Maker",
+  "description": "Try the Nightcore maker to speed up a song and lift its pitch. Adjust bass and reverb as you listen, then save your mix in your browser.",
+  "h1": "Nightcore Maker",
   "heroText": "Make a faster, higher mix with a little extra brightness. Adjust speed, bass and reverb live, then save your track.",
   "ctas": [],
   "sections": [
     {
       "id": "how-it-works",
-      "title": "What Nightcore does",
+      "title": "How the Nightcore maker changes your mix",
       "body": "This tool increases speed and pitch together and adds a small high-frequency boost. It does not remix or separate the track. For the opposite effect — slower, deeper and wider — try [Slowed + Reverb](/slowed-reverb/)."
     }
   ],
