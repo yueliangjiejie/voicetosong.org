@@ -404,5 +404,9 @@ export default function Gift({css,js,cover,birthday}:{css:string;js:string;cover
         </fieldset>
       </form>
     </div>
+    {step===0&&!birthday&&<p className="shell mg-help">
+      Celebrating a birthday? Turn a favorite family memory into a <a href="/birthday-song-for-mom/">birthday song for Mom</a> or
+      write a <a href="/personalized-birthday-song/">personalized birthday song</a> with a friend’s name and an inside joke.
+    </p>}
   </main>;
 }

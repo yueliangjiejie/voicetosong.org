@@ -84,7 +84,7 @@ export function UpgradePrompt({ reason, onClose }: { reason: string; onClose?: (
       <div className="tool-message__actions">
         {salesOpen ? (
           <>
-            <a className="btn btn--primary" href={`/api/pay/checkout?plan=creator&moment=${moment}`} data-shipsite-cta data-shipsite-offer="creator" data-shipsite-moment={moment} data-shipsite-variant="mp3" data-shipsite-checkout data-product="creator">
+            <a className="btn btn--primary" rel="nofollow" href={`/api/pay/checkout?plan=creator&moment=${moment}`} data-shipsite-cta data-shipsite-offer="creator" data-shipsite-moment={moment} data-shipsite-variant="mp3" data-shipsite-checkout data-product="creator">
               {creatorCta}
             </a>
             <a className="btn btn--secondary" href="/pricing/">
@@ -125,7 +125,7 @@ export function ResultOffer({ paidPlan, signedIn, keepSong, downloadRequested }:
       </p>
       <p className="tool-note">${CREATOR_INTRO.toFixed(2)} for the first month for new customers. Regular price and renewals are ${CREATOR_PRICE.toFixed(2)}/month until canceled.</p>
       <div className="tool-message__actions">
-        <a className="btn btn--primary" onClick={keepSong} href={`/api/pay/checkout?plan=creator&moment=${moment}&variant=mp3`} data-shipsite-checkout data-product="creator"
+        <a className="btn btn--primary" onClick={keepSong} rel="nofollow" href={`/api/pay/checkout?plan=creator&moment=${moment}&variant=mp3`} data-shipsite-checkout data-product="creator"
            data-shipsite-cta data-shipsite-moment={moment} data-shipsite-offer="creator" data-shipsite-variant="mp3">
           {signedIn ? "Continue to Creator checkout" : "Continue with Google"}
         </a>

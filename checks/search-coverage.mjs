@@ -12,6 +12,12 @@ const origin = "https://voicetosong.org";
 const pages = [...read("dist/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]));
 assert.ok(pages.length && guides.length, "Sitemap and guide list must be populated");
 const problems = [];
+const robots = read("dist/robots.txt").split(/\r?\n/);
+for (const prefix of ["/api/auth/google/", "/api/pay/checkout", "/api/pay/portal"]) {
+  if (!robots.includes("Disallow: " + prefix)) problems.push("Missing crawl rule for " + prefix);
+}
+const birthdays = ["/birthday-song-for-mom/", "/personalized-birthday-song/"];
+for (const path of birthdays) sourcePages.set(path, new Set());
 for (const url of pages) {
   assert.equal(url.origin, origin);
   assert.ok(!url.pathname.startsWith("/share/") && !url.pathname.startsWith("/api/"));
@@ -28,7 +34,8 @@ for (const url of pages) {
   }
 }
 for (const [path, sources] of sourcePages) {
+  if (birthdays.includes(path) && !sources.has("/music-gift/")) problems.push("Missing Music Gift link to " + path);
   if (sources.size < 3) problems.push(path + " only linked by " + [...sources].join(", "));
 }
 assert.deepEqual(problems, []);
-console.log("Verified", pages.length, "canonical pages and", guides.length, "guides with 3+ distinct in-content sources.");
+console.log("Verified", pages.length, "canonical pages and", guides.length, "guides plus two birthday pages with 3+ distinct in-content sources.");

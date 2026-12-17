@@ -1680,7 +1680,7 @@ export default function VoiceToSongTool({
         {quotaUsed && !voice && !recording && !requestingMic && !reading && phase === "idle" && !restoreMix.current && (
           <p className="take-guidance" data-quota-note>
             {me?.signed_in ? strings.quotaUserTitle : (
-              <><span>{strings.quotaAnonTitle} </span><a href={memo ? "/api/auth/google/start?return=/turn-your-voice-into-a-song/%23take" : "/api/auth/google/start?return=/%23take"}>{signIn}</a></>
+              <><span>{strings.quotaAnonTitle} </span><a rel="nofollow" href={memo ? "/api/auth/google/start?return=/turn-your-voice-into-a-song/%23take" : "/api/auth/google/start?return=/%23take"}>{signIn}</a></>
             )}
           </p>
         )}

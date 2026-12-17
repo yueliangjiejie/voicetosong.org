@@ -18,8 +18,8 @@ export default function GiftPage({birthday}: {birthday?: "mom" | "anyone"}) {
       <footer className="gift-footer shell">
         <a href="https://voicetosong.org/">Voicetosong</a>
         {birthday && <a href="/music-gift/">All music gifts</a>}
-        {birthday !== "mom" && <a href="/birthday-song-for-mom/">Birthday song for Mom</a>}
-        {birthday !== "anyone" && <a href="/personalized-birthday-song/">Personalized birthday song</a>}
+        {birthday === "anyone" && <a href="/birthday-song-for-mom/">Birthday song for Mom</a>}
+        {birthday === "mom" && <a href="/personalized-birthday-song/">Personalized birthday song</a>}
         <a href="/birthday-song-lyrics/">Birthday lyric ideas</a>
         <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Help</a>
       </footer>
