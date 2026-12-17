@@ -2,7 +2,7 @@
   "title": "Voicetosong — turn your voice into a song",
   "description": "Record or upload your voice, pick a voice and a style, and get a finished song you can play and share. First song free, no sign-up.",
   "brandName": "Voicetosong",
-  "domain": "voicetosong.shipsite-preview.dev",
+  "domain": "voicetosong.org",
   "contactEmail": "hello@voicetosong.org",
   "language": "en",
   "locales": [],
@@ -10,8 +10,8 @@
     {
       "path": "/",
       "contentKey": "home",
-      "title": "Voice to Song AI – Turn Your Voice Into a Song Free",
-      "description": "Record or upload up to 28 seconds of singing. Add Pop, Ballad or EDM backing to your own voice. Listen and share free, with no sign-up. MP3 downloads require a plan.",
+      "title": "Voice to Song AI – Make a Song With Your Own Voice",
+      "description": "Sing a short hook and add Pop, Ballad or EDM backing to your own voice. Make your first song free, listen and share a link. MP3 downloads require a paid plan.",
       "index": true,
       "canonical": "/",
       "navLabel": "Make a song",
@@ -43,7 +43,7 @@
       "copyContractRef": "copy:49e51ce3488fb4db20762e73130f87f3051e45ac3a8cdadf3c2672a97f4309e1",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/pricing/",
@@ -216,7 +216,7 @@
     {
       "path": "/turn-your-voice-into-a-song/",
       "contentKey": "turn-your-voice-into-a-song",
-      "title": "Voice Memo to Song – Add Music to Your Recording Free",
+      "title": "Voice Memo to Song – Trim a Recording and Add Music Free",
       "description": "Turn a voice memo into a song. Upload M4A, MP3 or WAV, trim a clip up to 28 seconds and add Pop, Ballad or EDM backing. Listen free without signing up.",
       "index": true,
       "canonical": "/turn-your-voice-into-a-song/",
@@ -225,7 +225,7 @@
       "routeArchetype": "tool",
       "indexPolicy": "index",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/voice-to-music/",
@@ -249,7 +249,7 @@
       "navLabel": "Humming to Song",
       "routeArchetype": "tool",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/speech-to-song/",
@@ -261,7 +261,7 @@
       "navLabel": "Speech to Song",
       "routeArchetype": "tool",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/ai-song-cover-generator/",
@@ -445,7 +445,7 @@
       "navLabel": "Song Key Changer",
       "routeArchetype": "tool",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/slowed-reverb/",
@@ -470,7 +470,7 @@
       "routeArchetype": "article_guide",
       "guideFor": "/",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/iphone-voice-memo-to-song/",
@@ -483,7 +483,7 @@
       "routeArchetype": "article_guide",
       "guideFor": "/turn-your-voice-into-a-song/",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/how-to-hum-a-melody/",
@@ -496,7 +496,7 @@
       "routeArchetype": "article_guide",
       "guideFor": "/humming-to-song/",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/spoken-word-to-music/",
@@ -509,7 +509,7 @@
       "routeArchetype": "article_guide",
       "guideFor": "/speech-to-song/",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/sing-a-synth-melody/",
@@ -522,7 +522,7 @@
       "routeArchetype": "article_guide",
       "guideFor": "/voice-to-music/",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/birthday-song-lyrics/",
@@ -535,7 +535,7 @@
       "routeArchetype": "article_guide",
       "guideFor": "/music-gift/",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/sped-up-song-calculator/",
@@ -548,7 +548,7 @@
       "routeArchetype": "article_guide",
       "guideFor": "/sped-up/",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/bpm-speed-calculator/",
@@ -561,7 +561,7 @@
       "routeArchetype": "article_guide",
       "guideFor": "/change-audio-speed/",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/nightcore-settings/",
@@ -574,7 +574,7 @@
       "routeArchetype": "article_guide",
       "guideFor": "/nightcore/",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/slowed-reverb-settings/",
@@ -587,7 +587,7 @@
       "routeArchetype": "article_guide",
       "guideFor": "/slowed-reverb/",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/lower-karaoke-key/",
@@ -600,7 +600,7 @@
       "routeArchetype": "article_guide",
       "guideFor": "/change-audio-pitch/",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/relative-major-and-minor/",
@@ -613,7 +613,7 @@
       "routeArchetype": "article_guide",
       "guideFor": "/key-finder/",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/transpose-c-to-d/",
@@ -626,7 +626,7 @@
       "routeArchetype": "article_guide",
       "guideFor": "/song-key-changer/",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/transpose-a-minor-to-g-minor/",
@@ -639,7 +639,7 @@
       "routeArchetype": "article_guide",
       "guideFor": "/song-key-changer/",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     },
     {
       "path": "/combine-voice-memos/",
@@ -652,7 +652,7 @@
       "routeArchetype": "article_guide",
       "guideFor": "/audio-joiner/",
       "publicExposure": true,
-      "lastModified": "2026-12-15"
+      "lastModified": "2026-12-17"
     }
   ],
   "nav": [

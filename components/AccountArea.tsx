@@ -58,7 +58,7 @@ export function AccountArea() {
     return (
       <div className="account-area" role="group" aria-label="Account">
         <a className="btn btn--secondary account-signin" href="/api/auth/google/start" data-shipsite-google-login
-          rel="noopener"
+          rel="noopener nofollow"
           onClick={(e) => {
             const keepTake = !!document.querySelector("[data-keep-take]");
             e.currentTarget.target = keepTake ? "_blank" : "_self";

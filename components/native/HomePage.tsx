@@ -78,7 +78,8 @@ export default function HomePage({ route, content, memo = false, lead }: { route
               <h1 id="hero-title" className="hero-title">{content.h1}</h1>
               {inner ? <p className="hero-lead">{content.heroText}</p> : null}
               {!inner && <DemoVideo name="voice-to-song" title="Voice to song" duration="0:25" />}
-              {inner && <a className="quiet-link" href="/demos/">Watch the song maker demo</a>}
+              {memo ? <a className="quiet-link" href="/iphone-voice-memo-to-song/">How to save an iPhone memo to Files</a>
+                : inner && <a className="quiet-link" href="/demos/">Watch the song maker demo</a>}
             </div>
             <div className="hero-tool" id="take">
               <VoiceToSongTool
@@ -111,26 +112,33 @@ export default function HomePage({ route, content, memo = false, lead }: { route
           </div>
           </section>
 
-        <GuideLinks parent={route.path} />
+        {!memo && <GuideLinks parent={route.path} />}
+        {memo && <nav aria-label="Recording help" className="shell guide-links">
+          <Link href="/combine-voice-memos/">Join several voice memos ↗</Link>
+          <Link href="/spoken-word-to-music/">Set a spoken message to music ↗</Link>
+          <Link href="/add-music-to-vocals/">Compare a vocal with and without backing ↗</Link>
+        </nav>}
         <section className="shell effects-home" aria-labelledby="voice-inputs">
           <div>
             <p className="effects-eyebrow">START WITH YOUR VOICE</p>
-            <h2 id="voice-inputs">{inner ? "Try another kind of recording" : "What do you have in mind?"}</h2>
+            <h2 id="voice-inputs">{inner ? "Try another kind of recording" : "What would you like to record?"}</h2>
             <p>Keep the sound of your recording, turn words into pitched vocals or play a melody without the words.</p>
           </div>
           <div className="effects-home-links">
             {inner && <Link href="/">Voice to Song ↗</Link>}
             {!memo && <Link href="/turn-your-voice-into-a-song/">Voice Memo to Song ↗</Link>}
             {lead !== "instrument" && <Link href="/voice-to-music/">Voice to Music ↗</Link>}
+            {lead === "humming" && <Link href="/sing-a-synth-melody/">Sing a synth melody ↗</Link>}
+            {lead === "speech" && <Link href="/birthday-song-lyrics/">Write a birthday verse ↗</Link>}
             {lead !== "humming" && <Link href="/humming-to-song/">Humming to Song ↗</Link>}
             {lead !== "speech" && <Link href="/speech-to-song/">Speech to Song ↗</Link>}
           </div>
         </section>
         {!inner && <section className="shell effects-home" aria-labelledby="effects-home-title">
           <div>
-            <p className="effects-eyebrow">A QUICKER WAY TO PLAY WITH SOUND</p>
-            <h2 id="effects-home-title">New mood, same track.</h2>
-            <p>Speed up and lift the pitch, or slow it down with reverb. Edit your own audio in the browser and take an MP3 with you.</p>
+            <p className="effects-eyebrow">AUDIO EDITING</p>
+            <h2 id="effects-home-title">Change the speed or add an effect</h2>
+            <p>Join two recordings, speed up a chorus or slow it down with reverb. Preview the edit in your browser and save an MP3.</p>
           </div>
           <div className="effects-home-links">
             <Link href="/audio-joiner/">Audio Joiner <span aria-hidden="true">↗</span></Link>
@@ -138,12 +146,33 @@ export default function HomePage({ route, content, memo = false, lead }: { route
             <Link href="/nightcore/">Nightcore <span aria-hidden="true">↗</span></Link>
             <Link href="/slowed-reverb/">Slowed + Reverb <span aria-hidden="true">↗</span></Link>
             <Link href="/change-audio-speed/">Change Audio Speed <span aria-hidden="true">↗</span></Link>
+          </div>
+        </section>}
+        {!inner && <section className="shell effects-home" aria-labelledby="keys-title">
+          <div>
+            <p className="effects-eyebrow">KEY &amp; PITCH</p>
+            <h2 id="keys-title">Find a key you can sing in</h2>
+            <p>Check the original key, then move the song up or down while keeping the beat. Try a two-semitone shift from <Link href="/transpose-c-to-d/">C major to D major</Link>.</p>
+          </div>
+          <div className="effects-home-links">
             <Link href="/key-finder/">Key Finder <span aria-hidden="true">↗</span></Link>
             <Link href="/song-key-changer/">Song Key Changer <span aria-hidden="true">↗</span></Link>
             <Link href="/change-audio-pitch/">Change Audio Pitch <span aria-hidden="true">↗</span></Link>
           </div>
         </section>}
 
+        {!inner && <section className="shell effects-home" aria-labelledby="gifts-title">
+          <div>
+            <p className="effects-eyebrow">MUSIC GIFTS</p>
+            <h2 id="gifts-title">Turn a shared memory into a birthday song</h2>
+            <p>Start with a name and a detail only you two know. Try these <Link href="/birthday-song-lyrics/">birthday lyric ideas</Link> or write your own chorus.</p>
+          </div>
+          <div className="effects-home-links">
+            <Link href="/personalized-birthday-song/">Personalized Birthday Song ↗</Link>
+            <Link href="/birthday-song-for-mom/">Birthday Song for Mom ↗</Link>
+            <Link href="/music-gift/">All Music Gifts ↗</Link>
+          </div>
+        </section>}
         {content.sections.map((section) => {
           if (section.id === "how-it-works") {
             return (

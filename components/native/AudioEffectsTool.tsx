@@ -393,6 +393,7 @@ export default function AudioEffectsTool({ mode, keyChange = false }: { mode: Ef
                 </select>
               </label>
             </div>
+            <p>Open a worked example in a new tab. Try <a href="/transpose-c-to-d/" target="_blank" rel="noopener">C major to D major</a> or <a href="/transpose-a-minor-to-g-minor/" target="_blank" rel="noopener">A minor to G minor</a>.</p>
             <div className="effects-quick-controls" role="group" aria-label="Transpose direction">
               <button type="button" aria-pressed={!down} onClick={() => { setDown(false); clearResult(); }}>Up +{up}</button>
               <button type="button" aria-pressed={down} onClick={() => { setDown(true); clearResult(); }}>Down {up ? up - 12 : 0}</button>

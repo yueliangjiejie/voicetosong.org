@@ -75,7 +75,7 @@ export default function PricingPage({ content }: { content: PageContent }) {
                   {"annual" in plan ? (
                     [plan.id, plan.annual.id].map(id => (
                       <a key={id} className="tier-cta tier-cta--paid" data-billing={id === plan.id ? "monthly" : "annual"}
-                         href={`/api/pay/checkout?plan=${id}`} data-shipsite-checkout data-shipsite-cta data-shipsite-moment="page"
+                         rel="nofollow" href={`/api/pay/checkout?plan=${id}`} data-shipsite-checkout data-shipsite-cta data-shipsite-moment="page"
                          data-shipsite-variant="mp3" data-shipsite-offer={id} data-product={id}>
                         Choose {plan.name} {id === plan.id ? "monthly" : "yearly"}
                       </a>
@@ -88,7 +88,7 @@ export default function PricingPage({ content }: { content: PageContent }) {
             </div>
             <RecoveryNotice />
             <p className="tier-soon-note">
-              <a href="/api/pay/portal" data-shipsite-billing-portal>Manage or cancel a subscription</a>
+              <a rel="nofollow" href="/api/pay/portal" data-shipsite-billing-portal>Manage or cancel a subscription</a>
               {" · "}<a href="/refund-policy/">Refund policy</a>
             </p>
             <p className="tier-soon-note">Giving a song? <a href="/music-gift/">Preview a Music Gift for free</a>.

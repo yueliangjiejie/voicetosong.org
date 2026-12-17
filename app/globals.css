@@ -346,6 +346,8 @@ main h3{font-size:clamp(19px,1.6vw,22px);line-height:1.25;letter-spacing:-.005em
 @media(max-width:760px){.voice-inner .hero-head .hero-title { font-size:clamp(32px,9vw,42px) }}
 .effects-settings .detected-key { display:block; font-size:clamp(24px,3vw,36px); line-height:1.15; color:#172b55 }
 
+.guide-aside nav { border-top:1px solid var(--line); margin-top:16px; padding-top:16px; }
+.guide-aside nav a { padding-block:8px; color:#164fae; text-decoration:underline; text-underline-offset:3px; }
 .guide-links { display:flex; flex-wrap:wrap; gap:10px 28px; padding-block:24px; }
 .guide-links a,.tool-guide .quiet-link { color:#164fae; text-decoration:underline; text-underline-offset:4px; font-weight:600; padding-block:10px; }
 .tool-guide .guide-hero { padding:clamp(20px,4vw,54px); border-radius:22px; margin-block:24px; }

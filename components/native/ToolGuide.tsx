@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 import { siteConfig, type Route } from "@/lib/site-config";
 import type { PageContent } from "@/lib/content";
@@ -10,6 +11,25 @@ export function GuideLinks({ parent }: { parent: string }) {
       <a key={r.path} href={r.path}>{r.navLabel} <span aria-hidden="true">↗</span></a>)}
   </nav>;
 }
+
+// Pair each task with the next practical choice, independently of the tool it opens.
+const related: Record<string, string[]> = {
+  "add-music-to-vocals": ["iphone-voice-memo-to-song", "how-to-hum-a-melody", "spoken-word-to-music"],
+  "iphone-voice-memo-to-song": ["combine-voice-memos", "add-music-to-vocals"],
+  "combine-voice-memos": ["iphone-voice-memo-to-song", "spoken-word-to-music"],
+  "spoken-word-to-music": ["birthday-song-lyrics", "combine-voice-memos"],
+  "birthday-song-lyrics": ["spoken-word-to-music", "how-to-hum-a-melody"],
+  "how-to-hum-a-melody": ["sing-a-synth-melody", "add-music-to-vocals"],
+  "sing-a-synth-melody": ["how-to-hum-a-melody", "relative-major-and-minor"],
+  "sped-up-song-calculator": ["bpm-speed-calculator", "nightcore-settings"],
+  "bpm-speed-calculator": ["sped-up-song-calculator", "slowed-reverb-settings"],
+  "nightcore-settings": ["sped-up-song-calculator", "slowed-reverb-settings"],
+  "slowed-reverb-settings": ["bpm-speed-calculator", "nightcore-settings"],
+  "lower-karaoke-key": ["transpose-a-minor-to-g-minor", "transpose-c-to-d"],
+  "relative-major-and-minor": ["transpose-c-to-d", "transpose-a-minor-to-g-minor"],
+  "transpose-c-to-d": ["lower-karaoke-key", "relative-major-and-minor"],
+  "transpose-a-minor-to-g-minor": ["lower-karaoke-key", "relative-major-and-minor"],
+};
 
 export default function ToolGuide({ route, content }: { route: Route; content: PageContent }) {
   const action = content.ctas[0];
@@ -50,6 +70,13 @@ export default function ToolGuide({ route, content }: { route: Route; content: P
         <aside className="guide-aside" aria-label="On this page">
           <h2>On this page</h2>
           <ul>{content.sections.map(s => <li key={s.id}><a href={"#" + s.id}>{s.title}</a></li>)}</ul>
+          {related[route.contentKey] && <nav aria-label="Related guides">
+            <h2>Related guides</h2>
+            <ul>{related[route.contentKey].map(key => {
+              const guide = siteConfig.routes.find(r => r.contentKey === key);
+              return guide && <li key={key}><Link href={guide.path}>{guide.navLabel}</Link></li>;
+            })}</ul>
+          </nav>}
         </aside>
       </div>
     </main>

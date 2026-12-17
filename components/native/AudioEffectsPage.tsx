@@ -20,7 +20,7 @@ export default function AudioEffectsPage({ route, content, mode, keyChange }: { 
             <div id="editor">{mode === "key-finder" ? <KeyFinder /> : <AudioEffectsTool mode={mode} keyChange={keyChange} />}</div>
           </div>
         </section>
-        <GuideLinks parent={route.path} />
+        {!keyChange && <GuideLinks parent={route.path} />}
         <section className="shell effects-info" aria-label="About these effects">
           <div>
             <p className="effects-step">HOW IT WORKS</p>
