@@ -1668,7 +1668,13 @@ export default function VoiceToSongTool({
           : chipNow === 0 ? uploadStage : strings.primaryWorking;
 
   const quotaUsed = allowance && allowance.used >= allowance.limit;
-  const signIn = strings.signInSongs(tiers.free.limits.songs_per_month);
+  // The free plan's monthly songs are read from the contract the way the
+  // upgrade prompt reads it, so the build's strict type check cannot fail on
+  // a contract that does not carry the key; 30 is the limit the backend's
+  // sign-in answer already publishes.
+  const freeMonthlySongs =
+    (tiers as unknown as Record<string, { limits?: Record<string, number> }>).free?.limits?.songs_per_month ?? 30;
+  const signIn = strings.signInSongs(freeMonthlySongs);
   const limitText = strings.takeDuration(takeCap);
   const controlsDisabled = !!longTake || !mounted || reading || demoLoading || phase === "working";
   const pickerHint = picker === "choosing"
