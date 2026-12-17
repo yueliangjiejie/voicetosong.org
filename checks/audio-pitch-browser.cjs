@@ -35,7 +35,7 @@ function verifyWav(name, seconds, frequencies) {
 
  await send('Runtime.enable');await send('Page.enable');await send('Page.navigate',{url:'http://127.0.0.1:3000/change-audio-pitch/'});
  await wait("!!document.querySelector('#effects-pitch')");await wait("Object.keys(document.querySelector('#effects-file')).some(k=>k.startsWith('__reactProps'))");await new Promise(r=>setTimeout(r,500));
- assert.equal(await ev("document.querySelector('h1').textContent"),'Change Audio Pitch');
+ assert.equal(await ev("document.querySelector('h1').textContent"),'Audio Pitch Shifter');
  assert.equal(await ev("!!document.querySelector('#effects-rate')"),false);
  await upload('#effects-file');await wait("!document.querySelector('.effects-render').disabled");await set('#audio-format','wav');
  for(const shift of [-12,-2,0,2.1,12]) {
