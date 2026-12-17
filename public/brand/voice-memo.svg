@@ -1,0 +1,14 @@
+<svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ffc59d"/><stop offset=".63" stop-color="#fff0b3"/></linearGradient><filter id="grain"><feTurbulence baseFrequency=".55" numOctaves="3" stitchTiles="stitch"/></filter></defs>
+<path fill="url(#sky)" d="M0 0h400v400H0z"/>
+<circle cx="271" cy="154" r="92" fill="#ff572b"/>
+<path fill="#948ceb" d="M0 169Q70 158 160 217T400 169V400H0Z"/>
+<path fill="#2c50ff" d="M0 198Q76 259 182 204T400 164V400H0Z"/>
+<path fill="#141b7c" d="M0 214C130 134 176 345 400 202V400H0Z"/>
+<path fill="#111538" d="M0 259C175 347 315 205 400 251V400H0Z"/>
+<path fill="#4562ff" d="M0 338C157 212 204 412 400 286V400H0Z"/>
+<g fill="#161631" font-weight="780" font-family="Arial,sans-serif" font-size="56" letter-spacing="-3"><text x="22" y="63">Voice</text><text x="22" y="110">memo.</text></g>
+<path d="M307 33h66m-45 8h45m-26 8h26" stroke="#171631" stroke-width="3"/>
+<rect width="400" height="400" filter="url(#grain)" opacity=".14"/>
+<g fill="#fff" font-size="13" font-weight="680" letter-spacing="1.5"><text x="23" y="375">SIDE A</text><text x="281" y="375">THE MIX</text></g>
+</svg>

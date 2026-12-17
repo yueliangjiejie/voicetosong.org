@@ -4,6 +4,8 @@ import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 import type { Lead } from "@/lib/audio/melody";
 import DemoVideo from "./DemoVideo";
+import FirstListen from "./FirstListen";
+import "./first-listen.css";
 import VoiceToSongTool from "@/components/native/VoiceToSongTool";
 import { RecoveryNotice } from "./RecoveryNotice";
 import { Inline, Paragraphs } from "@/components/native/Sections";
@@ -72,12 +74,15 @@ export default function HomePage({ route, content, memo = false, lead }: { route
     <>
       <SiteHeader config={siteConfig} />
       <main id="main">
-        <section className="hero-band" aria-labelledby="hero-title">
+        <section className={inner ? "hero-band" : "hero-band home-studio"} aria-labelledby="hero-title">
           <div className={inner ? "shell hero-grid voice-inner" : "shell hero-grid"}>
             <div className="hero-head">
-              <h1 id="hero-title" className="hero-title">{content.h1}</h1>
+              <h1 id="hero-title" className="hero-title">{!inner && content.h1 === "Turn Your Voice Into a Song" ? <>Turn Your Voice <em>Into a Song</em></> : content.h1}</h1>
               {inner ? <p className="hero-lead">{content.heroText}</p> : null}
-              {!inner && <DemoVideo name="voice-to-song" title="Voice to song" duration="0:25" />}
+              {!inner && <>
+                <p className="studio-copy">Sing a line or upload a voice memo.<br />We add the music. You stay the lead.</p>
+                <FirstListen />
+              </>}
               {memo ? <a className="quiet-link" href="/iphone-voice-memo-to-song/">How to save an iPhone memo to Files</a>
                 : inner && <a className="quiet-link" href="/demos/">Watch the song maker demo</a>}
             </div>
@@ -85,8 +90,9 @@ export default function HomePage({ route, content, memo = false, lead }: { route
               <VoiceToSongTool
                 pricingHref="/pricing/"
                 memo={memo}
+                home={!inner}
                 lead={lead}
-                hasExampleSong={existsSync("public/sounds/sample-voice-8s.wav") && existsSync("public/sounds/sample-song-8s.mp3")}
+                hasExampleSong={inner && existsSync("public/sounds/sample-voice-8s.wav") && existsSync("public/sounds/sample-song-8s.mp3")}
               />
               <RecoveryNotice />
             </div>
@@ -185,6 +191,7 @@ export default function HomePage({ route, content, memo = false, lead }: { route
                       <Paragraphs text={section.body} />
                     </div>
                   ) : null}
+                  {!inner && <DemoVideo name="voice-to-song" title="Voice to song" duration="0:25" />}
                   <ol className="steps-grid">
                     {(section.steps ?? []).map((step, i) => (
                       <li className="step" key={step.title}>

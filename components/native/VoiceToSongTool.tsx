@@ -328,10 +328,12 @@ export default function VoiceToSongTool({
   pricingHref,
   lead,
   memo = false,
+  home = false,
   hasExampleSong = false,
 }: {
   lead?: Lead;
   memo?: boolean;
+  home?: boolean;
   hasExampleSong?: boolean;
   pricingHref: string;
 }) {
@@ -1653,6 +1655,7 @@ export default function VoiceToSongTool({
       }}
     />
   );
+  const choosing = home && !voice && !longTake && phase !== "working" && phase !== "success";
   const primaryLabel =
     longTake ? "Choose a clip first" : !mounted ? "Loading song maker…" : reading ? strings.readingFile : phase === "working" ? strings.primaryWorking : voice ? strings.primaryReady : strings.primaryNotReady;
 
@@ -1720,9 +1723,16 @@ export default function VoiceToSongTool({
               <button
                 type="button"
                 className={`record-btn${recording ? " is-recording" : ""}`}
+                data-tool-primary={choosing ? "" : undefined}
                 onClick={recording ? stopRecording : startRecording}
                 disabled={controlsDisabled || requestingMic}
               >
+                {home && <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                  {recording ? <rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/> : <>
+                    <rect x="9" y="2" width="6" height="13" rx="3"/>
+                    <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/>
+                  </>}
+                </svg>}
                 <span>{!mounted ? "Loading recorder…" : requestingMic ? strings.mic.pending : recording ? strings.recordStop : lead === "humming" ? "Record your hum" : lead === "speech" ? "Record a spoken line" : strings.recordStart}</span>
                 {recording ? (
                   <span className="record-timer">
@@ -1753,11 +1763,14 @@ export default function VoiceToSongTool({
                 }}
               >
                 {fileInput}
-                <strong>{reading ? strings.readingFile : memo ? "Choose a voice memo" : strings.dropTitle}</strong>
+                {home && <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+                </svg>}
+                <strong>{reading ? strings.readingFile : home && !portuguese ? "Upload a recording" : memo ? "Choose a voice memo" : strings.dropTitle}</strong>
                 <span className="field-hint" role="status">
                   {reading ? strings.readingHint : pickerHint ?? strings.dropHint}
                 </span>
-                <span className="dz-choose">{recording ? strings.stopToUpload : requestingMic ? strings.uploadInstead : mounted ? strings.dropChoose : "Loading…"}</span>
+                {(!home || recording || requestingMic) && <span className="dz-choose">{recording ? strings.stopToUpload : requestingMic ? strings.uploadInstead : mounted ? strings.dropChoose : "Loading…"}</span>}
                 {fileError ? (
                   <span className="field-error" role="alert">
                     {fileError}
@@ -1796,7 +1809,7 @@ export default function VoiceToSongTool({
           </div>
         ) : null}
         <audio ref={voiceAudioRef} src={voice?.url} preload="metadata" onPlaying={() => { setVoicePlaying(true); reportEvent("lead_preview", { kind: lead ?? (memo ? "memo" : "voice") }); }} onPause={() => setVoicePlaying(false)} onEnded={() => setVoicePlaying(false)} />
-        <div className="tool-controls" hidden={!!longTake}>
+        <div className="tool-controls" hidden={!!longTake || choosing}>
           <div className="field">
             <label htmlFor="vts-style">{strings.styleLabel}</label>
             <select
@@ -1812,7 +1825,7 @@ export default function VoiceToSongTool({
               <option value="edm">{strings.styleEdm}</option>
             </select>
           </div>
-          {lead ? <div className="field"><span>Lead track</span><strong>{leadName}</strong></div> : <div className="field">
+          {home ? null : lead ? <div className="field"><span>Lead track</span><strong>{leadName}</strong></div> : <div className="field">
             <label htmlFor="vts-voice">{strings.voiceLabel}</label>
             {/* The generation endpoint sings with the visitor's own recording
                 only: no library catalogue is offered, and no URL preselects one. */}
@@ -1821,11 +1834,11 @@ export default function VoiceToSongTool({
             </select>
           </div>}
         </div>
-        <div className="tool-primary-zone capability-actions" hidden={!!longTake}>
+        <div className="tool-primary-zone capability-actions" hidden={!!longTake || choosing}>
           <button
             type="button"
             className="btn btn--primary btn--big primary"
-            data-tool-primary
+            data-tool-primary={choosing ? undefined : ""}
             data-jtbd-action="generate-song"
             data-tool-state={!mounted ? "loading" : phase === "working" ? "working" : "ready"}
             disabled={controlsDisabled || recording || requestingMic}
@@ -1859,7 +1872,7 @@ export default function VoiceToSongTool({
         </p>
         {restoreMix.current ? <button type="button" className="link-quiet" onClick={reset}>Start over</button> : null}
         {phase !== "success" && !canDownload && <p className="tool-note">Listen and share free. <a href={pricingHref}>MP3 downloads with Creator</a></p>}
-        <details className="tool-more">
+        <details className="tool-more" hidden={choosing}>
           <summary>{strings.moreOptions}</summary>
           <div className="tool-more-body">
             <div className="field">
@@ -1879,7 +1892,7 @@ export default function VoiceToSongTool({
           </div>
         </details>
         <div className="tool-output" data-tool-output data-state={phase} aria-live="polite">
-          {phase === "idle" && !msg ? (
+          {phase === "idle" && !msg && (!home || connected === false) ? (
             <p className="tool-note" data-tool-not-connected={connected === false ? "" : undefined}>
               {connected === false
                 ? `${strings.notConnectedTitle} — ${strings.notConnectedShort}`

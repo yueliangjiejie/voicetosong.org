@@ -26,6 +26,14 @@ for (const url of pages) {
   assert.doesNotMatch(html, /<meta [^>]*name="robots"[^>]*noindex/i, url.href);
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1];
   assert.ok(main, url.href);
+  if (url.pathname === "/") {
+    const hero = main.slice(0, main.indexOf("</section>"));
+    for (const marker of ['class="record-btn"', 'type="file"', 'id="take"', '/sounds/voice-before-after.mp3']) {
+      assert.ok(hero.includes(marker), "Missing homepage studio control or preview: " + marker);
+    }
+    assert.ok(readFileSync("dist/sounds/voice-before-after.mp3").length > 0);
+    assert.ok(readFileSync("dist/brand/voice-memo.svg").length > 0);
+  }
   for (const [, path] of main.matchAll(/<a\b[^>]*\bhref="([^"?#]+)/g)) {
     if (path !== url.pathname) sourcePages.get(path)?.add(url.pathname);
   }

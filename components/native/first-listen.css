@@ -1,0 +1,99 @@
+.home-studio.hero-band {
+  background: radial-gradient(ellipse at 84% 40%,#e5eaff,transparent 52%),linear-gradient(115deg,#fffbf3,#f9f9ff);
+  padding-block: clamp(28px,4vw,64px) 32px;
+}
+.home-studio.hero-band::after { display:none }
+.home-studio .hero-grid {
+  grid-template-columns: minmax(0,1fr) minmax(0,1.12fr);
+  grid-template-areas: "head tool" "foot foot";
+  align-items:center;
+  gap:36px 5%;
+}
+.home-studio .hero-head { padding:0 }
+.home-studio .hero-title { color:#141932; max-width:none; letter-spacing:-.06em; font-size:clamp(46px,5vw,74px); line-height:1.03 }
+.home-studio .hero-title em { display:block; color:#304ffe; font-style:normal }
+.studio-copy { margin:18px 0 0; font-size:clamp(17px,1.5vw,21px); color:#414c6c; line-height:1.45 }
+.first-listen { width:min(100%,395px); margin-top:24px }
+.sleeve { position:relative; width:64%; aspect-ratio:1.36; margin:auto auto 16px }
+.sleeve::before,.sleeve::after { content:""; position:absolute; top:3%; width:69%; aspect-ratio:1 }
+.sleeve::before {
+  right:1%; border-radius:50%; box-shadow:2px 10px 16px #0e0b2829;
+  background:radial-gradient(circle,#fff 1%,#fd7143 1.7% 17%,#15141c 17.5% 21%,transparent 21.5%),
+    conic-gradient(from 22deg,#101018ac,#656578ae,#121216bb,#0a0b10aa,#737888a8,#101018ac),
+    repeating-radial-gradient(#12121a 0 1px,#34343c 1px 2px,#191a24 2px 3px);
+}
+.sleeve::after { left:3%; transform:rotate(-5deg); background:url(/brand/voice-memo.svg) center/cover; box-shadow:0 10px 18px #0b194c24; border-radius:4px }
+.first-listen button {
+  display:flex; align-items:center; gap:14px; padding:14px 18px; width:100%; cursor:pointer;
+  color:#172142; background:white; border:1px solid #d8deed; border-radius:19px; box-shadow:0 8px 22px #122a670a;
+}
+.first-listen button:hover { color:#284aff; border-color:currentColor }
+.first-listen button span { flex:1; text-align:left; font-size:17px }
+.first-listen button time { font-variant-numeric:tabular-nums; color:#58617c; font-size:14px }
+.first-listen progress { display:block; margin-top:6px; width:100%; height:5px; border:0; border-radius:4px; overflow:hidden; accent-color:#284aff }
+.first-listen progress::-webkit-progress-bar { background:#e4e8f2 }
+.first-listen progress::-webkit-progress-value { background:#284aff }
+.home-studio .hero-tool { scroll-margin-top:84px }
+.home-studio .tool-zone { padding:0; border:0; background:transparent; gap:14px; outline:none }
+.home-studio .tool-card { padding:clamp(20px,2.5vw,36px); width:100%; border-radius:28px; background:white; box-shadow:0 22px 58px #1d359519 }
+.home-studio .tool-row { gap:16px }
+.home-studio .record-btn {
+  position:relative; overflow:hidden; min-height:150px; width:100%; flex-direction:column; padding:20px 12px;
+  border:0; background:linear-gradient(115deg,#203eff,#5842ed); color:white; font-size:22px; font-weight:700; border-radius:18px; box-shadow:0 8px 20px #284aff33;
+}
+.home-studio .record-btn::before,.home-studio .record-btn::after {
+  content:""; position:absolute; width:24%; height:68%; left:0; opacity:.36;
+  background:repeating-linear-gradient(to right,#fff 0 3px,transparent 3px 8px);
+  clip-path:polygon(0 32%,10% 12%,20% 44%,30% 19%,40% 4%,52% 40%,60% 18%,71% 33%,80% 28%,91% 44%,100% 48%,100% 52%,91% 56%,80% 72%,71% 67%,60% 82%,52% 60%,40% 96%,30% 81%,20% 56%,10% 88%,0 68%);
+}
+.home-studio .record-btn::after { left:auto; right:0; transform:scaleX(-1) }
+.home-studio .record-btn:hover { background:#203adf }
+.home-studio .record-btn.is-recording { background:#b51e43 }
+.home-studio .record-timer { font-size:15px }
+.home-studio .dropzone:not(.dropzone--swap) {
+  min-height:126px; align-content:center; border:2px dashed #b4c4ed; padding:16px; gap:4px; color:#304ffe;
+}
+.home-studio .dropzone:not(.dropzone--swap) strong { font-size:19px }
+.home-studio .dropzone:is(:hover,:focus-within,.is-over) { border-color:#304ffe; background:#edf1ff }
+.home-studio .dropzone--swap { display:flex; flex-wrap:wrap; justify-content:center; padding:4px 10px; min-height:52px; margin-bottom:12px }
+.home-studio .dropzone--swap .dz-choose { padding:0 10px }
+.home-studio .tool-controls { grid-template-columns:1fr; margin-top:12px }
+.home-studio .tool-primary-zone .primary { background:#284aff; border:0; min-height:60px; font-size:20px }
+.home-studio .tool-primary-zone .primary:hover { background:#203adf }
+.home-studio .tool-limit,.home-studio .tool-card > .tool-note { text-align:center; font-size:14px; margin:14px 0 0 }
+.home-studio .tool-card > .tool-note { margin-top:4px }
+.home-studio .tool-output:empty { margin:0 }
+.home-studio .demo-block { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:0 10px; padding:0; margin:0; border:none; background:none }
+.home-studio .demo-block p { margin:0; text-align:center }
+.home-studio .demo-btn { width:auto; min-width:0; background:none; color:#2948c4; border:0; text-decoration:underline; text-underline-offset:3px; padding:0; min-height:44px }
+.home-studio .demo-block .demo-note,.home-studio .demo-block .demo-credit { width:100%; font-size:13px }
+.home-studio .hero-foot { border-top:1px solid #dbe0ee; padding-top:20px }
+.home-studio .hero-foot .hero-lead { margin:0; max-width:none; font-size:16px }
+.home-studio .hero-links { margin-top:10px }
+#how-it-works .product-demo { margin:20px auto 32px }
+@media(max-width:900px) {
+  .home-studio .hero-grid { max-width:620px; grid-template-areas:"head" "tool" "listen" "foot"; grid-template-columns:minmax(0,1fr); gap:20px }
+  .home-studio .hero-head { display:contents }
+  .home-studio .hero-title { grid-area:head; text-align:center; font-size:clamp(35px,10vw,54px) }
+  .studio-copy { display:none }
+  .first-listen { grid-area:listen; margin:0 auto; position:relative; width:100% }
+  .sleeve { position:absolute; width:78px; left:12px; top:50%; transform:translateY(-50%); pointer-events:none }
+  .first-listen button svg { order:2; width:36px; height:36px; flex-shrink:0 }
+  .first-listen button time { display:none }
+  .home-studio .record-btn::before,.home-studio .record-btn::after { width:16%; opacity:.28 }
+  .home-studio .record-btn { min-height:120px; font-size:20px }
+  .home-studio .dropzone:not(.dropzone--swap) { min-height:108px; padding:10px }
+  .home-studio .tool-card { padding:15px; border-radius:22px }
+  .home-studio .tool-row { gap:12px }
+  .home-studio .tool-zone { gap:6px }
+  .home-studio .demo-block .demo-credit { font-size:12px }
+  .home-studio .hero-links { gap:10px 20px }
+  .first-listen button { gap:10px; padding:15px 14px 15px 104px; min-height:82px }
+  .first-listen button span { font-size:16px }
+}
+@media(max-width:380px) {
+  .first-listen button { padding-left:77px }
+  .sleeve { width:55px }
+  .first-listen button span { font-size:14px }
+  .home-studio .record-btn { font-size:18px }
+}
