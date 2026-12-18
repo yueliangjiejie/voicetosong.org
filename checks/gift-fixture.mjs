@@ -26,7 +26,7 @@ export async function fixture(baseOrigin=origin){
       catch(e){db.exec("ROLLBACK");throw e;}
     }},
     ASSETS:{fetch:async req=>new Response(readFileSync("public"+new URL(req.url).pathname))},
-    SHIPSITE_ENVIRONMENT:"preview",GIFT_CHECKOUT_ENABLED:"true",
+    SHIPSITE_ENVIRONMENT:"preview",NEXT_PUBLIC_SITE_URL:baseOrigin,GIFT_CHECKOUT_ENABLED:"true",
     GIFT_PRODUCT_ID:"PROD_4LZWNEsjKdURv6Eh6MYTq8",WAFFO_STORE_ID:"test-store",
     PAYMENT_TEST_MERCHANT_ID:"MER_"+"M".repeat(22),PAYMENT_TEST_PRIVATE_KEY:privateKey.export({type:"pkcs8",format:"pem"}),
     WAFFO_TEST_WEBHOOK_PUBLIC_KEY:publicKey.export({type:"spki",format:"pem"}),

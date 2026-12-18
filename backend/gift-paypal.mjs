@@ -26,8 +26,9 @@ export function paypalGiftProduct(mode) { return PROFILES[mode]?.product || null
 export function paypalGiftProductMode(product) { return Object.keys(PROFILES).find(mode=>PROFILES[mode].product===product) || null; }
 export function paypalGiftOrderKey(mode, orderId) { return PROFILES[mode]?.prefix+orderId; }
 export function paypalGiftRequested(env, origin) {
-  const mode=paypalGiftMode(env,origin);
-  return !!mode && env[PROFILES[mode].key+'GIFTS']==='true';
+  if (env.SHIPSITE_ENVIRONMENT==='production') return origin===SITE && env.PAYPAL_LIVE_GIFTS==='true';
+  if (origin===SITE) return false;
+  return ['preview','local'].includes(env.SHIPSITE_ENVIRONMENT) && env.PAYPAL_SANDBOX_GIFTS==='true';
 }
 function config(env,origin) {
   const mode=paypalGiftMode(env,origin);

@@ -162,6 +162,11 @@ test('explicitly selected PayPal sandbox never falls through to Waffo without we
   const offer=await (await ctx.api(new Request(origin+'/api/gifts/offer'))).json();
   assert.equal(offer.enabled,false);assert.equal(offer.paypal,false);
   assert.equal((await ctx.call('checkout',id,'alice')).status,503);
+  ctx.env.PAYPAL_SANDBOX_GIFT_WEBHOOK_ID=env.PAYPAL_SANDBOX_GIFT_WEBHOOK_ID;
+  ctx.env.NEXT_PUBLIC_SITE_URL='https://different-preview.example';
+  const wrongOrigin=await (await ctx.api(new Request(origin+'/api/gifts/offer'))).json();
+  assert.equal(wrongOrigin.enabled,false);assert.equal(wrongOrigin.paypal,false);
+  assert.equal((await ctx.call('checkout',id,'alice')).status,503);
 });
 
 const liveOrigin='https://voicetosong.org';
