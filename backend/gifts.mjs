@@ -1,3 +1,4 @@
+import { PAYPAL_GIFT, paypalGiftOrderPrefix, paypalGiftReady, openPaypalGift, capturePaypalGift } from "./gift-paypal.mjs";
 import { giftLyrics } from "./gift-lyrics.mjs";
 import { canSing, giftSong, storeTrack } from "./gift-song.mjs";
 import { Buffer } from "node:buffer";
@@ -27,14 +28,14 @@ export function giftsEnabled(env, sales, products) {
     auth.merchantId && auth.privateKey && env.GIFT_PRODUCT_ID && !Object.values(products).includes(env.GIFT_PRODUCT_ID));
 }
 
-async function saveDraft(request, env, session, id, ownsSong, sharing = false) {
+async function saveDraft(request, env, session, id, ownsSong, sharing = false, checkoutProduct = env.GIFT_PRODUCT_ID) {
   const size = Number(request.headers.get("content-length"));
   if (!size || size > 16*1024*1024) return json({error:"check_file_size"},413);
   const now = Date.now();
   const count = await env.DB.prepare("SELECT count(*) AS n FROM music_gifts WHERE owner=? AND state=? AND expires>?").bind(session.user_sub,sharing?"shared":"pending",now).first();
   if (count.n >= 5) return json({error:"too_many_drafts"},429);
   // Bound storage for public cards independently of subscriptions and orders.
-  const product=sharing ? "card:"+await sha256Hex((request.headers.get("CF-Connecting-IP") || "local")+"-"+Math.floor(now/DAY)) : env.GIFT_PRODUCT_ID;
+  const product=sharing ? "card:"+await sha256Hex((request.headers.get("CF-Connecting-IP") || "local")+"-"+Math.floor(now/DAY)) : checkoutProduct;
   if(sharing){
     const usage=await env.DB.prepare("SELECT count(*) n FROM music_gifts WHERE product=? AND expires>?").bind(product,now).first();
     if(usage.n>=20)return json({error:"too_many_drafts"},429);
@@ -160,7 +161,8 @@ export async function gifts(request,env,url,enabled,ownsSong) {
   const guest = /^[a-f0-9]{32}$/.test(anon) ? anon : null;
   const guestOwner = guest ? "guest:"+await sha256Hex(guest) : null;
   const owner = session?.user_sub ?? guestOwner;
-  const offline=env.GIFT_CHECKOUT_ENABLED!=="true";
+  const paypal = paypalGiftReady(env);
+  const offline=!paypal && env.GIFT_CHECKOUT_ENABLED!=="true";
   // Preview accepts sandbox checkout only. Free sharing runs on the public site.
   const sharing=offline && env.SHIPSITE_ENVIRONMENT!=="preview";
   if (action==="offer" && request.method==="GET") {
@@ -170,7 +172,7 @@ export async function gifts(request,env,url,enabled,ownsSong) {
       if(tables.n!==2)return json({enabled:false,sharing:false,offline,price,orders,signedIn:!!session});
       if(owner)orders=(await env.DB.prepare("SELECT id, created, state, json_extract(details,'$.to') AS recipient FROM music_gifts WHERE (owner=? OR (state='shared' AND owner=?)) AND expires>? ORDER BY created DESC LIMIT 30").bind(owner,guestOwner,Date.now()).all()).results;
     }
-    return json({enabled,sharing,local:env.SHIPSITE_ENVIRONMENT==="local",singing:canSing(env),lyricist:!!env.AI,price,signedIn:!!session,orders,offline});
+    return json({enabled:enabled || paypal, paypal,sharing,local:env.SHIPSITE_ENVIRONMENT==="local",singing:canSing(env),lyricist:!!env.AI,price,signedIn:!!session,orders,offline});
   }
   if (request.method!=="POST" || request.headers.get("Origin")!==url.origin) return missing();
   const id = request.headers.get("X-Gift-Id") || "";
@@ -196,7 +198,7 @@ export async function gifts(request,env,url,enabled,ownsSong) {
   }
   if (!idPattern.test(id)) return invalid();
   if(action==="share" && !sharing)return json({error:"sharing_closed"},503);
-  if(!session && (action==="checkout" || (!owner && action!=="share")))return json({error:"login_required"},401);
+  if(!session && (action==="checkout" || action==="paypal-capture" || (!owner && action!=="share")))return json({error:"login_required"},401);
   const row = await env.DB.prepare("SELECT * FROM music_gifts WHERE id=?").bind(id).first();
   if(row && row.expires<=Date.now())return missing();
   if(row && row.owner!==owner && !(row.state==="shared" && row.owner===guestOwner))return missing();
@@ -225,13 +227,22 @@ export async function gifts(request,env,url,enabled,ownsSong) {
   }
   if(!session)return missing();
   if (action==="checkout") {
-    if (!enabled) return json({error:"checkout_closed"},503);
-    if (row && (row.state!=="pending" || row.product!==env.GIFT_PRODUCT_ID || row.created+3600000<Date.now())) return json({error:"check_order"},409);
+    if (!enabled && !paypal) return json({error:"checkout_closed"},503);
+    const product = paypal ? PAYPAL_GIFT : env.GIFT_PRODUCT_ID;
+    if (row && (row.state!=="pending" || row.product!==product || row.created+3600000<Date.now())) return json({error:"check_order"},409);
     if (!row) {
-      const error = await saveDraft(request,env,session,id,ownsSong);
+      const error = await saveDraft(request,env,session,id,ownsSong,false,product);
       if (error) return error;
     }
     try {
+      if (paypal) {
+        const checkout = await openPaypalGift(env,{id,price,origin:url.origin});
+        const key = paypalGiftOrderPrefix + checkout.orderId;
+        const saved = await env.DB.prepare("UPDATE music_gifts SET order_id=? WHERE id=? AND owner=? AND product=? AND state='pending' AND expires>? AND (order_id IS NULL OR order_id=?)")
+          .bind(key,id,session.user_sub,PAYPAL_GIFT,Date.now(),key).run();
+        if (!saved.meta.changes) return json({error:"check_order"},409);
+        return json({url:checkout.url});
+      }
       const client = new WaffoPancake(credentials(env));
       const productId = env.GIFT_PRODUCT_ID;
       const catalog = await client.graphql.query({
@@ -255,6 +266,25 @@ export async function gifts(request,env,url,enabled,ownsSong) {
     } catch { return json({error:"checkout_failed"},502); }
   }
   if (!row) return missing();
+  if (action==="paypal-capture") {
+    if (!paypal) return missing();
+    const orderId = request.headers.get("X-PayPal-Order") || "";
+    const key = paypalGiftOrderPrefix + orderId;
+    if (!orderId || row.owner!==session.user_sub || row.product!==PAYPAL_GIFT || row.order_id!==key) return missing();
+    if (row.state==="paid") return json({ok:true});
+    if (row.state!=="pending") return missing();
+    try {
+      if (!await capturePaypalGift(env,{id,orderId,price})) return json({error:"payment_unconfirmed"},409);
+      const updated = await env.DB.prepare("UPDATE music_gifts SET state='paid',token=?,expires=? WHERE id=? AND owner=? AND product=? AND order_id=? AND state='pending' AND expires>?")
+        .bind(randomToken(24),Date.now()+30*DAY,id,session.user_sub,PAYPAL_GIFT,key,Date.now()).run();
+      if (updated.meta.changes) await recordEvent(env,"gift_paid","/music-gift/",{price,test:true,provider:"paypal"}).catch(()=>{});
+      else {
+        const verified = await env.DB.prepare("SELECT 1 AS ok FROM music_gifts WHERE id=? AND owner=? AND product=? AND order_id=? AND state='paid'").bind(id,session.user_sub,PAYPAL_GIFT,key).first();
+        if(!verified) return json({error:"payment_unconfirmed"},409);
+      }
+      return json({ok:true});
+    } catch { return json({error:"payment_unconfirmed"},502); }
+  }
   if (action==="status") return json({state:row.state,retry:row.state==="pending" && row.created+3600000>Date.now()});
   if (row.state!=="paid") return missing();
   if(action==="choose"){
@@ -305,7 +335,7 @@ export async function giftEvent(env,event,info) {
   const id = meta.gift || external.slice(5);
   if (!idPattern.test(id) || !info.orderId || info.mode!==(env.SHIPSITE_ENVIRONMENT==="production"?"production":"test")) return {applied:false,note:"invalid_gift"};
   const row = await env.DB.prepare("SELECT * FROM music_gifts WHERE id=?").bind(id).first();
-  if (!row || row.state==="shared" || row.expires<=Date.now() || (row.order_id && row.order_id!==info.orderId) ||
+  if (!row || row.product===PAYPAL_GIFT || row.state==="shared" || row.expires<=Date.now() || (row.order_id && row.order_id!==info.orderId) ||
       (external && external!=="gift_"+id)) return {applied:false,note:"gift_not_found"};
   const refund = info.type==="refund.succeeded" || info.type==="order.refunded";
   if (!refund && (info.type!=="order.completed" || info.currency!=="USD" || info.amountUsd!==Number(price) ||

@@ -7,7 +7,7 @@ import { dataURL, saveGift, type Letter } from "./files";
 import VoiceNote from "./VoiceNote";
 import { openLetter } from "./letter";
 
-export type Offer = {lyricist?:boolean;local?:boolean;singing?:boolean;enabled:boolean;sharing:boolean;price:string;signedIn:boolean;offline:boolean;orders:{id:string;created:number;state:string;recipient:string}[]};
+export type Offer = {lyricist?:boolean;local?:boolean;singing?:boolean;paypal?:boolean;enabled:boolean;sharing:boolean;price:string;signedIn:boolean;offline:boolean;orders:{id:string;created:number;state:string;recipient:string}[]};
 type Assets = {css:string;js:string;cover:string};
 export const songUrl = (id:string)=>"/api/generate/"+id+"/audio";
 
@@ -65,7 +65,7 @@ export function Buy({letter,source,offer,restart}:{letter:Letter;source:string;o
       <small>One payment · No subscription · Anyone with the link can listen for 30 days.</small>
       <small>Find your order in My gifts with the same Google account. Pending orders expire after 24 hours. <a href="/refund-policy/#music-gift" target="_blank" rel="noreferrer">Order help and refunds</a></small>
     </div>
-    <div>{expired?<button className="btn btn--primary" onClick={restart}>Make new previews</button>:signedIn?<button className="btn btn--primary" disabled={busy} onClick={buy}>{busy?"Opening checkout…":"Unlock gift · $"+offer.price}</button>:
+    <div>{expired?<button className="btn btn--primary" onClick={restart}>Make new previews</button>:signedIn?<button className="btn btn--primary" disabled={busy} onClick={buy}>{busy?"Opening checkout…":(offer.paypal?"PayPal Sandbox · $":"Unlock gift · $")+offer.price}</button>:
       <><a className="btn btn--primary" href="/api/auth/google/start?return=%2Fmusic-gift%2F%23signed-in" target="_blank" rel="noopener noreferrer nofollow">Sign in to buy · ${offer.price}</a><small>Return to this tab after signing in.</small></>}
       {error&&<p role="alert">{error}</p>}</div>
   </section>;
@@ -279,16 +279,32 @@ export function Delivery({id,recipient,css,js,cover}:Assets & {id:string;recipie
   const [message,setMessage]=useState(recipient?"Opening your gift…":"Checking your payment…");
   const [retry,setRetry]=useState(false);
   const [login,setLogin]=useState(false);
+  const [returnPath,setReturnPath]=useState("/music-gift/?order="+id);
   const [shared,setShared]=useState(false);
   const [alternate,setAlternate]=useState("");
   const [revision,setRevision]=useState(0);
   const player=useRef<HTMLDivElement>(null);
+  const paypalApproval=useRef<Promise<Response> | null>(null);
   useEffect(()=>{
     let active=true,timer:number,attempts=0;
     async function load(){
       try{
         let token=recipient?id:"";
         if(!recipient){
+          const params=new URLSearchParams(location.search);
+          const paypalToken=params.get("token");
+          if(params.get("paypal")==="return" && paypalToken && /^[A-Z0-9]{10,32}$/.test(paypalToken)){
+            paypalApproval.current ??= fetch("/api/gifts/paypal-capture",{method:"POST",headers:{"X-Gift-Id":id,"X-PayPal-Order":paypalToken},signal:AbortSignal.timeout(60000)});
+            let capture:Response;
+            try{capture=await paypalApproval.current;}catch{
+              if(active)setMessage("PayPal confirmation was interrupted. Check with support before paying again.");
+              return;
+            }
+            if(!active)return;
+            if(capture.status===401){setReturnPath("/music-gift/?order="+id+"&paypal=return&token="+paypalToken);setLogin(true);setMessage("Sign in with the account that bought this gift.");return;}
+            if(!capture.ok){setMessage("PayPal has not confirmed the payment. Check with support before paying again.");return;}
+            history.replaceState(null,"","/music-gift/?order="+id);
+          }
           const res=await call("status",id);
           if(!active)return;
           if(res.status===401){setLogin(true);setMessage("Sign in with the account that bought this gift.");return;}
@@ -336,7 +352,7 @@ export function Delivery({id,recipient,css,js,cover}:Assets & {id:string;recipie
   return <main id="main" className="hero-band mg mg-preview" data-clarity-mask="true">
     <div className="shell">
       {!letter?<div className="mg-help"><h1>{recipient?"Your music gift":"Your order"}</h1><p role="status">{message}</p>
-        {login&&<a className="btn btn--primary" rel="nofollow" href={"/api/auth/google/start?return="+encodeURIComponent("/music-gift/?order="+id)}>Sign in</a>}
+        {login&&<a className="btn btn--primary" rel="nofollow" href={"/api/auth/google/start?return="+encodeURIComponent(returnPath)}>Sign in</a>}
         {retry&&<button className="btn btn--secondary" onClick={()=>{setRetry(false);void checkout(id).catch(()=>setMessage("Check your order before trying again."));}}>Resume unpaid checkout</button>}
         <p><a href="/contact/">Get help</a></p>
       </div>:<>
