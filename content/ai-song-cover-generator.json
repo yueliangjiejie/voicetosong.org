@@ -6,37 +6,37 @@
   "sections": [
     {
       "id": "what-this-cover-tool-does",
-      "title": "What this cover tool does",
+      "title": "What this cover generator does with your take",
       "body": "A cover is your performance of a song you already know, with new music under it. On this page you record the line in your own voice, and the cover generator builds the arrangement around that recording. The vocal is yours: the tool does not swap in another singer, and it does not copy the original artist's voice."
     },
     {
       "id": "record-pick-generate",
-      "title": "Three steps: record a line, pick a backing, make the cover",
+      "title": "Three steps: record a line, pick a backing, generate the cover",
       "body": "**1. Record one line.** Sing a few seconds of the song into this page's mic, or [upload a recording](/turn-your-voice-into-a-song/) and select up to 28 seconds of it. If the chorus sits high, [practise in a lower karaoke key](/lower-karaoke-key/) before you record the take you will keep.\n\n**2. Pick the backing.** Choose Pop, Ballad or EDM. The style sets the tempo, the beat and the instruments; your voice stays the lead of the cover.\n\n**3. Make the cover.** Press Make my song. The engine writes the arrangement and lays your recording over it, and you listen right here. Listening and sharing are free; [Creator and Studio](/pricing/) add MP3 downloads."
     },
     {
       "id": "cover-before-after",
-      "title": "The cover next to the original take",
+      "title": "Your take and the finished cover side by side",
       "body": "**Before:** an a cappella take — one line of the song, sung plainly into the mic, with nothing behind it.\n\n**After:** the same performance as a cover — the identical voice, words and timing, now carried by a fresh Pop, Ballad or EDM arrangement. The melody has not changed and the singer is still you; only the music under the performance is new."
     },
     {
       "id": "cover-and-home-tool",
-      "title": "How this page relates to the homepage tool",
+      "title": "The cover engine behind this page",
       "body": "This page and the homepage run one and the same voice to song engine: one recorder, one studio, one allowance. The homepage is the main tool for turning any voice into a song; this page sets that engine up specifically for covers. Whichever page you start from, the same free daily song and the same plans apply — nothing about your account changes between them."
     },
     {
       "id": "cover-voice-boundaries",
-      "title": "Where a cover voice stops and what you may share",
+      "title": "Cover voice limits: whose voice, what you may share",
       "body": "The voice in a cover is the one you record yourself. The tool does not clone a named artist or replace the singer in an existing track, and [what you may do with a song](/usage-rights/) sets the limits in full. Use your own voice, or one you have permission to use. The backing the engine writes and the recording it makes are covered by the licence that comes with your plan; clearing the original composition remains the cover artist's job, and a song you wrote yourself needs no such clearance."
     },
     {
       "id": "cover-questions",
-      "title": "Questions about this cover generator",
+      "title": "Cover generator questions",
       "body": "**Is the cover really my voice?** Yes. The vocal track is the take you recorded or uploaded on this page; the engine only writes the music around it.\n\n**Does it copy the original singer?** No. Nothing in the recording is replaced or imitated — a cover here is a new performance sung by you, not a voice clone.\n\n**What does making a cover cost?** Your first song each day is free to make, listen to and share. The pricing page lists what the paid plans add, such as MP3 downloads.\n\n**How long can my take be?** Up to 28 seconds. For a longer recording, upload it and select the part you want before you make the cover.\n\n**Where does a finished cover go?** It plays right under the tool. Use the share button for a listening link that opens read-only in any browser, with no account or app needed."
     },
     {
       "id": "make-your-first-cover",
-      "title": "Make your first cover",
+      "title": "Start your first cover today",
       "body": "The tool sits at the top of this page. Record the first line of the song you have in mind, pick a backing, and press Make my song — [jump back to the cover tool](/ai-song-cover-generator/#try) to start."
     }
   ]
