@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { mayReport } from "@/lib/shipsite-events";
 import { reportEvent } from "@/lib/events";
 import siteConfig from "@/lib/site-config.json";
@@ -112,6 +112,18 @@ export function UpgradePrompt({ reason, onClose }: { reason: string; onClose?: (
 export function ResultOffer({ paidPlan, signedIn, keepSong, downloadRequested }: { downloadRequested: boolean; keepSong: () => void; paidPlan?: string | null; signedIn: boolean }) {
   const enabled = siteConfig.publicSalesAllowed === true && !paidPlan;
   const card = useOfferView("after_result", enabled);
+  const [opening, setOpening] = useState(false);
+  useEffect(() => {
+    if (!opening) return;
+    // Back from checkout can restore this page directly from the browser cache.
+    const reset = () => setOpening(false);
+    window.addEventListener("pageshow", reset);
+    const timer = window.setTimeout(reset, 15_000);
+    return () => {
+      window.removeEventListener("pageshow", reset);
+      window.clearTimeout(timer);
+    };
+  }, [opening]);
   if (!enabled) return null;
   const moment = downloadRequested ? "export" : "result";
   return (
@@ -125,9 +137,16 @@ export function ResultOffer({ paidPlan, signedIn, keepSong, downloadRequested }:
       <p className="tool-note"><strong>${CREATOR_INTRO.toFixed(2)} first month</strong> for new customers. Then ${CREATOR_PRICE.toFixed(2)}/month until canceled.</p>
       {!signedIn && <p className="tool-note">Sign in with Google to review your order before paying.</p>}
       <div className="tool-message__actions">
-        <a className="btn btn--primary" onClick={keepSong} rel="nofollow" href={`/api/pay/checkout?plan=creator&moment=${moment}&variant=mp3`} data-shipsite-checkout data-product="creator"
+        <a className="btn btn--primary" aria-busy={opening || undefined} aria-disabled={opening || undefined}
+           onClick={event => {
+             if (opening) { event.preventDefault(); return; }
+             keepSong();
+             if (!(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) setOpening(true);
+           }} rel="nofollow" href={`/api/pay/checkout?plan=creator&moment=${moment}&variant=mp3`} data-shipsite-checkout data-product="creator"
            data-shipsite-cta data-shipsite-moment={moment} data-shipsite-offer="creator" data-shipsite-variant="mp3">
-          {signedIn ? "Continue to checkout" : "Sign in with Google"}
+          {opening
+            ? signedIn ? "Opening checkout…" : "Opening Google sign-in…"
+            : signedIn ? "Continue to checkout" : "Sign in with Google"}
         </a>
         <a className="link-quiet" onClick={keepSong} href="/pricing/#plans">Compare plans</a>
       </div>

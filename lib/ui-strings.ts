@@ -59,6 +59,12 @@ export type UiStrings = {
   stageChecking: string;
   stageRechecking: string;
   stageUploading: string;
+  uploadConfirming: string;
+  uploadSlow: string;
+  uploadInterrupted: string;
+  uploadRetry: string;
+  playRetry: string;
+  mp3Options: string;
   stageUploaded: string;
   stageBacking: string;
   stageVocals: string;
@@ -247,6 +253,12 @@ const en: UiStrings = {
   stageChecking: "Checking connection…",
   stageRechecking: "Rechecking connection… Your recording is safe here.",
   stageUploading: "Sending voice…",
+  uploadConfirming: "Waiting for server confirmation…",
+  uploadSlow: "Still waiting. Check your connection and keep this tab open.",
+  uploadInterrupted: "Couldn’t confirm the upload",
+  uploadRetry: "Your recording is still here. Check your connection and try again.",
+  playRetry: "Audio couldn’t play. Tap the waveform to try again.",
+  mp3Options: "View MP3 plan below",
   stageUploaded: "Voice uploaded",
   stageBacking: "Backing track",
   stageVocals: "Vocals ready",
@@ -398,7 +410,7 @@ const en: UiStrings = {
   voiceLibEmpty: "Library voices are not available right now. Record or upload your own voice instead.",
   readingFile: "Reading your recording…",
   readingHint: "Processing your file: reading and checking it…",
-  uploadBusy: "Your song is still being made. Wait for it, or cancel it, before adding another file.",
+  uploadBusy: "Preview your recording anytime. You can edit it again when the song is ready.",
 };
 
 const pt: UiStrings = {
@@ -458,6 +470,13 @@ const pt: UiStrings = {
   stageChecking: "Verificando a conexão…",
   stageRechecking: "Verificando a conexão de novo… Sua gravação continua aqui.",
   stageUploading: "Enviando áudio…",
+  uploadConfirming: "Aguardando confirmação do servidor…",
+  uploadSlow: "Ainda aguardando. Confira sua conexão e mantenha esta aba aberta.",
+  uploadInterrupted: "Não foi possível confirmar o envio",
+  uploadRetry: "A gravação continua aqui. Confira sua conexão e tente de novo.",
+  playRetry: "Não foi possível reproduzir o áudio. Toque na onda para tentar de novo.",
+  mp3Options: "Ver plano de MP3 abaixo",
+  uploadBusy: "Você pode ouvir a gravação agora. Troque o áudio ou o estilo quando o processo terminar.",
   stageUploaded: "Áudio enviado",
   stageBacking: "Acompanhamento",
   stageMixing: "Mixagem",

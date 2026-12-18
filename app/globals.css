@@ -87,6 +87,15 @@ footer button {
 .tool-primary-zone .stage-line span:last-of-type{white-space:nowrap}
 .voice-ready__actions,.voice-ready__actions .icon-btn{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
 .voice-ready__actions button{min-height:44px;padding-inline:8px}
+.voice-ready__actions .icon-btn{flex:1 1 160px;min-width:0;padding:6px 10px;cursor:pointer;background:#f3f7ff;color:#183875;border:1px solid #d3e1fa;border-radius:12px}
+.voice-ready__actions .icon-btn[aria-pressed=true]{border-color:#2878e8;background:#e3eeff}
+.voice-ready__actions .waveform{width:100%;height:44px}
+.tool-result button.player{width:100%;padding:0;cursor:pointer;background:none;border:0}
+.tool-card[data-state=working] .dropzone--swap{align-items:center;min-height:52px;border:0;cursor:default;background:#eef4ff;color:#244680;font-size:14px;line-height:1.45}
+.tool-card[data-state=working] .select:disabled{cursor:default;background:#eff3f9;border-color:#d1dae6;color:#465770;opacity:1}
+.tool-card .stage-chip{padding:2px 0;background:none;border-radius:0}
+.tool-card .stage-chip.is-now,.tool-card .stage-chip.is-done{color:#155aba;background:none}
+.tool-card .stage-chip+.stage-chip::before{content:"›";margin-right:8px;color:#687993}
 
 /* --- Share page --- */
 .share-page{max-width:var(--shell);padding-bottom:64px}

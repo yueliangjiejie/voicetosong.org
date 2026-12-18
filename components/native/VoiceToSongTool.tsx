@@ -39,7 +39,34 @@ async function timedMixStep<T>(work: Promise<T>): Promise<T> {
   }
 }
 
-type Ticket = { cancelled: boolean };
+type Ticket = { cancelled: boolean; upload?: XMLHttpRequest };
+
+// The upload itself can outlast the mix on a slow connection. Measure the
+// multipart transfer, then wait for the job id before marking it accepted.
+function sendTake(form: FormData, ticket: Ticket, progress: (percent: number) => void) {
+  return new Promise<XMLHttpRequest>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    ticket.upload = xhr;
+    xhr.open("POST", "/api/generate");
+    xhr.responseType = "json";
+    let timer: number;
+    // Bound inactivity, not the total time of a large but advancing upload.
+    const watch = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => xhr.abort(), 120_000);
+    };
+    xhr.upload.onprogress = e => {
+      watch();
+      if (e.lengthComputable && e.total) progress(Math.floor(100 * e.loaded / e.total));
+    };
+    xhr.upload.onload = () => { watch(); progress(100); };
+    xhr.onload = () => resolve(xhr);
+    xhr.onerror = xhr.onabort = () => reject(new Error("upload_interrupted"));
+    xhr.onloadend = () => { window.clearTimeout(timer); delete ticket.upload; };
+    xhr.send(form);
+    watch();
+  });
+}
 type Wait = {
   reason: "bridge_busy" | "bridge_offline" | "bridge_rendering";
   since: string;
@@ -383,9 +410,15 @@ export default function VoiceToSongTool({
   const [jobId, setJobId] = useState<string | null>(null);
   const [chipNow, setChipNow] = useState(-1);
   const [preflight, setPreflight] = useState<string | null>(null);
+  const [upload, setUpload] = useState({ percent: 0, at: 0 });
+  const [playError, setPlayError] = useState<"voice" | "song" | null>(null);
   const [pct, setPct] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [msg, setMsg] = useState<Msg>(null);
+  const messageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (msg?.actions === "retry") messageRef.current?.scrollIntoView({ block: "nearest" });
+  }, [msg]);
   const [result, setResult] = useState<Result | null>(null);
   const [downloadRequested, setDownloadRequested] = useState(false);
   const [giftAvailable, setGiftAvailable] = useState(false);
@@ -500,6 +533,7 @@ export default function VoiceToSongTool({
   useEffect(
     () => () => {
       cancelRef.current.cancelled = true;
+      cancelRef.current.upload?.abort();
       if (micRequest.current) window.clearTimeout(micRequest.current.timer);
       micRequest.current = null;
       if (recordTimerRef.current !== null) window.clearInterval(recordTimerRef.current);
@@ -534,6 +568,8 @@ export default function VoiceToSongTool({
       }
       cancelMic("upload");
       previewAudio.current?.pause();
+      setPlayError(null);
+      setVoicePlaying(false);
       setPicker(null);
       const selection = ++fileSequence.current;
       setLongTake(null);
@@ -731,14 +767,15 @@ export default function VoiceToSongTool({
 
   // The store writes Remaining/Limit/Period headers (never Used), so derive
   // used from them; a JSON body may carry the allowance directly (401/402).
-  const readAllowance = (res: Response, body?: { allowance?: Me["allowance"] | null } | null) => {
+  const readAllowance = (res: Response | XMLHttpRequest, body?: { allowance?: Me["allowance"] | null } | null) => {
     if (body?.allowance && typeof body.allowance.used === "number") {
       setAllowance(body.allowance);
       return;
     }
-    const remaining = res.headers.get("X-Allowance-Remaining");
-    const lim = res.headers.get("X-Allowance-Limit");
-    const period = res.headers.get("X-Allowance-Period");
+    const header = (name: string) => res instanceof Response ? res.headers.get(name) : res.getResponseHeader(name);
+    const remaining = header("X-Allowance-Remaining");
+    const lim = header("X-Allowance-Limit");
+    const period = header("X-Allowance-Period");
     if (remaining !== null && lim !== null) {
       const limit = Number(lim);
       setAllowance(prev => ({ used: Math.max(0, limit - Number(remaining)), limit, period: period || "day", resets_at: prev?.period === period ? prev.resets_at : null }));
@@ -1181,6 +1218,7 @@ export default function VoiceToSongTool({
     // The song is finished: nothing is left to resume.
     mixJobRef.current = null;
     setDownloadRequested(false);
+    setPlayError(null);
     setResult({ url: r.audio_url, seconds: r.duration_seconds, used: r.used ?? null });
     setSongDur(r.duration_seconds);
     setSongAt(0);
@@ -1334,10 +1372,15 @@ export default function VoiceToSongTool({
         fd.append("duration", String(songSeconds));
         if (planCode.trim()) fd.append("plan_code", planCode.trim());
         reportEvent("upload_submitted", { attempt_id: attemptId() });
-        const res = await fetch("/api/generate", { method: "POST", body: fd });
-        const body = (await res.json().catch(() => ({}))) as ApiErr & { job?: { id?: string } };
+        setUpload({ percent: 0, at: Date.now() });
+        const res = await sendTake(fd, ticket, percent => {
+          setUpload({ percent, at: Date.now() });
+          setPct(8 + Math.floor(percent / 20));
+        });
+        if (ticket.cancelled) return;
+        const body = (res.response ?? {}) as ApiErr & { job?: { id?: string } };
         readAllowance(res);
-        if (!res.ok) {
+        if (res.status < 200 || res.status >= 300) {
           await holdBusy(pressedAt);
           failFrom(res.status, body);
           return;
@@ -1373,7 +1416,7 @@ export default function VoiceToSongTool({
     } catch (error) {
       if (!ticket.cancelled) {
         const reason =
-          error instanceof Error && ["timeout", "status_unreachable", "backing-missing"].includes(error.message)
+          error instanceof Error && ["timeout", "status_unreachable", "backing-missing", "upload_interrupted"].includes(error.message)
             ? error.message
             : stepRef.current === "mix" && !jobErrorCode.current
               ? "mix_failed"
@@ -1406,7 +1449,9 @@ export default function VoiceToSongTool({
         // stand alone. Only a real allowance refusal (402 quota_exhausted, 401
         // login_required) opens the upgrade prompt, in failFrom below.
         setMsg(
-          reason === "timeout"
+          reason === "upload_interrupted"
+            ? { kind: "error", title: strings.uploadInterrupted, body: strings.uploadRetry, actions: "retry" }
+            : reason === "timeout"
             ? { kind: "error", title: strings.timeoutErrorTitle, body: strings.timeoutErrorBody, actions: "retry" }
             : reason === "mix_failed" || reason === "backing-missing"
             ? { kind: "error", title: strings.mixErrorTitle, body: strings.mixErrorBody, actions: "retry" }
@@ -1569,34 +1614,29 @@ export default function VoiceToSongTool({
   // The visible state flips on the click itself (a slow media element must not
   // make the button look dead); onPlay/onPause correct it if the browser
   // refuses the play() call.
-  const toggleVoice = () => {
-    const el = voiceAudioRef.current;
+  const togglePlayback = (track: "voice" | "song") => {
+    const isVoice = track === "voice";
+    const el = isVoice ? voiceAudioRef.current : songAudioRef.current;
     if (!el) return;
-    if (el.paused) {
-      setVoicePlaying(true);
-      void el.play().catch(() => setVoicePlaying(false));
-    } else {
-      el.pause();
-      setVoicePlaying(false);
-    }
-  };
-
-  const toggleSong = () => {
-    const el = songAudioRef.current;
-    if (!el) return;
-    if (el.paused) {
-      setSongPlaying(true);
-      void el.play().catch(() => setSongPlaying(false));
-    } else {
-      el.pause();
-      setSongPlaying(false);
-    }
+    setPlayError(null);
+    if (!el.paused) { el.pause(); return; }
+    (isVoice ? songAudioRef : voiceAudioRef).current?.pause();
+    const setPlaying = isVoice ? setVoicePlaying : setSongPlaying;
+    setPlaying(true);
+    const source = el.src;
+    void el.play().catch(error => {
+      if (el.src !== source || error.name === "AbortError") return;
+      setPlaying(false);
+      setPlayError(track);
+    });
   };
 
   const styleLabel =
     style === "pop" ? strings.stylePop : style === "ballad" ? strings.styleBallad : strings.styleEdm;
 
-  const uploadStage = preflight ?? strings.stageUploading;
+  const sending = !preflight && upload.percent < 100;
+  const uploadStage = preflight ?? (sending ? strings.stageUploading : strings.uploadConfirming);
+  const stalled = chipNow === 0 && !preflight && Date.now() - upload.at >= 12_000;
   const chips = [
     chipNow === 0 ? uploadStage : strings.stageUploaded,
     strings.stageBacking,
@@ -1604,7 +1644,7 @@ export default function VoiceToSongTool({
     ...(voiceChoice === "own" ? [] : [strings.stageVocals]),
   ];
   const stageLine =
-    chipNow === 1
+    chipNow === 0 && sending ? `${uploadStage} ${upload.percent}% ·` : chipNow === 1
       ? strings.stageLineBacking
       : chipNow === 2
         ? strings.stageLineMixing
@@ -1714,9 +1754,13 @@ export default function VoiceToSongTool({
               }}
             >
               {fileInput}
-              <strong>{strings.dropSwap}</strong>
-              {pickerHint && <span className="field-hint" role="status">{pickerHint}</span>}
-              <span className="dz-choose">{strings.dropChoose}</span>
+              {phase === "working" ? <span role="status">{strings.uploadBusy}</span> : (
+                <>
+                  <strong>{strings.dropSwap}</strong>
+                  {pickerHint && <span className="field-hint" role="status">{pickerHint}</span>}
+                  <span className="dz-choose">{strings.dropChoose}</span>
+                </>
+              )}
             </label>
           ) : (
             <>
@@ -1789,23 +1833,24 @@ export default function VoiceToSongTool({
                 {fmtTime(voice.seconds)}, {voice.sizeMB} MB
                 {voice.seconds > songLimit ? `, ${strings.tooLongNote(songLimit)}` : ""}
               </div>
-              <canvas ref={voiceCanvasRef} className="waveform" width={600} height={60} aria-hidden="true" />
             </div>
             <div className="voice-ready__actions">
               <button
                 type="button"
                 className={`icon-btn${voicePlaying ? " is-playing" : ""}`}
-                onClick={toggleVoice}
+                onClick={() => togglePlayback("voice")}
                 aria-label={voicePlaying ? strings.voicePause : lead ? "Preview "+leadName.toLowerCase() : strings.voicePreview}
                 aria-pressed={voicePlaying}
               >
+                <canvas ref={voiceCanvasRef} className="waveform" width={600} height={60} aria-hidden="true" />
                 {voicePlaying ? <PauseIcon /> : <PlayIcon />}
                 <span>{voicePlaying ? strings.voicePause : lead ? "Preview "+leadName.toLowerCase() : strings.voicePreview}</span>
               </button>
-              <button type="button" className="link-quiet" disabled={controlsDisabled} onClick={reset}>
+              {phase !== "working" && <button type="button" className="link-quiet" disabled={controlsDisabled} onClick={reset}>
                 {strings.voiceReplace}
-              </button>
+              </button>}
             </div>
+            {playError === "voice" && <p role="alert">{strings.playRetry}</p>}
           </div>
         ) : null}
         <audio ref={voiceAudioRef} src={voice?.url} preload="metadata" onPlaying={() => { setVoicePlaying(true); reportEvent("lead_preview", { kind: lead ?? (memo ? "memo" : "voice") }); }} onPause={() => setVoicePlaying(false)} onEnded={() => setVoicePlaying(false)} />
@@ -1829,7 +1874,7 @@ export default function VoiceToSongTool({
             <label htmlFor="vts-voice">{strings.voiceLabel}</label>
             {/* The generation endpoint sings with the visitor's own recording
                 only: no library catalogue is offered, and no URL preselects one. */}
-            <select id="vts-voice" className="select" data-tool-input="voice" value={voiceChoice} onChange={(e) => setVoiceChoice(e.target.value)}>
+            <select id="vts-voice" disabled={controlsDisabled} className="select" data-tool-input="voice" value={voiceChoice} onChange={(e) => setVoiceChoice(e.target.value)}>
               <option value="own">{strings.voiceOwn}</option>
             </select>
           </div>}
@@ -1855,6 +1900,7 @@ export default function VoiceToSongTool({
               <span>{strings.elapsedLine(elapsed)}</span>
               <p>{offlineSince || wait?.reason === "bridge_offline" ? strings.waitOfflineTitle
                 : wait?.reason === "bridge_busy" ? strings.waitBusyTitle
+                : stalled ? strings.uploadSlow
                 : elapsed < 60 ? strings.estimate : strings.longerWait}</p>
             </div>
           )}
@@ -1882,6 +1928,7 @@ export default function VoiceToSongTool({
                 className="input"
                 type="text"
                 data-tool-input="plan_code"
+                disabled={phase === "working"}
                 value={planCode}
                 onChange={(e) => setPlanCode(e.target.value)}
                 placeholder={strings.planCodePlaceholder}
@@ -1950,6 +1997,7 @@ export default function VoiceToSongTool({
           {msg && msg.variant !== "empty" ? (
             <div
               className={`tool-message tool-message--${msg.kind}`}
+              ref={messageRef}
               data-tool-message={msg.variant ?? msg.kind}
               role={msg.kind === "error" ? "alert" : "status"}
             >
@@ -1972,7 +2020,7 @@ export default function VoiceToSongTool({
               ) : null}
               {msg.actions === "retry" ? (
                 <div className="message-actions">
-                  <button type="button" className="btn-secondary tool-retry" onClick={retry}>
+                  <button type="button" className="btn btn--secondary tool-retry" onClick={retry}>
                     {strings.retryAction}
                   </button>
                 </div>
@@ -1990,20 +2038,19 @@ export default function VoiceToSongTool({
                     : strings.songOf(styleLabel, strings.ownVoiceShort)}, {fmtTime(result.seconds)}
                 </p>
               </div>
-              <div className="player">
-                <button
-                  type="button"
-                  className="play-btn"
-                  onClick={toggleSong}
-                  aria-label={songPlaying ? strings.pause : strings.play}
-                  aria-pressed={songPlaying}
-                >
-                  {songPlaying ? <PauseIcon /> : <PlayIcon />}
-                </button>
-                <div className="result-wave">
+              <button
+                type="button"
+                className="player"
+                onClick={() => togglePlayback("song")}
+                aria-label={songPlaying ? strings.pause : strings.play}
+                aria-pressed={songPlaying}
+              >
+                <span className="play-btn">{songPlaying ? <PauseIcon /> : <PlayIcon />}</span>
+                <span className="result-wave">
                   <canvas ref={songCanvasRef} className="waveform" width={600} height={60} aria-hidden="true" />
-                </div>
-              </div>
+                </span>
+              </button>
+              {playError === "song" && <p role="alert">{strings.playRetry}</p>}
               <div className="seek-row">
                 <input
                   className="seek"
@@ -2059,7 +2106,7 @@ export default function VoiceToSongTool({
                     offer?.focus({ preventScroll: true });
                     offer?.scrollIntoView({ block: "center" });
                   }}>
-                    {strings.downloadLockedPaid}
+                    {downloadRequested ? strings.mp3Options : strings.downloadLockedPaid}
                   </button>
                 )}
                 {jobId && giftAvailable && <a className="btn btn--secondary" href={"/music-gift/#song="+encodeURIComponent(jobId)}>Send as a gift</a>}
