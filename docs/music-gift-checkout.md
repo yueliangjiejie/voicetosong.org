@@ -12,3 +12,27 @@ Run `npm test`, `npm run build`, then `node checks/gift-commerce-browser.cjs` wi
 2. Check the dedicated Waffo one-time product `PROD_4LZWNEsjKdURv6Eh6MYTq8` in preview and `PROD_3jacVr7aGnwmYK8WRmrFL5` in production, with USD 9.90, no subscription or promotion. Use the existing test merchant and webhook configuration. Require order.completed and refund.succeeded on /api/pay/webhook. Set `GIFT_CHECKOUT_ENABLED=true` only for the prepared environment. Existing Creator and Studio product IDs are rejected. With the flag off the existing offline editor remains available.
 3. Complete an actual test-mode purchase starting with an anonymous song and Google sign-in. Confirm the catalog query and metadata, final charged amount, store, order, refund event and settlement against the Waffo test dashboard. Verify the payment return alone grants no access. Open the QR on a second device, restore via My gifts, then revoke and refund. Check actual iOS and Android share targets.
 4. Before production, review preset music rights, content moderation, storage disclosure and refund terms. Use the approved release branch, production database and matching live one-time product only after sign-off. Do not change existing subscription prices. Disable new checkout by disabling the flag. Keep the webhook, scheduled cleanup, database and paid-order delivery routes running for purchases already made.
+
+## Preview-only direct PayPal review path
+
+This alternative is deliberately disabled in production. In a separate preview,
+apply the capture-ID migration before testing and use dedicated PayPal Sandbox
+business/buyer accounts, an Orders API sandbox app, and a sandbox webhook
+subscribed to `PAYMENT.CAPTURE.REFUNDED` and `PAYMENT.CAPTURE.REVERSED`.
+The public HTTPS URL for that webhook is the **isolated preview** origin plus
+`/api/gifts/paypal-webhook`. Set `PAYPAL_SANDBOX_GIFTS=true` and securely
+bind `PAYPAL_SANDBOX_CLIENT_ID`, `PAYPAL_SANDBOX_CLIENT_SECRET`,
+`PAYPAL_SANDBOX_MERCHANT_ID`, and `PAYPAL_SANDBOX_GIFT_WEBHOOK_ID` in that
+environment only. Do not check in credential values. Do not use production
+clients, users, or data.
+
+Test from Music Gift with the sandbox buyer: preview, sign in, then open PayPal
+Sandbox; cancellation grants nothing; an approved USD 9.90 order returns to the
+same buyer and releases one MP3 and gift link. A reload does not capture twice.
+Next perform a full test refund using only the sandbox account. The signed
+event must revoke the gift link and prevent future downloads, without changing
+other orders, Waffo subscriptions, or already-saved offline files. Partial
+refunds leave the gift available until PayPal reports the capture fully refunded.
+To stop new sandbox checkout, disable the flag but keep webhook credentials
+available as long as test gifts remain. No sandbox result is a live payment or
+proof of live merchant approval.

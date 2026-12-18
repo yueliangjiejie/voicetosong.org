@@ -318,6 +318,7 @@ export function Delivery({id,recipient,css,js,cover}:Assets & {id:string;recipie
             return;
           }
           if(status.state==="shared"){token=status.token;setShared(true);}
+          else if(status.state==="refunded"){setMessage("This gift payment was refunded or reversed. Its download and gift link are no longer available.");return;}
           else if(status.state!=="paid")throw Error();
         }
         const response=await call(token?"open":"download",token||id);

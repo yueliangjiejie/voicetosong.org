@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {paypalGiftReady, paypalGiftCaptured, openPaypalGift, capturePaypalGift} from '../backend/gift-paypal.mjs';
 import {fixture, origin, job, song} from './gift-fixture.mjs';
-const env={SHIPSITE_ENVIRONMENT:'preview',PAYPAL_SANDBOX_GIFTS:'true',PAYPAL_SANDBOX_CLIENT_ID:'mock-client',PAYPAL_SANDBOX_CLIENT_SECRET:'mock-secret',PAYPAL_SANDBOX_MERCHANT_ID:'MOCKMERCHANT1',DB:{}};
+const env={SHIPSITE_ENVIRONMENT:'preview',PAYPAL_SANDBOX_GIFTS:'true',PAYPAL_SANDBOX_CLIENT_ID:'mock-client',PAYPAL_SANDBOX_CLIENT_SECRET:'mock-secret',PAYPAL_SANDBOX_MERCHANT_ID:'MOCKMERCHANT1',PAYPAL_SANDBOX_GIFT_WEBHOOK_ID:'fixture-webhook',DB:{}};
 const id='a'.repeat(32),orderId='MOCKORDER12345678',price='9.90',merchantId=env.PAYPAL_SANDBOX_MERCHANT_ID;
 const amount={currency_code:'USD',value:price};
 const body={id:orderId,status:'COMPLETED',purchase_units:[{reference_id:id,custom_id:id,amount,payee:{merchant_id:merchantId},payments:{captures:[{id:'MOCKCAPTURE123',status:'COMPLETED',final_capture:true,amount}]}}]};
@@ -92,4 +92,73 @@ test('worker checkout binds a gift to the buyer and sandbox order; repeated retu
   assert.equal((await (await ctx.call('download',id)).formData()).get('token'),paid.get('token'));
   assert.equal(captures,1);
   assert.equal(ctx.db.prepare('SELECT count(*) n FROM entitlements').get().n,0);
+});
+
+test('sandbox refund requires a verified signature and revokes only the linked gift after full refund',async t=>{
+  const ctx=await fixture();t.after(()=>ctx.db.close());
+  Object.assign(ctx.env,Object.fromEntries(Object.entries(env).filter(([k])=>k.startsWith('PAYPAL_'))));
+  const capture='MOCKCAPTURE123';
+  let completed=false,captureStatus='PARTIALLY_REFUNDED',verification_status='FAILURE',reads=0;
+  t.mock.method(globalThis,'fetch',(url,opts)=>{
+    assert.equal(new URL(url).host,'api-m.sandbox.paypal.com');
+    if(auth(url))return json({access_token:'mock'});
+    if(url.endsWith('/verify-webhook-signature')){
+      assert.equal(JSON.parse(opts.body).webhook_id,'fixture-webhook');
+      assert.equal(JSON.parse(opts.body).transmission_sig,'fixture');
+      return json({verification_status});
+    }
+    if(url.endsWith('/captures/'+capture)){reads++;return json({id:capture,amount,status:captureStatus});}
+    if(url.endsWith('/capture')){completed=true;return json(body);}
+    if(url.endsWith('/orders'))return json(approval);
+    if(url.endsWith('/'+orderId))return json(completed?body:{...body,status:'APPROVED'});
+    assert.fail('Unexpected PayPal path');
+  });
+  const form=new FormData();
+  for(const [k,v] of Object.entries({source:job,to:'Mom',from:'Ellie',note:'Thank you',lyrics:'Rain\nSun'}))form.set(k,v);
+  assert.equal((await ctx.call('checkout',id,'alice',form)).status,200);
+  const confirm=await ctx.api(new Request(origin+'/api/gifts/paypal-capture',{method:'POST',headers:{Origin:origin,'X-Gift-Id':id,'X-PayPal-Order':orderId,Cookie:'shipsite_session=alice'}}));
+  assert.equal(confirm.status,200);
+  assert.equal(ctx.db.prepare('SELECT paypal_capture_id FROM music_gifts WHERE id=?').get(id).paypal_capture_id,capture);
+  const token=(await (await ctx.call('download',id)).formData()).get('token');
+  const other='f'.repeat(32);
+  ctx.db.prepare("INSERT INTO music_gifts(id,owner,product,state,details,created,expires) VALUES(?,'alice','WAFFO-GIFT','paid','{}',?,?)").run(other,Date.now(),Date.now()+100000);
+  ctx.db.exec("INSERT INTO entitlements(sub,plan,provider,updated_at) VALUES('alice','studio','waffo',datetime('now'))");
+  const event={event_type:'PAYMENT.CAPTURE.REFUNDED',resource_type:'refund',resource:{links:[{rel:'up',href:'https://api-m.sandbox.paypal.com/v2/payments/captures/'+capture}]}};
+  const hook=(cert='https://api.sandbox.paypal.com/v1/notifications/certs/CERT-fixture')=>ctx.api(new Request(origin+'/api/gifts/paypal-webhook',{method:'POST',headers:{'Content-Type':'application/json','PayPal-Auth-Algo':'SHA256withRSA','PayPal-Cert-Url':cert,'PayPal-Transmission-Id':'fixture','PayPal-Transmission-Sig':'fixture','PayPal-Transmission-Time':'2026-12-19T12:00:00Z'},body:JSON.stringify(event)}));
+  assert.equal((await hook()).status,401);
+  assert.equal((await hook('https://example.invalid')).status,400);
+  assert.equal(reads,0);
+  verification_status='SUCCESS';
+  assert.equal((await hook()).status,200);assert.equal(reads,1);
+  assert.equal((await ctx.call('open',token,'')).status,200);
+  ctx.env.PAYPAL_SANDBOX_GIFTS='false';captureStatus='REFUNDED';
+  assert.equal((await hook()).status,200);assert.equal((await hook()).status,200);
+  assert.equal((await ctx.call('open',token,'')).status,404);
+  assert.equal((await ctx.call('download',id)).status,404);
+  assert.equal((await (await ctx.call('status',id)).json()).state,'refunded');
+  assert.equal(ctx.db.prepare('SELECT state FROM music_gifts WHERE id=?').get(other).state,'paid');
+  assert.equal(ctx.db.prepare('SELECT plan FROM entitlements WHERE sub=?').get('alice').plan,'studio');
+  ctx.env.SHIPSITE_ENVIRONMENT='production';
+  assert.equal((await hook()).status,404);
+});
+
+test('signature-verified reversal or full refund still revokes when the canonical capture is lagging',async()=>{
+  const {verifiedPaypalGiftRevocation}=await import('../backend/gift-paypal.mjs');
+  const capture='MOCKCAPTURE123';
+  const headers=new Headers({'PayPal-Auth-Algo':'SHA256withRSA','PayPal-Cert-Url':'https://api.sandbox.paypal.com/v1/notifications/certs/CERT-fixture','PayPal-Transmission-Id':'fixture','PayPal-Transmission-Sig':'fixture','PayPal-Transmission-Time':'2026-12-19T12:00:00Z'});
+  const reversal={event_type:'PAYMENT.CAPTURE.REVERSED',resource_type:'capture',resource:{id:capture}};
+  const refund={event_type:'PAYMENT.CAPTURE.REFUNDED',resource_type:'refund',resource:{status:'COMPLETED',amount,links:[{rel:'up',href:'https://api-m.sandbox.paypal.com/v2/payments/captures/'+capture}]}};
+  const provider=(id)=>async s=>auth(s)?json({access_token:'mock'}):s.endsWith('/verify-webhook-signature')?json({verification_status:'SUCCESS'}):json({id,amount,status:'PARTIALLY_REFUNDED'});
+  assert.deepEqual(await verifiedPaypalGiftRevocation(env,headers,reversal,price,provider(capture)),{status:200,captureId:capture});
+  assert.deepEqual(await verifiedPaypalGiftRevocation(env,headers,refund,price,provider(capture)),{status:200,captureId:capture});
+  assert.deepEqual(await verifiedPaypalGiftRevocation(env,headers,reversal,price,provider('OTHERVALIDCAPTURE')),{status:400});
+});
+
+test('explicitly selected PayPal sandbox never falls through to Waffo without webhook configuration',async t=>{
+  const ctx=await fixture();t.after(()=>ctx.db.close());
+  Object.assign(ctx.env,Object.fromEntries(Object.entries(env).filter(([k])=>k.startsWith('PAYPAL_'))),{PAYPAL_SANDBOX_GIFT_WEBHOOK_ID:''});
+  t.mock.method(globalThis,'fetch',()=>assert.fail('unconfigured sandbox made a provider request'));
+  const offer=await (await ctx.api(new Request(origin+'/api/gifts/offer'))).json();
+  assert.equal(offer.enabled,false);assert.equal(offer.paypal,false);
+  assert.equal((await ctx.call('checkout',id,'alice')).status,503);
 });
