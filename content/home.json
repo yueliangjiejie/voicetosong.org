@@ -50,7 +50,7 @@
     {
       "id": "rights-and-limits",
       "title": "Whose voice, what you can do with it",
-      "body": "This song maker uses the voice in your recording.",
+      "body": "This song maker uses the voice in your recording. If you only want the tune, the [voice to music](/voice-to-music/) tool plays your melody on a synth instead.",
       "items": [
         {
           "title": "Use a recording you can share",
