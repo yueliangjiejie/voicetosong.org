@@ -2,6 +2,13 @@
   "title": "AI Song Cover Generator: Make a Cover With Your Own Voice",
   "description": "What an AI song cover is, how Voicetosong makes one from your own recording, the difference between a cover and an artist impersonation, and the rights that come with it.",
   "h1": "AI song cover generator",
+  "ctas": [
+    {
+      "label": "Record my cover",
+      "href": "/ai-song-cover-generator/#try",
+      "primary": true
+    }
+  ],
   "heroText": "This AI song cover generator runs on the same voice to song engine as the homepage: record a line or upload a take, add Pop, Ballad or EDM backing, and hear the song back as your cover. Listen and share free.",
   "sections": [
     {
