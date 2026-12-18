@@ -3,6 +3,13 @@
   "description": "The AI song cover generator records your own take, adds a Pop, Ballad or EDM backing under it and plays the cover free. Learn what a cover may use before you share it.",
   "h1": "AI song cover generator",
   "heroText": "Sing the chorus you know. The voice to song engine mixes your take with a fresh backing — hear your cover free.",
+  "ctas": [
+    {
+      "label": "Make my cover",
+      "href": "/ai-song-cover-generator/",
+      "primary": true
+    }
+  ],
   "sections": [
     {
       "id": "what-the-cover-tool-does",
