@@ -15,7 +15,7 @@ Run `npm test`, `npm run build`, then `node checks/gift-commerce-browser.cjs` wi
 
 ## Preview-only direct PayPal review path
 
-This alternative is deliberately disabled in production. In a separate preview,
+Keep preview separate from production. In the preview environment,
 apply the capture-ID migration before testing and use dedicated PayPal Sandbox
 business/buyer accounts, an Orders API sandbox app, and a sandbox webhook
 subscribed to `PAYMENT.CAPTURE.REFUNDED` and `PAYMENT.CAPTURE.REVERSED`.
@@ -36,3 +36,30 @@ refunds leave the gift available until PayPal reports the capture fully refunded
 To stop new sandbox checkout, disable the flag but keep webhook credentials
 available as long as test gifts remain. No sandbox result is a live payment or
 proof of live merchant approval.
+
+
+## Production direct PayPal activation is opt-in
+
+Do not add a production opt-in to source or use sandbox credentials on the
+production Worker. The code requires the exact HTTPS origin
+https://voicetosong.org, the production site origin in the Worker config, a
+configured Google sign-in client, the additive capture-ID migration, a live
+business app for the merchant (not Waffo's account), a live webhook for the gift
+API, and the explicit `PAYPAL_LIVE_GIFTS=true` setting. Bind
+`PAYPAL_LIVE_CLIENT_ID`, `PAYPAL_LIVE_CLIENT_SECRET`,
+`PAYPAL_LIVE_MERCHANT_ID`, and `PAYPAL_LIVE_GIFT_WEBHOOK_ID` through the
+production runtime's secure configuration only after the owner approves the
+specific live switch. Never commit secrets. Register the live webhook at
+https://voicetosong.org/api/gifts/paypal-webhook for
+`PAYMENT.CAPTURE.REFUNDED` and `PAYMENT.CAPTURE.REVERSED`. The webhook remains
+available with sales turned off, so refunds are still processed. Existing Waffo
+orders and subscriptions keep their own paths and credentials.
+
+Buyer path: open https://voicetosong.org/music-gift/, prepare a free preview,
+sign in with the site's already configured Google sign-in, then select
+“Pay with PayPal · $9.90” if this live option is enabled. Confirm the live
+checkout's amount, currency and merchant identity before release; the signed-in
+return resolves the bound order before unlocking the gift. A cancel or return
+URL alone never unlocks access. A sandbox or mocked flow is not evidence the
+live business account can receive a real payment. Keep actual purchase testing
+and merchant submission separate from code readiness checks.

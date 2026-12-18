@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {paypalGiftReady, paypalGiftCaptured, openPaypalGift, capturePaypalGift} from '../backend/gift-paypal.mjs';
-import {fixture, origin, job, song} from './gift-fixture.mjs';
-const env={SHIPSITE_ENVIRONMENT:'preview',PAYPAL_SANDBOX_GIFTS:'true',PAYPAL_SANDBOX_CLIENT_ID:'mock-client',PAYPAL_SANDBOX_CLIENT_SECRET:'mock-secret',PAYPAL_SANDBOX_MERCHANT_ID:'MOCKMERCHANT1',PAYPAL_SANDBOX_GIFT_WEBHOOK_ID:'fixture-webhook',DB:{}};
+import {fixture, job, song} from './gift-fixture.mjs';
+const origin='https://preview.example';
+const env={NEXT_PUBLIC_SITE_URL:origin,SHIPSITE_ENVIRONMENT:'preview',PAYPAL_SANDBOX_GIFTS:'true',PAYPAL_SANDBOX_CLIENT_ID:'mock-client',PAYPAL_SANDBOX_CLIENT_SECRET:'mock-secret',PAYPAL_SANDBOX_MERCHANT_ID:'MOCKMERCHANT1',PAYPAL_SANDBOX_GIFT_WEBHOOK_ID:'fixture-webhook',DB:{}};
 const id='a'.repeat(32),orderId='MOCKORDER12345678',price='9.90',merchantId=env.PAYPAL_SANDBOX_MERCHANT_ID;
 const amount={currency_code:'USD',value:price};
 const body={id:orderId,status:'COMPLETED',purchase_units:[{reference_id:id,custom_id:id,amount,payee:{merchant_id:merchantId},payments:{captures:[{id:'MOCKCAPTURE123',status:'COMPLETED',final_capture:true,amount}]}}]};
@@ -61,7 +62,7 @@ test('mismatched or unapproved orders cannot reach capture', async()=>{
   }
 });
 test('worker checkout binds a gift to the buyer and sandbox order; repeated return issues one gift only',async t=>{
-  const ctx=await fixture();
+  const ctx=await fixture(origin);
   Object.assign(ctx.env,Object.fromEntries(Object.entries(env).filter(([k])=>k.startsWith('PAYPAL_'))));
   let approved=false,completed=false,captures=0,network=0;
   t.mock.method(globalThis,'fetch',(s,o)=>{
@@ -95,7 +96,7 @@ test('worker checkout binds a gift to the buyer and sandbox order; repeated retu
 });
 
 test('sandbox refund requires a verified signature and revokes only the linked gift after full refund',async t=>{
-  const ctx=await fixture();t.after(()=>ctx.db.close());
+  const ctx=await fixture(origin);t.after(()=>ctx.db.close());
   Object.assign(ctx.env,Object.fromEntries(Object.entries(env).filter(([k])=>k.startsWith('PAYPAL_'))));
   const capture='MOCKCAPTURE123';
   let completed=false,captureStatus='PARTIALLY_REFUNDED',verification_status='FAILURE',reads=0;
@@ -155,10 +156,88 @@ test('signature-verified reversal or full refund still revokes when the canonica
 });
 
 test('explicitly selected PayPal sandbox never falls through to Waffo without webhook configuration',async t=>{
-  const ctx=await fixture();t.after(()=>ctx.db.close());
+  const ctx=await fixture(origin);t.after(()=>ctx.db.close());
   Object.assign(ctx.env,Object.fromEntries(Object.entries(env).filter(([k])=>k.startsWith('PAYPAL_'))),{PAYPAL_SANDBOX_GIFT_WEBHOOK_ID:''});
   t.mock.method(globalThis,'fetch',()=>assert.fail('unconfigured sandbox made a provider request'));
   const offer=await (await ctx.api(new Request(origin+'/api/gifts/offer'))).json();
   assert.equal(offer.enabled,false);assert.equal(offer.paypal,false);
   assert.equal((await ctx.call('checkout',id,'alice')).status,503);
+});
+
+const liveOrigin='https://voicetosong.org';
+const liveEnv={NEXT_PUBLIC_SITE_URL:liveOrigin,SHIPSITE_ENVIRONMENT:'production',PAYPAL_LIVE_GIFTS:'true',
+  PAYPAL_LIVE_CLIENT_ID:'mock-live-client',PAYPAL_LIVE_CLIENT_SECRET:'mock-live-secret',
+  PAYPAL_LIVE_MERCHANT_ID:'MOCKLIVEMERCHANT',PAYPAL_LIVE_GIFT_WEBHOOK_ID:'mock-live-webhook',
+  GOOGLE_CLIENT_ID:'mock-google-client',GOOGLE_CLIENT_SECRET:'mock-google-secret',DB:{}};
+test('live mode is off by default, requires the canonical production origin and dedicated merchant, login and webhook',async()=>{
+  const {paypalGiftMode,paypalGiftWebhookReady}=await import('../backend/gift-paypal.mjs');
+  assert.equal(paypalGiftMode(liveEnv,liveOrigin),'live');
+  assert.equal(paypalGiftReady(liveEnv,liveOrigin),true);
+  assert.equal(paypalGiftReady({...liveEnv,PAYPAL_LIVE_GIFTS:undefined},liveOrigin),false);
+  assert.equal(paypalGiftWebhookReady({...liveEnv,PAYPAL_LIVE_GIFTS:'false'},liveOrigin),true);
+  for (const change of [{NEXT_PUBLIC_SITE_URL:origin},{PAYPAL_LIVE_CLIENT_SECRET:'',...Object.fromEntries(Object.entries(env).filter(([k])=>k.startsWith('PAYPAL_SANDBOX_')))},{PAYPAL_LIVE_MERCHANT_ID:''},{PAYPAL_LIVE_GIFT_WEBHOOK_ID:''},{GOOGLE_CLIENT_SECRET:''}]){
+    assert.equal(paypalGiftReady({...liveEnv,...change},liveOrigin),false);
+  }
+  for (const wrong of ['http://voicetosong.org','https://www.voicetosong.org','https://voicetosong.org.evil.test',origin]){
+    assert.equal(paypalGiftReady(liveEnv,wrong),false);
+    await assert.rejects(openPaypalGift(liveEnv,{id,price,origin:wrong},()=>assert.fail('wrong host called provider')));
+  }
+  assert.equal(paypalGiftMode({...env,NEXT_PUBLIC_SITE_URL:liveOrigin},liveOrigin),null);
+  assert.equal(paypalGiftReady({...env,...liveEnv,SHIPSITE_ENVIRONMENT:'preview'},liveOrigin),false);
+});
+test('direct live checkout uses only the live provider and merchant, while existing Waffo drafts retain their own route',async t=>{
+  const ctx=await fixture(liveOrigin); t.after(()=>ctx.db.close());
+  const {DB:unused,...allLive}=liveEnv;
+  Object.assign(ctx.env,allLive,{PAYPAL_LIVE_GIFTS:'false',
+    PAYMENT_MERCHANT_ID:ctx.env.PAYMENT_TEST_MERCHANT_ID,PAYMENT_PRIVATE_KEY:ctx.env.PAYMENT_TEST_PRIVATE_KEY});
+  const oldId='d'.repeat(32), liveCapture='LIVECAPTURE123';
+  let approved=false, complete=false, captured=0, sdkCalls=0;
+  function make(){const form=new FormData();for(const [k,v] of Object.entries({source:job,to:'Mom',from:'Ellie',note:'Thank you',lyrics:'Rain\nSun'}))form.set(k,v);return form;}
+  t.mock.method(globalThis,'fetch',(raw,options)=>{
+    const u=new URL(raw);
+    if(u.host!=='api-m.paypal.com'){assert.notEqual(u.host,'api-m.sandbox.paypal.com');return ctx.provider(raw,options);}
+    sdkCalls++;
+    if(auth(raw)){assert.equal(options.headers.Authorization,'Basic '+Buffer.from('mock-live-client:mock-live-secret').toString('base64'));return json({access_token:'fixture'});}
+    if (u.pathname==='/v2/checkout/orders'){
+      const request=JSON.parse(options.body);
+      assert.equal(request.purchase_units[0].payee.merchant_id,liveEnv.PAYPAL_LIVE_MERCHANT_ID);
+      assert.deepEqual(request.purchase_units[0].amount,amount);
+      assert.equal(request.payment_source.paypal.experience_context.return_url,liveOrigin+'/music-gift/?order='+id+'&paypal=return');
+      return json({id:orderId,links:[{rel:'payer-action',href:'https://www.paypal.com/checkoutnow?token='+orderId}]});
+    }
+    if(u.pathname.endsWith('/capture')){assert(approved);complete=true;captured++;}
+    return json({id:orderId,status:complete?'COMPLETED':approved?'APPROVED':'CREATED',purchase_units:[
+      {reference_id:id,custom_id:id,amount,payee:{merchant_id:liveEnv.PAYPAL_LIVE_MERCHANT_ID},
+       payments:{captures:complete?[{id:liveCapture,status:'COMPLETED',final_capture:true,amount}]:[]}}]});
+  });
+  const offer=()=>ctx.api(new Request(liveOrigin+'/api/gifts/offer'));
+  assert.equal((await (await offer()).json()).paypal,false);
+  assert.match((await (await ctx.call('checkout',oldId,'alice',make())).json()).url,/^https:\/\/checkout\.example\//);
+  assert.equal(sdkCalls,0);
+  ctx.env.PAYPAL_LIVE_GIFTS='true';
+  assert.equal((await (await offer()).json()).paypalMode,'live');
+  assert.match((await (await ctx.call('checkout',oldId,'alice')).json()).url,/^https:\/\/checkout\.example\//);
+  assert.equal(sdkCalls,0);
+  const checkout=await ctx.call('checkout',id,'alice',make()); assert.equal(checkout.status,200);
+  assert.match((await checkout.json()).url,/^https:\/\/www\.paypal\.com\/checkoutnow\?token=/);
+  const confirm=()=>ctx.api(new Request(liveOrigin+'/api/gifts/paypal-capture',{method:'POST',headers:{Origin:liveOrigin,'X-Gift-Id':id,'X-PayPal-Order':orderId,Cookie:'shipsite_session=alice'}}));
+  assert.equal((await confirm()).status,409);
+  approved=true;assert.equal((await confirm()).status,200);assert.equal((await confirm()).status,200);assert.equal(captured,1);
+  const row=ctx.db.prepare('SELECT product,order_id,paypal_capture_id,state FROM music_gifts WHERE id=?').get(id);
+  assert.equal(row.product,'paypal-live:music-gift');assert.equal(row.order_id,'paypal-live:'+orderId);assert.equal(row.paypal_capture_id,liveCapture);assert.equal(row.state,'paid');
+});
+test('live refund rejects sandbox evidence and verifies through the live account only',async()=>{
+  const {verifiedPaypalGiftRevocation}=await import('../backend/gift-paypal.mjs');
+  const capture='LIVECAPTURE123', liveStopped={...liveEnv,PAYPAL_LIVE_GIFTS:'false'};
+  const header=new Headers({'PayPal-Auth-Algo':'SHA256withRSA','PayPal-Cert-Url':'https://api.paypal.com/v1/notifications/certs/CERT-fixture','PayPal-Transmission-Id':'fixture','PayPal-Transmission-Sig':'fixture','PayPal-Transmission-Time':'2026-12-19T12:00:00Z'});
+  const event={event_type:'PAYMENT.CAPTURE.REFUNDED',resource_type:'refund',resource:{links:[{rel:'up',href:'https://api-m.paypal.com/v2/payments/captures/'+capture}]}};
+  const mock=async(s,o)=>{
+    assert.equal(new URL(s).host,'api-m.paypal.com');
+    if(auth(s))return json({access_token:'fixture'});
+    if(s.endsWith('/verify-webhook-signature')){assert.equal(JSON.parse(o.body).webhook_id,liveEnv.PAYPAL_LIVE_GIFT_WEBHOOK_ID);return json({verification_status:'SUCCESS'});}
+    return json({id:capture,status:'REFUNDED',amount});
+  };
+  assert.deepEqual(await verifiedPaypalGiftRevocation(liveStopped,header,event,price,mock,liveOrigin),{status:200,captureId:capture});
+  const sandboxHeader=new Headers(header);sandboxHeader.set('PayPal-Cert-Url','https://api.sandbox.paypal.com/v1/notifications/certs/CERT-fixture');
+  assert.deepEqual(await verifiedPaypalGiftRevocation(liveStopped,sandboxHeader,event,price,()=>assert.fail('sandbox evidence reached live API'),liveOrigin),{status:400});
 });

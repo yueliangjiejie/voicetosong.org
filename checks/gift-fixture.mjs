@@ -8,7 +8,7 @@ export const origin="https://voicetosong.org", job="b".repeat(24);
 export const song=readFileSync("public/music-gift/umbrella.mp3");
 const {privateKey,publicKey}=generateKeyPairSync("rsa",{modulusLength:2048});
 
-export async function fixture(){
+export async function fixture(baseOrigin=origin){
   const db=new DatabaseSync(":memory:");
   for(const f of readdirSync("migrations").filter(f=>f.endsWith(".sql")).sort())db.exec(readFileSync("migrations/"+f,"utf8"));
   const prepare=sql=>{
@@ -46,8 +46,8 @@ export async function fixture(){
   };
   const api=async req=>handleApi(req,env,new URL(req.url),{});
   async function call(action,id,user="alice",form){
-    const headers={Origin:origin,"X-Gift-Id":id,Cookie:"shipsite_session="+user};
-    const req=new Request(origin+"/api/gifts/"+action,{method:"POST",headers,body:form});
+    const headers={Origin:baseOrigin,"X-Gift-Id":id,Cookie:"shipsite_session="+user};
+    const req=new Request(baseOrigin+"/api/gifts/"+action,{method:"POST",headers,body:form});
     if(form)req.headers.set("content-length",String((await req.clone().arrayBuffer()).byteLength));
     return api(req);
   }
@@ -56,7 +56,7 @@ export async function fixture(){
       data:{orderId:"order_"+id,orderMerchantExternalId:"gift_"+id,orderMetadata:{account:"alice",productId:env.GIFT_PRODUCT_ID,gift:id,tier:"music-gift"},
         currency:"USD",chargedAmount:"9.90",...overrides}});
     const t=Date.now(),signature=sign("RSA-SHA256",Buffer.from(t+"."+raw),privateKey).toString("base64");
-    return api(new Request(origin+"/api/pay/webhook",{method:"POST",body:raw,headers:{"x-waffo-signature":valid?"t="+t+",v1="+signature:""}}));
+    return api(new Request(baseOrigin+"/api/pay/webhook",{method:"POST",body:raw,headers:{"x-waffo-signature":valid?"t="+t+",v1="+signature:""}}));
   }
   return {env,db,call,event,provider,api,merchant};
 }

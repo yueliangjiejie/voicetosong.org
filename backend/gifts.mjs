@@ -1,4 +1,4 @@
-import { PAYPAL_GIFT, paypalGiftOrderPrefix, paypalGiftReady, openPaypalGift, capturePaypalGiftId, paypalGiftWebhookReady, verifiedPaypalGiftRevocation } from "./gift-paypal.mjs";
+import { paypalGiftMode, paypalGiftProduct, paypalGiftProductMode, paypalGiftOrderKey, paypalGiftRequested, paypalGiftReady, openPaypalGift, capturePaypalGiftId, paypalGiftWebhookReady, verifiedPaypalGiftRevocation } from "./gift-paypal.mjs";
 import { giftLyrics } from "./gift-lyrics.mjs";
 import { canSing, giftSong, storeTrack } from "./gift-song.mjs";
 import { Buffer } from "node:buffer";
@@ -156,15 +156,17 @@ async function deliver(env,row,owner,request) {
 
 export async function gifts(request,env,url,enabled,ownsSong) {
   const action = url.pathname.slice("/api/gifts/".length);
-  if (action==="paypal-webhook") return paypalGiftWebhook(request,env);
+  if (action==="paypal-webhook") return paypalGiftWebhook(request,env,url.origin);
   const session = await sessionFor(env,request);
   const anon = parseCookies(request).vts_anon;
   const guest = /^[a-f0-9]{32}$/.test(anon) ? anon : null;
   const guestOwner = guest ? "guest:"+await sha256Hex(guest) : null;
   const owner = session?.user_sub ?? guestOwner;
-  const paypalRequested = ["local","preview"].includes(env.SHIPSITE_ENVIRONMENT) && env.PAYPAL_SANDBOX_GIFTS==="true";
+  const mode = paypalGiftMode(env,url.origin);
+  const paypalProduct = paypalGiftProduct(mode);
+  const paypalRequested = paypalGiftRequested(env,url.origin);
   let paypal = false;
-  if (paypalRequested && paypalGiftReady(env) && ["offer","checkout","paypal-capture"].includes(action)) {
+  if (paypalRequested && paypalGiftReady(env,url.origin) && ["offer","checkout","paypal-capture"].includes(action)) {
     // Fail closed before creating/capturing an order if the additive schema is not deployed.
     try { await env.DB.prepare("SELECT paypal_capture_id FROM music_gifts LIMIT 0").all(); paypal=true; } catch {}
   }
@@ -178,7 +180,7 @@ export async function gifts(request,env,url,enabled,ownsSong) {
       if(tables.n!==2)return json({enabled:false,sharing:false,offline,price,orders,signedIn:!!session});
       if(owner)orders=(await env.DB.prepare("SELECT id, created, state, json_extract(details,'$.to') AS recipient FROM music_gifts WHERE (owner=? OR (state='shared' AND owner=?)) AND expires>? ORDER BY created DESC LIMIT 30").bind(owner,guestOwner,Date.now()).all()).results;
     }
-    return json({enabled:paypalRequested ? paypal : enabled, paypal,sharing,local:env.SHIPSITE_ENVIRONMENT==="local",singing:canSing(env),lyricist:!!env.AI,price,signedIn:!!session,orders,offline});
+    return json({enabled:paypalRequested ? paypal : enabled, paypal,paypalMode:paypal?mode:null,sharing,local:env.SHIPSITE_ENVIRONMENT==="local",singing:canSing(env),lyricist:!!env.AI,price,signedIn:!!session,orders,offline});
   }
   if (request.method!=="POST" || request.headers.get("Origin")!==url.origin) return missing();
   const id = request.headers.get("X-Gift-Id") || "";
@@ -233,19 +235,21 @@ export async function gifts(request,env,url,enabled,ownsSong) {
   }
   if(!session)return missing();
   if (action==="checkout") {
-    if (paypalRequested ? !paypal : !enabled) return json({error:"checkout_closed"},503);
-    const product = paypal ? PAYPAL_GIFT : env.GIFT_PRODUCT_ID;
+    // Existing drafts stay with their original provider when the default offer changes.
+    const usePaypal = row ? !!paypalGiftProductMode(row.product) : paypalRequested;
+    if (usePaypal ? !paypal : !enabled) return json({error:"checkout_closed"},503);
+    const product = usePaypal ? paypalProduct : env.GIFT_PRODUCT_ID;
     if (row && (row.state!=="pending" || row.product!==product || row.created+3600000<Date.now())) return json({error:"check_order"},409);
     if (!row) {
       const error = await saveDraft(request,env,session,id,ownsSong,false,product);
       if (error) return error;
     }
     try {
-      if (paypal) {
+      if (usePaypal) {
         const checkout = await openPaypalGift(env,{id,price,origin:url.origin});
-        const key = paypalGiftOrderPrefix + checkout.orderId;
+        const key = paypalGiftOrderKey(mode,checkout.orderId);
         const saved = await env.DB.prepare("UPDATE music_gifts SET order_id=? WHERE id=? AND owner=? AND product=? AND state='pending' AND expires>? AND (order_id IS NULL OR order_id=?)")
-          .bind(key,id,session.user_sub,PAYPAL_GIFT,Date.now(),key).run();
+          .bind(key,id,session.user_sub,paypalProduct,Date.now(),key).run();
         if (!saved.meta.changes) return json({error:"check_order"},409);
         return json({url:checkout.url});
       }
@@ -275,18 +279,18 @@ export async function gifts(request,env,url,enabled,ownsSong) {
   if (action==="paypal-capture") {
     if (!paypal) return missing();
     const orderId = request.headers.get("X-PayPal-Order") || "";
-    const key = paypalGiftOrderPrefix + orderId;
-    if (!orderId || row.owner!==session.user_sub || row.product!==PAYPAL_GIFT || row.order_id!==key) return missing();
+    const key = paypalGiftOrderKey(mode,orderId);
+    if (!orderId || row.owner!==session.user_sub || row.product!==paypalProduct || row.order_id!==key) return missing();
     if (row.state==="paid") return json({ok:true});
     if (row.state!=="pending") return missing();
     try {
-      const captureId=await capturePaypalGiftId(env,{id,orderId,price});
+      const captureId=await capturePaypalGiftId(env,{id,orderId,price,origin:url.origin});
       if (!captureId) return json({error:"payment_unconfirmed"},409);
       const updated = await env.DB.prepare("UPDATE music_gifts SET state='paid',token=?,expires=?,paypal_capture_id=? WHERE id=? AND owner=? AND product=? AND order_id=? AND state='pending' AND expires>?")
-        .bind(randomToken(24),Date.now()+30*DAY,captureId,id,session.user_sub,PAYPAL_GIFT,key,Date.now()).run();
-      if (updated.meta.changes) await recordEvent(env,"gift_paid","/music-gift/",{price,test:true,provider:"paypal"}).catch(()=>{});
+        .bind(randomToken(24),Date.now()+30*DAY,captureId,id,session.user_sub,paypalProduct,key,Date.now()).run();
+      if (updated.meta.changes) await recordEvent(env,"gift_paid","/music-gift/",{price,test:mode==="sandbox",provider:"paypal"}).catch(()=>{});
       else {
-        const verified = await env.DB.prepare("SELECT 1 AS ok FROM music_gifts WHERE id=? AND owner=? AND product=? AND order_id=? AND state='paid'").bind(id,session.user_sub,PAYPAL_GIFT,key).first();
+        const verified = await env.DB.prepare("SELECT 1 AS ok FROM music_gifts WHERE id=? AND owner=? AND product=? AND order_id=? AND state='paid'").bind(id,session.user_sub,paypalProduct,key).first();
         if(!verified) return json({error:"payment_unconfirmed"},409);
       }
       return json({ok:true});
@@ -342,7 +346,7 @@ export async function giftEvent(env,event,info) {
   const id = meta.gift || external.slice(5);
   if (!idPattern.test(id) || !info.orderId || info.mode!==(env.SHIPSITE_ENVIRONMENT==="production"?"production":"test")) return {applied:false,note:"invalid_gift"};
   const row = await env.DB.prepare("SELECT * FROM music_gifts WHERE id=?").bind(id).first();
-  if (!row || row.product===PAYPAL_GIFT || row.state==="shared" || row.expires<=Date.now() || (row.order_id && row.order_id!==info.orderId) ||
+  if (!row || paypalGiftProductMode(row.product) || row.state==="shared" || row.expires<=Date.now() || (row.order_id && row.order_id!==info.orderId) ||
       (external && external!=="gift_"+id)) return {applied:false,note:"gift_not_found"};
   const refund = info.type==="refund.succeeded" || info.type==="order.refunded";
   if (!refund && (info.type!=="order.completed" || info.currency!=="USD" || info.amountUsd!==Number(price) ||
@@ -360,8 +364,10 @@ export async function giftEvent(env,event,info) {
 }
 
 /** PayPal posts from another origin. Verified provider signature replaces browser-session auth. */
-async function paypalGiftWebhook(request,env) {
-  if(request.method!=="POST" || !paypalGiftWebhookReady(env))return missing();
+async function paypalGiftWebhook(request,env,origin) {
+  if(request.method!=="POST" || !paypalGiftWebhookReady(env,origin))return missing();
+  const mode=paypalGiftMode(env,origin);
+  const product=paypalGiftProduct(mode);
   if(request.headers.get("Content-Type")?.split(";",1)[0].trim().toLowerCase()!=="application/json")return invalid();
   if(Number(request.headers.get("Content-Length"))>65536)return json({error:"oversize"},413);
   let payload;
@@ -378,19 +384,19 @@ async function paypalGiftWebhook(request,env) {
     payload=JSON.parse(Buffer.concat(chunks).toString("utf8"));
   } catch { return invalid(); }
   try {
-    const verdict=await verifiedPaypalGiftRevocation(env,request.headers,payload,price);
+    const verdict=await verifiedPaypalGiftRevocation(env,request.headers,payload,price,fetch,origin);
     if(verdict.status!==200)return json({error:"webhook_not_verified"},verdict.status);
     if(!verdict.captureId)return json({ok:true});
     const capture=verdict.captureId;
     const changed=await env.DB.prepare("UPDATE music_gifts SET state='refunded',token=NULL WHERE product=? AND paypal_capture_id=? AND state='paid'")
-      .bind(PAYPAL_GIFT,capture).run();
+      .bind(product,capture).run();
     if(changed.meta.changes){
-      await recordEvent(env,"gift_refunded","/music-gift/",{price,test:true,provider:"paypal"}).catch(()=>{});
+      await recordEvent(env,"gift_refunded","/music-gift/",{price,test:mode==="sandbox",provider:"paypal"}).catch(()=>{});
       return json({ok:true});
     }
     // The capture grant can still be in flight; retry, but ACK duplicate events on retained refunded rows.
     const prior=await env.DB.prepare("SELECT 1 AS ok FROM music_gifts WHERE product=? AND paypal_capture_id=? AND state='refunded'")
-      .bind(PAYPAL_GIFT,capture).first();
+      .bind(product,capture).first();
     return prior?json({ok:true}):json({error:"capture_not_bound"},503);
   } catch { return json({error:"webhook_unavailable"},503); }
 }

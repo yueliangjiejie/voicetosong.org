@@ -7,7 +7,7 @@ import { dataURL, saveGift, type Letter } from "./files";
 import VoiceNote from "./VoiceNote";
 import { openLetter } from "./letter";
 
-export type Offer = {lyricist?:boolean;local?:boolean;singing?:boolean;paypal?:boolean;enabled:boolean;sharing:boolean;price:string;signedIn:boolean;offline:boolean;orders:{id:string;created:number;state:string;recipient:string}[]};
+export type Offer = {lyricist?:boolean;local?:boolean;singing?:boolean;paypal?:boolean;paypalMode?:"sandbox"|"live"|null;enabled:boolean;sharing:boolean;price:string;signedIn:boolean;offline:boolean;orders:{id:string;created:number;state:string;recipient:string}[]};
 type Assets = {css:string;js:string;cover:string};
 export const songUrl = (id:string)=>"/api/generate/"+id+"/audio";
 
@@ -65,7 +65,7 @@ export function Buy({letter,source,offer,restart}:{letter:Letter;source:string;o
       <small>One payment · No subscription · Anyone with the link can listen for 30 days.</small>
       <small>Find your order in My gifts with the same Google account. Pending orders expire after 24 hours. <a href="/refund-policy/#music-gift" target="_blank" rel="noreferrer">Order help and refunds</a></small>
     </div>
-    <div>{expired?<button className="btn btn--primary" onClick={restart}>Make new previews</button>:signedIn?<button className="btn btn--primary" disabled={busy} onClick={buy}>{busy?"Opening checkout…":(offer.paypal?"PayPal Sandbox · $":"Unlock gift · $")+offer.price}</button>:
+    <div>{expired?<button className="btn btn--primary" onClick={restart}>Make new previews</button>:signedIn?<button className="btn btn--primary" disabled={busy} onClick={buy}>{busy?"Opening checkout…":(offer.paypalMode==="live"?"Pay with PayPal · $":offer.paypal?"PayPal Sandbox · $":"Unlock gift · $")+offer.price}</button>:
       <><a className="btn btn--primary" href="/api/auth/google/start?return=%2Fmusic-gift%2F%23signed-in" target="_blank" rel="noopener noreferrer nofollow">Sign in to buy · ${offer.price}</a><small>Return to this tab after signing in.</small></>}
       {error&&<p role="alert">{error}</p>}</div>
   </section>;
