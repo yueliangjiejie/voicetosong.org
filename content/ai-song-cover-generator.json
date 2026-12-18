@@ -1,33 +1,43 @@
 {
   "title": "AI Song Cover Generator: Make a Cover With Your Own Voice",
-  "description": "Use the AI song cover generator with your own singing. Add a fresh backing track, hear your cover for free and learn what rights you need to share it.",
+  "description": "The AI song cover generator records your own take, adds a Pop, Ballad or EDM backing under it and plays the cover free. Learn what a cover may use before you share it.",
   "h1": "AI song cover generator",
-  "heroText": "Sing a chorus you know. Add fresh backing music and hear your own voice in the cover.",
+  "heroText": "Sing the chorus you know. The voice to song engine mixes your take with a fresh backing — hear your cover free.",
   "sections": [
     {
-      "id": "what-a-cover-is",
-      "title": "What does the AI song cover generator do?",
-      "body": "You perform the song: the melody, the words, the timing. Voicetosong writes a new backing in the style you pick and mixes your performance over it. The result is a recording of you singing, with an arrangement under it, not a synthetic singer standing in for you."
+      "id": "what-the-cover-tool-does",
+      "title": "What this cover tool does",
+      "body": "This page is the AI song cover generator, pointed at one task. You perform the song: the melody, the words, the timing. Visitors use the homepage's voice to song engine — record a line or upload a recording, pick a Pop, Ballad or EDM backing, and the engine writes that arrangement fresh and mixes your singing over it. The result is a cover sung in your voice, with music under it, not a synthetic singer standing in for you."
     },
     {
-      "id": "cover-not-impersonation",
-      "title": "A cover, not an impersonation",
-      "body": "The vocal comes from your performance. The tool does not replace the singer in an existing track or clone an artist’s voice."
+      "id": "three-steps-to-a-cover",
+      "title": "Three steps to your cover",
+      "body": "**1. Record one chorus.** Sing the part you know into the mic, or [select up to 28 seconds from a longer memo](/turn-your-voice-into-a-song/).\n\n**2. Pick the backing.** Choose Pop, Ballad or EDM; the arrangement is written around your take.\n\n**3. Make the cover.** Press Make my song and the engine mixes your voice with the new backing. Listening and sharing are free; [Creator and Studio](/pricing/) add the MP3 download. If the chorus sits too high, [try a lower karaoke key](/lower-karaoke-key/) for practice before you record."
     },
     {
-      "id": "how-to-make-one",
-      "title": "How to make one",
-      "body": "Record a take or [select up to 28 seconds from a longer memo](/turn-your-voice-into-a-song/). Choose Pop, Ballad or EDM and press Make my song. Listen and share free. [Creator and Studio](/pricing/) include MP3 downloads. If the chorus sits too high, [try a lower karaoke key](/lower-karaoke-key/) for practice before you record your voice on its own."
+      "id": "before-after-example",
+      "title": "Before and after: the same chorus, bare and covered",
+      "body": "**Before** — a cappella: a phone recording of the chorus, dry and thin, carrying the room noise of wherever you sang it.\n\n**After** — the cover: the same vocal, trimmed to its first sung word, laid over a fresh Pop arrangement so the voice lands on the downbeat and the music fills under it. Record your own take in the tool above and the same kind of change happens on your voice."
     },
     {
-      "id": "rights-of-a-cover",
-      "title": "The rights of a cover",
-      "body": "The song you cover may still be someone else's composition. A commercial licence from Voicetosong covers the recording the tool makes and the backing it wrote; clearing the composition is the cover artist's job, and a song you wrote yourself needs no such clearance."
+      "id": "relation-to-home-tool",
+      "title": "How this cover page relates to the homepage tool",
+      "body": "There is one engine on this site. The homepage runs it as [voice to song](/): whatever you record — a hum, a spoken line, a chorus — becomes a song. This page points that same engine at the cover specifically: you sing a song that already exists and the backing is written around your performance. Nothing to install, no second account; a cover made here and a song made on the homepage come out of the same studio."
     },
     {
-      "id": "where-to-go-next",
-      "title": "Where to go next",
-      "body": "[Hear a vocal with backing](/add-music-to-vocals/), explore [ways to use your recording](/voices/) or check [usage rights](/usage-rights/) before sharing."
+      "id": "cover-voice-boundaries",
+      "title": "Where a cover voice ends: boundaries and allowed use",
+      "body": "The vocal is yours: it comes from your performance, and the tool never replaces the singer in an existing track or clones an artist's voice — covers that imitate a named artist are out of scope. The song you cover may still be someone else's composition. A commercial licence from Voicetosong covers the recording the tool makes and the backing it wrote; clearing the composition stays the cover artist's job, and a song you wrote yourself needs no clearance. Read [what you may do with a song](/usage-rights/) before you share."
+    },
+    {
+      "id": "cover-faq",
+      "title": "Cover questions, answered",
+      "body": "**Is making a cover free?** Your first song each day is free without an account, and listening and sharing are always free. The MP3 download comes with a paid plan.\n\n**Does the cover keep my real voice?** Yes. Your recording is the lead vocal of the mix; only the backing is written new.\n\n**Can I cover any song?** You can perform any melody you can sing. Sharing a cover of someone else's composition may need that composition cleared — the boundaries above and the usage rights page say where the line sits.\n\n**How long can my take be?** The engine takes up to 28 seconds per take, so pick your favorite chorus rather than the whole verse."
+    },
+    {
+      "id": "back-to-the-tool",
+      "title": "Back to the tool and make your first cover",
+      "body": "Scroll to the recorder at the top of this page, sing one chorus, pick a backing and press Make my song. Your cover plays in the browser in about a minute. Not ready to sing yet? [Hear a vocal with backing](/add-music-to-vocals/) or explore [other ways to use a recording](/voices/)."
     }
   ]
 }
