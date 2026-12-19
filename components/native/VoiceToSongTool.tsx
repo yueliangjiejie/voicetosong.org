@@ -930,7 +930,8 @@ export default function VoiceToSongTool({
     let lostAt = 0;
     const lost = () => {
       if (!lostAt) { lostAt = Date.now(); setOfflineSince(lostAt); }
-      if (Date.now() - lostAt >= 90_000) throw new Error("status_unreachable");
+      // A short outage must not end a still-recoverable server job.
+      if (Date.now() - startedAt >= 10 * 60 * 1000) throw new Error("status_unreachable");
     };
     for (;;) {
       if (!immediate) await new Promise<void>(resolve => {
@@ -944,7 +945,7 @@ export default function VoiceToSongTool({
           window.removeEventListener("pageshow", wake);
           resolve();
         };
-        const timer = window.setTimeout(done, 3000);
+        const timer = window.setTimeout(done, lostAt && Date.now() - lostAt > 30_000 ? 8000 : 3000);
         document.addEventListener("visibilitychange", wake);
         window.addEventListener("online", wake);
         window.addEventListener("pageshow", wake);
@@ -954,7 +955,7 @@ export default function VoiceToSongTool({
       creep(Math.round((Date.now() - startedAt) / 1000));
       let res: Response;
       try {
-        res = await fetch(`/api/generate/${id}`, { cache: "no-store", signal: AbortSignal.timeout(110_000) });
+        res = await fetch(`/api/generate/${id}`, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
       } catch {
         if (ticket.cancelled) return null;
         lost();

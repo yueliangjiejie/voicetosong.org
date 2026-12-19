@@ -5,7 +5,7 @@ const bundle=build('import {createRoot,hydrateRoot} from "react-dom/client";if(r
 const prerender=build('import {renderToString} from "react-dom/server";root.innerHTML=renderToString(tool)')
 ;(async()=>{
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-background-networking','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
-try{await Promise.all(['picker','trim','race','reload','paid','error','reading','quota','mixrestore','autoMix','offline','probeRetry','probeDown','probeBridge','mixNet','mixDecode','mixDrop','mixLostReply','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
+try{await Promise.all(['picker','trim','race','reload','backingReconnect','paid','error','reading','quota','mixrestore','autoMix','offline','probeRetry','probeDown','probeBridge','mixNet','mixDecode','mixDrop','mixLostReply','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
 const p=await browser.newPage({viewport:{width:390,height:640},hasTouch:mode==='picker'||mode==='trim',locale:mode==='translated'?'fr-FR':mode==='micPT'?'pt-BR':'en-US',serviceWorkers:'block'})
 let releaseUpload
 const uploading=new Promise(resolve=>{releaseUpload=resolve})
@@ -49,6 +49,10 @@ await p.route('**/*',async r=>{
  if(s.endsWith('/mix')){mixes++;if(mode==='mixLostReply')return r.abort();return send({status:'done',result:{audio_url:'/output.mp3',duration_seconds:8}})}
  if(s==='/api/generate/'+id){
   polls++
+  if(mode==='backingReconnect'){
+   if(polls<3)return r.abort('timedout')
+   return send({status:'working',stage:'awaiting_mix'})
+  }
   if(['mixNet','mixDecode','mixDrop','mixLostReply'].includes(mode)&&!mixes)return send({status:'working',stage:'awaiting_mix'})
   if(mode==='progress'&&polls===1)return send({status:'working',stage:'backing_pending'})
   if(mode==='mixrestore'||mode==='autoMix'||mode==='retry')return send({status:'working',stage:'awaiting_mix'})
@@ -218,6 +222,17 @@ if(!['reload','return','translated'].includes(mode)){
  await p.locator('input[type=file]').first().setInputFiles('public/sounds/sample-voice-8s.wav')
  if(mode==='reading'){await p.waitForTimeout(100);if(await btn.isEnabled())err.push('early submit');return}
  await p.waitForTimeout(380);await btn.evaluate(b=>{b.click();b.click()})
+ if(mode==='backingReconnect'){
+   await p.locator('[data-tool-offline]').waitFor()
+   await p.evaluate(()=>{
+     const now=Date.now
+     Date.now=()=>now()+97000
+     window.dispatchEvent(new Event('online'))
+   })
+   await p.waitForFunction(()=>document.querySelector('.tool-result,.tool-retry'),null,{timeout:12500})
+   if(!await p.locator('.tool-result').count()||starts!==1||mixes!==1||(await events()).includes('task_error'))err.push('failed to reconnect to same backing after 97 seconds')
+   return
+ }
  if(['mixNet','mixDecode','mixDrop','mixLostReply'].includes(mode)){
    if(mode==='mixDrop'){
      await p.locator('.tool-retry').waitFor()

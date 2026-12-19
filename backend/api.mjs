@@ -33,10 +33,6 @@ import { MAX_AUDIO_BYTES, validateAudio } from "./validate.mjs";
 // is an abuse stop, not a ration.
 const SITE_DAILY_CAP = Number(200);
 
-// Provider calls run detached from the request that started them (their fetch
-// keeps running inside this isolate). A poll restarts a job whose isolate died.
-const inflight = new Map();
-
 function upgradeInfo(tierId) {
   const t = tiers[tierId];
   if (!t) return null;
@@ -153,9 +149,9 @@ function utcDayStart() {
 
 // --- generation -------------------------------------------------------------
 
-const MAX_RESTARTS = 4; // relaunches of a dead step before the deadline
-const HOLD_MS = 90 * 1000; // how long a status request keeps a running step alive
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// A cancelled Worker must leave a recoverable job, never an in-memory
+// promise that another request can get stuck awaiting.
+const backingLease = () => new Date(Date.now() + 35_000).toISOString();
 
 // Tasks the Mac bridge may hold at once (its own table size). The Worker
 // counts its own open bridge jobs against it; finished ones are not counted.
@@ -189,11 +185,9 @@ function waitingFacts(job) {
   };
 }
 
-function startBacking(env, job) {
-  const key = `backing:${job.id}`;
-  if (inflight.has(key)) return inflight.get(key);
-  const p = (async () => {
-    const takeSeconds = Number(job.voice_duration ?? job.voiceDuration ?? 5);
+async function startBacking(env, job, initialAudio) {
+  try {
+    const takeSeconds = Number(job.duration_seconds ?? job.voice_duration ?? 5);
     // The song engine is the authenticated ACE-Step bridge. Only short takes
     // qualify; anything longer is refused before the job is created. A bridge that fails or accepts without
     // delivering bytes fails closed: no artifact, job error, nothing to play.
@@ -201,21 +195,14 @@ function startBacking(env, job) {
     let bytes;
     try {
       if (magentaConfigured(env) && takeSeconds <= MAGENTA_TRIAL_MAX_SECONDS) {
-        // The bridge that runs today (deployed 2026-12-08) generates the
-        // instrumental from the visitor's take: its contract requires a base64
-        // `source` (the take's audio) beside id, style and duration, and
-        // answers 400 without it. The privacy page says so: the recording
-        // leaves the device when the visitor turns it into a song. The
-        // visitor's browser still mixes the take under the instrumental once
-        // the job reaches `awaiting_mix`, then uploads it to /mix.
-        // The first launch passes id, style and length only: the row has the key.
-        if (!job.voice_key) job = (await getJob(env, job.id)) ?? job;
-        if (!job.voice_key) throw new Error("voice_missing");
-        const voice = await audioStore(env).get(job.voice_key);
-        if (!voice) throw new Error("voice_missing");
-        const source = bridgeSource(new Uint8Array(await voice.arrayBuffer()));
-        bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration: bridgeSecondsFor(takeSeconds), source, attempt: job.bridge_attempt });
-        if (!bytes) throw new Error("backing_unavailable");
+        const args = { jobId: job.id, style: job.style, duration: bridgeSecondsFor(takeSeconds), attempt: job.bridge_attempt };
+        // Even if the first 202 never reached D1, the bridge may have the MP3.
+        if (!initialAudio) bytes = await generateMagentaBacking(env, { ...args, lookup: true });
+        if (!bytes) {
+          const audio = initialAudio ?? (await audioStore(env).get(job.voice_key))?.body;
+          if (!audio?.length) throw new Error("voice_missing");
+          bytes = await generateMagentaBacking(env, { ...args, source: bridgeSource(audio) });
+        }
       } else {
         const err = new Error("engine_unavailable");
         err.hard = true;
@@ -231,8 +218,8 @@ function startBacking(env, job) {
       const tries = Number(job.bridge_tries) || 0;
       // A bridge that is not answering at all (offline, or every try cut off) is not a queue: after
       // 10 minutes of tries it ends the job with a reason the page can show beside a Try again. The take is kept.
-      const silent = (err?.offline || !err?.status) && (job.bridge_state === null || job.bridge_state === "magenta_unreachable" || job.bridge_state === "bridge_unreachable" || String(job.bridge_state).startsWith("magenta_http_5"));
-      const sinceMs = Date.parse(job.bridge_since ?? job.created_at ?? Date.now());
+      const silent = (err?.offline || !err?.status) && (job.bridge_state == null || job.bridge_state === "magenta_unreachable" || job.bridge_state === "bridge_unreachable" || String(job.bridge_state).startsWith("magenta_http_5"));
+      const sinceMs = Date.parse(job.bridge_since ?? job.created_at ?? new Date().toISOString());
       if (silent && (tries >= 8 || Date.now() - sinceMs > 10 * 60 * 1000)) {
         const offline = new Error("bridge_offline");
         offline.hard = true;
@@ -243,14 +230,12 @@ function startBacking(env, job) {
         const delay = err?.retryAfter ?? (err?.waiting ? 15 : 5);
         const waitReason = err?.waiting ? reason : err?.status ? `bridge_http_${err.status}` : "bridge_unreachable";
         const answer = bridgeAnswerText(err);
-        await recordHealth(env, { kind: err?.message?.includes?.("busy") ? "moderation_or_bridge_wait" : "bridge_wait", ok: false, reason: waitReason, jobId: job.id, latencyMs: Date.now() - t0, detail: `${answer}retry in ${delay}s` });
+        // Persist the next check before logging. A lost diagnostic must not
+        // prevent another Worker from collecting the backing.
         await env.DB.prepare(
-          "UPDATE jobs SET bridge_state = ?, bridge_tries = bridge_tries + 1, bridge_since = COALESCE(bridge_since, ?), next_retry_at = ?, step_started_at = ?, last_error_status = ?, last_error_body = ? WHERE id = ? AND status = 'working' AND stage = 'backing_pending'",
-        ).bind(waitReason, new Date().toISOString(), new Date(Date.now() + delay * 1000).toISOString(), new Date().toISOString(), err?.status ?? null, err?.body ?? null, job.id).run();
-        if (err?.newAttempt) {
-          // The bridge holds a failed render under this id: the next try asks under the next one.
-          await env.DB.prepare("UPDATE jobs SET bridge_attempt = COALESCE(bridge_attempt, 0) + 1 WHERE id = ?").bind(job.id).run().catch(() => {});
-        }
+          "UPDATE jobs SET bridge_state = ?, bridge_tries = bridge_tries + 1, bridge_since = COALESCE(bridge_since, ?), next_retry_at = ?, step_started_at = ?, last_error_status = ?, last_error_body = ?, bridge_attempt = COALESCE(bridge_attempt, 0) + ? WHERE id = ? AND attempts = ? AND status = 'working' AND stage = 'backing_pending'",
+        ).bind(waitReason, new Date().toISOString(), new Date(Date.now() + delay * 1000).toISOString(), new Date().toISOString(), err?.status ?? null, err?.body ?? null, err?.newAttempt ? 1 : 0, job.id, job.attempts).run();
+        await recordHealth(env, { kind: err?.message?.includes?.("busy") ? "moderation_or_bridge_wait" : "bridge_wait", ok: false, reason: waitReason, jobId: job.id, latencyMs: Date.now() - t0, detail: `${answer}retry in ${delay}s` });
         console.warn(`backing wait ${job.id} attempt=${job.bridge_attempt ?? 0} ${waitReason} status=${err?.status ?? "-"} answer=${String(answer || "").replace(/\s+/g, " ").slice(0, 200)}`);
         return;
       }
@@ -261,21 +246,19 @@ function startBacking(env, job) {
       .bind(`jobs/${job.id}/backing.mp3`, new Date().toISOString(), job.id)
       .run();
     await recordHealth(env, { kind: "backing", ok: true, jobId: job.id, latencyMs: Date.now() - t0 });
-  })()
-    .catch(async (err) => {
-      console.error("backing_failed", job.id, err?.message ?? err);
-      const reason = String(err?.message ?? "generation_failed").slice(0, 80);
-      await recordGeneration(env, job.id, reason, "backing");
-      await recordHealth(env, { kind: "generation", ok: false, reason, jobId: job.id, detail: bridgeAnswerText(err) || undefined });
-      await env.DB.prepare("UPDATE jobs SET status = 'error', error = ?, completed_at = ?, last_error_status = ?, last_error_body = ? WHERE id = ? AND stage = 'backing_pending'")
-        .bind(String(err?.message ?? "generation_failed").slice(0, 200), new Date().toISOString(), err?.status ?? null, err?.body ?? null, job.id)
-        .run();
-    })
-    .finally(() => inflight.delete(key));
-  inflight.set(key, p);
-  return p;
+  } catch (err) {
+    console.error("backing_failed", job.id, err?.message ?? err);
+    // A failed storage operation can be retried from the same bridge id.
+    if (!err?.hard) return;
+    const reason = String(err?.message ?? "generation_failed").slice(0, 80);
+    const closed = await env.DB.prepare("UPDATE jobs SET status = 'error', error = ?, completed_at = ?, last_error_status = ?, last_error_body = ? WHERE id = ? AND attempts = ? AND status = 'working' AND stage = 'backing_pending'")
+      .bind(reason, new Date().toISOString(), err?.status ?? null, err?.body ?? null, job.id, job.attempts)
+      .run();
+    if (!closed.meta.changes) return;
+    await recordGeneration(env, job.id, reason, "backing");
+    await recordHealth(env, { kind: "generation", ok: false, reason, jobId: job.id, detail: bridgeAnswerText(err) || undefined });
+  }
 }
-
 
 // A step is kept alive by the Worker after the response answers; without this
 // the isolate could drop it between polls, which left jobs stuck.
@@ -359,7 +342,8 @@ async function generate(request, env, url, execCtx) {
   }
   // The take's length is measured from the decoded audio, never taken from
   // the page: a file longer than the plan allows is refused before a job exists.
-  const uploaded = validateAudio(await file.arrayBuffer(), { mime: file.type, label: "recording", expectSeconds: duration, tolerance: 3, maxBytes: MAX_VOICE_BYTES });
+  const audio = await file.arrayBuffer();
+  const uploaded = validateAudio(audio, { mime: file.type, label: "recording", expectSeconds: duration, tolerance: 3, maxBytes: MAX_VOICE_BYTES });
   // The take's length is read from the decoded audio. On the short-window
   // engine (a 30 s window with 2 s kept in reserve) a solo voice may be at
   // most MAX_VOICE_SECONDS; the same number is published by /api/generate/status.
@@ -390,11 +374,11 @@ async function generate(request, env, url, execCtx) {
   }
   const id = randomToken(12);
   const voiceKey = `jobs/${id}/voice`;
-  await putAudio(env, voiceKey, await file.arrayBuffer(), file.type || "application/octet-stream");
+  await putAudio(env, voiceKey, audio, file.type || "application/octet-stream");
   await env.DB.prepare(
-    "INSERT INTO jobs (id, owner_key, email, style, voice, plan_code, status, stage, voice_key, voice_mime, voice_bytes, voice_duration, duration_seconds, created_at) VALUES (?, ?, ?, ?, ?, ?, 'working', 'backing_pending', ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO jobs (id, owner_key, email, style, voice, plan_code, status, stage, voice_key, voice_mime, voice_bytes, voice_duration, duration_seconds, created_at, next_retry_at) VALUES (?, ?, ?, ?, ?, ?, 'working', 'backing_pending', ?, ?, ?, ?, ?, ?, ?)",
   )
-    .bind(id, ctx.ownerKey, ctx.email ?? null, style, voice, planCode || null, voiceKey, file.type || null, file.size, duration, songDuration, new Date().toISOString())
+    .bind(id, ctx.ownerKey, ctx.email ?? null, style, voice, planCode || null, voiceKey, file.type || null, file.size, duration, songDuration, new Date().toISOString(), backingLease())
     .run();
 
   const attempt = form.get("attempt_id");
@@ -402,7 +386,7 @@ async function generate(request, env, url, execCtx) {
     attempt_id: /^[a-f0-9]{16}$/.test(attempt ?? "") ? attempt : null,
     job_id: id, probe: form.get("probe") === "1" ? 1 : 0,
   }, "evt_upload_" + id);
-  keepAlive(execCtx, startBacking(env, { id, style, voiceDuration: songDuration }));
+  keepAlive(execCtx, startBacking(env, { id, style, duration_seconds: songDuration, attempts: 0 }, new Uint8Array(audio)));
   const fresh = await allowanceFor(env, ctx);
   const headers = {};
   if (newCookieHeader) headers["Set-Cookie"] = newCookieHeader;
@@ -412,65 +396,34 @@ async function generate(request, env, url, execCtx) {
 
 // --- poll -------------------------------------------------------------------
 
-async function restartIfNeeded(env, job, execCtx) {
+async function restartIfNeeded(env, job, execCtx, manual = false) {
   if (job.status !== "working") return job;
-  const running = inflight.get(`backing:${job.id}`);
-  // A step already running is attached to THIS request as well: the Worker
-  // keeps a step alive only while a request is waiting on it.
-  if (running) {
-    await Promise.race([running, sleep(HOLD_MS)]);
-    return getJob(env, job.id);
-  }
-  const ageMs = Date.now() - Date.parse(job.created_at);
-  const expired = jobExpired(job);
-  // A job waiting on the bridge (202/503 kept with it) is retried on the poll
-  // that finds its next attempt due; it never counts as a dead step.
   const wait = waitingFacts(job);
-  if (wait && !wait.retry_now && !expired) return job;
-  if (wait?.retry_now && !expired) {
-    const step = startBacking(env, { id: job.id, style: job.style, voiceDuration: job.duration_seconds ?? 30 });
-    if (step) {
-      keepAlive(execCtx, step);
-      await Promise.race([step, sleep(HOLD_MS)]).catch(() => {});
-      return getJob(env, job.id);
-    }
-  }
-  // A short backing on the trial bridge is polled again sooner than a provider
-  // job; every other stage keeps its own timing.
-  const shortMagentaBacking = magentaConfigured(env) && job.stage === "backing_pending" && (job.duration_seconds ?? job.voiceDuration ?? 5) <= MAGENTA_TRIAL_MAX_SECONDS;
-  const stale = job.stage === "backing_pending" ? ageMs > (shortMagentaBacking ? 5000 : 45000) : job.stage === "converting_pending" ? ageMs > 45000 : false;
   // Only close the stage we checked. The backing can finish during this poll.
-  if (expired) {
+  if (jobExpired(job)) {
     const closed = await env.DB.prepare("UPDATE jobs SET status = 'error', error = 'generation_timed_out' WHERE id = ? AND status = 'working' AND stage = ?").bind(job.id, job.stage).run();
     if (!closed.meta.changes) return getJob(env, job.id);
     await recordGeneration(env, job.id, "generation_timed_out", job.stage);
     await recordHealth(env, { kind: "generation", ok: false, reason: "generation_timed_out", jobId: job.id, detail: wait ? `after ${wait.tries} bridge tries` : job.stage });
     return getJob(env, job.id);
   }
-  // After MAX_RESTARTS relaunches the deadline decides, so a step running in
-  // another isolate is never started twice more. A backing step is exempt: its
-  // render outlives the isolate that started it, so every poll that finds it
-  // dead relaunches it (the bridge is idempotent per job id) until the deadline.
-  if (!stale || (job.attempts >= MAX_RESTARTS && job.stage !== "backing_pending")) return job;
-  const upd = await env.DB.prepare("UPDATE jobs SET attempts = attempts + 1 WHERE id = ? AND attempts = ? AND status = 'working'")
-    .bind(job.id, job.attempts)
-    .run();
-  if (upd.meta.changes !== 1) return job;
-  const next = { ...job, attempts: job.attempts + 1 };
-  // The step is driven to completion inside THIS request: a Worker drops
-  // detached work when the isolate recycles, which is what left jobs stuck.
-  let step;
-  if (job.stage === "backing_pending") {
-    // A backing step that died (no kept wait, no bytes) is relaunched with the
-    // same take length the first attempt used.
-    step = startBacking(env, { id: job.id, style: job.style, voiceDuration: job.duration_seconds ?? job.voiceDuration ?? 5 });
+  if (job.stage !== "backing_pending") return job;
+  // Manual retry can skip a queue delay, but never another request's lease.
+  if (Date.parse(job.next_retry_at) > Date.now() && !(manual && wait)) return job;
+  const claim = await env.DB.prepare(
+    "UPDATE jobs SET attempts = attempts + 1, next_retry_at = ?, bridge_state = NULL WHERE id = ? AND status = 'working' AND stage = 'backing_pending' AND attempts = ? AND next_retry_at IS ?",
+  ).bind(backingLease(), job.id, job.attempts, job.next_retry_at).run();
+  if (!claim.meta.changes) return getJob(env, job.id);
+  const step = startBacking(env, { ...job, attempts: job.attempts + 1 });
+  keepAlive(execCtx, step);
+  // Return status promptly even on a slow tunnel. Only this request owns the I/O.
+  let timer;
+  try {
+    await Promise.race([step, new Promise(resolve => { timer = setTimeout(resolve, 2000); })]);
+  } finally {
+    clearTimeout(timer);
   }
-  if (step) {
-    keepAlive(execCtx, step);
-    await Promise.race([step, sleep(HOLD_MS)]).catch(() => {});
-    return getJob(env, job.id);
-  }
-  return next;
+  return getJob(env, job.id);
 }
 
 const PUBLIC_VOICE_LABELS = {
@@ -659,13 +612,10 @@ async function retryGeneration(request, env, url, id, execCtx) {
   if (!job) return json({ error: "not_found" }, 404);
   const ctx = await ownerContext(env, request);
   if (ctx.ownerKey !== job.owner_key) return json({ error: "not_found" }, 404);
-  // A job still waiting for the studio is not an error: "try now" simply
-  // brings its next attempt forward.
+  // Retry the same job and respect an active lookup.
   if (job.status === "working" && job.stage === "backing_pending") {
-    await env.DB.prepare("UPDATE jobs SET next_retry_at = NULL WHERE id = ?").bind(id).run();
-    const next = await getJob(env, id);
-    keepAlive(execCtx, startBacking(env, { id, style: next.style, voiceDuration: next.duration_seconds ?? 30 }));
-    return json({ status: "working", stage: "backing_pending", waiting: waitingFacts(next) });
+    const next = await restartIfNeeded(env, job, execCtx, true);
+    return json({ status: next.status, stage: next.stage, waiting: waitingFacts(next) });
   }
   if (job.status !== "error" || !job.voice_key) return json({ error: "not_retryable", message: "This song cannot be started again. Record a new take." }, 409);
   await env.DB.prepare(
@@ -675,7 +625,7 @@ async function retryGeneration(request, env, url, id, execCtx) {
     .run();
   await recordHealth(env, { kind: "generation", ok: true, jobId: id, detail: "restarted by visitor" });
   const next = await getJob(env, id);
-  keepAlive(execCtx, startBacking(env, { id, style: next.style, voiceDuration: next.duration_seconds ?? 30 }));
+  await restartIfNeeded(env, next, execCtx, true);
   return json({ status: "working", stage: "backing_pending" });
 }
 
