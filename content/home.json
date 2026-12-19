@@ -59,6 +59,11 @@
       ]
     },
     {
+      "id": "music-gift",
+      "title": "Send the song as a gift",
+      "body": "When the song is for someone else, the [个性化音乐礼物（圣诞版）](/music-gift/) page shows how a shared memory becomes lyrics, then a sung track with AI vocals or your own recording, finished with photos and a listening link. The same [personalized music gift](/music-gift/) flow covers birthdays and other occasions: choose the preset scene, fill in the name and send the link."
+    },
+    {
       "id": "faq",
       "title": "Questions before your first take",
       "body": ""

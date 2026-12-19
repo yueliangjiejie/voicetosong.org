@@ -291,7 +291,7 @@ const en: UiStrings = {
   waitRetryNow: "Try again now",
   waitRetrying: "Asking the studio now…",
   offlineLine: (elapsed: string, offline: string) =>
-    `The site can't be reached right now (offline for ${offline}). Your song is kept on the server; this page keeps trying for 90 seconds more before it stops.`,
+    `Connection lost for ${offline}. Keep this tab open. We’ll check the same song again automatically.`,
   usedLine: (style: string, voice: string, source: string) =>
     source === "voice library" ? `${style}, sung in the ${voice} voice from the voice library.` : `${style}, sung in ${voice}.`,
   ownVoiceShort: "your own voice",
@@ -456,6 +456,7 @@ const pt: UiStrings = {
   waitBusyTitle: "O estúdio está ocupado. Sua música está na fila.",
   waitRenderingTitle: "Criando o acompanhamento da sua música.",
   waitLine: (_, waited) => `Tempo na fila ${waited}. Vamos verificar o andamento automaticamente.`,
+  offlineLine: (_, offline) => `Sem conexão há ${offline}. Mantenha esta aba aberta. Vamos verificar a mesma música automaticamente.`,
   waitRetryNow: "Verificar agora",
   waitRetrying: "Verificando…",
   readErrorTitle: "Não foi possível abrir o áudio",
