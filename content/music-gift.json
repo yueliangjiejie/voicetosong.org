@@ -1,0 +1,126 @@
+{
+  "title": "AI Christmas Song Generator & Personalized Music Gift – Voicetosong",
+  "description": "Turn one real memory into a custom Christmas song or a personalized birthday song. Edit the lyrics, hear a free preview, add photos and send a music gift they keep.",
+  "h1": "Turn a memory into a personalized music gift",
+  "heroText": "Pick the occasion, share one small memory, and hear a preview before you send it.",
+  "ctas": [
+    {
+      "label": "Start your song",
+      "href": "#gift-question",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "what-this-gift",
+      "title": "What is this personalized music gift?",
+      "body": "A personalized music gift is a song written around one true moment between you and the person you are sending it to: the walk home, the burnt toast, the joke only you two get. You give the page a memory and their name, and the song generator turns it into verse and chorus lyrics you can edit line by line, then sings them for you or plays them under your own recorded voice.\n\nIt works for any occasion. Around the holidays it becomes a personalized christmas song for a parent, a partner or the whole family; on a birthday it becomes a song with their name in the chorus. Either way it is more than a card: a song gift carries your words, your photos and your voice in one link the recipient can open and keep."
+    },
+    {
+      "id": "three-steps",
+      "title": "Three steps that turn a memory into a Christmas song",
+      "body": "The same three steps cover Christmas, birthdays and every occasion in between. Tool guide: follow the existing Music Gift flow — your memory becomes editable lyrics, you choose AI singing or record your own voice, then you add photos and send the finished song.",
+      "steps": [
+        {
+          "title": "Recall one memory",
+          "body": "Write the moment the way you would tell it out loud, in two or three sentences. The writer turns your memory into verse and chorus lyrics, and you can rewrite every line before anything is generated."
+        },
+        {
+          "title": "Choose the voice",
+          "body": "Let the AI singer perform your lyrics in English or Mandarin, or pick an instrumental and record your own voice over the music. Both paths keep the words you wrote."
+        },
+        {
+          "title": "Add photos and send",
+          "body": "Pair the song with up to six photos, preview it free exactly as the recipient will see it, then send it as a gift link with a printable card."
+        }
+      ]
+    },
+    {
+      "id": "christmas-preset",
+      "title": "Christmas preset: pick the scene, add the names, hear it straight away",
+      "body": "For a custom christmas song, set the occasion to Christmas and choose the scene that fits: the walk home in the cold, decorating the tree, the first snow, a dinner that ran late. Add the names — who the song is for and who it is from — and the generator drafts lyrics around your memory, so you can generate a preview and listen before you decide anything else.\n\nAn ai christmas song generator is only as good as the detail you hand it, so name one thing nobody else would know. That is what separates a personalized christmas song from a generic holiday track, and it is what makes the finished christmas song gift feel like it could only have come from you."
+    },
+    {
+      "id": "birthday-preset",
+      "title": "Birthday preset: their name in the chorus",
+      "body": "Switch the occasion to Birthday and the same memory becomes a personalized birthday song with their name — or the nickname you actually use — placed where it is easy to sing. Add a wish for the year ahead and keep the inside joke; the preset shapes the chorus around it.\n\nIf you would rather write the lines yourself first, start from the [birthday lyric ideas](/birthday-song-lyrics/) page, or see a worked example for a parent in [personalized birthday song for Mom](/personalized-birthday-song/). Either way, keep your favorite line and the generator builds the rest of the song around it."
+    },
+    {
+      "id": "example-family-memory",
+      "title": "A real example: full lyrics from one family memory",
+      "body": "Here is what one short memory — \u201cyou always tilted the yellow umbrella over me on our walk home\u201d — becomes as a complete personalized christmas song. Read it as a finished draft; on the page you could keep every line or rewrite any of them.\n\n**Verse 1**\n\nThe rain came sideways down our street,\n\nyou held the yellow umbrella high,\n\none side for you and most of it for me,\n\nand never once explained why.\n\n**Chorus**\n\nDecember rain, but I stayed dry,\n\nbecause you tilted it my way,\n\nsome loves never need a reason why —\n\nthey just show up and stay.\n\n**Verse 2**\n\nNow the lights are up, the year is turning,\n\nand I catch myself watching for yellow in the sky.\n\nWhatever weather this winter brings,\n\nI will be the one holding it over you this time.\n\nEverything in those lines came from the single sentence above — no names or private details were needed for it to feel personal."
+    },
+    {
+      "id": "example-birthday-mom",
+      "title": "A real example: a birthday song for Mom",
+      "body": "A personalized birthday song for a parent works the same way: one memory, one wish, the nickname she answers to. This draft starts from \u201cthe lopsided rocket cake you stayed up all night to bake.\u201d\n\n**Verse**\n\nThe frosting slid, the rocket leaned,\n\ncandles stacked in one tired grin —\n\nyou called it your finest work,\n\nand I believed you then.\n\n**Chorus**\n\nHappy birthday, Mom, the kitchen still remembers\n\nevery lopsided thing you made look easy.\n\nThis year the wish is mine to give:\n\nsit down — tonight we bake it for you.\n\nSend it on the day itself, or pair it with a photo of the two of you in that kitchen. A short song gift like this takes minutes to make and lasts far longer than a card."
+    },
+    {
+      "id": "send-and-save",
+      "title": "Send it and keep it: link, lyric card and photo pages",
+      "body": "When the preview sounds right, the gift goes out three ways at once. A **gift link** opens a private page where the recipient plays the song; anyone with the link can listen while it is live, and you can turn the link off whenever you want.\n\nA **lyric and QR card** is printable: your note, your name, and a code that opens the song on a phone. And if you added photos, they become **photo pages** inside the gift, timed to the lyrics so the pictures change as the story moves. Keep the MP3 for yourself too — the words you wrote are worth keeping.\n\nYou can also invite one private voice reply from the recipient; only you can play it, and you can delete it to close replies."
+    },
+    {
+      "id": "lyric-tips",
+      "title": "Tips for writing lyrics that sing well",
+      "body": "A few habits separate a draft that sings from a draft that reads well but sounds crowded:",
+      "items": [
+        {
+          "title": "One detail beats many",
+          "body": \"\"\"“You always tilted the yellow umbrella over me” sings better than a list of everything you remember together. Choose the one image and let it carry the song.\"\"\"
+        },
+        {
+          "title": "Keep lines short",
+          "body": "Around eight syllables per line gives the singer room to breathe. Read each line aloud and cut the words you rush."
+        },
+        {
+          "title": "Use the name they answer to",
+          "body": "A nickname like Mama or Nana lands warmer than a full name, and it is easier to place at the start of a chorus line."
+        },
+        {
+          "title": "Say the thing you never say",
+          "body": "The last line of your draft is your message to them. Put the sentence you have been saving there."
+        },
+        {
+          "title": "Leave out private details",
+          "body": "First names, nicknames and shared places are enough. Skip addresses, surnames and anything you would not post publicly."
+        }
+      ]
+    },
+    {
+      "id": "faq",
+      "title": "Common questions",
+      "body": "Short answers to what people ask most before making a gift:",
+      "items": [
+        {
+          "title": "Who owns the song, and can it be shared publicly?",
+          "body": "You wrote the words, and the song is generated from them for your personal use — sharing the private gift link is always fine. Publishing or commercial use depends on the plan you are on; the [usage rights](/usage-rights/) page explains exactly what each tier allows."
+        },
+        {
+          "title": "Whose voice can sing it?",
+          "body": "Yours or the AI singer's. Choose AI singing in English or Mandarin, or pick an instrumental and record your own take over the music — your timing and phrasing stay exactly as you sang them. Only use a voice you have the right to record."
+        },
+        {
+          "title": "How long is the song?",
+          "body": "As long as the lyrics you keep. A typical verse-and-chorus gift runs under a minute. You can listen to a free excerpt before sending, and hear the full recording before it goes out."
+        },
+        {
+          "title": "Can I make another version?",
+          "body": "Yes. Change one word and generate a fresh take, switch between AI singing and your own voice, or start the next occasion's song while your draft is still on this device."
+        }
+      ]
+    },
+    {
+      "id": "start-your-song",
+      "title": "Start your song — then come back and make another version",
+      "body": "Everything above runs through the song generator on this page. Tool guide: choose the person and the occasion, tell it one memory, review and edit the lyrics it drafts, pick AI singing or record your own voice, add photos, and send it as a finished, personalized music gift.\n\nCome back to the tool any time and generate another version — a different scene for Christmas Eve, a quieter chorus, or the birthday song for someone else on your list. Every draft keeps your words editable, and the preview is free, so trying another take asks nothing but a minute of your day."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": "AI Christmas Song Generator & Personalized Music Gift – Voicetosong",
+    "description": "Turn one real memory into a custom Christmas song or a personalized birthday song. Edit the lyrics, hear a free preview, add photos and send a music gift they keep.",
+    "url": "https://voicetosong.org/music-gift/"
+  }
+}
