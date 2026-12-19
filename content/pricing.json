@@ -170,12 +170,12 @@
   ],
   "schema": {
     "@context": "https://schema.org",
-    "@type": "Product",
+    "@type": "Service",
     "name": "Voicetosong",
     "description": "Turn a recorded or uploaded voice into a finished song.",
     "image": "https://site.example/images/voicetosong-share-card.png",
-    "brand": {
-      "@type": "Brand",
+    "provider": {
+      "@type": "Organization",
       "name": "Voicetosong"
     },
     "offers": {
