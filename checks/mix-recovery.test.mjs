@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fixture, job, origin } from "./gift-fixture.mjs";
+import { fixture, job, origin, song } from "./gift-fixture.mjs";
 import { sweepExpiredJobs } from "../backend/health.mjs";
 
 test("a finished backing has its own bounded mobile recovery window", async () => {
@@ -48,4 +48,49 @@ test("saved mixes report their tool page once and identify automated playback ch
   assert.equal(engine.path, "/speech-to-song/");
   assert.equal(JSON.parse(engine.props).probe, 1);
   db.close();
+});
+
+test("a lost queue acknowledgement recovers the same backing without resending audio", async t => {
+  const { api, db, env } = await fixture();
+  t.after(() => db.close());
+  Object.assign(env, { MAGENTA_BACKING_URL: "https://bridge.test", MAGENTA_BRIDGE_TOKEN: "fixture" });
+  // The Mac accepted 28s, but the Worker stopped before saving the 202.
+  db.prepare("UPDATE jobs SET status='working',stage='backing_pending',voice_key='song',duration_seconds=28,created_at=? WHERE id=?")
+    .run(new Date(Date.now() - 95000).toISOString(), job);
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (_, init) => {
+    calls.push(JSON.parse(init.body));
+    return calls.length === 1 ? new Response(null, { status: 202 }) : new Response(song);
+  });
+  const poll = (user = "alice") => api(new Request(origin + "/api/generate/" + job, {
+    headers: { Cookie: "shipsite_session=" + user },
+  })).then(res => res.json());
+  assert.equal((await poll("bob")).error, "not_found");
+  await Promise.all([poll(), poll()]);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(Object.keys(calls[0]), ["id"]);
+  assert.equal((await poll()).waiting.reason, "bridge_rendering");
+  assert.equal(calls.length, 1);
+  db.prepare("UPDATE jobs SET next_retry_at=NULL WHERE id=?").run(job);
+  assert.equal((await poll()).stage, "awaiting_mix");
+  assert.deepEqual(calls[1], calls[0]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM jobs").get().n, 1);
+});
+
+test("only an evicted render is resubmitted from storage with the original attempt id", async t => {
+  const { api, db, env } = await fixture();
+  t.after(() => db.close());
+  Object.assign(env, { MAGENTA_BACKING_URL: "https://bridge.test", MAGENTA_BRIDGE_TOKEN: "fixture" });
+  db.prepare("UPDATE jobs SET status='working',stage='backing_pending',voice_key='song',duration_seconds=28,bridge_state='magenta_bridge_queued',bridge_attempt=2,created_at=? WHERE id=?").run(new Date().toISOString(), job);
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (_, init) => {
+    calls.push(JSON.parse(init.body));
+    return new Response(null, { status: calls.length === 1 ? 410 : 202 });
+  });
+  const res = await api(new Request(origin + "/api/generate/" + job, { headers: { Cookie: "shipsite_session=alice" } }));
+  assert.equal((await res.json()).waiting.reason, "bridge_rendering");
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[0], { id: calls[1].id });
+  assert.ok(calls[1].source);
+  assert.equal(calls[1].duration, 29);
 });
