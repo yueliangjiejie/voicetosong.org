@@ -181,3 +181,17 @@
 .mg .mg-invite input{margin:0;width:18px;height:18px}
 .mg .mg-singer{overflow-wrap:anywhere}
 .mg .mg-proposal{white-space:pre-line;line-height:1.65;background:#fff;border-radius:12px;padding:14px}
+
+/* Christmas answer sections on /music-gift: prose sits below the tool. */
+.mg-answers{max-width:62ch;margin:26px auto 8px;padding:0 20px;color:#17274f;font-size:16px;line-height:1.6}
+.mg-answers section{margin:0 0 34px}
+.mg-answers h2{font:600 25px/1.25 Georgia,serif;letter-spacing:-.02em;margin:0 0 12px}
+.mg-answers p{margin:0 0 10px}
+.mg-answers ol,.mg-answers ul{margin:10px 0 0;padding-left:20px;display:grid;gap:10px}
+.mg-answers li::marker{color:#3e50b7;font-weight:700}
+.mg-answers a{color:#1359b7;text-decoration:underline}
+.mg-lyrics{margin:0;white-space:pre-line;padding:16px 20px;border-left:3px solid #f0b463;background:#fff;border-radius:12px;font:italic 18px/1.55 Georgia,serif;color:#344484;overflow-wrap:anywhere}
+.mg-answers details{border-top:1px solid #d4def3}
+.mg-answers details:last-of-type{border-bottom:1px solid #d4def3}
+.mg-answers summary{cursor:pointer;font-weight:650;padding:12px 0;color:#223855}
+@media(max-width:560px){.mg-answers{font-size:15px;padding:0 15px}.mg-answers h2{font-size:20px}.mg-lyrics{font-size:16px}}
