@@ -13,7 +13,9 @@ test("production build retains the recorder, preflight, mix recovery and gift en
     assert.ok(tool.includes(key), "Missing homepage behavior: " + key);
   }
   const cases = read("checks/voice-flow.cjs");
-  for (const scenario of ["picker", "trim", "micCancel", "probeRetry", "mixDrop", "mixLostReply"]) {
+  assert.ok(read("scripts/magenta-backing-server.py").includes("self.reply_backing(state)"), "Missing backing lookup on the local service");
+  assert.ok(read("backend/api.mjs").includes("lookup: true"), "Missing backing lookup in the Worker");
+  for (const scenario of ["picker", "trim", "micCancel", "probeRetry", "mixDrop", "mixLostReply", "backingReconnect"]) {
     assert.ok(cases.includes(scenario), "Missing browser case: " + scenario);
   }
   assert.ok(read("backend/pay.mjs").includes("giftEvent"), "Missing gift webhook routing");
