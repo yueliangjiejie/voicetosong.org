@@ -134,7 +134,7 @@ export default function HomePage({ route, content, memo = false, lead }: { route
             {inner && <Link href="/">Voice to Song ↗</Link>}
             {!inner && <Link href="/ai-song-cover-generator/">Sing a cover in your own voice ↗</Link>}
             {!memo && <Link href="/turn-your-voice-into-a-song/">Voice Memo to Song ↗</Link>}
-            {lead !== "instrument" && <Link href="/voice-to-music/">Voice to Music ↗</Link>}
+            {lead !== "instrument" && <Link href="/voice-to-music/">voice to music</Link>}
             {lead === "humming" && <Link href="/sing-a-synth-melody/">Sing a synth melody ↗</Link>}
             {lead === "speech" && <Link href="/birthday-song-lyrics/">Write a birthday verse ↗</Link>}
             {lead !== "humming" && <Link href="/humming-to-song/">Humming to Song ↗</Link>}
