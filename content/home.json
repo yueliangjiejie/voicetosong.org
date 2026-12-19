@@ -151,7 +151,7 @@
             "name": "What happens when my free song for the day is used?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The tool says plainly that the free song for today is used and offers the next step: come back tomorrow, or read the pricing page for the paid plans."
+              "text": "Come back tomorrow for another free song or choose a plan to make more today."
             }
           },
           {
