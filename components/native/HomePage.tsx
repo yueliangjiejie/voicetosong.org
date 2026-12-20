@@ -80,7 +80,7 @@ export default function HomePage({ route, content, memo = false, lead }: { route
               <h1 id="hero-title" className="hero-title">{!inner && content.h1 === "Turn Your Voice Into a Song" ? <>Turn Your Voice <em>Into a Song</em></> : content.h1}</h1>
               {inner ? <p className="hero-lead">{content.heroText}</p> : null}
               {!inner && <>
-                <p className="studio-copy"><span>Sing a line or upload a voice memo.<br /></span>Voice to Song AI adds the backing track.</p>
+                <p className="studio-copy"><span>Sing a line or upload a voice memo — the full song is made right here in the tool.<br /></span>Voice to Song AI adds the backing track.</p>
                 <FirstListen />
               </>}
               {memo ? <a className="quiet-link" href="/iphone-voice-memo-to-song/">How to save an iPhone memo to Files</a>
@@ -273,6 +273,54 @@ export default function HomePage({ route, content, memo = false, lead }: { route
                       </div>
                     ))}
                   </dl>
+                </div>
+              </section>
+            );
+          }
+          if (
+            section.id === "voice-song-what" ||
+            section.id === "voice-song-three-steps" ||
+            section.id === "voice-song-examples" ||
+            section.id === "voice-song-try"
+          ) {
+            return (
+              <section className="section section--tone" id={section.id} key={section.id} aria-labelledby={`${section.id}-title`}>
+                <div className="shell">
+                  <h2 id={`${section.id}-title`}>{section.title}</h2>
+                  {section.body ? (
+                    <div className="section-lead">
+                      <Paragraphs text={section.body} />
+                    </div>
+                  ) : null}
+                  {(section.steps ?? []).length ? (
+                    <ol className="steps-grid">
+                      {(section.steps ?? []).map((step, i) => (
+                        <li className="step" key={step.title}>
+                          <span className="step-no" aria-hidden="true">
+                            {i + 1}
+                          </span>
+                          <div>
+                            <h3>{step.title}</h3>
+                            <p>
+                              <Inline text={step.body} />
+                            </p>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : null}
+                  {(section.items ?? []).length ? (
+                    <div className="note-cards">
+                      {(section.items ?? []).map((item) => (
+                        <div className="note-card" key={item.title}>
+                          <h3>{item.title}</h3>
+                          <p>
+                            <Inline text={item.body} />
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               </section>
             );

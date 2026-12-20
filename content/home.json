@@ -64,9 +64,57 @@
       "body": "When the song is for someone else, the [个性化音乐礼物（圣诞版）](/music-gift/) page shows how a shared memory becomes lyrics, then a sung track with AI vocals or your own recording, finished with photos and a listening link. The same [personalized music gift](/music-gift/) flow covers birthdays and other occasions: choose the preset scene, fill in the name and send the link."
     },
     {
+      "id": "voice-song-what",
+      "title": "What kind of song can your voice become?",
+      "body": "The tool on this page takes one recording — a hummed melody, a spoken line or a sung phrase — and returns a full song with your voice as the lead. Upload a file or record a take right in the card above, pick Pop, Ballad or EDM, and the backing mixes around your performance. One free song a day, no account needed to start."
+    },
+    {
+      "id": "voice-song-three-steps",
+      "title": "Three steps from one recording to a full song",
+      "body": "Everything happens in the card at the top of this page — no new page, nothing to install.",
+      "steps": [
+        {
+          "title": "Give it a take",
+          "body": "Record in the browser or upload a voice memo up to 28 seconds. A longer file is trimmed to your favorite part first."
+        },
+        {
+          "title": "Pick the style and make the song",
+          "body": "Press **Make my song** for a Pop backing, or switch to Ballad or EDM. Keep the tab open while the music mixes with your voice."
+        },
+        {
+          "title": "Listen, share, or save",
+          "body": "Play the finished song and copy a free listening link. MP3 downloads are part of [Creator and Studio](/pricing/)."
+        }
+      ]
+    },
+    {
+      "id": "voice-song-examples",
+      "title": "Real examples: a hum, a spoken line, an acapella take",
+      "body": "Press **Play original** then **Play song** in the card above to hear an 8-second preview of a voice and the song made from it — no credits used.",
+      "items": [
+        {
+          "title": "A hum becomes the melody",
+          "body": "Humming carries the tune: the tool reads the pitch and lays the backing under it. [Humming to Song](/humming-to-song/) covers hummed input on its own page."
+        },
+        {
+          "title": "A spoken line becomes a sung lead",
+          "body": "Say a sentence and the tool pitches it into the vocal line of the song. [Speech to Song](/speech-to-song/) shows spoken input in depth."
+        },
+        {
+          "title": "An acapella phrase becomes a full track",
+          "body": "Sing a chorus a cappella and the drums, bass and keys arrive around it — your voice stays the lead throughout."
+        }
+      ]
+    },
+    {
       "id": "faq",
       "title": "Questions before your first take",
       "body": ""
+    },
+    {
+      "id": "voice-song-try",
+      "title": "Try the tool above once",
+      "body": "Scroll back up — [make my song](#take) — and give the card one recording: hum a line, speak a sentence or sing a phrase. The free daily song costs nothing to try, and the listening link is yours to share."
     }
   ],
   "faq": [
