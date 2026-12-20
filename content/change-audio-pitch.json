@@ -13,7 +13,7 @@
     {
       "id": "upload-your-audio",
       "title": "Upload your audio",
-      "body": "Choose or drop an audio file into the tool above. MP3 and WAV are the most reliable; M4A and OGG depend on your browser's decoding support, with files up to 10 minutes and under 30 MB. Audio stays in your browser. If you know both key names, try the [Song Key Changer](/song-key-changer/)."
+      "body": "Choose or drop an audio file into the tool above. MP3 and WAV are the most reliable; M4A and OGG depend on your browser's decoding support, with files up to 10 minutes and under 30 MB. Audio stays in your browser. If you know both key names, try the [Song Key Changer](/song-key-changer/): ready presets include [transpose c to d](/transpose-c-to-d/) and [transpose a minor to g minor](/transpose-a-minor-to-g-minor/)."
     },
     {
       "id": "up-or-down",
