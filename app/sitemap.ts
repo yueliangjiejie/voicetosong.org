@@ -25,5 +25,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...(path !== "/demos/" ? { lastModified: "2026-12-17" } : {}),
   }))
     .filter(tool => !primary.some(route => route.url === tool.url));
-  return [...primary, ...tools, ...locales];
+  // The teaching guide (make music with your voice) is listed with its own
+  // content date and drops out here if the route contract already carries it,
+  // so the page is never advertised twice.
+  const teaching = { url: absoluteSiteUrl("/make-music-with-your-voice/"), lastModified: "2026-12-20" };
+  return [...primary, ...tools, ...(primary.some(route => route.url === teaching.url) ? [] : [teaching]), ...locales];
 }

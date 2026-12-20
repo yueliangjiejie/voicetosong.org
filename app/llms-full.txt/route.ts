@@ -13,7 +13,11 @@ function inline(text: string | undefined | null): string {
 
 export async function GET(): Promise<Response> {
   const routes = siteConfig.routes.filter((route) => route.index !== false);
-  const pages = await Promise.all(routes.map(async (route) => {
+  // Same teaching-guide entry as llms.txt: the full-text map quotes the page's
+  // own words from its content file, never text invented here.
+  const teaching = { path: "/make-music-with-your-voice/", contentKey: "make-music-with-your-voice" } as typeof routes[number];
+  const listed = routes.some((route) => route.path === teaching.path) ? routes : [...routes, teaching];
+  const pages = await Promise.all(listed.map(async (route) => {
     const content = await loadPageContent(route.contentKey, route);
     const lines: string[] = [`# ${inline(content.h1 || content.title || route.title)}`, "", `Source: ${absoluteSiteUrl(route.path)}`, ""];
     if (inline(content.heroText)) lines.push(inline(content.heroText), "");
