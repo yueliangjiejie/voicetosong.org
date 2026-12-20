@@ -20,6 +20,19 @@ export default function ContactPage({ content }: { content: PageContent }) {
 
         <section className="section section--tight">
           <div className="shell contact-grid">
+            <aside className="contact-card" data-clarity-mask="true" id="write" tabIndex={-1}>
+              <h2>Write to us</h2>
+              <p className="contact-note">
+                Tell us how you added your audio, which style you chose and what happened.
+                Leave private recordings and listening links out of your first message.
+              </p>
+              <p className="contact-email">
+                Prefer email? Write to{" "}
+                <a href={`mailto:${siteConfig.contactEmail}`}>{siteConfig.contactEmail}</a> from the
+                address you signed in with.
+              </p>
+              <ContactForm />
+            </aside>
             <div className="contact-body">
               {content.sections.map((s) => (
                 <section className="doc-section" id={s.id} key={s.id}>
@@ -42,20 +55,6 @@ export default function ContactPage({ content }: { content: PageContent }) {
                 </section>
               ))}
             </div>
-
-            <aside className="contact-card" data-clarity-mask="true" id="write" tabIndex={-1}>
-              <h2>Write to us</h2>
-              <p className="contact-note">
-                Tell us how you added your audio, which style you chose and what happened.
-                Leave private recordings and listening links out of your first message.
-              </p>
-              <p className="contact-email">
-                Prefer email? Write to{" "}
-                <a href={`mailto:${siteConfig.contactEmail}`}>{siteConfig.contactEmail}</a> from the
-                address you signed in with.
-              </p>
-              <ContactForm />
-            </aside>
           </div>
         </section>
       </main>
