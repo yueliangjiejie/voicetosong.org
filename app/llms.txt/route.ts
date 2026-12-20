@@ -16,7 +16,11 @@ function inline(text: string): string {
 
 export async function GET(): Promise<Response> {
   const routes = siteConfig.routes.filter((route) => route.index !== false);
-  const pages = await Promise.all(routes.map(async (route) => {
+  // The teaching guide ships beside the tool pages; list it here even when it
+  // is not yet part of the core route contract, never as a duplicate entry.
+  const teaching = { path: "/make-music-with-your-voice/", contentKey: "make-music-with-your-voice" } as typeof routes[number];
+  const listed = routes.some((route) => route.path === teaching.path) ? routes : [...routes, teaching];
+  const pages = await Promise.all(listed.map(async (route) => {
     const content = await loadPageContent(route.contentKey, route);
     const title = inline(content.title || route.title || content.h1);
     // Mirrors the meta-description precedence in PageRenderer, so the answer
