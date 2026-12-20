@@ -18,7 +18,7 @@
       "items": [
         {
           "title": "A song that came out wrong",
-          "body": "Send the voice input you used: whether you recorded it or uploaded it, and under 28 seconds of audio. Name the style you picked (Pop, Ballad or EDM), the voice option, and the result you expected."
+          "body": "Tell us whether you recorded, uploaded or tried the sample. Include the style and the error message, without any private audio."
         },
         {
           "title": "A voice that seems mislabeled",
@@ -30,7 +30,7 @@
         },
         {
           "title": "Privacy and deletions",
-          "body": "Write in through the form on this page if you want a recording removed, and say which song or share link it belongs to. The privacy policy lists the data involved."
+          "body": "Open Manage or delete audio on your song result. If you lost access, tell us approximately when you made it and which account you used, if any."
         }
       ]
     },
@@ -45,7 +45,7 @@
         },
         {
           "title": "Did the audio end too soon?",
-          "body": "Recordings and uploads are cut at your plan's limit: 28 seconds on Free; longer takes are planned, not available yet. A longer file can still produce a song, but the part past the cut is not used."
+          "body": "Choose a file up to 20 MB. For longer recordings, select 1–28 seconds in the browser. Only your selection is sent when you make the song."
         },
         {
           "title": "Is the download missing?",

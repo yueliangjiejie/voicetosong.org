@@ -181,3 +181,7 @@
 .mg .mg-invite input{margin:0;width:18px;height:18px}
 .mg .mg-singer{overflow-wrap:anywhere}
 .mg .mg-proposal{white-space:pre-line;line-height:1.65;background:#fff;border-radius:12px;padding:14px}
+
+.mg-intro .mg-price{min-height:3lh}
+.mg-free{min-height:2lh}
+@media(max-width:360px){.mg-intro .mg-price{min-height:4lh}}

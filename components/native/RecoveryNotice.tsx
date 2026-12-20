@@ -24,7 +24,14 @@ export function RecoveryNotice() {
   useEffect(() => {
     try {
       const song = JSON.parse(sessionStorage.getItem("vts.checkout.song") || "null");
-      setBack(!!song?.id && Date.now() - song.at < 3600000 && location.pathname.startsWith("/pricing"));
+      if (!location.pathname.startsWith("/pricing") || !/^[a-f0-9]{24}$/.test(song?.id) || !(Date.now() - song.at < 3600000)) return;
+      setBack(true);
+      if (new URLSearchParams(location.search).get("from") !== "song") return;
+      document.querySelectorAll<HTMLAnchorElement>("#plans a[data-shipsite-checkout]").forEach(link => {
+        const url = new URL(link.href);
+        url.searchParams.set("song", song.id);
+        link.href = url.toString();
+      });
     } catch { /* private mode */ }
   }, []);
   const [recover, setRecover] = useState<Recover | null>(null);
@@ -33,7 +40,7 @@ export function RecoveryNotice() {
     let cancelled = false;
     (async () => {
       try {
-        if (sessionStorage.getItem("vts.checkout.song") && location.pathname.startsWith("/pricing")) return;
+        if (location.hash.startsWith("#mp3=") || sessionStorage.getItem("vts.checkout.song")) return;
         if (sessionStorage.getItem("vts-recovery-seen") === "1") return;
         const res = await fetch("/api/pay/recover", { headers: { Accept: "application/json" } });
         if (!res.ok) return;

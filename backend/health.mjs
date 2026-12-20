@@ -86,7 +86,7 @@ export function jobExpired(job) {
 export async function sweepExpiredJobs(env) {
   // Retention: songs older than RETENTION_DAYS are removed with their files,
   // exactly as the privacy page says (30 days, or sooner when deleted).
-  const aged = await env.DB.prepare("SELECT id, voice_key, backing_key, mix_key, song_key FROM jobs WHERE created_at < datetime('now', ?)")
+  const aged = await env.DB.prepare("SELECT id, voice_key, backing_key, mix_key, song_key FROM jobs WHERE datetime(created_at) < datetime('now', ?)")
     .bind(`-${RETENTION_DAYS} days`)
     .all()
     .catch(() => ({ results: [] }));

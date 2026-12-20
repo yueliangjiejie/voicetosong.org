@@ -50,13 +50,103 @@
         },
         {
           "title": "Where your recording goes",
-          "body": "Kept on our server until you delete it; [the privacy policy](/privacy/) says how long and [the terms](/terms/) set the licence."
+          "body": "We send only your chosen clip when you make a song. Server audio is scheduled for cleanup after 30 days. [Manage your audio](/privacy/#keeping-and-deleting) or [read the terms](/terms/)."
         },
         {
           "title": "Every plan has a ceiling",
           "body": "You get one free song per day. Check [Creator and Studio](/pricing/) for monthly song limits and MP3 downloads."
         }
       ]
+    },
+    {
+      "id": "music-gift",
+      "title": "Send the song as a gift",
+      "body": "For a birthday or a holiday, turn a shared memory into lyrics with [Personalized Music Gift](/music-gift/). Choose AI singing or add a recording, then pair the song with photos. Preview for free before buying a gift link."
+    },
+    {
+      "id": "what-song",
+      "title": "What kind of song can your voice become",
+      "body": "Whatever you record, the voice to song tool above turns it into a finished track: paste or upload a short recording, choose Pop, Ballad or EDM, and the song comes back with your own voice as the lead over real backing music. Listening and sharing are free; MP3 downloads come with the paid plans.",
+      "items": [
+        {
+          "title": "A pop or ballad single",
+          "body": "Your recording as the lead voice, with drums, bass and chords behind it in the style you pick."
+        },
+        {
+          "title": "An EDM track with your hook on top",
+          "body": "Hum or sing the hook and the electronic backing builds around it."
+        },
+        {
+          "title": "A shareable demo of your melody",
+          "body": "A full song you can send as a listening link the moment it is mixed."
+        }
+      ]
+    },
+    {
+      "id": "three-steps",
+      "title": "Three steps from one recording to a full song",
+      "body": "",
+      "steps": [
+        {
+          "title": "Record or paste a take",
+          "body": "Use the mic in the tool above or upload a voice memo. Up to 28 seconds of your voice is the take."
+        },
+        {
+          "title": "Pick a style and press Make my song",
+          "body": "Pop, Ballad or EDM sets the backing. Keep this tab open while the music mixes with your voice."
+        },
+        {
+          "title": "Listen, share, and keep going",
+          "body": "Play the full song and copy a free listening link, or [compare plans](/pricing/) for MP3 downloads."
+        }
+      ]
+    },
+    {
+      "id": "real-examples",
+      "title": "Real examples: a hum, a spoken line, an a cappella take",
+      "body": "All three start the same way: paste or upload one recording in the tool above and press Make my song.",
+      "items": [
+        {
+          "title": "A hum",
+          "body": "A few seconds of hummed melody is enough. The tool reads the pitch you hum and lays instruments under it, so the tune in your head becomes the hook of the song."
+        },
+        {
+          "title": "A spoken line",
+          "body": "Say a line the way you would say it to a friend. The words sit on the beat like a spoken bridge while the backing carries the mood."
+        },
+        {
+          "title": "A cappella",
+          "body": "Sing a chorus with no music at all. Your timing and tuning stay in the mix, and the Pop, Ballad or EDM arrangement fills in around them."
+        }
+      ]
+    },
+    {
+      "id": "voice-song-faq",
+      "title": "Common questions",
+      "body": "",
+      "items": [
+        {
+          "title": "How long can my recording be?",
+          "body": "Up to 28 seconds. If your file is longer, the tool lets you choose your favorite part before making the song."
+        },
+        {
+          "title": "Do I need an account?",
+          "body": "No. You can make one free song a day without signing in. [Creator and Studio](/pricing/) add more songs and MP3 downloads."
+        },
+        {
+          "title": "Will the song keep my real voice?",
+          "body": "Yes. Your recording stays as the lead — the backing is added around it, not instead of it."
+        },
+        {
+          "title": "What can I do with the finished song?",
+          "body": "Listen and share a link free on any plan. See [usage rights](/usage-rights/) before any commercial use."
+        }
+      ]
+    },
+    {
+      "id": "try-it",
+      "title": "Back to the tool above and try it once",
+      "body": "The fastest way to answer “what kind of song can my voice become?” is one take: [scroll back up to the voice to song tool](#take), paste or upload a recording, and hear the full song it makes."
     },
     {
       "id": "faq",
@@ -91,7 +181,7 @@
     },
     {
       "question": "My song came out wrong — who do I tell?",
-      "answer": "Write through [the contact form](/contact/) with the recording you used and what you expected to hear."
+      "answer": "Write through [the contact form](/contact/) with your input method, style and what went wrong. Please leave private recordings out."
     }
   ],
   "schema": {
@@ -175,7 +265,7 @@
             "name": "My song came out wrong — who do I tell?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Write through the form on the contact page with the recording you used and what you expected to hear."
+              "text": "Write through the form on the contact page with your input method, style and what went wrong. Please leave private recordings out."
             }
           }
         ]

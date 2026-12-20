@@ -278,9 +278,24 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 return
-            job_id, style, seconds = request["id"], request["style"], request["duration"]
+            if not isinstance(request, dict):
+                raise ValueError()
+            job_id = request["id"]
+            if not isinstance(job_id, str) or not re.fullmatch(r"[a-f0-9]{8,32}", job_id):
+                raise ValueError()
+            # A lookup never allocates a slot or starts a second render.
+            if len(request) == 1:
+                with LOCK:
+                    state = JOBS.get(job_id)
+                if state is None:
+                    self.send_response(410)
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    return
+                return self.reply_backing(state)
+            style, seconds = request["style"], request["duration"]
             source = request.get("source")
-            if not isinstance(job_id, str) or not re.fullmatch(r"[a-f0-9]{8,32}", job_id) or style not in STYLES or type(seconds) is not int or not 5 <= seconds <= 30 or not isinstance(source, str) or not 0 < len(source) <= 28_000_000:
+            if style not in STYLES or type(seconds) is not int or not 5 <= seconds <= 30 or not isinstance(source, str) or not 0 < len(source) <= 28_000_000:
                 raise ValueError()
             source = base64.b64decode(source, validate=True)
             if len(source) > 20 * 1024 * 1024:
@@ -304,6 +319,9 @@ class Handler(BaseHTTPRequestHandler):
             elif state[0] == "pending" and state[1] != (style, seconds):
                 self.send_error(409)
                 return
+        self.reply_backing(state)
+
+    def reply_backing(self, state):
         if state[0] == "error":
             self.send_error(503)
         elif state[0] == "pending":

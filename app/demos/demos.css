@@ -5,3 +5,11 @@
 .demo-list p,.demo-footnote{font-size:16px;line-height:1.5;color:#46577a}
 .demo-list a{display:inline-block;color:#264ab6;padding:14px 0 6px}
 .demo-footnote{margin-top:26px}
+.clip-comparison{scroll-margin-top:96px;background:white;border:1px solid #d7e0f4;border-radius:22px;padding:clamp(16px,3vw,28px);margin-top:24px;color:#132654}
+.clip-comparison h2{font-size:24px;line-height:1.2}
+.clip-comparison p{font-size:16px;color:#46577a;line-height:1.5;margin:10px 0}
+.clip-comparison div{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 12px}
+.clip-comparison button{border:1px solid #ccd8f8;min-height:44px;padding:8px 16px;border-radius:24px;font-weight:600;background:#f3f7ff;color:#183875;cursor:pointer}
+.clip-comparison button[aria-pressed=true]{background:#264ab6;color:white}
+.clip-comparison audio{display:block;width:100%;max-width:620px}
+.clip-comparison a{color:#264ab6;text-decoration:underline}

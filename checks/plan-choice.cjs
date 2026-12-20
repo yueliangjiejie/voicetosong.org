@@ -11,10 +11,15 @@ const dist = path.resolve(process.argv[2] || "dist");
   try {
     for (const width of [390,1280]) {
       const ctx = await browser.newContext({viewport:{width,height:880},serviceWorkers:"block"});
-      const id = "12".repeat(12), errors=[], orders=[];
+      const id = "12".repeat(12), errors=[], orders=[], deletions=[];
       await ctx.route("**/*", r=>{
         const u = new URL(r.request().url()), route = u.pathname;
         if (u.origin!==base) return r.abort();
+        if (route==="/api/generate/"+id+"/delete"){
+          const deleted=u.searchParams.get("scope");
+          deletions.push(deleted);
+          return r.fulfill({json:{deleted}});
+        }
         if (route.startsWith("/api/pay/checkout")) orders.push(route);
         if (route==="/api/auth/me") return r.fulfill({json:{signed_in:false,plan:"anonymous",allowance:{used:1,limit:1,period:"day"}}});
         if (route==="/api/generate/status") return r.fulfill({json:{connected:true,ready:true,max_audio_seconds:28}});
@@ -40,6 +45,7 @@ const dist = path.resolve(process.argv[2] || "dist");
         const links=p.locator("#plans [data-shipsite-checkout]:visible");
         assert.deepEqual(await links.evaluateAll(as=>as.map(a=>new URL(a.href).searchParams.get("plan"))),["creator","studio"].map(x=>period==="annual"?x+"-annual":x));
         assert.equal(await p.locator("#plan-free .tier-figure:visible").count(),1);
+        assert.ok((await p.locator("#plan-free").boundingBox()).y <= (await p.locator("#plan-creator").boundingBox()).y);
         assert.ok(await links.evaluateAll(as=>as.every(a=>new URL(a.href).searchParams.get("variant")==="mp3")));
         const copy=await p.locator("#plan-creator").innerText();
         assert.ok(period==="annual"?copy.includes("$96")&&!copy.includes("$3.49"):copy.includes("$3.49")&&copy.includes("$9.99"));
@@ -66,6 +72,19 @@ const dist = path.resolve(process.argv[2] || "dist");
       await p.locator(".tool-download-locked").click();
       assert.equal(await p.evaluate(()=>window.__shipsiteEvents.filter(e=>e.name==="download_intent").length),1);
       assert.equal(await p.locator(".result-actions > :first-child").innerText(),"Copy free share link");
+      await p.getByText("Manage or delete audio").click();
+      p.once("dialog",d=>d.dismiss());
+      await p.getByText("Delete entire song",{exact:true}).click();
+      assert.deepEqual(deletions,[]);
+      p.once("dialog",d=>d.accept());
+      await p.getByText("Delete source clip only",{exact:true}).click();
+      await p.getByText(/Source clip deleted/).waitFor();
+      assert.ok(await p.locator(".tool-result").isVisible());
+      p.once("dialog",d=>d.accept());
+      await p.getByText("Delete entire song",{exact:true}).click();
+      await p.getByText("Song deleted",{exact:true}).waitFor();
+      assert.equal(await p.locator(".tool-result").count(),0);
+      assert.deepEqual(deletions,["take","song"]);
       assert.deepEqual(orders,[]);
       assert.deepEqual(errors,[]);
       console.log(width,"plans, gift, restored result and download intent OK");

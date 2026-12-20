@@ -242,7 +242,9 @@ footer button {
 #plans .section-lead{max-width:none;font-size:16px}
 #plans .tier-soon-note{margin-top:18px}
 @media(min-width:1021px){#plans .tier-price-block{min-height:135px}}
-@media(max-width:760px){#plan-creator{order:-1}}
+.comparison-hint{display:none}
+@media(max-width:620px){.comparison-hint{display:block;margin:0 0 8px;font-size:14px}}
+#write{scroll-margin-top:96px}
 #plans .tier-badge,#plans .tier-name{margin:0}
 #plans .tier-features{margin:0 0 6px}
 #plans .tier-price-block[data-billing="annual"],#plans .tier-cta[data-billing="annual"]{display:none}
@@ -375,3 +377,11 @@ main h3{font-size:clamp(19px,1.6vw,22px);line-height:1.25;letter-spacing:-.005em
 .guide-calc output { display:block; margin:16px 0; font-size:1.14rem; color:#164da4; font-weight:700; }
 .tool-guide #try { scroll-margin-top:100px; }
 @media(max-width:620px){.guide-fields{grid-auto-flow:row;grid-template-columns:minmax(0,1fr)}}
+
+.clip-price { margin:auto; border:0; border-radius:22px; padding:24px; width:min(440px,92vw); color:#132654; background:white; box-shadow:0 18px 60px #10263d38 }
+.clip-price::backdrop { background:#10263d80 }
+.clip-price p { line-height:1.55; margin:14px 0 }
+.clip-price a,.clip-privacy a { color:#2046b7; text-decoration:underline }
+.clip-price .btn { width:100%; margin-top:20px }
+.clip-privacy { text-align:center; line-height:1.5 }
+.tool-more .btn { margin:8px 6px 0 0 }

@@ -5,7 +5,7 @@ const bundle=build('import {createRoot,hydrateRoot} from "react-dom/client";if(r
 const prerender=build('import {renderToString} from "react-dom/server";root.innerHTML=renderToString(tool)')
 ;(async()=>{
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-background-networking','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
-try{await Promise.all(['picker','trim','race','reload','paid','error','reading','quota','mixrestore','autoMix','offline','probeRetry','probeDown','probeBridge','mixNet','mixDecode','mixDrop','mixLostReply','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
+try{await Promise.all(['picker','trim','race','reload','backingReconnect','paid','error','reading','quota','mixrestore','autoMix','offline','probeRetry','probeDown','probeBridge','mixNet','mixDecode','mixDrop','mixLostReply','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
 const p=await browser.newPage({viewport:{width:390,height:640},hasTouch:mode==='picker'||mode==='trim',locale:mode==='translated'?'fr-FR':mode==='micPT'?'pt-BR':'en-US',serviceWorkers:'block'})
 let releaseUpload
 const uploading=new Promise(resolve=>{releaseUpload=resolve})
@@ -33,6 +33,7 @@ await p.route('**/*',async r=>{
   if(mode==='race')return r.fulfill({json:{job:{id,status:'working'}},headers:{'X-Allowance-Remaining':'0','X-Allowance-Limit':'1','X-Allowance-Period':'day'}})
   if(mode==='autoMix'||mode==='trim'){
    const form=await new Response(r.request().postDataBuffer(),{headers:r.request().headers()}).formData()
+   if(form.get('source').name!=='clip.wav')err.push('original filename sent')
    take=Buffer.from(await form.get('source').arrayBuffer())
   }
   if(mode==='translated'||mode==='progress')await uploading
@@ -49,6 +50,10 @@ await p.route('**/*',async r=>{
  if(s.endsWith('/mix')){mixes++;if(mode==='mixLostReply')return r.abort();return send({status:'done',result:{audio_url:'/output.mp3',duration_seconds:8}})}
  if(s==='/api/generate/'+id){
   polls++
+  if(mode==='backingReconnect'){
+   if(polls<3)return r.abort('timedout')
+   return send({status:'working',stage:'awaiting_mix'})
+  }
   if(['mixNet','mixDecode','mixDrop','mixLostReply'].includes(mode)&&!mixes)return send({status:'working',stage:'awaiting_mix'})
   if(mode==='progress'&&polls===1)return send({status:'working',stage:'backing_pending'})
   if(mode==='mixrestore'||mode==='autoMix'||mode==='retry')return send({status:'working',stage:'awaiting_mix'})
@@ -110,12 +115,12 @@ if(mode==='picker'){
 }
 if(mode==='trim'){
  const file=await p.evaluate(()=>{
-  const bytes=new Uint8Array(44+36*8000*2),view=new DataView(bytes.buffer)
+  const bytes=new Uint8Array(44+45*8000*2),view=new DataView(bytes.buffer)
   const word=(at,s)=>bytes.set(new TextEncoder().encode(s),at)
   word(0,'RIFF');word(8,'WAVEfmt ');word(36,'data')
   for(const [at,v] of [[4,bytes.length-8],[16,16],[24,8000],[28,16000],[40,bytes.length-44]])view.setUint32(at,v,true)
   for(const [at,v] of [[20,1],[22,1],[32,2],[34,16]])view.setUint16(at,v,true)
-  for(let i=0;i<8000*36;i++)view.setInt16(44+i*2,i<8000*5?0:8000*Math.sin(i*0.12),true)
+  for(let i=0;i<8000*45;i++)view.setInt16(44+i*2,8000*Math.sin(i*2*Math.PI*(i<8000*6?220:i<8000*14?440:880)/8000),true)
   return btoa(bytes.reduce((s,n)=>s+String.fromCharCode(n),''))
  })
  const cancelled=await choose()
@@ -129,8 +134,8 @@ if(mode==='trim'){
  if(!(await events()).includes('clip_cancelled')||starts)err.push('clip cancel')
  await (await choose()).setFiles(memo)
  await p.locator('#clip-start').fill('6')
- await p.locator('#clip-length').fill('12')
- if(!/6\.0s.*18\.0s/.test(await p.locator('.clip-selection').innerText()))err.push('incorrect selection times')
+ await p.locator('#clip-length').fill('8')
+ if(!/6\.0s.*14\.0s/.test(await p.locator('.clip-selection').innerText()))err.push('incorrect selection times')
  await p.getByRole('button',{name:'Preview clip'}).click()
  if(starts||!await btn.isDisabled())err.push('premature submission')
  await p.getByRole('button',{name:'Use this clip'}).click()
@@ -139,7 +144,13 @@ if(mode==='trim'){
  if(!await btn.isEnabled()||starts)err.push('clip confirmation')
  await btn.click()
  await p.locator('.tool-result').waitFor()
- if(!take||take.length!==44+12*take.readUInt32LE(28)||!take.subarray(100,400).some(Boolean)||starts!==1)err.push('wrong clip')
+ if(!take||take.length!==44+8*take.readUInt32LE(28)||!take.subarray(100,400).some(Boolean)||starts!==1)err.push('wrong clip')
+ // Only the middle 440 Hz section should reach the multipart request.
+ let crossings=0
+ for(let i=44+take.readUInt16LE(32);i<take.length;i+=take.readUInt16LE(32)){
+  if(take.readInt16LE(i)>0&&take.readInt16LE(i-take.readUInt16LE(32))<=0)crossings++
+ }
+ if(Math.abs(crossings-8*440)>2)err.push('unexpected audio outside selection')
  if(!(await events()).includes('clip_selected'))err.push('missing clip event')
  return
 }
@@ -218,6 +229,17 @@ if(!['reload','return','translated'].includes(mode)){
  await p.locator('input[type=file]').first().setInputFiles('public/sounds/sample-voice-8s.wav')
  if(mode==='reading'){await p.waitForTimeout(100);if(await btn.isEnabled())err.push('early submit');return}
  await p.waitForTimeout(380);await btn.evaluate(b=>{b.click();b.click()})
+ if(mode==='backingReconnect'){
+   await p.locator('[data-tool-offline]').waitFor()
+   await p.evaluate(()=>{
+     const now=Date.now
+     Date.now=()=>now()+97000
+     window.dispatchEvent(new Event('online'))
+   })
+   await p.waitForFunction(()=>document.querySelector('.tool-result,.tool-retry'),null,{timeout:12500})
+   if(!await p.locator('.tool-result').count()||starts!==1||mixes!==1||(await events()).includes('task_error'))err.push('failed to reconnect to same backing after 97 seconds')
+   return
+ }
  if(['mixNet','mixDecode','mixDrop','mixLostReply'].includes(mode)){
    if(mode==='mixDrop'){
      await p.locator('.tool-retry').waitFor()

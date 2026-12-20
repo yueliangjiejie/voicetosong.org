@@ -8,7 +8,7 @@
     {
       "id": "plans",
       "title": "Choose your plan",
-      "body": "All plans use clips up to 28 seconds. Sign in with Google for checkout. Prices in USD.",
+      "body": "Make 1 free song a day as a guest or 30 a month when signed in. Listen and share for free. Creator and Studio add song downloads. All plans use clips up to 28 seconds. Prices in USD.",
       "items": [
         {
           "title": "Free",
@@ -170,12 +170,12 @@
   ],
   "schema": {
     "@context": "https://schema.org",
-    "@type": "Product",
+    "@type": "Service",
     "name": "Voicetosong",
     "description": "Turn a recorded or uploaded voice into a finished song.",
     "image": "https://site.example/images/voicetosong-share-card.png",
-    "brand": {
-      "@type": "Brand",
+    "provider": {
+      "@type": "Organization",
       "name": "Voicetosong"
     },
     "offers": {

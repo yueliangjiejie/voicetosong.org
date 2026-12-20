@@ -27,15 +27,11 @@ import * as auth from "./auth.mjs";
 import * as pay from "./pay.mjs";
 import { gifts, giftsEnabled } from "./gifts.mjs";
 import { recordHealth, healthSummary, reasonClass, sweepExpiredJobs, jobExpired } from "./health.mjs";
-import { MAX_AUDIO_BYTES, validateAudio } from "./validate.mjs";
+import { MAX_AUDIO_BYTES, mp3Duration, validateAudio } from "./validate.mjs";
 
 // Whole-site daily cap on free generations (cost guard). Generous; the point
 // is an abuse stop, not a ration.
 const SITE_DAILY_CAP = Number(200);
-
-// Provider calls run detached from the request that started them (their fetch
-// keeps running inside this isolate). A poll restarts a job whose isolate died.
-const inflight = new Map();
 
 function upgradeInfo(tierId) {
   const t = tiers[tierId];
@@ -133,7 +129,7 @@ function voiceAvailability(v) {
 async function getJob(env, id) {
   if (!/^[a-f0-9]{8,32}$/.test(id)) return null;
   return env.DB.prepare(
-    "SELECT * FROM jobs WHERE id = ?",
+    "SELECT * FROM jobs WHERE id = ? AND status != 'deleted'",
   )
     .bind(id)
     .first();
@@ -153,9 +149,9 @@ function utcDayStart() {
 
 // --- generation -------------------------------------------------------------
 
-const MAX_RESTARTS = 4; // relaunches of a dead step before the deadline
-const HOLD_MS = 90 * 1000; // how long a status request keeps a running step alive
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// A cancelled Worker must leave a recoverable job, never an in-memory
+// promise that another request can get stuck awaiting.
+const backingLease = () => new Date(Date.now() + 35_000).toISOString();
 
 // Tasks the Mac bridge may hold at once (its own table size). The Worker
 // counts its own open bridge jobs against it; finished ones are not counted.
@@ -189,11 +185,9 @@ function waitingFacts(job) {
   };
 }
 
-function startBacking(env, job) {
-  const key = `backing:${job.id}`;
-  if (inflight.has(key)) return inflight.get(key);
-  const p = (async () => {
-    const takeSeconds = Number(job.voice_duration ?? job.voiceDuration ?? 5);
+async function startBacking(env, job, initialAudio) {
+  try {
+    const takeSeconds = Number(job.duration_seconds ?? job.voice_duration ?? 5);
     // The song engine is the authenticated ACE-Step bridge. Only short takes
     // qualify; anything longer is refused before the job is created. A bridge that fails or accepts without
     // delivering bytes fails closed: no artifact, job error, nothing to play.
@@ -201,21 +195,14 @@ function startBacking(env, job) {
     let bytes;
     try {
       if (magentaConfigured(env) && takeSeconds <= MAGENTA_TRIAL_MAX_SECONDS) {
-        // The bridge that runs today (deployed 2026-12-08) generates the
-        // instrumental from the visitor's take: its contract requires a base64
-        // `source` (the take's audio) beside id, style and duration, and
-        // answers 400 without it. The privacy page says so: the recording
-        // leaves the device when the visitor turns it into a song. The
-        // visitor's browser still mixes the take under the instrumental once
-        // the job reaches `awaiting_mix`, then uploads it to /mix.
-        // The first launch passes id, style and length only: the row has the key.
-        if (!job.voice_key) job = (await getJob(env, job.id)) ?? job;
-        if (!job.voice_key) throw new Error("voice_missing");
-        const voice = await audioStore(env).get(job.voice_key);
-        if (!voice) throw new Error("voice_missing");
-        const source = bridgeSource(new Uint8Array(await voice.arrayBuffer()));
-        bytes = await generateMagentaBacking(env, { jobId: job.id, style: job.style, duration: bridgeSecondsFor(takeSeconds), source, attempt: job.bridge_attempt });
-        if (!bytes) throw new Error("backing_unavailable");
+        const args = { jobId: job.id, style: job.style, duration: bridgeSecondsFor(takeSeconds), attempt: job.bridge_attempt };
+        // Even if the first 202 never reached D1, the bridge may have the MP3.
+        if (!initialAudio) bytes = await generateMagentaBacking(env, { ...args, lookup: true });
+        if (!bytes) {
+          const audio = initialAudio ?? (await audioStore(env).get(job.voice_key))?.body;
+          if (!audio?.length) throw new Error("voice_missing");
+          bytes = await generateMagentaBacking(env, { ...args, source: bridgeSource(audio) });
+        }
       } else {
         const err = new Error("engine_unavailable");
         err.hard = true;
@@ -231,8 +218,8 @@ function startBacking(env, job) {
       const tries = Number(job.bridge_tries) || 0;
       // A bridge that is not answering at all (offline, or every try cut off) is not a queue: after
       // 10 minutes of tries it ends the job with a reason the page can show beside a Try again. The take is kept.
-      const silent = (err?.offline || !err?.status) && (job.bridge_state === null || job.bridge_state === "magenta_unreachable" || job.bridge_state === "bridge_unreachable" || String(job.bridge_state).startsWith("magenta_http_5"));
-      const sinceMs = Date.parse(job.bridge_since ?? job.created_at ?? Date.now());
+      const silent = (err?.offline || !err?.status) && (job.bridge_state == null || job.bridge_state === "magenta_unreachable" || job.bridge_state === "bridge_unreachable" || String(job.bridge_state).startsWith("magenta_http_5"));
+      const sinceMs = Date.parse(job.bridge_since ?? job.created_at ?? new Date().toISOString());
       if (silent && (tries >= 8 || Date.now() - sinceMs > 10 * 60 * 1000)) {
         const offline = new Error("bridge_offline");
         offline.hard = true;
@@ -243,14 +230,12 @@ function startBacking(env, job) {
         const delay = err?.retryAfter ?? (err?.waiting ? 15 : 5);
         const waitReason = err?.waiting ? reason : err?.status ? `bridge_http_${err.status}` : "bridge_unreachable";
         const answer = bridgeAnswerText(err);
-        await recordHealth(env, { kind: err?.message?.includes?.("busy") ? "moderation_or_bridge_wait" : "bridge_wait", ok: false, reason: waitReason, jobId: job.id, latencyMs: Date.now() - t0, detail: `${answer}retry in ${delay}s` });
+        // Persist the next check before logging. A lost diagnostic must not
+        // prevent another Worker from collecting the backing.
         await env.DB.prepare(
-          "UPDATE jobs SET bridge_state = ?, bridge_tries = bridge_tries + 1, bridge_since = COALESCE(bridge_since, ?), next_retry_at = ?, step_started_at = ?, last_error_status = ?, last_error_body = ? WHERE id = ? AND status = 'working' AND stage = 'backing_pending'",
-        ).bind(waitReason, new Date().toISOString(), new Date(Date.now() + delay * 1000).toISOString(), new Date().toISOString(), err?.status ?? null, err?.body ?? null, job.id).run();
-        if (err?.newAttempt) {
-          // The bridge holds a failed render under this id: the next try asks under the next one.
-          await env.DB.prepare("UPDATE jobs SET bridge_attempt = COALESCE(bridge_attempt, 0) + 1 WHERE id = ?").bind(job.id).run().catch(() => {});
-        }
+          "UPDATE jobs SET bridge_state = ?, bridge_tries = bridge_tries + 1, bridge_since = COALESCE(bridge_since, ?), next_retry_at = ?, step_started_at = ?, last_error_status = ?, last_error_body = ?, bridge_attempt = COALESCE(bridge_attempt, 0) + ? WHERE id = ? AND attempts = ? AND status = 'working' AND stage = 'backing_pending'",
+        ).bind(waitReason, new Date().toISOString(), new Date(Date.now() + delay * 1000).toISOString(), new Date().toISOString(), err?.status ?? null, err?.body ?? null, err?.newAttempt ? 1 : 0, job.id, job.attempts).run();
+        await recordHealth(env, { kind: err?.message?.includes?.("busy") ? "moderation_or_bridge_wait" : "bridge_wait", ok: false, reason: waitReason, jobId: job.id, latencyMs: Date.now() - t0, detail: `${answer}retry in ${delay}s` });
         console.warn(`backing wait ${job.id} attempt=${job.bridge_attempt ?? 0} ${waitReason} status=${err?.status ?? "-"} answer=${String(answer || "").replace(/\s+/g, " ").slice(0, 200)}`);
         return;
       }
@@ -261,21 +246,19 @@ function startBacking(env, job) {
       .bind(`jobs/${job.id}/backing.mp3`, new Date().toISOString(), job.id)
       .run();
     await recordHealth(env, { kind: "backing", ok: true, jobId: job.id, latencyMs: Date.now() - t0 });
-  })()
-    .catch(async (err) => {
-      console.error("backing_failed", job.id, err?.message ?? err);
-      const reason = String(err?.message ?? "generation_failed").slice(0, 80);
-      await recordGeneration(env, job.id, reason, "backing");
-      await recordHealth(env, { kind: "generation", ok: false, reason, jobId: job.id, detail: bridgeAnswerText(err) || undefined });
-      await env.DB.prepare("UPDATE jobs SET status = 'error', error = ?, completed_at = ?, last_error_status = ?, last_error_body = ? WHERE id = ? AND stage = 'backing_pending'")
-        .bind(String(err?.message ?? "generation_failed").slice(0, 200), new Date().toISOString(), err?.status ?? null, err?.body ?? null, job.id)
-        .run();
-    })
-    .finally(() => inflight.delete(key));
-  inflight.set(key, p);
-  return p;
+  } catch (err) {
+    console.error("backing_failed", job.id, err?.message ?? err);
+    // A failed storage operation can be retried from the same bridge id.
+    if (!err?.hard) return;
+    const reason = String(err?.message ?? "generation_failed").slice(0, 80);
+    const closed = await env.DB.prepare("UPDATE jobs SET status = 'error', error = ?, completed_at = ?, last_error_status = ?, last_error_body = ? WHERE id = ? AND attempts = ? AND status = 'working' AND stage = 'backing_pending'")
+      .bind(reason, new Date().toISOString(), err?.status ?? null, err?.body ?? null, job.id, job.attempts)
+      .run();
+    if (!closed.meta.changes) return;
+    await recordGeneration(env, job.id, reason, "backing");
+    await recordHealth(env, { kind: "generation", ok: false, reason, jobId: job.id, detail: bridgeAnswerText(err) || undefined });
+  }
 }
-
 
 // A step is kept alive by the Worker after the response answers; without this
 // the isolate could drop it between polls, which left jobs stuck.
@@ -359,7 +342,8 @@ async function generate(request, env, url, execCtx) {
   }
   // The take's length is measured from the decoded audio, never taken from
   // the page: a file longer than the plan allows is refused before a job exists.
-  const uploaded = validateAudio(await file.arrayBuffer(), { mime: file.type, label: "recording", expectSeconds: duration, tolerance: 3, maxBytes: MAX_VOICE_BYTES });
+  const audio = await file.arrayBuffer();
+  const uploaded = validateAudio(audio, { mime: file.type, label: "recording", expectSeconds: duration, tolerance: 3, maxBytes: MAX_VOICE_BYTES });
   // The take's length is read from the decoded audio. On the short-window
   // engine (a 30 s window with 2 s kept in reserve) a solo voice may be at
   // most MAX_VOICE_SECONDS; the same number is published by /api/generate/status.
@@ -390,11 +374,11 @@ async function generate(request, env, url, execCtx) {
   }
   const id = randomToken(12);
   const voiceKey = `jobs/${id}/voice`;
-  await putAudio(env, voiceKey, await file.arrayBuffer(), file.type || "application/octet-stream");
+  await putAudio(env, voiceKey, audio, file.type || "application/octet-stream");
   await env.DB.prepare(
-    "INSERT INTO jobs (id, owner_key, email, style, voice, plan_code, status, stage, voice_key, voice_mime, voice_bytes, voice_duration, duration_seconds, created_at) VALUES (?, ?, ?, ?, ?, ?, 'working', 'backing_pending', ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO jobs (id, owner_key, email, style, voice, plan_code, status, stage, voice_key, voice_mime, voice_bytes, voice_duration, duration_seconds, created_at, next_retry_at) VALUES (?, ?, ?, ?, ?, ?, 'working', 'backing_pending', ?, ?, ?, ?, ?, ?, ?)",
   )
-    .bind(id, ctx.ownerKey, ctx.email ?? null, style, voice, planCode || null, voiceKey, file.type || null, file.size, duration, songDuration, new Date().toISOString())
+    .bind(id, ctx.ownerKey, ctx.email ?? null, style, voice, planCode || null, voiceKey, file.type || null, file.size, duration, songDuration, new Date().toISOString(), backingLease())
     .run();
 
   const attempt = form.get("attempt_id");
@@ -402,7 +386,7 @@ async function generate(request, env, url, execCtx) {
     attempt_id: /^[a-f0-9]{16}$/.test(attempt ?? "") ? attempt : null,
     job_id: id, probe: form.get("probe") === "1" ? 1 : 0,
   }, "evt_upload_" + id);
-  keepAlive(execCtx, startBacking(env, { id, style, voiceDuration: songDuration }));
+  keepAlive(execCtx, startBacking(env, { id, style, duration_seconds: songDuration, attempts: 0 }, new Uint8Array(audio)));
   const fresh = await allowanceFor(env, ctx);
   const headers = {};
   if (newCookieHeader) headers["Set-Cookie"] = newCookieHeader;
@@ -412,65 +396,34 @@ async function generate(request, env, url, execCtx) {
 
 // --- poll -------------------------------------------------------------------
 
-async function restartIfNeeded(env, job, execCtx) {
+async function restartIfNeeded(env, job, execCtx, manual = false) {
   if (job.status !== "working") return job;
-  const running = inflight.get(`backing:${job.id}`);
-  // A step already running is attached to THIS request as well: the Worker
-  // keeps a step alive only while a request is waiting on it.
-  if (running) {
-    await Promise.race([running, sleep(HOLD_MS)]);
-    return getJob(env, job.id);
-  }
-  const ageMs = Date.now() - Date.parse(job.created_at);
-  const expired = jobExpired(job);
-  // A job waiting on the bridge (202/503 kept with it) is retried on the poll
-  // that finds its next attempt due; it never counts as a dead step.
   const wait = waitingFacts(job);
-  if (wait && !wait.retry_now && !expired) return job;
-  if (wait?.retry_now && !expired) {
-    const step = startBacking(env, { id: job.id, style: job.style, voiceDuration: job.duration_seconds ?? 30 });
-    if (step) {
-      keepAlive(execCtx, step);
-      await Promise.race([step, sleep(HOLD_MS)]).catch(() => {});
-      return getJob(env, job.id);
-    }
-  }
-  // A short backing on the trial bridge is polled again sooner than a provider
-  // job; every other stage keeps its own timing.
-  const shortMagentaBacking = magentaConfigured(env) && job.stage === "backing_pending" && (job.duration_seconds ?? job.voiceDuration ?? 5) <= MAGENTA_TRIAL_MAX_SECONDS;
-  const stale = job.stage === "backing_pending" ? ageMs > (shortMagentaBacking ? 5000 : 45000) : job.stage === "converting_pending" ? ageMs > 45000 : false;
   // Only close the stage we checked. The backing can finish during this poll.
-  if (expired) {
+  if (jobExpired(job)) {
     const closed = await env.DB.prepare("UPDATE jobs SET status = 'error', error = 'generation_timed_out' WHERE id = ? AND status = 'working' AND stage = ?").bind(job.id, job.stage).run();
     if (!closed.meta.changes) return getJob(env, job.id);
     await recordGeneration(env, job.id, "generation_timed_out", job.stage);
     await recordHealth(env, { kind: "generation", ok: false, reason: "generation_timed_out", jobId: job.id, detail: wait ? `after ${wait.tries} bridge tries` : job.stage });
     return getJob(env, job.id);
   }
-  // After MAX_RESTARTS relaunches the deadline decides, so a step running in
-  // another isolate is never started twice more. A backing step is exempt: its
-  // render outlives the isolate that started it, so every poll that finds it
-  // dead relaunches it (the bridge is idempotent per job id) until the deadline.
-  if (!stale || (job.attempts >= MAX_RESTARTS && job.stage !== "backing_pending")) return job;
-  const upd = await env.DB.prepare("UPDATE jobs SET attempts = attempts + 1 WHERE id = ? AND attempts = ? AND status = 'working'")
-    .bind(job.id, job.attempts)
-    .run();
-  if (upd.meta.changes !== 1) return job;
-  const next = { ...job, attempts: job.attempts + 1 };
-  // The step is driven to completion inside THIS request: a Worker drops
-  // detached work when the isolate recycles, which is what left jobs stuck.
-  let step;
-  if (job.stage === "backing_pending") {
-    // A backing step that died (no kept wait, no bytes) is relaunched with the
-    // same take length the first attempt used.
-    step = startBacking(env, { id: job.id, style: job.style, voiceDuration: job.duration_seconds ?? job.voiceDuration ?? 5 });
+  if (job.stage !== "backing_pending") return job;
+  // Manual retry can skip a queue delay, but never another request's lease.
+  if (Date.parse(job.next_retry_at) > Date.now() && !(manual && wait)) return job;
+  const claim = await env.DB.prepare(
+    "UPDATE jobs SET attempts = attempts + 1, next_retry_at = ?, bridge_state = NULL WHERE id = ? AND status = 'working' AND stage = 'backing_pending' AND attempts = ? AND next_retry_at IS ?",
+  ).bind(backingLease(), job.id, job.attempts, job.next_retry_at).run();
+  if (!claim.meta.changes) return getJob(env, job.id);
+  const step = startBacking(env, { ...job, attempts: job.attempts + 1 });
+  keepAlive(execCtx, step);
+  // Return status promptly even on a slow tunnel. Only this request owns the I/O.
+  let timer;
+  try {
+    await Promise.race([step, new Promise(resolve => { timer = setTimeout(resolve, 2000); })]);
+  } finally {
+    clearTimeout(timer);
   }
-  if (step) {
-    keepAlive(execCtx, step);
-    await Promise.race([step, sleep(HOLD_MS)]).catch(() => {});
-    return getJob(env, job.id);
-  }
-  return next;
+  return getJob(env, job.id);
 }
 
 const PUBLIC_VOICE_LABELS = {
@@ -626,46 +579,47 @@ function libraryVoiceAvailability(_env, voiceId) {
   });
 }
 
-// Starts a failed song again from the recording the visitor already sent.
 async function deleteGeneration(request, env, id) {
-  if (!/^[a-f0-9]{8,64}$/.test(id)) return json({ error: "bad_request" }, 400);
-  const row = await env.DB.prepare("SELECT id, owner_key, voice_key, backing_key, mix_key, song_key FROM jobs WHERE id = ?")
-    .bind(id)
-    .first()
-    .catch(() => null);
-  if (!row) return json({ ok: true, deleted: false });
-  const cookie = parseCookies(request);
-  const anon = cookie.voicetosong_anon || "";
-  const owner = await ownerKeyFor(env, request).catch(() => null);
-  if (anon && row.owner_key !== anon && (!owner || row.owner_key !== owner)) return json({ error: "forbidden" }, 403);
-  const keys = [row.voice_key, row.backing_key, row.mix_key, row.song_key].filter(Boolean);
-  if (keys.length) {
-    const q = keys.map(() => "?").join(",");
-    await env.DB.batch([
-      env.DB.prepare(`DELETE FROM audio_chunks WHERE key IN (${q})`).bind(...keys),
-      env.DB.prepare(`DELETE FROM audio_meta WHERE key IN (${q})`).bind(...keys),
-      env.DB.prepare("DELETE FROM jobs WHERE id = ?").bind(id),
-    ]);
-  } else {
-    await env.DB.prepare("DELETE FROM jobs WHERE id = ?").bind(id);
+  const url = new URL(request.url);
+  if (request.headers.get("Origin") !== url.origin) return json({ error: "forbidden" }, 403);
+  const scope = url.searchParams.get("scope");
+  if (scope !== "take" && scope !== "song") return json({ error: "bad_request" }, 400);
+  const job = await getJob(env, id);
+  const ctx = await ownerContext(env, request);
+  if (!job || !ownsFinishedTake(request, ctx, job)) return json({ error: "not_found" }, 404);
+  if (job.status !== "done") return json({ error: "not_ready" }, 409);
+
+  const keys = scope === "take" ? [job.voice_key] : [job.voice_key, job.backing_key, job.mix_key, job.song_key];
+  const files = [...new Set(keys.filter(Boolean))];
+  const statements = [];
+  if (files.length) {
+    const q = files.map(() => "?").join(",");
+    statements.push(
+      env.DB.prepare(`DELETE FROM audio_chunks WHERE key IN (${q})`).bind(...files),
+      env.DB.prepare(`DELETE FROM audio_meta WHERE key IN (${q})`).bind(...files),
+    );
   }
-  await recordHealth(env, { kind: "generation", ok: true, reason: "deleted_by_visitor", jobId: id });
-  return json({ ok: true, deleted: true });
+  // Keep the usage record until the existing retention sweep. Removing a song
+  // must not refund its creation or allow another download via a shared link.
+  const clear = "voice_key=NULL, voice_mime=NULL, voice_bytes=NULL, voice_duration=NULL";
+  const fields = scope === "take" ? clear : clear +
+    ", backing_key=NULL, mix_key=NULL, song_key=NULL, email=NULL, plan_code=NULL, shared=0, status='deleted', stage='deleted'";
+  statements.push(env.DB.prepare(`UPDATE jobs SET ${fields} WHERE id=?`).bind(id));
+  await env.DB.batch(statements);
+  return json({ ok: true, deleted: scope });
 }
 
+// Starts a failed song again from the recording the visitor already sent.
 async function retryGeneration(request, env, url, id, execCtx) {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const job = await getJob(env, id);
   if (!job) return json({ error: "not_found" }, 404);
   const ctx = await ownerContext(env, request);
   if (ctx.ownerKey !== job.owner_key) return json({ error: "not_found" }, 404);
-  // A job still waiting for the studio is not an error: "try now" simply
-  // brings its next attempt forward.
+  // Retry the same job and respect an active lookup.
   if (job.status === "working" && job.stage === "backing_pending") {
-    await env.DB.prepare("UPDATE jobs SET next_retry_at = NULL WHERE id = ?").bind(id).run();
-    const next = await getJob(env, id);
-    keepAlive(execCtx, startBacking(env, { id, style: next.style, voiceDuration: next.duration_seconds ?? 30 }));
-    return json({ status: "working", stage: "backing_pending", waiting: waitingFacts(next) });
+    const next = await restartIfNeeded(env, job, execCtx, true);
+    return json({ status: next.status, stage: next.stage, waiting: waitingFacts(next) });
   }
   if (job.status !== "error" || !job.voice_key) return json({ error: "not_retryable", message: "This song cannot be started again. Record a new take." }, 409);
   await env.DB.prepare(
@@ -675,7 +629,7 @@ async function retryGeneration(request, env, url, id, execCtx) {
     .run();
   await recordHealth(env, { kind: "generation", ok: true, jobId: id, detail: "restarted by visitor" });
   const next = await getJob(env, id);
-  keepAlive(execCtx, startBacking(env, { id, style: next.style, voiceDuration: next.duration_seconds ?? 30 }));
+  await restartIfNeeded(env, next, execCtx, true);
   return json({ status: "working", stage: "backing_pending" });
 }
 
@@ -698,6 +652,63 @@ function parseRange(header, size) {
   return { offset: start, length: end - start + 1 };
 }
 
+async function checkoutSong(env, ctx, receipt) {
+  if (ctx.kind !== "user" || typeof receipt !== "string" || !/^[a-f0-9]{32}$/.test(receipt)) return null;
+  const row = await env.DB.prepare(`SELECT c.job_id, c.order_id, c.tier, e.provider_order_id,
+    EXISTS(SELECT 1 FROM webhook_events w WHERE w.order_id=c.order_id AND w.account=c.sub AND w.applied=1
+      AND w.type IN ('order.completed','subscription.payment_succeeded')) confirmed
+    FROM song_checkouts c LEFT JOIN entitlements e ON e.sub=c.sub AND e.provider='waffo'
+    WHERE c.receipt=? AND c.sub=? AND c.expires_at>?`).bind(receipt, ctx.sub, Date.now()).first();
+  if (!row) return null;
+  const paid = row.confirmed && row.order_id === row.provider_order_id && ctx.plan === (tiers[row.tier]?.grants ?? row.tier);
+  return { id: row.job_id, state: paid ? "paid" : row.order_id ? "unavailable" : "pending" };
+}
+
+// The signature binds a download to this buyer, order and finished mix.
+// A listening URL never grants attachment rights.
+async function downloadGrant(env, ctx) {
+  const sub = ctx.sub ?? ctx.ownerKey;
+  if (ctx.kind !== "user" && !ctx.anonId) return null;
+  let row = await env.DB.prepare("SELECT plan, valid_until, provider, provider_order_id FROM entitlements WHERE sub = ?")
+    .bind(sub).first();
+  // Legacy redemption codes are keyed by ownerKey, separate from the subscription.
+  if (ctx.kind === "user" && (!row || row.plan === "free" || Date.parse(row.valid_until) <= Date.now())) {
+    row = await env.DB.prepare("SELECT plan, valid_until, provider, provider_order_id FROM entitlements WHERE sub = ? AND provider='plan_code'")
+      .bind(ctx.ownerKey).first();
+  }
+  if (!row || (row.valid_until && !(Date.parse(row.valid_until) > Date.now()))) return null;
+  const plan = tiers[row.plan]?.grants ?? row.plan;
+  if (plan !== "creator" && plan !== "studio") return null;
+  if (row.provider === "waffo") {
+    if (!row.provider_order_id || !await env.DB.prepare(`SELECT 1 FROM webhook_events
+      WHERE order_id=? AND account=? AND applied=1 AND type IN ('order.completed','subscription.payment_succeeded','subscription.renewed') LIMIT 1`)
+      .bind(row.provider_order_id, sub).first()) return null;
+  }
+  return { sub, plan, order: row.provider_order_id ?? null };
+}
+
+async function acknowledge(request, env, job, grant, sig, exp) {
+  const { proof, digest } = await request.json();
+  if (typeof digest !== "string" || !/^[a-f0-9]{64}$/.test(digest) || !await verifyDownload(env, sig + ":" + digest, exp, proof, true)) {
+    return json({error:"invalid_delivery"},403);
+  }
+  const {sub, plan, order} = grant;
+  const id = "mp3_" + await sha256Hex(JSON.stringify([sub, order, job.id]));
+  const at = new Date().toISOString();
+  const event = (suffix, name, props) => env.DB.prepare(
+    "INSERT OR IGNORE INTO shipsite_events (id,name,path,props,at,occurred_at) VALUES (?,?,?,?,?,?)"
+  ).bind(id+suffix, name, "/api/generate", JSON.stringify({job_id:job.id, plan, ...props}), at, at);
+  // D1 batches are transactional. The first acknowledgement consumes one use.
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE fulfillment_ledger SET status='used', used_count=used_count+1, last_used_at=?, updated_at=?
+      WHERE sub=? AND order_id IS ? AND entitlement_key='downloads_per_month'
+      AND NOT EXISTS(SELECT 1 FROM shipsite_events WHERE id=?)`).bind(at,at,sub,order,id),
+    event("", "entitlement_usage", {user_id:sub,order_id:order,entitlement_key:"downloads_per_month",action:"mp3_downloaded"}),
+    event("_export","export",{format:"mp3"}),
+  ]);
+  return json({ok:true});
+}
+
 async function audio(request, env, url, id) {
   const stem = url.searchParams.get("stem") ?? "song";
   if (!["backing", "song", "mix", "take"].includes(stem)) return json({ error: "bad_stem" }, 400);
@@ -707,11 +718,20 @@ async function audio(request, env, url, id) {
   const sig = url.searchParams.get("sig");
   const dl = url.searchParams.get("dl") === "1";
   const ctx = await ownerContext(env, request);
-  const mine = ctx.ownerKey === job.owner_key || (stem === "song" && !dl && ownsFinishedTake(request, ctx, job));
+  if (dl) {
+    if (stem !== "song" || job.status !== "done" || !job.song_key || !ownsFinishedTake(request,ctx,job))
+      return json({error:"download_unavailable"},403);
+    const grant = await downloadGrant(env, ctx);
+    if (!grant || !await verifyDownload(env, JSON.stringify([id, grant]), exp, sig, true))
+      return json({error:"download_unavailable"},403);
+    if (request.method === "POST") return acknowledge(request, env, job, grant, sig, exp);
+    if (request.headers.has("range")) return json({error:"full_download_required"},416);
+  }
+  const mine = ctx.ownerKey === job.owner_key || (stem === "song" && ownsFinishedTake(request, ctx, job));
   // The original take is private even for shared songs and signed downloads.
   if (stem === "take" && (!mine || dl || job.status !== "working" || job.stage !== "awaiting_mix" ||
       jobExpired(job))) return json({ error: "not_found" }, 404);
-  const signedOk = exp ? await verifyDownload(env, id, exp, sig, dl) : false;
+  const signedOk = !dl && exp ? await verifyDownload(env, id, exp, sig, false) : false;
   const publicListen = job.shared === 1 && stem === "song" && !dl;
   if (!mine && !signedOk && !publicListen) return json({ error: "not_found" }, 404);
   const key = { take: job.voice_key, backing: job.backing_key, mix: job.mix_key, song: job.song_key ?? job.mix_key }[stem];
@@ -724,7 +744,17 @@ async function audio(request, env, url, id) {
     "Cache-Control": "private, no-store",
     "Accept-Ranges": "bytes",
   };
-  if (dl) headers["Content-Disposition"] = `attachment; filename="voicetosong-${job.style}-${id}.mp3"`;
+  if (dl) {
+    headers["Accept-Ranges"] = "none";
+    const mp3 = obj.body.byteLength === obj.size && headers["Content-Type"].split(";")[0] === "audio/mpeg" && mp3Duration(obj.body);
+    if (!mp3 || mp3.seconds < 0.5 || !job.duration_seconds || Math.abs(mp3.seconds - job.duration_seconds) > 0.65)
+      return json({error:"incomplete_song"},502);
+    const hash = await crypto.subtle.digest("SHA-256", obj.body);
+    const digest = [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,"0")).join("");
+    headers["X-MP3-SHA256"] = digest;
+    headers["X-MP3-Receipt"] = await signDownload(env, sig + ":" + digest, Number(exp), true);
+    headers["Content-Disposition"] = `attachment; filename="voicetosong-${job.style}-${id}.mp3"`;
+  }
   const range = parseRange(request.headers.get("range"), obj.size);
   if (range) {
     const slice = await audioStore(env).get(key, { range });
@@ -732,16 +762,6 @@ async function audio(request, env, url, id) {
     headers["Content-Range"] = `bytes ${range.offset}-${range.offset + range.length - 1}/${obj.size}`;
     headers["Content-Length"] = String(range.length);
     return new Response(slice.body, { status: 206, headers });
-  }
-  // A signed download served whole (a range play returns above) completes the
-  // export the paid plan promised. The link outlives the buyer's session, so
-  // the owner is the job's user when this browser carries none.
-  if (signedOk && dl) {
-    const ownerSub =
-      ctx.kind === "user" ? ctx.sub
-      : String(job.owner_key ?? "").startsWith("user:") ? String(job.owner_key).slice(5)
-      : null;
-    await recordEntitlementUsage(env, ownerSub, id, "downloads_per_month", "export");
   }
   headers["Content-Length"] = String(obj.size);
   return new Response(obj.body, { status: 200, headers });
@@ -764,8 +784,12 @@ async function download(request, env, url, id) {
   } catch {
     body = {};
   }
+  if (body?.receipt != null) {
+    const linked = await checkoutSong(env, ctx, body.receipt);
+    if (linked?.id !== id || linked.state !== "paid") return json({error:"checkout_not_confirmed"},402);
+  }
   const code = typeof body?.code === "string" ? body.code.trim().slice(0, 80) : "";
-  if (code) {
+  if (code && !(await downloadGrant(env, ctx))) {
     const row = await env.DB.prepare("SELECT tier FROM plan_codes WHERE code = ? AND redeemed_by IS NULL").bind(code).first();
     if (row) {
       const now = new Date().toISOString();
@@ -787,8 +811,8 @@ async function download(request, env, url, id) {
       );
     }
   }
-  const paid = ctx.plan === "creator" || ctx.plan === "studio";
-  if (!paid) {
+  const grant = await downloadGrant(env, ctx);
+  if (!grant) {
     const allowance = await allowanceFor(env, ctx);
     if (ctx.kind === "anon") {
       return json(
@@ -807,11 +831,8 @@ async function download(request, env, url, id) {
     );
   }
   const exp = Math.floor(Date.now() / 1000) + 600;
-  const sig = await signDownload(env, id, exp, true);
-  await recordEvent(env, "export", "/", { job_id: id, plan: ctx.plan });
-  // The gated MP3 download is issued: one usage event against the sold
-  // downloads_per_month entitlement, carrying the buyer and the order id.
-  await recordEntitlementUsage(env, ctx.kind === "user" ? ctx.sub : null, id, "downloads_per_month", "mp3_downloaded");
+  const sig = await signDownload(env, JSON.stringify([id, grant]), exp, true);
+  await recordEvent(env, "download_link_issued", "/", { job_id: id, plan: grant.plan });
   return json({
     url: `/api/generate/${id}/audio?stem=song&exp=${exp}&sig=${sig}&dl=1`,
     expires_at: new Date(exp * 1000).toISOString(),
@@ -903,7 +924,7 @@ async function contactInbox(request, env) {
 // A browser can report intent and playback. Only the Worker can confirm
 // checkout, billing, or a server render. Local audio editors finish in-browser.
 function serverOutcome(name, path) {
-  return /^(google_signin_.*|checkout_session_missing|upload_accepted|checkout_(requested|started|start|opened|completed|refunded|login_required|error)|purchase|payment_succeeded|generation_.*|entitlement_usage|gift_checkout_.*|gift_paid|gift_refunded)$/.test(name)
+  return /^(download_link_issued|google_signin_.*|checkout_session_missing|upload_accepted|checkout_(requested|started|start|opened|completed|refunded|login_required|error)|purchase|payment_succeeded|generation_.*|entitlement_usage|gift_checkout_.*|gift_paid|gift_refunded)$/.test(name)
     || (["task_complete", "tool_result", "result", "result_produced"].includes(name)
       && !/^\/(sped-up|nightcore|slowed-reverb|change-audio-speed|change-audio-pitch|audio-joiner|key-finder|song-key-changer)\/?$/.test(path));
 }
@@ -1006,8 +1027,7 @@ export async function handleApi(request, env, url, execCtx) {
       if (seg.length === 1 && request.method === "POST") return generate(request, env, url, execCtx);
       if (seg.length === 2 && seg[1] === "voices" && request.method === "GET") return voices(request, env);
       if (seg.length === 3 && seg[2] === "retry" && request.method === "POST") return retryGeneration(request, env, url, seg[1], execCtx);
-      // A visitor deletes their song: the job row and every audio file of it
-      // (take, backing, mix, song) go now, so its share link stops playing.
+      // Owners can remove the source alone or the song and all associated audio.
       if (seg.length === 3 && seg[2] === "delete" && request.method === "POST") return deleteGeneration(request, env, seg[1]);
       // Whether the song engine is connected (the owner's API key is in place),
       // so the tool says so before a visitor records rather than after a run.
@@ -1031,7 +1051,7 @@ export async function handleApi(request, env, url, execCtx) {
         });
       }
       if (seg.length === 2 && request.method === "GET") return jobStatus(request, env, url, seg[1], execCtx);
-      if (seg.length === 3 && seg[2] === "audio" && request.method === "GET") return audio(request, env, url, seg[1]);
+      if (seg.length === 3 && seg[2] === "audio" && (request.method === "GET" || (request.method === "POST" && url.searchParams.get("dl") === "1"))) return audio(request, env, url, seg[1]);
       if (seg.length === 3 && seg[2] === "mix" && request.method === "POST") return mix(request, env, url, seg[1], execCtx);
       if (seg.length === 3 && seg[2] === "download" && request.method === "POST") return download(request, env, url, seg[1]);
       if (seg.length === 3 && seg[2] === "share" && request.method === "POST") return share(request, env, url, seg[1]);
@@ -1049,7 +1069,16 @@ export async function handleApi(request, env, url, execCtx) {
     if (seg[0] === "pay") {
       if (seg[1] === "status" && request.method === "GET") return pay.statusPayload(env);
       if (seg[1] === "plan") return pay.planPayload(request, env);
-      if (seg[1] === "checkout") return pay.checkout(request, env, url);
+      if (seg[1] === "checkout") return pay.checkout(request, env, url, ownsFinishedTake);
+      if (seg[1] === "song" && request.method === "POST") {
+        const { receipt } = await request.json();
+        const ctx = await ownerContext(env, request);
+        const linked = await checkoutSong(env, ctx, receipt);
+        if (!linked) return json({ error: "checkout_unavailable" }, 404);
+        const job = await getJob(env, linked.id);
+        if (!job || job.status !== "done" || !ownsFinishedTake(request, ctx, job)) return json({error:"song_unavailable"},404);
+        return json(linked);
+      }
       if (seg[1] === "return") return pay.payReturn(request, env, url);
       if (seg[1] === "webhook" && request.method === "POST") return pay.webhook(request, env);
       if (seg[1] === "portal") return pay.portal(request, env);

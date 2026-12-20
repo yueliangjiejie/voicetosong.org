@@ -141,11 +141,11 @@ export function bridgeSecondsFor(duration) {
 // Generate one instrumental backing on the trial bridge. 200 answers the MP3
 // bytes, 202 a kept wait (still generating), 503 a bridge that is full or
 // holds an error for this id, anything else a hard failure that fails closed.
-export async function generateMagentaBacking(env, { jobId, style, duration, source, attempt }, fetcher = fetch) {
+export async function generateMagentaBacking(env, { jobId, style, duration, source, attempt, lookup = false }, fetcher = fetch) {
   if (!magentaConfigured(env)) throw Object.assign(new Error("magenta_not_configured"), { code: "magenta_not_configured" });
   const id = await bridgeJobId(jobId, attempt);
   const url = bridgeUrl(env.MAGENTA_BACKING_URL);
-  const body = bridgeRequestBody({ id, style, duration, source });
+  const body = lookup ? JSON.stringify({ id }) : bridgeRequestBody({ id, style, duration, source });
   let res;
   try {
     res = await fetcher(url, {
@@ -156,14 +156,18 @@ export async function generateMagentaBacking(env, { jobId, style, duration, sour
         Accept: "audio/mpeg",
       },
       body,
-      // No AbortSignal and no timeout: the render is slow (minutes): nothing here cuts it off. A Worker that
-      // is recycled underneath drops the fetch, and that is a retry, not a
-      // verdict on the job (the bridge keeps rendering and answers the same
-      // id with the finished MP3, or 202 while it is still working).
+      redirect: "manual",
+      // Rendering continues on the bridge after the request returns.
+      ...(lookup ? { signal: AbortSignal.timeout(10_000) } : {}),
     });
   } catch (err) {
     // Cut off (isolate recycled, tunnel reset): the job keeps waiting.
     throw await bridgeAnswer("magenta_unreachable", null, err, { waiting: true, retryAfter: 5 });
+  }
+  // Only an explicit cache miss permits recovering the source from storage.
+  if (lookup && res.status === 410) {
+    await res.body?.cancel();
+    return null;
   }
   const retryAfter = Number(res.headers.get("Retry-After")) || 0;
   if (res.status === 202) {

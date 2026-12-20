@@ -38,7 +38,7 @@ export type UiStrings = {
   mixErrorTitle: string;
   mixErrorBody: string;
   tooLongNote: (limit: number) => string;
-  uploadLimit: (limit: string, paid: boolean) => string;
+  uploadLimit: (limit: string, mb: number) => string;
   clipLimit: (length: string, limit: string) => string;
 
   // tool: controls
@@ -234,7 +234,7 @@ const en: UiStrings = {
     "Try again to finish the mix. We’ll check your existing song first.",
   tooLongNote: (limit: number) =>
     `That recording is longer than ${Math.round(limit / 60)} minutes, so the song uses its first ${Math.round(limit / 60)} minutes.`,
-  uploadLimit: (limit: string, paid: boolean) => `Choose up to ${limit.replace(" / ", " · Files up to ")}`,
+  uploadLimit: (limit, mb) => `Choose a file up to ${mb} MB, then trim to ${limit}.`,
   clipLimit: (length: string, limit: string) => `Your clip: ${length} of ${limit} per take.`,
 
   styleLabel: "Pick a style",
@@ -291,7 +291,7 @@ const en: UiStrings = {
   waitRetryNow: "Try again now",
   waitRetrying: "Asking the studio now…",
   offlineLine: (elapsed: string, offline: string) =>
-    `The site can't be reached right now (offline for ${offline}). Your song is kept on the server; this page keeps trying for 90 seconds more before it stops.`,
+    `Connection lost for ${offline}. Keep this tab open. We’ll check the same song again automatically.`,
   usedLine: (style: string, voice: string, source: string) =>
     source === "voice library" ? `${style}, sung in the ${voice} voice from the voice library.` : `${style}, sung in ${voice}.`,
   ownVoiceShort: "your own voice",
@@ -301,7 +301,7 @@ const en: UiStrings = {
   needVoiceBody: "Record a line below, or drop a voice file, then press Make my song.",
   notConnectedTitle: "Song creation is temporarily offline",
   notConnectedShort:
-    "You can record and preview here. Keep this tab open to save your take.",
+    "You can record and preview here. Keep this tab open to keep your take.",
   notConnectedBody:
     "Your recording is still in this tab. Keep it open and try again in a few minutes. No credit was used.",
   engineLine:
@@ -349,7 +349,7 @@ const en: UiStrings = {
     );
   },
   allowanceLine: (used: number, limit: number, period: string) =>
-    `${limit - used} of ${limit} free ${period === "day" ? "today" : "this month"}`,
+    `${Math.max(0, limit - used)} ${limit - used === 1 ? "song" : "songs"} left ${period === "day" ? "today" : "this month"}.`,
 
 
   downloadGateTitle: "MP3 downloads are plan-verified",
@@ -399,7 +399,7 @@ const en: UiStrings = {
   stripLength: "Takes run up to 28 seconds",
   stripPlan: "Listen and share free; the MP3 download is plan-verified",
   demoTitle: "No recording handy?",
-  demoAction: "Try a sample voice",
+  demoAction: "Load a sample clip",
   demoNote: "Preview the sample free. Making a song uses one song credit.",
   demoCredit: "Sample voice: The Gettysburg Address, read for LibriVox (public domain).",
   waveVoiceLabel: (s: string) => `Waveform of the voice, ${s}`,
@@ -447,7 +447,7 @@ const pt: UiStrings = {
   readingFile: "Lendo a gravação…",
   readingHint: "Conferindo o arquivo…",
   takeDuration: s => s < 60 ? `${Math.round(s)} segundos` : `${Math.round(s / 60)} minutos`,
-  uploadLimit: limit => `Selecione até ${limit.replace(" / ", " · Arquivos até ")}`,
+  uploadLimit: (limit, mb) => `Selecione até ${limit} · Arquivos até ${mb} MB`,
   clipLimit: (length, limit) => `Seu áudio tem ${length} de ${limit} permitidos.`,
   moreOptions: "Mais opções",
   idleHint: "Sua música vai aparecer aqui.",
@@ -456,6 +456,7 @@ const pt: UiStrings = {
   waitBusyTitle: "O estúdio está ocupado. Sua música está na fila.",
   waitRenderingTitle: "Criando o acompanhamento da sua música.",
   waitLine: (_, waited) => `Tempo na fila ${waited}. Vamos verificar o andamento automaticamente.`,
+  offlineLine: (_, offline) => `Sem conexão há ${offline}. Mantenha esta aba aberta. Vamos verificar a mesma música automaticamente.`,
   waitRetryNow: "Verificar agora",
   waitRetrying: "Verificando…",
   readErrorTitle: "Não foi possível abrir o áudio",

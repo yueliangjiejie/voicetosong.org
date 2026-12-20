@@ -90,22 +90,24 @@ const saveJob = (job: SavedJob) => {
     /* storage off: the job still runs, only the restore is lost */
   }
 };
-const clearSavedJob = () => {
+const clearSavedJob = (onlyId?: string) => {
   try {
-    sessionStorage.removeItem("vts.checkout.song");
-    localStorage.removeItem(SAVED_JOB_KEY);
+    if (!onlyId || JSON.parse(sessionStorage.getItem("vts.checkout.song") || "null")?.id === onlyId)
+      sessionStorage.removeItem("vts.checkout.song");
+    if ((!onlyId && !location.hash.startsWith("#mp3=")) || (onlyId && JSON.parse(localStorage.getItem(SAVED_JOB_KEY) || "null")?.id === onlyId))
+      localStorage.removeItem(SAVED_JOB_KEY);
   } catch {
     /* nothing to clear */
   }
 };
 const loadSavedJob = (): SavedJob | null => {
   try {
-    const raw = localStorage.getItem(SAVED_JOB_KEY) || sessionStorage.getItem("vts.checkout.song");
+    const raw = sessionStorage.getItem("vts.checkout.song") || localStorage.getItem(SAVED_JOB_KEY);
     if (!raw) return null;
     const j = JSON.parse(raw) as SavedJob & { at?: number };
     if (!j?.id || typeof j.id !== "string") return null;
     // A job older than an hour is closed on the server; do not chase it.
-    if (!j.at || Date.now() - j.at > 60 * 60 * 1000) { clearSavedJob(); return null; }
+    if (!j.at || Date.now() - j.at > 60 * 60 * 1000) { clearSavedJob(j.id); return null; }
     return { id: j.id, startedAt: j.startedAt || j.at, elapsedFrom: j.elapsedFrom, take: j.take, completed: j.completed, source: j.source };
   } catch {
     return null;
@@ -137,8 +139,8 @@ type Msg = {
   body?: string;
   actions?: "upgrade" | "retry";
 } | null;
-type VoiceFile = { file: File; name: string; seconds: number; sizeMB: string; url: string };
-type Result = { url: string; seconds: number; used?: { voice?: string; style?: string; voice_source?: string } | null };
+type VoiceFile = { sample: boolean; file: File; name: string; seconds: number; sizeMB: string; url: string };
+type Result = { url: string; seconds: number; style: string; sample: boolean; used?: { voice?: string; style?: string; voice_source?: string } | null };
 
 function clock(totalSeconds: number) {
   const s = Math.max(0, Math.round(totalSeconds));
@@ -500,7 +502,15 @@ export default function VoiceToSongTool({
   const [wait, setWait] = useState<Wait | null>(null);
   const [offlineSince, setOfflineSince] = useState<number | null>(null);
   const [retrying, setRetrying] = useState(false);
-  const canDownload = me?.plan === "creator" || me?.plan === "studio";
+  const [payment, setPayment] = useState<"checking" | "pending" | "paid" | "cancelled" | "unavailable" | null>(null);
+  const receipt = useRef("");
+  const canDownload = payment ? payment === "paid" : me?.plan === "creator" || me?.plan === "studio";
+  const leaveCheckout = () => {
+    if (!receipt.current) return;
+    receipt.current = "";
+    setPayment(null);
+    history.replaceState(history.state, "", location.pathname + location.search + "#take");
+  };
   const songLimit = me?.limits?.upload_length_seconds ?? 180;
   // Ceiling the server enforces on the decoded take (from /api/generate/status); 28 s on the short-window engine.
   const [takeLimit, setTakeLimit] = useState<number>(0);
@@ -566,12 +576,14 @@ export default function VoiceToSongTool({
         setFileError(strings.uploadBusy);
         return;
       }
+      leaveCheckout();
       cancelMic("upload");
       previewAudio.current?.pause();
       setPlayError(null);
       setVoicePlaying(false);
       setPicker(null);
       const selection = ++fileSequence.current;
+      attemptIdRef.current = null;
       setLongTake(null);
       setFileError(null);
       if (voiceUrlRef.current) URL.revokeObjectURL(voiceUrlRef.current);
@@ -591,8 +603,10 @@ export default function VoiceToSongTool({
       mixBufferRef.current = null;
       setPhase("idle");
       setReading(true);
+      let measuredBytes = file.size;
+      let byteLimit = 20 * 1024 * 1024;
       try {
-        if (file.size > 20 * 1024 * 1024) throw new Error("too-big");
+        if (file.size > byteLimit) throw new Error("too-big");
         let buffer = clip ?? await decodeAudio(file);
         if (selection !== fileSequence.current) return;
         if (buffer.duration < 1) throw new Error("too-short");
@@ -614,7 +628,8 @@ export default function VoiceToSongTool({
         // the server's strict validation decodes exactly what was measured
         // here. The original file stays for local playback.
         const wavBlob = encodeWavPcm16(buffer);
-        const byteLimit = maxBytesRef.current || 20 * 1024 * 1024;
+        byteLimit = maxBytesRef.current || byteLimit;
+        measuredBytes = wavBlob.size;
         if (wavBlob.size > byteLimit) throw new Error("too-big");
         const wavFile = new File([wavBlob], `${file.name.replace(/\.[^.]+$/, "") || "voice"}.wav`, { type: "audio/wav" });
         const pending = restoreMix.current;
@@ -630,11 +645,12 @@ export default function VoiceToSongTool({
         } else {
           clearSavedJob();
         }
-        reportEvent("upload", { tool: "voice-to-song", seconds: Math.round(buffer.duration), bytes: wavBlob.size });
+        reportEvent("upload", { source: sourceRef.current, tool: "voice-to-song", seconds: Math.round(buffer.duration), bytes: wavBlob.size });
         if (clip) reportEvent("clip_selected", { tool: "voice-to-song", seconds: Math.round(buffer.duration) });
         const url = URL.createObjectURL(clip || lead ? wavFile : file);
         voiceUrlRef.current = url;
         setVoice({
+          sample: sourceRef.current === "example",
           file: wavFile,
           name: file.name,
           seconds: buffer.duration,
@@ -669,13 +685,17 @@ export default function VoiceToSongTool({
           return;
         }
         setPhase("error");
+        if (error instanceof Error && error.message === "too-big") {
+          const size = (Math.ceil(measuredBytes / 1048576 * 10) / 10).toFixed(1);
+          setFileError(`This ${file.size === measuredBytes ? "file" : "decoded clip"} is ${size} MB. Choose a smaller file or shorten it first (up to ${byteLimit / 1048576} MB).`);
+          return;
+        }
         if (error instanceof Error && error.message === "too-short") {
           setMsg({ kind: "error", title: "Recording too short", body: "Record at least one second of voice, then try again." });
         } else {
           setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.readErrorBody });
         }
-        setFileError(error instanceof Error && error.message === "too-big" ? "Choose a file up to 20 MB." :
-          error instanceof Error && error.message === "too-short" ? "Record at least one second." : strings.readErrorBody);
+        setFileError(error instanceof Error && error.message === "too-short" ? "Record at least one second." : strings.readErrorBody);
       } finally {
         if (selection === fileSequence.current) setReading(false);
       }
@@ -930,7 +950,8 @@ export default function VoiceToSongTool({
     let lostAt = 0;
     const lost = () => {
       if (!lostAt) { lostAt = Date.now(); setOfflineSince(lostAt); }
-      if (Date.now() - lostAt >= 90_000) throw new Error("status_unreachable");
+      // A short outage must not end a still-recoverable server job.
+      if (Date.now() - startedAt >= 10 * 60 * 1000) throw new Error("status_unreachable");
     };
     for (;;) {
       if (!immediate) await new Promise<void>(resolve => {
@@ -944,7 +965,7 @@ export default function VoiceToSongTool({
           window.removeEventListener("pageshow", wake);
           resolve();
         };
-        const timer = window.setTimeout(done, 3000);
+        const timer = window.setTimeout(done, lostAt && Date.now() - lostAt > 30_000 ? 8000 : 3000);
         document.addEventListener("visibilitychange", wake);
         window.addEventListener("online", wake);
         window.addEventListener("pageshow", wake);
@@ -954,7 +975,7 @@ export default function VoiceToSongTool({
       creep(Math.round((Date.now() - startedAt) / 1000));
       let res: Response;
       try {
-        res = await fetch(`/api/generate/${id}`, { cache: "no-store", signal: AbortSignal.timeout(110_000) });
+        res = await fetch(`/api/generate/${id}`, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
       } catch {
         if (ticket.cancelled) return null;
         lost();
@@ -1049,18 +1070,48 @@ export default function VoiceToSongTool({
     }
   };
 
+  const checkPayment = async () => {
+    const token = receipt.current;
+    if (!token) return;
+    setPayment("checking");
+    try {
+      const res = await fetch("/api/pay/song", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ receipt: token }), signal: AbortSignal.timeout(10000),
+      });
+      const data = await res.json();
+      if (receipt.current !== token) return;
+      if (!res.ok || !data.id || (jobIdRef.current && jobIdRef.current !== data.id)) throw Error();
+      const cancelled = new URLSearchParams(location.hash.slice(1)).get("cancelled") === "1";
+      setPayment(cancelled ? "cancelled" : data.state === "paid" ? "paid" : data.state === "pending" ? "pending" : "unavailable");
+      if (!jobIdRef.current || phaseRef.current === "error") void restore({ id: data.id, startedAt: Date.now(), completed: true });
+    } catch {
+      if (receipt.current === token) setPayment("unavailable");
+    }
+  };
+
   useEffect(() => {
     setMounted(true);
-    const saved = loadSavedJob();
-    if (saved) void restore(saved);
+    const token = new URLSearchParams(location.hash.slice(1)).get("mp3");
+    if (token !== null) {
+      receipt.current = token || "invalid";
+      void checkPayment();
+    } else {
+      const saved = loadSavedJob();
+      if (saved) void restore(saved);
+    }
     const onShow = (e: PageTransitionEvent) => {
-      if (e.persisted) refreshAllowance();
+      if (e.persisted) {
+        refreshAllowance();
+        if (receipt.current) void checkPayment();
+      }
     };
     window.addEventListener("pageshow", onShow);
     const stop = watchSignIn(refreshAllowance);
     return () => {
       window.removeEventListener("pageshow", onShow);
       stop();
+      receipt.current = "";
       cancelRef.current.cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1210,16 +1261,18 @@ export default function VoiceToSongTool({
   const finish = (r: {
     audio_url: string;
     duration_seconds: number;
+    style?: string;
     used?: { voice?: string; style?: string; voice_source?: string } | null;
   }, returning = false) => {
-    clearSavedJob();
+    clearSavedJob(jobIdRef.current ?? undefined);
     setOfflineSince(null);
     setWait(null);
-    // The song is finished: nothing is left to resume.
+    // A finished checkout in this tab must not erase a working take in another tab.
     mixJobRef.current = null;
     setDownloadRequested(false);
     setPlayError(null);
-    setResult({ url: r.audio_url, seconds: r.duration_seconds, used: r.used ?? null });
+    setResult({ url: r.audio_url, seconds: r.duration_seconds, style: r.style ?? style,
+      sample: sourceRef.current === "example", used: r.used ?? null });
     setSongDur(r.duration_seconds);
     setSongAt(0);
     setSongPlaying(false);
@@ -1366,7 +1419,7 @@ export default function VoiceToSongTool({
         fd.append("entry", location.pathname);
         fd.append("attempt_id", attemptId());
         if (navigator.webdriver) fd.append("probe", "1");
-        fd.append("source", voice.file);
+        fd.append("source", voice.file, "clip.wav");
         fd.append("style", style);
         fd.append("voice", voiceChoice);
         fd.append("duration", String(songSeconds));
@@ -1467,6 +1520,7 @@ export default function VoiceToSongTool({
   // fresh job from it instead of leaving a dead end.
   const retry = () => {
     if (phaseRef.current === "working" || reading) return;
+    if (receipt.current) { void checkPayment(); return; }
     const saved = !voice && loadSavedJob();
     if (saved) { void restore(saved); return; }
     setMsg(null);
@@ -1475,18 +1529,25 @@ export default function VoiceToSongTool({
   };
 
   const download = async () => {
-    if (!jobId || !result) return;
+    if (!jobId || !result || dl.state === "busy" || (payment && payment !== "paid")) return;
     setDl({ state: "busy" });
     try {
       const res = await fetch(`/api/generate/${jobId}/download`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: planCode.trim() || undefined }),
+        body: JSON.stringify({ code: planCode.trim() || undefined, receipt: receipt.current || undefined }),
+        signal: AbortSignal.timeout(15000),
       });
       const body = (await res.json().catch(() => ({}))) as ApiErr & { url?: string };
       // Only the server's explicit entitlement refusal (402 download_requires_plan)
       // opens the upgrade prompt. A 5xx, a login miss or any other fault is a
       // technical failure: retryable, never a paywall, never an export event.
+      if (jobIdRef.current !== jobId) return;
+      if (receipt.current && [401, 402, 403, 404].includes(res.status)) {
+        setPayment("unavailable");
+        setDl({ state: "locked" });
+        return;
+      }
       if (res.status === 402 && body?.error === "download_requires_plan") {
         readAllowance(res, body);
         setDl({ state: "locked", note: body?.message || strings.downloadGateLocked });
@@ -1498,30 +1559,31 @@ export default function VoiceToSongTool({
         refreshAllowance();
         return;
       }
-      // The signed file must really arrive as audio before anything is saved or
-      // reported: a 503 error page is never written out as an MP3.
-      const fileRes = await fetch(body.url);
-      const fileType = fileRes.headers.get("Content-Type") || "";
-      if (!fileRes.ok || !fileType.startsWith("audio/")) {
-        setDl({ state: "error", note: strings.downloadRetryBody });
-        return;
-      }
+      const target = new URL(body.url, location.origin);
+      if (target.origin !== location.origin || target.pathname !== `/api/generate/${jobId}/audio` || target.searchParams.get("dl") !== "1") throw Error();
+      const fileRes = await fetch(target, { redirect: "error", signal: AbortSignal.timeout(45000) });
+      const size = Number(fileRes.headers.get("Content-Length"));
+      const proof = fileRes.headers.get("X-MP3-Receipt");
+      if (fileRes.status !== 200 || fileRes.headers.get("Content-Type")?.split(";")[0] !== "audio/mpeg" || !size || !proof) throw Error();
       const blob = await fileRes.blob();
+      if (blob.size !== size) throw Error();
+      const digest = await takeHash(blob);
+      if (digest !== fileRes.headers.get("X-MP3-SHA256")) throw Error();
+      const decoded = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await blob.arrayBuffer());
+      if (decoded.duration < 0.5 || Math.abs(decoded.duration - result.seconds) > 0.65) throw Error();
+      if (jobIdRef.current !== jobId) return;
+      const ack = await fetch(target, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ proof, digest }), redirect: "error", signal: AbortSignal.timeout(15000) });
+      if (!ack.ok || !(await ack.json()).ok) throw Error();
+      if (jobIdRef.current !== jobId) return;
       const href = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = href;
-      a.download = `voicetosong-${style}-${jobId.slice(0, 8)}.mp3`;
+      a.download = `voicetosong-${result.style}-${jobId.slice(0, 8)}.mp3`;
       document.body.appendChild(a);
       a.click();
       a.remove();
-      // The file is genuinely saved: report the export itself (the key event the
-      // owner's record reads), not only the MP3 download diagnostic.
-      reportEvent("export", {
-        attempt_id: attemptId(),
-        song_id: jobId,
-        plan: planCodeNow(),
-        format: "mp3",
-      });
+      // Browser APIs confirm the save request, not the user's final disk write.
       reportEvent("mp3_download_started", {
         attempt_id: attemptId(),
         song_id: jobId,
@@ -1529,8 +1591,9 @@ export default function VoiceToSongTool({
         format: "mp3",
       });
       window.setTimeout(() => URL.revokeObjectURL(href), 4000);
-      setDl({ state: "ready" });
+      setDl({ state: "ready", note: "Your MP3 is ready. Check your browser’s downloads." });
     } catch {
+      if (jobIdRef.current !== jobId) return;
       // A network fault is a retryable technical error, never a paywall.
       setDl({ state: "error", note: strings.downloadRetryBody });
     }
@@ -1555,6 +1618,13 @@ export default function VoiceToSongTool({
   };
 
   const reset = () => {
+    const previousJob = jobIdRef.current;
+    leaveCheckout();
+    songAudioRef.current?.pause();
+    mixBufferRef.current = null;
+    voiceAudioRef.current?.pause();
+    setVoicePlaying(false);
+    setFileError(null);
     setPicker(null);
     setLongTake(null);
     ++fileSequence.current;
@@ -1567,7 +1637,7 @@ export default function VoiceToSongTool({
     setMsg(null);
     setJobId(null);
     jobIdRef.current = null;
-    clearSavedJob();
+    clearSavedJob(previousJob ?? undefined);
     // A fresh start clears any standing paywall with the job it belonged to.
     setPaywall(null);
     // The job is dropped with the result: a fresh start makes a fresh job.
@@ -1591,6 +1661,41 @@ export default function VoiceToSongTool({
       card?.querySelector<HTMLButtonElement>(".record-btn")?.focus({ preventScroll: true });
     });
   };
+
+  const priceDialog = useRef<HTMLDialogElement>(null);
+  const replaceButton = useRef<HTMLButtonElement>(null);
+  const sample = !!voice?.sample;
+  const keepClip = !!(voice || longTake || recording || reading || requestingMic) && phase !== "success";
+  useEffect(() => {
+    if (!keepClip) return;
+    // The site header and the tool both link to pricing. Keep the audio in
+    // this tab's memory while the visitor compares plans.
+    const dialog = priceDialog.current;
+    const goBack = () => {
+      if (dialog?.open) dialog.close();
+    };
+    const followLink = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest("a") : null;
+      if (!link || link.target === "_blank") return;
+      if (link.hasAttribute("data-record-own") && sample && replaceButton.current) {
+        event.preventDefault();
+        replaceButton.current.click();
+      } else if (link.origin === location.origin && link.pathname === pricingHref && !link.search && !link.hash) {
+        event.preventDefault();
+        if (!dialog || dialog.open) return;
+        history.pushState({ clipPricing: true }, "", location.href);
+        dialog.showModal();
+        reportEvent("clip_pricing_open", { source: sourceRef.current });
+      }
+    };
+    document.addEventListener("click", followLink, true);
+    window.addEventListener("popstate", goBack);
+    return () => {
+      document.removeEventListener("click", followLink, true);
+      window.removeEventListener("popstate", goBack);
+    };
+  }, [keepClip, sample, pricingHref]);
 
   const loadDemoFile = async () => {
     setMsg(null);
@@ -1631,8 +1736,7 @@ export default function VoiceToSongTool({
     });
   };
 
-  const styleLabel =
-    style === "pop" ? strings.stylePop : style === "ballad" ? strings.styleBallad : strings.styleEdm;
+  const styleLabel = result?.style === "pop" ? strings.stylePop : result?.style === "ballad" ? strings.styleBallad : strings.styleEdm;
 
   const sending = !preflight && upload.percent < 100;
   const uploadStage = preflight ?? (sending ? strings.stageUploading : strings.uploadConfirming);
@@ -1676,7 +1780,7 @@ export default function VoiceToSongTool({
       className="vh-input"
       accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm"
       name="take" data-tool-input="take"
-      aria-label={voice ? strings.dropSwap : strings.dropChoose}
+      aria-label={voice?.sample && !portuguese ? "Choose another file" : voice ? strings.dropSwap : strings.dropChoose}
       onClick={() => {
         if (requestingMic) cancelMic("upload");
         if (msg?.variant === "empty" || fileError) {
@@ -1697,10 +1801,20 @@ export default function VoiceToSongTool({
   );
   const choosing = home && !voice && !longTake && phase !== "working" && phase !== "success";
   const primaryLabel =
-    longTake ? "Choose a clip first" : !mounted ? "Loading song maker…" : reading ? strings.readingFile : phase === "working" ? strings.primaryWorking : voice ? strings.primaryReady : strings.primaryNotReady;
+    longTake ? "Choose a clip first" : !mounted ? "Loading song maker…" : reading ? strings.readingFile : phase === "working" ? strings.primaryWorking : sample && !portuguese ? "Make a song with this sample" : voice ? strings.primaryReady : strings.primaryNotReady;
 
   return (
     <div className="tool-zone" translate={mounted ? undefined : "no"} lang={portuguese ? "pt-BR" : undefined}>
+      <dialog ref={priceDialog} className="clip-price" aria-labelledby="clip-price-title" onClose={() => {
+        if (history.state?.clipPricing) history.back();
+        reportEvent("clip_pricing_return", { source: sourceRef.current, retained: !!(voice || longTake) });
+      }}>
+        <h2 id="clip-price-title">Song downloads</h2>
+        <p>Listen and share a link for free. MP3 downloads and commercial use come with Creator or Studio.</p>
+        <p>Creator: ${tiers.creator.intro_offer.price_usd} for the first month for new customers, then ${tiers.creator.price_usd}/month. Studio: ${tiers.studio.price_usd}/month. Monthly plans renew until canceled.</p>
+        <a href={pricingHref} target="_blank" rel="noopener">Compare all plans in a new tab ↗</a>
+        <button type="button" className="btn btn--primary" onClick={() => priceDialog.current?.close()}>Back to my clip</button>
+      </dialog>
       <section
         className="tool-card"
         data-keep-take={voice || longTake || recording || reading ? "" : undefined}
@@ -1756,9 +1870,9 @@ export default function VoiceToSongTool({
               {fileInput}
               {phase === "working" ? <span role="status">{strings.uploadBusy}</span> : (
                 <>
-                  <strong>{strings.dropSwap}</strong>
+                  {(!sample || portuguese) && <strong>{strings.dropSwap}</strong>}
                   {pickerHint && <span className="field-hint" role="status">{pickerHint}</span>}
-                  <span className="dz-choose">{strings.dropChoose}</span>
+                  <span className="dz-choose">{sample && !portuguese ? "Choose another file" : strings.dropChoose}</span>
                 </>
               )}
             </label>
@@ -1828,7 +1942,8 @@ export default function VoiceToSongTool({
         {voice ? (
           <div className="voice-ready">
             <div className="voice-ready__meta">
-              <div className="voice-ready__name">{voice.name}</div>
+              <div className="voice-ready__name" data-clarity-mask="true">{sample && !portuguese ? "Sample voice · 8 sec" : voice.name}</div>
+              {sample && <details className="sample-terms"><summary>About the sample</summary><p data-shipsite-example-credit>{strings.demoCredit}</p></details>}
               <div className="voice-ready__facts">
                 {fmtTime(voice.seconds)}, {voice.sizeMB} MB
                 {voice.seconds > songLimit ? `, ${strings.tooLongNote(songLimit)}` : ""}
@@ -1839,15 +1954,14 @@ export default function VoiceToSongTool({
                 type="button"
                 className={`icon-btn${voicePlaying ? " is-playing" : ""}`}
                 onClick={() => togglePlayback("voice")}
-                aria-label={voicePlaying ? strings.voicePause : lead ? "Preview "+leadName.toLowerCase() : strings.voicePreview}
                 aria-pressed={voicePlaying}
               >
                 <canvas ref={voiceCanvasRef} className="waveform" width={600} height={60} aria-hidden="true" />
                 {voicePlaying ? <PauseIcon /> : <PlayIcon />}
-                <span>{voicePlaying ? strings.voicePause : lead ? "Preview "+leadName.toLowerCase() : strings.voicePreview}</span>
+                <span>{voicePlaying ? strings.voicePause : lead ? "Preview "+leadName.toLowerCase() : sample && !portuguese ? "Preview sample" : strings.voicePreview}</span>
               </button>
-              {phase !== "working" && <button type="button" className="link-quiet" disabled={controlsDisabled} onClick={reset}>
-                {strings.voiceReplace}
+              {phase !== "working" && <button type="button" ref={replaceButton} className="link-quiet" disabled={controlsDisabled} onClick={reset}>
+                {sample && !portuguese ? "Record my own voice" : strings.voiceReplace}
               </button>}
             </div>
             {playError === "voice" && <p role="alert">{strings.playRetry}</p>}
@@ -1879,7 +1993,7 @@ export default function VoiceToSongTool({
             </select>
           </div>}
         </div>
-        <div className="tool-primary-zone capability-actions" hidden={!!longTake || choosing}>
+        <div className="tool-primary-zone capability-actions" hidden={!!longTake || choosing || (phase === "success" && (!!quotaUsed || !voice))}>
           <button
             type="button"
             className="btn btn--primary btn--big primary"
@@ -1904,20 +2018,25 @@ export default function VoiceToSongTool({
                 : elapsed < 60 ? strings.estimate : strings.longerWait}</p>
             </div>
           )}
-          {allowance ? (
-            <p className="tool-allowance">{strings.allowanceLine(allowance.used, allowance.limit, allowance.period)}</p>
-          ) : null}
+          {allowance && <p className="tool-allowance" aria-live="polite">
+            {voice && (phase === "idle" || phase === "success") && !quotaUsed && !portuguese ? "Uses 1 credit. " : ""}
+            {strings.allowanceLine(allowance.used, allowance.limit, allowance.period)}
+          </p>}
+          {voice && (phase === "idle" || phase === "success") && <p className="tool-note clip-privacy">
+            {lead ? "Making a song sends the processed lead to our server." : "Making a song sends only your selected clip to our server."}
+            {" "}<a href="/privacy/#keeping-and-deleting" target="_blank" rel="noopener">Storage &amp; deletion ↗</a>
+          </p>}
         </div>
         <p className="tool-limit" data-tool-limit="upload" hidden={!!longTake}>
           {voice
             ? strings.clipLimit(fmtTime(voice.seconds), limitText)
             : strings.uploadLimit(
-                `${limitText} / ${Math.max(1, Math.round((maxBytes || 20 * 1024 * 1024) / 1048576))} MB`,
-                songLimit > 180,
+                limitText, Math.max(1, Math.round((maxBytes || 20 * 1024 * 1024) / 1048576)),
               )}
         </p>
         {restoreMix.current ? <button type="button" className="link-quiet" onClick={reset}>Start over</button> : null}
-        {phase !== "success" && !canDownload && <p className="tool-note">{home && !me?.signed_in ? "One free song a day. " : "Listen and share free. "}<a href={pricingHref}>Paid MP3 downloads</a></p>}
+        {payment === "unavailable" && !result && <p className="tool-note" role="alert">We couldn’t find this checkout. Use the original browser and account. <button type="button" className="link-quiet" onClick={() => void checkPayment()}>Check again</button></p>}
+        {phase !== "success" && !payment && !canDownload && <p className="tool-note">{home && !voice && !me?.signed_in ? "One free song a day. " : "Listen and share free. "}<a href={pricingHref}>Paid MP3 downloads</a></p>}
         <details className="tool-more" hidden={choosing}>
           <summary>{strings.moreOptions}</summary>
           <div className="tool-more-body">
@@ -2033,7 +2152,8 @@ export default function VoiceToSongTool({
               <div className="result-title">
                 <h3>{strings.resultTitle}</h3>
                 <p className="result-facts">
-                  {lead ? styleLabel + " · " + leadName : result.used?.voice && result.used?.style
+                  {result.sample ? [styleLabel, lead && leadName, portuguese ? "Voz de exemplo" : "Sample voice"].filter(Boolean).join(" · ")
+                    : lead ? styleLabel + " · " + leadName : result.used?.voice && result.used?.style
                     ? strings.usedLine(result.used.style, result.used.voice, String(result.used.voice_source ?? "your recording"))
                     : strings.songOf(styleLabel, strings.ownVoiceShort)}, {fmtTime(result.seconds)}
                 </p>
@@ -2087,16 +2207,29 @@ export default function VoiceToSongTool({
                 onTimeUpdate={(e) => setSongAt(e.currentTarget.currentTime)}
                 onLoadedMetadata={(e) => setSongDur(e.currentTarget.duration || result.seconds)}
               />
+              {payment && <div className="tool-message tool-message--offer" role="status">
+                <h4 className="tool-message__title">{payment === "paid" ? (dl.state === "error" ? "Payment confirmed. Try downloading again." : dl.state === "ready" ? "Your MP3 is ready" : "Payment confirmed") :
+                  payment === "cancelled" ? "Checkout canceled" : payment === "checking" ? "Checking your payment…" :
+                  payment === "pending" ? "Waiting for payment confirmation" : "We couldn’t verify this purchase"}</h4>
+                <p className="tool-message__body">{payment === "paid"
+                  ? dl.state === "error" ? "We couldn’t verify the complete file. Retrying won’t charge you again." :
+                    dl.state === "ready" ? "Check your browser’s downloads." : "Download this song or share a free listening link."
+                  : "You can still listen and share for free. If you paid, check again without placing another order."}</p>
+                {payment !== "paid" && payment !== "checking" && <button type="button" className="btn btn--secondary" onClick={() => {
+                  if (payment === "cancelled") history.replaceState(history.state, "", "#mp3=" + receipt.current);
+                  void checkPayment();
+                }}>Check payment</button>}
+              </div>}
               <div className="result-actions">
-                {canDownload || planCode.trim() ? (
-                  <button type="button" className="btn btn--secondary" onClick={() => void download()} disabled={dl.state === "busy"}>
-                    {dl.state === "busy" ? strings.downloadPreparing : dl.state === "ready" ? strings.downloadReady : strings.downloadLocked}
+                {canDownload || (!payment && planCode.trim()) ? (
+                  <button type="button" className="btn btn--primary" onClick={() => void download()} disabled={dl.state === "busy"}>
+                    {dl.state === "busy" ? strings.downloadPreparing : dl.state === "error" ? "Retry MP3 download" : strings.downloadReady}
                   </button>
                 ) : null}
                 <button type="button" className="btn btn--secondary" onClick={() => void share()}>
                   {shared ? strings.shareCopied : strings.shareAction}
                 </button>
-                {canDownload || planCode.trim() ? null : (
+                {payment || canDownload || planCode.trim() ? null : (
                   // Free: the share link is the first action; the MP3 download is
                   // a paid capability and is labelled as one, plainly.
                   <button type="button" className="btn btn--secondary tool-download-locked" onClick={() => {
@@ -2114,8 +2247,13 @@ export default function VoiceToSongTool({
                   {strings.resetAction}
                 </button>
               </div>
-              {dl.note ? <p className="tool-note">{dl.note}</p> : null}
-              <ResultOffer downloadRequested={downloadRequested} keepSong={keepSong} signedIn={!!me?.signed_in} paidPlan={canDownload ? me?.plan ?? "creator" : null} />
+              {dl.note && payment !== "paid" ? <p className="tool-note">{dl.note}</p> : null}
+              {jobId && <SongPrivacy key={jobId} id={jobId} onRemoved={() => {
+                if (jobIdRef.current !== jobId) return;
+                reset();
+                setMsg({ kind: "notice", title: "Song deleted", body: "The listening link has been disabled." });
+              }} />}
+              {!payment && jobId && <ResultOffer jobId={jobId} downloadRequested={downloadRequested} keepSong={keepSong} signedIn={!!me?.signed_in} paidPlan={canDownload ? me?.plan ?? "creator" : null} />}
               {dl.state === "ready" ? <AppHook variant="download" /> : null}
               <details className="tool-more"><summary>Save this tool to your phone</summary><AppHook variant="result" /></details>
               {shareLink ? (
@@ -2136,8 +2274,40 @@ export default function VoiceToSongTool({
           <summary>About the sample</summary>
           <p data-shipsite-example-credit>{strings.demoCredit}</p>
         </details> : <p className="demo-credit" data-shipsite-example-credit>{strings.demoCredit}</p>}
-        <p className="demo-note">{home ? "Free preview. Making a song uses one credit." : strings.demoNote}</p>
+        <p className="demo-note">{home && !portuguese ? "Load and preview for free. Making a song uses 1 song credit." : strings.demoNote}</p>
       </div>}
     </div>
   );
+}
+
+function SongPrivacy({ id, onRemoved }: { id: string; onRemoved: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [removed, setRemoved] = useState(false);
+  const [error, setError] = useState(false);
+  async function remove(scope: "take" | "song") {
+    const all = scope === "song";
+    if (!window.confirm(all
+      ? "Permanently delete this song and its source clip? The listening link will stop working. This cannot be undone."
+      : "Permanently delete the source clip from our server? Your voice will still be audible in the finished song.")) return;
+    setBusy(true);
+    setError(false);
+    try {
+      const response = await fetch(`/api/generate/${id}/delete?scope=${scope}`, { method: "POST" });
+      if (!response.ok || (await response.json()).deleted !== scope) throw new Error();
+      if (all) onRemoved();
+      else setRemoved(true);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <details className="tool-more">
+    <summary>Manage or delete audio</summary>
+    <p>Server copies are scheduled for cleanup after 30 days. Deletion does not restore a song credit.</p>
+    {removed ? <p role="status">Source clip deleted. Your finished song is still available.</p> :
+      <button type="button" className="btn btn--secondary" disabled={busy} onClick={() => void remove("take")}>Delete source clip only</button>}
+    <button type="button" className="btn btn--secondary" disabled={busy} onClick={() => void remove("song")}>Delete entire song</button>
+    {error && <p role="alert">Deletion could not be confirmed. Try again or <a href="/contact/#write">contact us</a>.</p>}
+  </details>;
 }

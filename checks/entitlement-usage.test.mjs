@@ -58,30 +58,12 @@ function fixture({ plan = "creator", validUntil = in30days(), orderId = "ord_tes
 
 const usageEvents = (events) => events.filter((e) => e.name === "entitlement_usage");
 
-test("a paying user's MP3 download records one entitlement_usage with user, order and key", async () => {
-  const { call, events } = fixture();
-  const res = await call(`/api/generate/${jobId}/download`, session, "POST");
-  assert.equal(res.status, 200);
-  const body = await res.json();
-  assert.ok(body.url.includes("dl=1"));
-  const usage = usageEvents(events);
-  assert.equal(usage.length, 1);
-  assert.deepEqual(usage[0], {
-    name: "entitlement_usage",
-    user_id: "mock",
-    order_id: "ord_test_1",
-    entitlement_key: "downloads_per_month",
-    action: "mp3_downloaded",
-    job_id: jobId,
-    plan: "creator",
-  });
-});
-
-test("the pre-existing export funnel event is kept beside the usage event", async () => {
-  const { call, events } = fixture();
-  const res = await call(`/api/generate/${jobId}/download`, session, "POST");
-  assert.equal(res.status, 200);
-  assert.ok(events.some((e) => e.name === "export" && e.job_id === jobId && e.plan === "creator"));
+test("issuing a paid link is not an export or a consumed download", async () => {
+  const {call,events} = fixture();
+  const res = await call(`/api/generate/${jobId}/download`,session,"POST");
+  assert.equal(res.status,200);
+  assert.match((await res.json()).url,/dl=1/);
+  assert.deepEqual(events.map(e=>e.name),["download_link_issued"]);
 });
 
 test("song_generated, mp3_downloaded and export stay distinguishable actions of one user and order", async () => {
@@ -101,12 +83,12 @@ test("song_generated, mp3_downloaded and export stay distinguishable actions of 
   }
 });
 
-test("unused entitlements stay unused: a download leaves songs_per_month and the license with zero events", async () => {
+test("an unredeemed link leaves all entitlements unused", async () => {
   const { call, events } = fixture();
   const res = await call(`/api/generate/${jobId}/download`, session, "POST");
   assert.equal(res.status, 200);
   const keys = [...new Set(usageEvents(events).map((e) => e.entitlement_key))];
-  assert.deepEqual(keys, ["downloads_per_month"]);
+  assert.deepEqual(keys, []);
   // The other sold promises keep zero usage events: ledger row present, no
   // event of their key — that is what marks them unused.
   assert.ok(!keys.includes("songs_per_month"));
