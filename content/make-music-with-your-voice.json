@@ -1,0 +1,118 @@
+{
+  "title": "Make Music With Your Voice – Turn a Hum or a Spoken Line Into a Song",
+  "description": "Learn how to make music with your voice: record a hum, an a cappella line or a spoken phrase, keep your real voice as the lead, and add real backing music instead of a voice effect.",
+  "h1": "Make music with your voice",
+  "heroText": "A hum, an a cappella line or a sentence spoken out loud can become a real song with backing music — not just your voice with an effect on top. This guide walks through how it works, step by step.",
+  "ctas": [
+    {
+      "label": "Try it in the voice to song tool",
+      "href": "/",
+      "primary": true
+    },
+    {
+      "label": "See download plans",
+      "href": "/pricing/"
+    }
+  ],
+  "sections": [
+    {
+      "id": "how-to-make-music",
+      "title": "How to make music with your voice",
+      "body": "The idea is simple: your recording stays as the lead, and the studio builds drums, bass and chords around it in the style you pick. Here is the whole process from a first take to a finished song.",
+      "steps": [
+        {
+          "title": "Record a clear take",
+          "body": "Sing, hum or speak one phrase in a quiet room. Keep it short and focused — up to 28 seconds of your recording becomes the take. Say the line the way you would say it to a friend, or sing the chorus twice and keep the stronger pass."
+        },
+        {
+          "title": "Preview the clip you will send",
+          "body": "Trim longer recordings to your favorite part before anything is uploaded. Only the clip you choose is sent for processing; the rest of the file stays on your device."
+        },
+        {
+          "title": "Pick a style and make the song",
+          "body": "Pop, Ballad or EDM decides the arrangement: the tempo, the drums and the chords behind your voice. Press Make my song and keep the tab open while the backing is generated and mixed under your take."
+        },
+        {
+          "title": "Listen, share and refine",
+          "body": "Play the full song and copy a listening link to send to anyone. If the mood is wrong, record a new take or switch the style — the fastest way to learn is to compare two versions of the same phrase."
+        }
+      ]
+    },
+    {
+      "id": "music-not-effect",
+      "title": "A song with backing, not a voice effect",
+      "body": "Voice changers and effects process the audio you already have: pitch shifted, reverb added, nothing new composed. Making music with your voice is different — the studio writes an arrangement to fit your take and mixes it with your real voice still leading it.",
+      "items": [
+        {
+          "title": "Your voice stays in the mix",
+          "body": "Your words, pitch and timing are kept as recorded. The backing is added around your performance, not instead of it."
+        },
+        {
+          "title": "New instruments are composed",
+          "body": "Drums, bass and chords are generated for the phrase you sang, in the style you picked — a full arrangement your recording never had."
+        },
+        {
+          "title": "The result is a finished track",
+          "body": "You get a complete song you can play and share as a listening link, the same way you would share any track."
+        }
+      ]
+    },
+    {
+      "id": "choose-your-input",
+      "title": "Which input works best for you",
+      "body": "Almost any solo recording can become a song. The best starting point depends on what you have in mind:",
+      "items": [
+        {
+          "title": "A hummed melody",
+          "body": "Hum the hook without words. A quiet instrument doubles your melody and the backing fills in — see [Humming to Song](/humming-to-song/) for how a hum becomes a hook."
+        },
+        {
+          "title": "A spoken line",
+          "body": "A voice memo or a sentence spoken to the camera works as a spoken bridge over the backing — see how to [turn a voice memo into a song](/turn-your-voice-into-a-song/)."
+        },
+        {
+          "title": "An instrument-only lead",
+          "body": "If you want the notes of your melody played back on an instrument instead of your voice, that is a different tool: [Voice to Music](/voice-to-music/)."
+        },
+        {
+          "title": "A cappella singing",
+          "body": "A chorus sung with no music at all is the closest to the full result — start directly in the [voice to song tool](/) and keep your real voice as the lead."
+        }
+      ]
+    },
+    {
+      "id": "faq",
+      "title": "Questions about making music with your voice",
+      "body": ""
+    }
+  ],
+  "faq": [
+    {
+      "question": "Will my voice sound like me in the finished song?",
+      "answer": "Yes. Your recording stays as the lead with its words, pitch and timing intact. Only the backing around it is new."
+    },
+    {
+      "question": "Do I need to sing well?",
+      "answer": "No. A confident hum or a clearly spoken line is enough. The backing follows the rhythm of your take, so a steady delivery matters more than a trained voice."
+    },
+    {
+      "question": "How long can my recording be?",
+      "answer": "Up to 28 seconds becomes the take. For longer files, trim to your favorite part first — see [voice memo to song](/turn-your-voice-into-a-song/) for the phone workflow."
+    },
+    {
+      "question": "Where do I actually make the song?",
+      "answer": "In the [voice to song tool](/) on the homepage. This page is the guide: read the steps here, then record your take there."
+    },
+    {
+      "question": "Can I keep the song?",
+      "answer": "Listening and sharing a link are free without an account. [Creator and Studio](/pricing/) add MP3 downloads if you want the file."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": "Make music with your voice",
+    "url": "https://voicetosong.org/make-music-with-your-voice/",
+    "description": "Learn how to make music with your voice: record a hum, an a cappella line or a spoken phrase, keep your real voice as the lead, and add real backing music instead of a voice effect."
+  }
+}
