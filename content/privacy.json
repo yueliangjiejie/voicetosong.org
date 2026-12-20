@@ -2,7 +2,7 @@
   "title": "Voicetosong Privacy Policy: Voice Recordings and Your Data",
   "description": "What Voicetosong keeps when you record your voice or upload a file, why each piece of data is held, and how to get a recording or an account deleted.",
   "h1": "Voicetosong Privacy Policy",
-  "heroText": "Your voice recording leaves your device the moment you press to turn it into a song: every song is made on the site's server, which keeps what it needs to make the track and to show you the result. This page lists what that covers, and how to ask for it back or gone.",
+  "heroText": "You can record, trim and preview a voice clip in this tab. When you make a song, we send the selected clip to our server to create the backing track. Music Gift handles stories, photos and audio separately.",
   "ctas": [
     {
       "label": "See how a song is made",
@@ -18,11 +18,11 @@
       "items": [
         {
           "title": "The voice input",
-          "body": "A recording made in the browser or an audio file you upload, up to your plan's limit (28 seconds on Free; longer takes are planned, not available yet), plus the style you pick and the voice option: My voice, or a library voice. Without it no ai song cover or any other song exists, so it is sent whole."
+          "body": "Choose a file up to 20 MB. Trim longer files in your browser to 1–28 seconds. Only the selected audio, re-encoded as WAV, is sent when you start making a song, along with your style and voice settings. Speech to Song and Voice to Music send the processed lead. Audio outside the selection stays on your device."
         },
         {
           "title": "The songs it makes",
-          "body": "Each finished track is saved with its share link and play count so the link keeps working. That is what /share/:id/ shows to whoever you send it to."
+          "body": "We save your finished mix for playback. Anyone with a listening link can hear the song, including the voice in the mix."
         },
         {
           "title": "Music gifts",
@@ -55,12 +55,12 @@
     },
     {
       "id": "your-voice-your-control",
-      "title": "Your own voice is your decision",
-      "body": "Voice conversion changes the singer of a track into the timbre of another voice, so recording your voice gives the site a copy of something personal. The safety rules sit on the server, not in a checkbox.",
+      "title": "Using a voice with permission",
+      "body": "Choose audio you have the right to use. A listening link can reveal a voice even after you remove the source clip.",
       "items": [
         {
-          "title": "Consent before the first library song",
-          "body": "Opening the voice library confirms that the audio you send is your own voice, a voice you have permission to use, or material you are licensed to handle. Voice consent is recorded with the song so an objection can be traced to a track."
+          "title": "Permission to use audio",
+          "body": "Use your own voice, a voice you have permission to use, or material you are licensed to process. Keep a record of that permission."
         },
         {
           "title": "Built-in voice styles and source labels",
@@ -68,18 +68,18 @@
         },
         {
           "title": "Stopping it",
-          "body": "Anyone can ask for a voice to be withdrawn from the library, and it comes out for new songs. Songs already shared keep the label they were made with until they are deleted."
+          "body": "Report unwanted use of a voice through the [contact form](/contact/#write). Please describe the issue without sending private audio."
         }
       ]
     },
     {
       "id": "sharing-and-third-parties",
       "title": "Sharing and who else sees it",
-      "body": "There are no ad networks on this site, no third-party analytics tags and no sale of data. A few service providers get the minimum they need.",
+      "body": "Our production site uses Google Analytics, Microsoft Clarity, Cloudflare Web Analytics and Plausible to understand page visits, interactions and performance. Clarity can replay page interactions. We do not sell your data.",
       "items": [
         {
           "title": "The share link",
-          "body": "A share link makes a song public to whoever holds it, including the voice and the style, and can be listed as noindex. The card is removed when the song is deleted, not hidden."
+          "body": "Anyone with a listening link can open or forward it. Deleting the entire song stops future playback through that link. Copies already saved by listeners are outside our control."
         },
         {
           "title": "The processing service",
@@ -94,11 +94,11 @@
     {
       "id": "keeping-and-deleting",
       "title": "How long it is kept and how to delete it",
-      "body": "A song and its share link stay until you delete the song or close the account. Deleting removes the song and the copied voice from any card, and the link stops playing.",
+      "body": "For regular songs, server audio is scheduled for cleanup 30 days after creation. On the result screen, open Manage or delete audio in the same guest browser or while signed in as the creator. Delete source clip only keeps the mix playable. Delete entire song also removes the mix and disables the listening link. Usage still counts toward your allowance.",
       "items": [
         {
           "title": "Account closure",
-          "body": "Close the account from the signed-in menu, or write in through the [contact form](/contact/) with the email you signed in with. Songs, share cards and the submitted input go with the account."
+          "body": "If you no longer have the result screen or want to close an account, use the [contact form](/contact/#write). Include the approximate creation date and account email if applicable. Please leave private audio out of your message."
         },
         {
           "title": "Billing records",
@@ -119,15 +119,15 @@
   "faq": [
     {
       "question": "Is my voice recording stored on the site's servers?",
-      "answer": "Yes. Every song is generated on Voicetosong's server, so the recording or uploaded file is uploaded and held in your project until you delete that song or close the account. Nothing is generated on your device, and no song exists without that upload."
+      "answer": "Yes. For a regular song we store the selected clip or processed lead, backing and finished mix. These are scheduled for cleanup after 30 days. You can delete audio earlier from the result screen."
     },
     {
       "question": "Can I delete my recording and still keep the song?",
-      "answer": "Yes. Deleting the input removes only the source clip, and the finished track keeps playing from its own file. If you want the whole thing gone, delete the song itself: the share link, the share card and the play count go with it."
+      "answer": "Yes. Choose Manage or delete audio, then Delete source clip only. Your voice remains audible in the finished song. To stop playback through its link, choose Delete entire song."
     },
     {
       "question": "Do I need to prove consent for a voice I upload of somebody else?",
-      "answer": "Yes, in the licence field. If the audio is not your own voice, you confirm you hold permission from the person, or that it is a licensed recording you may process. Songs flagged through the [contact form](/contact/) are taken down while that claim is checked."
+      "answer": "Use another person’s voice only with permission or a licence that covers this use. Keep your proof of permission. Contact us if someone used your voice without permission."
     },
     {
       "question": "Does deleting my account cancel my paid plan?",
@@ -135,7 +135,7 @@
     },
     {
       "question": "Who can open a share link I create?",
-      "answer": "Anyone holding the link, with no account and no sign-in, because the song page is built for a listener who was sent it. The link cannot be searched from Google, and it stops working the moment you delete the song."
+      "answer": "Anyone with the link can listen without signing in and can forward it. Avoid sharing private audio. Deleting the entire song disables the listening link."
     }
   ]
 }

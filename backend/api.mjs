@@ -129,7 +129,7 @@ function voiceAvailability(v) {
 async function getJob(env, id) {
   if (!/^[a-f0-9]{8,32}$/.test(id)) return null;
   return env.DB.prepare(
-    "SELECT * FROM jobs WHERE id = ?",
+    "SELECT * FROM jobs WHERE id = ? AND status != 'deleted'",
   )
     .bind(id)
     .first();
@@ -579,33 +579,37 @@ function libraryVoiceAvailability(_env, voiceId) {
   });
 }
 
-// Starts a failed song again from the recording the visitor already sent.
 async function deleteGeneration(request, env, id) {
-  if (!/^[a-f0-9]{8,64}$/.test(id)) return json({ error: "bad_request" }, 400);
-  const row = await env.DB.prepare("SELECT id, owner_key, voice_key, backing_key, mix_key, song_key FROM jobs WHERE id = ?")
-    .bind(id)
-    .first()
-    .catch(() => null);
-  if (!row) return json({ ok: true, deleted: false });
-  const cookie = parseCookies(request);
-  const anon = cookie.voicetosong_anon || "";
-  const owner = await ownerKeyFor(env, request).catch(() => null);
-  if (anon && row.owner_key !== anon && (!owner || row.owner_key !== owner)) return json({ error: "forbidden" }, 403);
-  const keys = [row.voice_key, row.backing_key, row.mix_key, row.song_key].filter(Boolean);
-  if (keys.length) {
-    const q = keys.map(() => "?").join(",");
-    await env.DB.batch([
-      env.DB.prepare(`DELETE FROM audio_chunks WHERE key IN (${q})`).bind(...keys),
-      env.DB.prepare(`DELETE FROM audio_meta WHERE key IN (${q})`).bind(...keys),
-      env.DB.prepare("DELETE FROM jobs WHERE id = ?").bind(id),
-    ]);
-  } else {
-    await env.DB.prepare("DELETE FROM jobs WHERE id = ?").bind(id);
+  const url = new URL(request.url);
+  if (request.headers.get("Origin") !== url.origin) return json({ error: "forbidden" }, 403);
+  const scope = url.searchParams.get("scope");
+  if (scope !== "take" && scope !== "song") return json({ error: "bad_request" }, 400);
+  const job = await getJob(env, id);
+  const ctx = await ownerContext(env, request);
+  if (!job || !ownsFinishedTake(request, ctx, job)) return json({ error: "not_found" }, 404);
+  if (job.status !== "done") return json({ error: "not_ready" }, 409);
+
+  const keys = scope === "take" ? [job.voice_key] : [job.voice_key, job.backing_key, job.mix_key, job.song_key];
+  const files = [...new Set(keys.filter(Boolean))];
+  const statements = [];
+  if (files.length) {
+    const q = files.map(() => "?").join(",");
+    statements.push(
+      env.DB.prepare(`DELETE FROM audio_chunks WHERE key IN (${q})`).bind(...files),
+      env.DB.prepare(`DELETE FROM audio_meta WHERE key IN (${q})`).bind(...files),
+    );
   }
-  await recordHealth(env, { kind: "generation", ok: true, reason: "deleted_by_visitor", jobId: id });
-  return json({ ok: true, deleted: true });
+  // Keep the usage record until the existing retention sweep. Removing a song
+  // must not refund its creation or allow another download via a shared link.
+  const clear = "voice_key=NULL, voice_mime=NULL, voice_bytes=NULL, voice_duration=NULL";
+  const fields = scope === "take" ? clear : clear +
+    ", backing_key=NULL, mix_key=NULL, song_key=NULL, email=NULL, plan_code=NULL, shared=0, status='deleted', stage='deleted'";
+  statements.push(env.DB.prepare(`UPDATE jobs SET ${fields} WHERE id=?`).bind(id));
+  await env.DB.batch(statements);
+  return json({ ok: true, deleted: scope });
 }
 
+// Starts a failed song again from the recording the visitor already sent.
 async function retryGeneration(request, env, url, id, execCtx) {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const job = await getJob(env, id);
@@ -956,8 +960,7 @@ export async function handleApi(request, env, url, execCtx) {
       if (seg.length === 1 && request.method === "POST") return generate(request, env, url, execCtx);
       if (seg.length === 2 && seg[1] === "voices" && request.method === "GET") return voices(request, env);
       if (seg.length === 3 && seg[2] === "retry" && request.method === "POST") return retryGeneration(request, env, url, seg[1], execCtx);
-      // A visitor deletes their song: the job row and every audio file of it
-      // (take, backing, mix, song) go now, so its share link stops playing.
+      // Owners can remove the source alone or the song and all associated audio.
       if (seg.length === 3 && seg[2] === "delete" && request.method === "POST") return deleteGeneration(request, env, seg[1]);
       // Whether the song engine is connected (the owner's API key is in place),
       // so the tool says so before a visitor records rather than after a run.

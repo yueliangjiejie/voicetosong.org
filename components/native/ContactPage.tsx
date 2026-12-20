@@ -13,6 +13,7 @@ export default function ContactPage({ content }: { content: PageContent }) {
         <section className="page-hero">
           <div className="shell">
             <h1>{content.h1}</h1>
+            <a href="#write" className="btn btn--primary">Write to us</a>
             {content.heroText ? <p className="lead">{renderCopy(content.heroText)}</p> : null}
           </div>
         </section>
@@ -42,11 +43,11 @@ export default function ContactPage({ content }: { content: PageContent }) {
               ))}
             </div>
 
-            <aside className="contact-card" id="write">
+            <aside className="contact-card" data-clarity-mask="true" id="write" tabIndex={-1}>
               <h2>Write to us</h2>
               <p className="contact-note">
-                Tell us what you sent, what came back and what you expected. Include the email you sign
-                in with when the question is about a plan or a payment.
+                Tell us how you added your audio, which style you chose and what happened.
+                Leave private recordings and listening links out of your first message.
               </p>
               <p className="contact-email">
                 Prefer email? Write to{" "}

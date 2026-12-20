@@ -77,6 +77,8 @@ export default function Gift({css,js,cover,birthday}:{css:string;js:string;cover
   const audio=useRef<HTMLAudioElement>(null);
   const player=useRef<HTMLDivElement>(null);
   const [offer,setOffer]=useState<Offer>();
+  const [offerFailed,setOfferFailed]=useState(false);
+  const offerRequest=useRef(0);
   const [destination,setDestination]=useState<{id:string;recipient:boolean}>();
   const [signedIn,setSignedIn]=useState(false);
   const [job,setJob]=useState("");
@@ -168,10 +170,18 @@ export default function Gift({css,js,cover,birthday}:{css:string;js:string;cover
     };
   },[]);
   function refreshOffer(){
+    const request=++offerRequest.current;
+    setOfferFailed(false);
     void fetch("/api/gifts/offer?mine",{cache:"no-store",signal:AbortSignal.timeout(12000)}).then(async r=>{
       if(!r.ok)throw Error();
-      setOffer(await r.json());
-    }).catch(()=>setOffer({enabled:false,sharing:false,offline:false,price:"",signedIn:false,orders:[]}));
+      const data:Offer=await r.json();
+      if(typeof data?.enabled!=="boolean" || (data.enabled && !(Number(data.price)>0)))throw Error();
+      if(request===offerRequest.current)setOffer({...data,orders:data.orders??[]});
+    }).catch(()=>{
+      if(request!==offerRequest.current)return;
+      setOffer(undefined);
+      setOfferFailed(true);
+    });
   }
   useEffect(()=>{
     if(letter && player.current)return openLetter(player.current,letter,!!offer?.enabled);
@@ -261,7 +271,7 @@ export default function Gift({css,js,cover,birthday}:{css:string;js:string;cover
       <div ref={player} />
       {offer?.enabled?<Buy offer={offer} letter={letter} source={source} restart={()=>{setLetter(undefined);setTake(undefined);setPrevious(undefined);go(3);}}/>:
         offer?.sharing?<ShareCard local={offer.local} letter={letter} source={source} css={css} js={js}/>:
-        <><p className="mg-help" role="status">{offer?"Online links are unavailable. Keep this page open or edit your gift.":"Checking sharing options…"}</p>
+        <><p className="mg-help" role="status">{offerFailed?<button type="button" className="mg-link" onClick={refreshOffer}>Retry gift pricing</button>:offer?"Online links are unavailable. Keep this page open or edit your gift.":"Checking sharing options…"}</p>
         {offer?.offline&&!job&&<Exports letter={letter} css={css} js={js}/>}</>}
     </div>
   </main>;
@@ -270,8 +280,12 @@ export default function Gift({css,js,cover,birthday}:{css:string;js:string;cover
       <section className="mg-intro">
         <p className="mg-kicker">{birthday ? "Music Gift" : "Personalized Music Gift"}</p>
         <h1>{step===0?heading:<>A song for <em>{recipient}.</em></>}</h1>
-        <p className="mg-copy">{step===0?intro??(offer?.singing?"Tell your story. Read and rewrite the lyrics for free, then hear a sample before you decide.":"Turn a memory into lyrics. Add a voice, music and photos, then send a song they can keep."):step===1?"A small detail can bring a whole day back.":step===2?"Hear how your words feel with music.":"Ready for the finishing touches?"}</p>
-        {step===0&&offer?.enabled&&<p className="mg-copy"><strong>Preview free. Pay ${offer.price} once.</strong> Keep the full MP3 and share a 30-day gift link with a QR code.</p>}
+        <p className="mg-copy">{step===0?intro??"Turn a memory into lyrics. Add a voice, music and photos, then preview the gift.":step===1?"A small detail can bring a whole day back.":step===2?"Hear how your words feel with music.":"Ready for the finishing touches?"}</p>
+        {step===0&&<p className="mg-copy mg-price" role="status">
+          {offerFailed?<>Gift price unavailable. <button type="button" className="mg-link" onClick={refreshOffer}>Check again</button></>:
+            !offer?"Checking gift price…":offer.enabled?<><strong>Preview free. Pay ${offer.price} once.</strong> Keep the full MP3 and share a 30-day gift link with a QR code.</>:
+            offer.local?"Local studio · Download your gift to send it":offer.sharing?"Send a free gift link. It expires after 24 hours.":"Online gift links are unavailable."}
+        </p>}
         {step===0&&<DemoVideo name="music-gift" title="A song for Mom" duration="0:34"/>}
         <div className="mg-sleeve">
           <div className={"mg-vinyl"+(playing?" mg-spin":"")}/>
@@ -400,7 +414,7 @@ export default function Gift({css,js,cover,birthday}:{css:string;js:string;cover
             {step>0&&<button type="button" className="mg-link" disabled={locked} onClick={()=>go(step-1)}>Back</button>}
             <button className="btn btn--primary btn--big" disabled={locked||(ai&&step===3&&(!accepted||(!!accepted.receipt&&!other?.receipt)))}>{busy||["Tell your story →","Choose the music →",ai?"Review & sing →":"See my verse →","Preview my gift"][step]}</button>
           </div>
-          <small className="mg-free">{offer?.enabled?'Free lyrics & preview · $'+offer.price+' once to download and share':offer?.local?"Local studio · Download your gift to send it":offer?.sharing?"Free to send · Links last 24 hours":"Free to preview"}</small>
+          <small className="mg-free">{offerFailed?"Gift price unavailable":!offer?"Checking gift price…":offer.enabled?'Free lyrics & preview · $'+offer.price+' once to download and share':offer?.local?"Local studio · Download your gift to send it":offer?.sharing?"Free to send · Links last 24 hours":"Free to preview"}</small>
         </fieldset>
       </form>
     </div>

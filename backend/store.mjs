@@ -123,7 +123,7 @@ export async function allowanceFor(env, ctx) {
   let used = 0;
   try {
     const row = await env.DB.prepare(
-      "SELECT COUNT(*) AS n FROM jobs WHERE owner_key = ? AND status IN ('working','done') AND created_at >= ?",
+      "SELECT COUNT(*) AS n FROM jobs WHERE owner_key = ? AND status IN ('working','done','deleted') AND created_at >= ?",
     )
       .bind(ctx.ownerKey, win.since)
       .first();

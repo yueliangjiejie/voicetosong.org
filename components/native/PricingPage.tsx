@@ -64,7 +64,7 @@ export default function PricingPage({ content }: { content: PageContent }) {
                   ) : (
                     <div className="tier-price-block">
                       <p className="tier-price"><span className="tier-figure">$0</span></p>
-                      <p className="tier-meta">No card required. MP3s require a paid plan.</p>
+                      <p className="tier-meta">No card needed. Song MP3 downloads require Creator or Studio.</p>
                     </div>
                   )}
                   <ul className="tier-features">
@@ -106,6 +106,7 @@ export default function PricingPage({ content }: { content: PageContent }) {
           <div className="shell">
             <h2>{section.title}</h2>
             {section.body ? <p className="section-lead">{renderCopy(section.body)}</p> : null}
+            {section.id === "comparison" && <p className="comparison-hint">Swipe the table sideways to compare all plans.</p>}
             <DataTable table={section.table} />
           </div>
         </section>

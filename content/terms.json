@@ -22,7 +22,7 @@
         },
         {
           "title": "Length and formats",
-          "body": "A voice input runs up to 28 seconds on the free plan (longer takes are planned, not available yet). The styles are Pop, Ballad and EDM, and an input past the limit is cut, not refused."
+          "body": "Choose a clip of 1–28 seconds for a regular song. For longer files, select the section you want before submitting it. The styles are Pop, Ballad and EDM."
         },
         {
           "title": "Downloads",
@@ -119,7 +119,7 @@
         },
         {
           "title": "Our licence to host it",
-          "body": "The site keeps a copy of the songs you make so the share link keeps working. That copy goes when you delete the song."
+          "body": "The site keeps a copy of the songs you make so the share link keeps working. Regular song audio is scheduled for cleanup after 30 days, or you can delete it earlier."
         }
       ]
     },
@@ -192,7 +192,7 @@
     },
     {
       "question": "What happens to my songs when I cancel?",
-      "answer": "Cancel from the [manage or cancel a subscription](/pricing/#plans) link in the pricing page's plans section, which opens your plan's billing page. Nothing is deleted. The plan runs until the end of the period you paid for, then the account drops to the free allowance of one song a day. Songs and share links stay until you delete them."
+      "answer": "Cancel from the [manage or cancel a subscription](/pricing/#plans) link in the pricing page's plans section, which opens your plan's billing page. Nothing is deleted. The plan runs until the end of the period you paid for, then the account drops to the free allowance of one song a day. Cancelling does not change the 30-day audio cleanup schedule."
     },
     {
       "question": "Do the library voices copy any real singer?",

@@ -50,7 +50,7 @@
         },
         {
           "title": "Where your recording goes",
-          "body": "Kept on our server until you delete it; [the privacy policy](/privacy/) says how long and [the terms](/terms/) set the licence."
+          "body": "We send only your chosen clip when you make a song. Server audio is scheduled for cleanup after 30 days. [Manage your audio](/privacy/#keeping-and-deleting) or [read the terms](/terms/)."
         },
         {
           "title": "Every plan has a ceiling",
@@ -91,7 +91,7 @@
     },
     {
       "question": "My song came out wrong — who do I tell?",
-      "answer": "Write through [the contact form](/contact/) with the recording you used and what you expected to hear."
+      "answer": "Write through [the contact form](/contact/) with your input method, style and what went wrong. Please leave private recordings out."
     }
   ],
   "schema": {
@@ -175,7 +175,7 @@
             "name": "My song came out wrong — who do I tell?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Write through the form on the contact page with the recording you used and what you expected to hear."
+              "text": "Write through the form on the contact page with your input method, style and what went wrong. Please leave private recordings out."
             }
           }
         ]

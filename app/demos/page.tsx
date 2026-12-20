@@ -1,3 +1,4 @@
+import ClipComparison from "./ClipComparison";
 import { SiteHeader, SiteFooter } from "@/components/site/SiteChrome";
 import { siteConfig, isPreviewDeployment } from "@/lib/site-config";
 import { recipeStyles } from "@/components/native/recipe-styles";
@@ -25,6 +26,7 @@ export default function DemosPage() {
         <div className="shell effects-hero-inner">
           <p className="effects-eyebrow">Product demos · English captions</p>
           <h1>Hear how it works</h1>
+          <ClipComparison />
           <ol className="demo-list">{demos.map(d=><li key={d.id}>
             <video className="demo-video" controls playsInline preload="none" aria-label={d.title}
               poster={"/demos/"+d.id+".jpg"} src={"/demos/"+d.id+".mp4"}>

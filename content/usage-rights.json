@@ -12,7 +12,7 @@
     {
       "id": "own-voice-vs-cloning",
       "title": "Your own voice vs cloning someone else's",
-      "body": "The clearest legal ground is your own voice. You keep the rights to the voice you record: Voicetosong uses the take to make your song, keeps it in your history until you delete it or close the account, and does not sell the recording or use your voice to make songs for other visitors.\n\nCloning a voice that is not yours is a different matter. Songs made to sound like a named artist, a celebrity or anyone who did not agree to it are outside what this service offers, and the major platforms now treat them the same way: Spotify's rules and every large distributor prohibit AI vocals that imitate a real, named artist without their permission. Even where the law is still settling, the rights of publicity and unfair-competition rules apply, so a clone of a famous voice can be taken down or sued regardless of what you paid for it.\n\nWhat you may do with the finished song depends on your plan. A free song plays on the site and gets a listen-only share link; free does not include an MP3 download or a commercial licence. A paid Creator or Studio plan adds MP3 downloads and a commercial licence for the songs made while it is active."
+      "body": "The clearest legal ground is your own voice. You keep the rights to the voice you record: Voicetosong uses the take to make your song, schedules server audio for cleanup after 30 days unless deleted earlier, and does not sell the recording or use your voice to make songs for other visitors.\n\nCloning a voice that is not yours is a different matter. Songs made to sound like a named artist, a celebrity or anyone who did not agree to it are outside what this service offers, and the major platforms now treat them the same way: Spotify's rules and every large distributor prohibit AI vocals that imitate a real, named artist without their permission. Even where the law is still settling, the rights of publicity and unfair-competition rules apply, so a clone of a famous voice can be taken down or sued regardless of what you paid for it.\n\nWhat you may do with the finished song depends on your plan. A free song plays on the site and gets a listen-only share link; free does not include an MP3 download or a commercial licence. A paid Creator or Studio plan adds MP3 downloads and a commercial licence for the songs made while it is active."
     },
     {
       "id": "composition-vs-recording",
@@ -27,7 +27,7 @@
     {
       "id": "self-check",
       "title": "A self-check before you publish",
-      "body": "Before a song leaves your drafts, walk down this list:\n\nThe voice. You recorded it yourself, or it is one of the built-in synthetic voice styles of non-real characters — not a clone of a named artist or anyone who did not agree.\n\nThe material. Everything in the mix is either made by the tool or material you own or have licensed. The commercial licence on Creator and Studio covers the engine's backing track and mix, not third-party audio you added.\n\nThe composition. If you covered someone else's words or melody and you are publishing (not just listening at home), the composition needs a licence from its writer or publisher.\n\nThe plan. A free song is for listening and sharing by link; selling, publishing or a monetised video needs the commercial licence that comes with Creator or Studio.\n\nThe disclosure. The platform you publish on gets an honest AI declaration, and the release credits say an AI tool made the vocals and backing.\n\nYour files. Keep the originals: a share link stops working when the song is deleted or the account is closed, so anything you want to hold on to should be downloaded on a plan that includes MP3s."
+      "body": "Before a song leaves your drafts, walk down this list:\n\nThe voice. You recorded it yourself, or it is one of the built-in synthetic voice styles of non-real characters — not a clone of a named artist or anyone who did not agree.\n\nThe material. Everything in the mix is either made by the tool or material you own or have licensed. The commercial licence on Creator and Studio covers the engine's backing track and mix, not third-party audio you added.\n\nThe composition. If you covered someone else's words or melody and you are publishing (not just listening at home), the composition needs a licence from its writer or publisher.\n\nThe plan. A free song is for listening and sharing by link; selling, publishing or a monetised video needs the commercial licence that comes with Creator or Studio.\n\nThe disclosure. The platform you publish on gets an honest AI declaration, and the release credits say an AI tool made the vocals and backing.\n\nYour files. Keep the originals: a share link stops working when the song is deleted or its audio is cleaned up, so anything you want to hold on to should be downloaded on a plan that includes MP3s."
     },
     {
       "id": "faq",
@@ -51,11 +51,11 @@
     },
     {
       "question": "Who owns the voice I record?",
-      "answer": "You do. Voicetosong uses the take to make the song and to keep it in your history until you delete it or close the account, and does not sell the recording or use your voice to make songs for other visitors. Deleting a song removes its share link with it."
+      "answer": "You do. Voicetosong uses the take to make the song, schedules audio for cleanup after 30 days unless deleted earlier, and does not sell the recording or use your voice to make songs for other visitors. Deleting a song removes its share link with it."
     },
     {
       "question": "How do share links work?",
-      "answer": "Every finished song gets a link that plays the song, read-only, for anyone holding it. Nothing on that page needs an account. A link stops working when the song is deleted or the account is closed."
+      "answer": "Every finished song gets a link that plays the song, read-only, for anyone holding it. Nothing on that page needs an account. A link stops working when the song is deleted or its audio is cleaned up."
     },
     {
       "question": "Can I cover a song with a voice that sounds like a famous singer?",

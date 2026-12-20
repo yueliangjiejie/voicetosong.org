@@ -80,7 +80,7 @@ export default function HomePage({ route, content, memo = false, lead }: { route
               <h1 id="hero-title" className="hero-title">{!inner && content.h1 === "Turn Your Voice Into a Song" ? <>Turn Your Voice <em>Into a Song</em></> : content.h1}</h1>
               {inner ? <p className="hero-lead">{content.heroText}</p> : null}
               {!inner && <>
-                <p className="studio-copy"><span>Sing a line or upload a voice memo.<br /></span>Voice to Song AI adds the backing track.</p>
+                <p className="studio-copy"><span>Sing a line or upload a voice memo.<br /></span>Keep your voice and timing. Add music.</p>
                 <FirstListen />
               </>}
               {memo ? <a className="quiet-link" href="/iphone-voice-memo-to-song/">How to save an iPhone memo to Files</a>
@@ -101,7 +101,7 @@ export default function HomePage({ route, content, memo = false, lead }: { route
               {primaryCta || secondaryCta ? (
                 <p className="hero-links">
                   {primaryCta ? (
-                    <a className="quiet-link" href="#take">
+                    <a className="quiet-link" data-record-own href="#take">
                       {primaryCta.label}
                     </a>
                   ) : null}
@@ -127,25 +127,28 @@ export default function HomePage({ route, content, memo = false, lead }: { route
         <section className="shell effects-home" aria-labelledby="voice-inputs">
           <div>
             <p className="effects-eyebrow">START WITH YOUR VOICE</p>
-            <h2 id="voice-inputs">{inner ? "Try another kind of recording" : "What would you like to record?"}</h2>
-            <p>Keep the sound of your recording, turn words into pitched vocals or play a melody without the words.</p>
+            <h2 id="voice-inputs">{inner ? "Try another kind of recording" : "What would you like to make?"}</h2>
+            <p>Keep your recording as the lead, change its pitch or use just the melody.</p>
           </div>
           <div className="effects-home-links">
             {inner && <Link href="/">Voice to Song ↗</Link>}
-            {!inner && <Link href="/ai-song-cover-generator/">Sing a cover in your own voice ↗</Link>}
+            {!inner && <a href="#take" data-record-own>Keep my voice and add music ↗</a>}
+            {!inner && <Link href="/music-gift/">Turn a memory into a gift song ↗</Link>}
+            {!inner && <Link href="/demos/#compare">Hear the same clip five ways ↗</Link>}
             {!memo && <Link href="/turn-your-voice-into-a-song/">Voice Memo to Song ↗</Link>}
-            {lead !== "instrument" && <Link href="/voice-to-music/">Voice to Music ↗</Link>}
+            {!inner && <Link href="/ai-song-cover-generator/">Sing a cover in your own voice ↗</Link>}
+            {lead !== "instrument" && <Link href="/voice-to-music/">Play my melody without vocals ↗</Link>}
             {lead === "humming" && <Link href="/sing-a-synth-melody/">Sing a synth melody ↗</Link>}
             {lead === "speech" && <Link href="/birthday-song-lyrics/">Write a birthday verse ↗</Link>}
             {lead !== "humming" && <Link href="/humming-to-song/">Humming to Song ↗</Link>}
-            {lead !== "speech" && <Link href="/speech-to-song/">Speech to Song ↗</Link>}
+            {lead !== "speech" && <Link href="/speech-to-song/">Put my words to a melody ↗</Link>}
           </div>
         </section>
         {!inner && <section className="shell effects-home" aria-labelledby="effects-home-title">
           <div>
             <p className="effects-eyebrow">AUDIO EDITING</p>
             <h2 id="effects-home-title">Change the speed or add an effect</h2>
-            <p>Join two recordings, speed up a chorus or slow it down with reverb. Preview the edit in your browser and save an MP3.</p>
+            <p>Join two recordings, speed up a chorus or slow it down with reverb. Edit on this device and save an MP3 for free.</p>
           </div>
           <div className="effects-home-links">
             <Link href="/audio-joiner/">Audio Joiner <span aria-hidden="true">↗</span></Link>
@@ -177,7 +180,7 @@ export default function HomePage({ route, content, memo = false, lead }: { route
           <div className="effects-home-links">
             <Link href="/personalized-birthday-song/">Personalized Birthday Song ↗</Link>
             <Link href="/birthday-song-for-mom/">Birthday Song for Mom ↗</Link>
-            <Link href="/music-gift/">All Music Gifts ↗</Link>
+            <Link href="/music-gift/">Personalized Music Gift ↗</Link>
           </div>
         </section>}
         {content.sections.map((section) => {
@@ -289,7 +292,7 @@ export default function HomePage({ route, content, memo = false, lead }: { route
         <section className="section section--closing" aria-label="Make your song">
           <div className="shell closing-row">
             <h2>Listen and share your song for free.</h2>
-            <a className="btn btn--primary" href="#take">
+            <a className="btn btn--primary" data-record-own href="#take">
               Make my song
             </a>
           </div>
