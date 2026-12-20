@@ -653,6 +653,19 @@
       "guideFor": "/audio-joiner/",
       "publicExposure": true,
       "lastModified": "2026-12-17"
+    },
+    {
+      "path": "/make-music-with-your-voice/",
+      "contentKey": "make-music-with-your-voice",
+      "title": "Make Music With Your Voice – Turn a Hum or a Spoken Line Into a Song",
+      "description": "Learn how to make music with your voice: record a hum, an a cappella line or a spoken phrase, keep your real voice as the lead, and add real backing music instead of a voice effect.",
+      "index": true,
+      "canonical": "/make-music-with-your-voice/",
+      "navLabel": "Make music with your voice",
+      "routeArchetype": "article_guide",
+      "guideFor": "/",
+      "publicExposure": true,
+      "lastModified": "2026-12-20"
     }
   ],
   "nav": [
