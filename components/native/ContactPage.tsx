@@ -33,28 +33,27 @@ export default function ContactPage({ content }: { content: PageContent }) {
               </p>
               <ContactForm />
             </aside>
-            <div className="contact-body">
-              {content.sections.map((s) => (
-                <section className="doc-section" id={s.id} key={s.id}>
-                  <h2>{s.title}</h2>
-                  {s.body ? (
-                    <div className="prose">
-                      <Paragraphs text={s.body} />
-                    </div>
-                  ) : null}
-                  {s.items && s.items.length ? (
-                    <ul className="contact-questions">
-                      {s.items.map((item) => (
-                        <li key={item.title}>
-                          <strong>{item.title}</strong>
-                          <Paragraphs text={item.body} />
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </section>
-              ))}
-            </div>
+            {content.sections.map((s, index) => (
+              <section className="doc-section" id={s.id} key={s.id}
+                style={{ gridColumn: index === 0 ? "auto" : "1 / -1", marginBottom: 0 }}>
+                <h2>{s.title}</h2>
+                {s.body ? (
+                  <div className="prose">
+                    <Paragraphs text={s.body} />
+                  </div>
+                ) : null}
+                {s.items && s.items.length ? (
+                  <ul className="contact-questions">
+                    {s.items.map((item) => (
+                      <li key={item.title}>
+                        <strong>{item.title}</strong>
+                        <Paragraphs text={item.body} />
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </section>
+            ))}
           </div>
         </section>
       </main>
