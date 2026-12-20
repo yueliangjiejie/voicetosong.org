@@ -2,7 +2,7 @@
   "title": "Voice to Music – Turn Your Voice Into an Instrument",
   "description": "Turn your voice into an instrumental melody with Voice to Music. Sing a tune, preview it on a soft synth and add backing music to a clip up to 28 seconds.",
   "h1": "Voice to Music",
-  "heroText": "Sing a tune. Hear a soft synth play your notes, then add backing music.",
+  "heroText": "Sing or hum a melody — the tool hears your pitches, plays them on a synth lead, then adds backing music you can listen to and share.",
   "ctas": [
     {
       "label": "Start recording",
@@ -16,21 +16,56 @@
   ],
   "sections": [
     {
-      "id": "rights-and-limits",
-      "title": "Try a tune you can whistle",
-      "body": "Sing a single line with a clear pitch. Hold each note for a beat. Leave a short rest between phrases so the new instrument has room to breathe.",
+      "id": "three-ways",
+      "title": "Three ways to make music with your voice",
+      "body": "There are three ways to make music from your voice. Sing a melody line and let an instrument play the notes. Hum or whistle the tune and the same tool traces it. Or keep your own voice as the lead and build the song around it with the [voice to song tool](/). The first two are what the tool on this page does.",
       "items": [
         {
-          "title": "Record or upload",
-          "body": "Use the mic or open a voice file up to 20 MB. For longer recordings, choose up to 28 seconds first."
+          "title": "Sing a line",
+          "body": "An a cappella phrase with clear pitch becomes a melody the synth lead can follow. Hold each note for a beat and leave short rests between phrases."
         },
         {
-          "title": "Preview the lead",
-          "body": "Hear the new sound in your browser for free. Replace the recording to try another line before you use a song credit."
+          "title": "Hum or whistle",
+          "body": "No words needed — a steady hum or whistle traces pitch just as well as a sung line."
         },
         {
-          "title": "Add music",
-          "body": "Choose a style and press Make my song to send the processed clip for backing and mixing. Listen and share your first song of the day free."
+          "title": "Keep your voice",
+          "body": "If the words matter more than the instrument, the [voice to song tool](/) keeps your real voice in the finished mix."
+        }
+      ]
+    },
+    {
+      "id": "melody-line",
+      "title": "Sing a melody line: what the instrument follows",
+      "body": "The tool reads one pitch at a time, so a solo line works best. It turns your voice into instrumental notes on a soft synth lead, keeping the pitch and rhythm of each note and leaving the words and vocal tone behind. Chords, drums or other singers can pull it toward the wrong notes, so start from a single clear voice."
+    },
+    {
+      "id": "hum-or-whistle",
+      "title": "Hum or whistle it: same tool, different input",
+      "body": "A hum or a whistle goes through the same path as a sung line. A quiet hum often traces pitch more steadily than words, because there is nothing to pronounce, and a whistle sits high enough to cut through background noise. Record one phrase up to 28 seconds, or open a file up to 20 MB and choose the 28 seconds you want."
+    },
+    {
+      "id": "song-or-music",
+      "title": "Song or music? Keep your voice or hand it to an instrument",
+      "body": "Decide early whether the finished track keeps your voice or hands the melody to an instrument. To make a song with your voice — your words, pitch and timing intact over real backing — use the [voice to song tool](/) on the homepage. If your goal is to turn my voice into music as a melody line, this page is the right one: the lead becomes an instrument, and your voice steps out of the mix."
+    },
+    {
+      "id": "pick-a-backing",
+      "title": "Pick a backing that fits your tune",
+      "body": "The backing style sets the mood under the synth lead. Pop keeps things bright and even, Ballad suits a slow hum, and EDM adds rhythm beneath a punchy hook. Choose a style and press Make my song: the processed clip goes for backing and mixing, and the result is a short tune with drums, bass and chords behind your melody."
+    },
+    {
+      "id": "first-track",
+      "title": "Your first track: a worked example with the public-domain sample",
+      "body": "No recording at hand? Press the example button below the tool and it loads an 8-second cut of a public-domain LibriVox reading. Preview the synth lead in your browser for free, pick a style, then press Make my song. The mix comes back as a tune you can play and share as a link free, without an account — MP3 downloads are included with [Creator and Studio](/pricing/). It is the fastest way to create music with your voice and hear the whole path in about a minute.",
+      "items": [
+        {
+          "title": "Load the sample",
+          "body": "The example is free, and no song credit is used until you press Make my song."
+        },
+        {
+          "title": "Listen and compare",
+          "body": "Replace the sample with your own hum or line and compare the two leads before you commit a credit."
         }
       ]
     },
