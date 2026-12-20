@@ -18,7 +18,7 @@
     {
       "id": "up-or-down",
       "title": "Choose up or down (± semitones)",
-      "body": "The pitch control runs from −12 to +12 semitones. Moving a song up brightens it and can lift a high backing track into a comfortable range; moving it down suits a deeper voice. Start small — one or two semitones usually sound most natural — and use the −1 and +1 buttons for whole steps, the slider for 0.1-semitone fine-tuning, and Reset to return to the original pitch."
+      "body": "The pitch control runs from −12 to +12 semitones. Moving a song up brightens it and can lift a high backing track into a comfortable range; moving it down suits a deeper voice. Start small — one or two semitones usually sound most natural — and use the −1 and +1 buttons for whole steps, the slider for 0.1-semitone fine-tuning, and Reset to return to the original pitch. For two common shifts, see [transpose c to d](/transpose-c-to-d/) and [transpose a minor to g minor](/transpose-a-minor-to-g-minor/)."
     },
     {
       "id": "pitch-not-speed",
