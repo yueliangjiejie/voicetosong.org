@@ -191,7 +191,9 @@ export async function recover(request, env) {
 // GET /api/pay/checkout?plan=<tier id> — the pricing page's buy links land
 // here. Signed-out browser navigations go to sign-in first; scripts get JSON.
 // A checkout link issued by the provider does not confirm a page view or payment.
-export async function checkout(request, env, url) {
+export async function checkout(request, env, url, ownsFinishedTake) {
+  const song = url.searchParams.get("song");
+  if (song !== null && !/^[a-f0-9]{24}$/.test(song)) return json({error:"invalid_song"},400);
   const plan = url.searchParams.get("plan") ?? "";
   const badPlan = !PURCHASABLE.includes(plan);
   if (badPlan) return wantsHtml(request) ? html("Plan not found", "That plan link isn't valid — pick a plan on the pricing page.", 404) : json({ error: "unknown_plan" }, 404);
@@ -241,6 +243,7 @@ export async function checkout(request, env, url) {
   }
   if (!session) {
     const params = new URLSearchParams({ plan, moment, variant: attribution.variant, resume: "login" });
+    if (song) params.set("song", song);
     if (attribution.ref) params.set("sfr", attribution.ref);
     const back = encodeURIComponent(`/api/pay/checkout?${params}`);
     try {
@@ -250,6 +253,26 @@ export async function checkout(request, env, url) {
     return wantsHtml(request)
       ? new Response(null, { status: 302, headers: { Location: `/api/auth/google/start?return=${back}`, "Cache-Control": "no-store", ...cookieHeader } })
       : json({ error: "login_required", sign_in: { url: `/api/auth/google/start?return=${back}` } }, 401, cookieHeader);
+  }
+  const receipt = song ? randomToken(16) : null;
+  if (song) {
+    const job = await env.DB.prepare("SELECT * FROM jobs WHERE id=?").bind(song).first();
+    const ctx = await ownerContext(env, request);
+    if (!job?.song_key || job.status !== "done" || !ownsFinishedTake(request, ctx, job)) {
+      return html("Song unavailable", "Return to your song in the browser you used to make it. No payment was started.", 404);
+    }
+    const now = Date.now();
+    // A buyer revisiting the same checkout after payment should get their song back.
+    const prior = await env.DB.prepare(`SELECT c.receipt FROM song_checkouts c
+      JOIN entitlements e ON e.sub=c.sub AND e.provider_order_id=c.order_id
+      WHERE c.sub=? AND c.job_id=? AND c.tier=? AND c.expires_at>? LIMIT 1`)
+      .bind(session.user_sub, song, plan, now).first();
+    if (prior && ctx.plan === (tiers[plan]?.grants ?? plan)) {
+      return new Response(null, {status:302, headers:{Location:"/#mp3="+prior.receipt, "Cache-Control":"no-store"}});
+    }
+    await env.DB.prepare("DELETE FROM song_checkouts WHERE expires_at <= ?").bind(now).run();
+    await env.DB.prepare("INSERT INTO song_checkouts(receipt,sub,job_id,tier,expires_at) VALUES(?,?,?,?,?)")
+      .bind(receipt, session.user_sub, song, plan, now + 3600000).run();
   }
   const failCheckout = async (reason, extra = {}) => {
     try {
@@ -297,9 +320,9 @@ export async function checkout(request, env, url) {
       currency: "USD",
       buyerIdentity: session.user_sub,
       buyerEmail: session.user_email ?? undefined,
-      metadata: { tier: plan, account: session.user_sub },
+      metadata: { tier: plan, account: session.user_sub, ...(receipt ? { receipt } : {}) },
       withTrial: false,
-      successUrl: `${origin}/api/pay/return`,
+      successUrl: `${origin}/api/pay/return` + (receipt ? "?receipt=" + receipt : ""),
     });
     // The SDK also builds a URL when the provider omits the buyer token.
     data = { checkoutUrl: result?.token ? result.checkoutUrl : undefined };
@@ -331,7 +354,13 @@ export async function checkout(request, env, url) {
 // GET /api/pay/return — the buyer's way back from the provider. Confirmation
 // comes from the webhook; this page only reports honestly.
 export async function payReturn(request, env, url) {
-  const ok = url.searchParams.get("status") !== "cancel";
+  const ok = !["cancel", "cancelled", "canceled", "failed"].includes(url.searchParams.get("status"));
+  const receipt = url.searchParams.get("receipt");
+  if (receipt && /^[a-f0-9]{32}$/.test(receipt)) {
+    return new Response(null, { status: 302, headers: {
+      Location: "/#mp3=" + receipt + (ok ? "" : "&cancelled=1"), "Cache-Control": "no-store",
+    }});
+  }
   return new Response(null, {
     status: 302,
     headers: {
@@ -481,6 +510,18 @@ export async function applyBillingEvent(env, event, route = "/api/pay/webhook") 
       event.data?.orderMerchantExternalId?.startsWith("gift_") ||
       (info.productId && info.productId === env.GIFT_PRODUCT_ID)) {
     return { ok: true, ...await giftEvent(env, event, info) };
+  }
+  const receipt = event.data?.orderMetadata?.receipt;
+  if (receipt && ["order.completed", "subscription.payment_succeeded"].includes(info.type)) {
+    const row = await env.DB.prepare("SELECT sub, tier FROM song_checkouts WHERE receipt=?").bind(receipt).first();
+    if (row && (row.sub !== info.account || row.tier !== info.tier ||
+        (info.productId && productMapFor(env)[row.tier] !== info.productId))) {
+      return {error:"checkout_mismatch", status:409};
+    }
+    // A matching order is necessary, but never sufficient: the return endpoint
+    // also requires the applied payment webhook and the active entitlement.
+    if (row && info.orderId) await env.DB.prepare("UPDATE song_checkouts SET order_id=? WHERE receipt=? AND order_id IS NULL")
+      .bind(info.orderId, receipt).run();
   }
   const inserted = await env.DB.prepare(
     "INSERT OR IGNORE INTO webhook_events (id, route, type, mode, order_id, account, tier, applied, note, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, NULL, ?)",

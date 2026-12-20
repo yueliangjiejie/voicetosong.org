@@ -109,7 +109,7 @@ export function UpgradePrompt({ reason, onClose }: { reason: string; onClose?: (
   );
 }
 
-export function ResultOffer({ paidPlan, signedIn, keepSong, downloadRequested }: { downloadRequested: boolean; keepSong: () => void; paidPlan?: string | null; signedIn: boolean }) {
+export function ResultOffer({ jobId, paidPlan, signedIn, keepSong, downloadRequested }: { jobId: string; downloadRequested: boolean; keepSong: () => void; paidPlan?: string | null; signedIn: boolean }) {
   const enabled = siteConfig.publicSalesAllowed === true && !paidPlan;
   const card = useOfferView("after_result", enabled);
   const [opening, setOpening] = useState(false);
@@ -142,13 +142,13 @@ export function ResultOffer({ paidPlan, signedIn, keepSong, downloadRequested }:
              if (opening) { event.preventDefault(); return; }
              keepSong();
              if (!(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) setOpening(true);
-           }} rel="nofollow" href={`/api/pay/checkout?plan=creator&moment=${moment}&variant=mp3`} data-shipsite-checkout data-product="creator"
+           }} rel="nofollow" href={`/api/pay/checkout?plan=creator&moment=${moment}&variant=mp3&song=${encodeURIComponent(jobId)}`} data-shipsite-checkout data-product="creator"
            data-shipsite-cta data-shipsite-moment={moment} data-shipsite-offer="creator" data-shipsite-variant="mp3">
           {opening
             ? signedIn ? "Opening checkout…" : "Opening Google sign-in…"
             : signedIn ? "Continue to checkout" : "Sign in with Google"}
         </a>
-        <a className="link-quiet" onClick={keepSong} href="/pricing/#plans">Compare plans</a>
+        <a className="link-quiet" onClick={keepSong} href="/pricing/?from=song#plans">Compare plans</a>
       </div>
     </div>
   );

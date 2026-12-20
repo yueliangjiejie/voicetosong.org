@@ -27,7 +27,7 @@ import * as auth from "./auth.mjs";
 import * as pay from "./pay.mjs";
 import { gifts, giftsEnabled } from "./gifts.mjs";
 import { recordHealth, healthSummary, reasonClass, sweepExpiredJobs, jobExpired } from "./health.mjs";
-import { MAX_AUDIO_BYTES, validateAudio } from "./validate.mjs";
+import { MAX_AUDIO_BYTES, mp3Duration, validateAudio } from "./validate.mjs";
 
 // Whole-site daily cap on free generations (cost guard). Generous; the point
 // is an abuse stop, not a ration.
@@ -652,6 +652,63 @@ function parseRange(header, size) {
   return { offset: start, length: end - start + 1 };
 }
 
+async function checkoutSong(env, ctx, receipt) {
+  if (ctx.kind !== "user" || typeof receipt !== "string" || !/^[a-f0-9]{32}$/.test(receipt)) return null;
+  const row = await env.DB.prepare(`SELECT c.job_id, c.order_id, c.tier, e.provider_order_id,
+    EXISTS(SELECT 1 FROM webhook_events w WHERE w.order_id=c.order_id AND w.account=c.sub AND w.applied=1
+      AND w.type IN ('order.completed','subscription.payment_succeeded')) confirmed
+    FROM song_checkouts c LEFT JOIN entitlements e ON e.sub=c.sub AND e.provider='waffo'
+    WHERE c.receipt=? AND c.sub=? AND c.expires_at>?`).bind(receipt, ctx.sub, Date.now()).first();
+  if (!row) return null;
+  const paid = row.confirmed && row.order_id === row.provider_order_id && ctx.plan === (tiers[row.tier]?.grants ?? row.tier);
+  return { id: row.job_id, state: paid ? "paid" : row.order_id ? "unavailable" : "pending" };
+}
+
+// The signature binds a download to this buyer, order and finished mix.
+// A listening URL never grants attachment rights.
+async function downloadGrant(env, ctx) {
+  const sub = ctx.sub ?? ctx.ownerKey;
+  if (ctx.kind !== "user" && !ctx.anonId) return null;
+  let row = await env.DB.prepare("SELECT plan, valid_until, provider, provider_order_id FROM entitlements WHERE sub = ?")
+    .bind(sub).first();
+  // Legacy redemption codes are keyed by ownerKey, separate from the subscription.
+  if (ctx.kind === "user" && (!row || row.plan === "free" || Date.parse(row.valid_until) <= Date.now())) {
+    row = await env.DB.prepare("SELECT plan, valid_until, provider, provider_order_id FROM entitlements WHERE sub = ? AND provider='plan_code'")
+      .bind(ctx.ownerKey).first();
+  }
+  if (!row || (row.valid_until && !(Date.parse(row.valid_until) > Date.now()))) return null;
+  const plan = tiers[row.plan]?.grants ?? row.plan;
+  if (plan !== "creator" && plan !== "studio") return null;
+  if (row.provider === "waffo") {
+    if (!row.provider_order_id || !await env.DB.prepare(`SELECT 1 FROM webhook_events
+      WHERE order_id=? AND account=? AND applied=1 AND type IN ('order.completed','subscription.payment_succeeded','subscription.renewed') LIMIT 1`)
+      .bind(row.provider_order_id, sub).first()) return null;
+  }
+  return { sub, plan, order: row.provider_order_id ?? null };
+}
+
+async function acknowledge(request, env, job, grant, sig, exp) {
+  const { proof, digest } = await request.json();
+  if (typeof digest !== "string" || !/^[a-f0-9]{64}$/.test(digest) || !await verifyDownload(env, sig + ":" + digest, exp, proof, true)) {
+    return json({error:"invalid_delivery"},403);
+  }
+  const {sub, plan, order} = grant;
+  const id = "mp3_" + await sha256Hex(JSON.stringify([sub, order, job.id]));
+  const at = new Date().toISOString();
+  const event = (suffix, name, props) => env.DB.prepare(
+    "INSERT OR IGNORE INTO shipsite_events (id,name,path,props,at,occurred_at) VALUES (?,?,?,?,?,?)"
+  ).bind(id+suffix, name, "/api/generate", JSON.stringify({job_id:job.id, plan, ...props}), at, at);
+  // D1 batches are transactional. The first acknowledgement consumes one use.
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE fulfillment_ledger SET status='used', used_count=used_count+1, last_used_at=?, updated_at=?
+      WHERE sub=? AND order_id IS ? AND entitlement_key='downloads_per_month'
+      AND NOT EXISTS(SELECT 1 FROM shipsite_events WHERE id=?)`).bind(at,at,sub,order,id),
+    event("", "entitlement_usage", {user_id:sub,order_id:order,entitlement_key:"downloads_per_month",action:"mp3_downloaded"}),
+    event("_export","export",{format:"mp3"}),
+  ]);
+  return json({ok:true});
+}
+
 async function audio(request, env, url, id) {
   const stem = url.searchParams.get("stem") ?? "song";
   if (!["backing", "song", "mix", "take"].includes(stem)) return json({ error: "bad_stem" }, 400);
@@ -661,11 +718,20 @@ async function audio(request, env, url, id) {
   const sig = url.searchParams.get("sig");
   const dl = url.searchParams.get("dl") === "1";
   const ctx = await ownerContext(env, request);
-  const mine = ctx.ownerKey === job.owner_key || (stem === "song" && !dl && ownsFinishedTake(request, ctx, job));
+  if (dl) {
+    if (stem !== "song" || job.status !== "done" || !job.song_key || !ownsFinishedTake(request,ctx,job))
+      return json({error:"download_unavailable"},403);
+    const grant = await downloadGrant(env, ctx);
+    if (!grant || !await verifyDownload(env, JSON.stringify([id, grant]), exp, sig, true))
+      return json({error:"download_unavailable"},403);
+    if (request.method === "POST") return acknowledge(request, env, job, grant, sig, exp);
+    if (request.headers.has("range")) return json({error:"full_download_required"},416);
+  }
+  const mine = ctx.ownerKey === job.owner_key || (stem === "song" && ownsFinishedTake(request, ctx, job));
   // The original take is private even for shared songs and signed downloads.
   if (stem === "take" && (!mine || dl || job.status !== "working" || job.stage !== "awaiting_mix" ||
       jobExpired(job))) return json({ error: "not_found" }, 404);
-  const signedOk = exp ? await verifyDownload(env, id, exp, sig, dl) : false;
+  const signedOk = !dl && exp ? await verifyDownload(env, id, exp, sig, false) : false;
   const publicListen = job.shared === 1 && stem === "song" && !dl;
   if (!mine && !signedOk && !publicListen) return json({ error: "not_found" }, 404);
   const key = { take: job.voice_key, backing: job.backing_key, mix: job.mix_key, song: job.song_key ?? job.mix_key }[stem];
@@ -678,7 +744,17 @@ async function audio(request, env, url, id) {
     "Cache-Control": "private, no-store",
     "Accept-Ranges": "bytes",
   };
-  if (dl) headers["Content-Disposition"] = `attachment; filename="voicetosong-${job.style}-${id}.mp3"`;
+  if (dl) {
+    headers["Accept-Ranges"] = "none";
+    const mp3 = obj.body.byteLength === obj.size && headers["Content-Type"].split(";")[0] === "audio/mpeg" && mp3Duration(obj.body);
+    if (!mp3 || mp3.seconds < 0.5 || !job.duration_seconds || Math.abs(mp3.seconds - job.duration_seconds) > 0.65)
+      return json({error:"incomplete_song"},502);
+    const hash = await crypto.subtle.digest("SHA-256", obj.body);
+    const digest = [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,"0")).join("");
+    headers["X-MP3-SHA256"] = digest;
+    headers["X-MP3-Receipt"] = await signDownload(env, sig + ":" + digest, Number(exp), true);
+    headers["Content-Disposition"] = `attachment; filename="voicetosong-${job.style}-${id}.mp3"`;
+  }
   const range = parseRange(request.headers.get("range"), obj.size);
   if (range) {
     const slice = await audioStore(env).get(key, { range });
@@ -686,16 +762,6 @@ async function audio(request, env, url, id) {
     headers["Content-Range"] = `bytes ${range.offset}-${range.offset + range.length - 1}/${obj.size}`;
     headers["Content-Length"] = String(range.length);
     return new Response(slice.body, { status: 206, headers });
-  }
-  // A signed download served whole (a range play returns above) completes the
-  // export the paid plan promised. The link outlives the buyer's session, so
-  // the owner is the job's user when this browser carries none.
-  if (signedOk && dl) {
-    const ownerSub =
-      ctx.kind === "user" ? ctx.sub
-      : String(job.owner_key ?? "").startsWith("user:") ? String(job.owner_key).slice(5)
-      : null;
-    await recordEntitlementUsage(env, ownerSub, id, "downloads_per_month", "export");
   }
   headers["Content-Length"] = String(obj.size);
   return new Response(obj.body, { status: 200, headers });
@@ -718,8 +784,12 @@ async function download(request, env, url, id) {
   } catch {
     body = {};
   }
+  if (body?.receipt != null) {
+    const linked = await checkoutSong(env, ctx, body.receipt);
+    if (linked?.id !== id || linked.state !== "paid") return json({error:"checkout_not_confirmed"},402);
+  }
   const code = typeof body?.code === "string" ? body.code.trim().slice(0, 80) : "";
-  if (code) {
+  if (code && !(await downloadGrant(env, ctx))) {
     const row = await env.DB.prepare("SELECT tier FROM plan_codes WHERE code = ? AND redeemed_by IS NULL").bind(code).first();
     if (row) {
       const now = new Date().toISOString();
@@ -741,8 +811,8 @@ async function download(request, env, url, id) {
       );
     }
   }
-  const paid = ctx.plan === "creator" || ctx.plan === "studio";
-  if (!paid) {
+  const grant = await downloadGrant(env, ctx);
+  if (!grant) {
     const allowance = await allowanceFor(env, ctx);
     if (ctx.kind === "anon") {
       return json(
@@ -761,11 +831,8 @@ async function download(request, env, url, id) {
     );
   }
   const exp = Math.floor(Date.now() / 1000) + 600;
-  const sig = await signDownload(env, id, exp, true);
-  await recordEvent(env, "export", "/", { job_id: id, plan: ctx.plan });
-  // The gated MP3 download is issued: one usage event against the sold
-  // downloads_per_month entitlement, carrying the buyer and the order id.
-  await recordEntitlementUsage(env, ctx.kind === "user" ? ctx.sub : null, id, "downloads_per_month", "mp3_downloaded");
+  const sig = await signDownload(env, JSON.stringify([id, grant]), exp, true);
+  await recordEvent(env, "download_link_issued", "/", { job_id: id, plan: grant.plan });
   return json({
     url: `/api/generate/${id}/audio?stem=song&exp=${exp}&sig=${sig}&dl=1`,
     expires_at: new Date(exp * 1000).toISOString(),
@@ -857,7 +924,7 @@ async function contactInbox(request, env) {
 // A browser can report intent and playback. Only the Worker can confirm
 // checkout, billing, or a server render. Local audio editors finish in-browser.
 function serverOutcome(name, path) {
-  return /^(google_signin_.*|checkout_session_missing|upload_accepted|checkout_(requested|started|start|opened|completed|refunded|login_required|error)|purchase|payment_succeeded|generation_.*|entitlement_usage|gift_checkout_.*|gift_paid|gift_refunded)$/.test(name)
+  return /^(download_link_issued|google_signin_.*|checkout_session_missing|upload_accepted|checkout_(requested|started|start|opened|completed|refunded|login_required|error)|purchase|payment_succeeded|generation_.*|entitlement_usage|gift_checkout_.*|gift_paid|gift_refunded)$/.test(name)
     || (["task_complete", "tool_result", "result", "result_produced"].includes(name)
       && !/^\/(sped-up|nightcore|slowed-reverb|change-audio-speed|change-audio-pitch|audio-joiner|key-finder|song-key-changer)\/?$/.test(path));
 }
@@ -984,7 +1051,7 @@ export async function handleApi(request, env, url, execCtx) {
         });
       }
       if (seg.length === 2 && request.method === "GET") return jobStatus(request, env, url, seg[1], execCtx);
-      if (seg.length === 3 && seg[2] === "audio" && request.method === "GET") return audio(request, env, url, seg[1]);
+      if (seg.length === 3 && seg[2] === "audio" && (request.method === "GET" || (request.method === "POST" && url.searchParams.get("dl") === "1"))) return audio(request, env, url, seg[1]);
       if (seg.length === 3 && seg[2] === "mix" && request.method === "POST") return mix(request, env, url, seg[1], execCtx);
       if (seg.length === 3 && seg[2] === "download" && request.method === "POST") return download(request, env, url, seg[1]);
       if (seg.length === 3 && seg[2] === "share" && request.method === "POST") return share(request, env, url, seg[1]);
@@ -1002,7 +1069,16 @@ export async function handleApi(request, env, url, execCtx) {
     if (seg[0] === "pay") {
       if (seg[1] === "status" && request.method === "GET") return pay.statusPayload(env);
       if (seg[1] === "plan") return pay.planPayload(request, env);
-      if (seg[1] === "checkout") return pay.checkout(request, env, url);
+      if (seg[1] === "checkout") return pay.checkout(request, env, url, ownsFinishedTake);
+      if (seg[1] === "song" && request.method === "POST") {
+        const { receipt } = await request.json();
+        const ctx = await ownerContext(env, request);
+        const linked = await checkoutSong(env, ctx, receipt);
+        if (!linked) return json({ error: "checkout_unavailable" }, 404);
+        const job = await getJob(env, linked.id);
+        if (!job || job.status !== "done" || !ownsFinishedTake(request, ctx, job)) return json({error:"song_unavailable"},404);
+        return json(linked);
+      }
       if (seg[1] === "return") return pay.payReturn(request, env, url);
       if (seg[1] === "webhook" && request.method === "POST") return pay.webhook(request, env);
       if (seg[1] === "portal") return pay.portal(request, env);

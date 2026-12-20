@@ -90,22 +90,24 @@ const saveJob = (job: SavedJob) => {
     /* storage off: the job still runs, only the restore is lost */
   }
 };
-const clearSavedJob = () => {
+const clearSavedJob = (onlyId?: string) => {
   try {
-    sessionStorage.removeItem("vts.checkout.song");
-    localStorage.removeItem(SAVED_JOB_KEY);
+    if (!onlyId || JSON.parse(sessionStorage.getItem("vts.checkout.song") || "null")?.id === onlyId)
+      sessionStorage.removeItem("vts.checkout.song");
+    if ((!onlyId && !location.hash.startsWith("#mp3=")) || (onlyId && JSON.parse(localStorage.getItem(SAVED_JOB_KEY) || "null")?.id === onlyId))
+      localStorage.removeItem(SAVED_JOB_KEY);
   } catch {
     /* nothing to clear */
   }
 };
 const loadSavedJob = (): SavedJob | null => {
   try {
-    const raw = localStorage.getItem(SAVED_JOB_KEY) || sessionStorage.getItem("vts.checkout.song");
+    const raw = sessionStorage.getItem("vts.checkout.song") || localStorage.getItem(SAVED_JOB_KEY);
     if (!raw) return null;
     const j = JSON.parse(raw) as SavedJob & { at?: number };
     if (!j?.id || typeof j.id !== "string") return null;
     // A job older than an hour is closed on the server; do not chase it.
-    if (!j.at || Date.now() - j.at > 60 * 60 * 1000) { clearSavedJob(); return null; }
+    if (!j.at || Date.now() - j.at > 60 * 60 * 1000) { clearSavedJob(j.id); return null; }
     return { id: j.id, startedAt: j.startedAt || j.at, elapsedFrom: j.elapsedFrom, take: j.take, completed: j.completed, source: j.source };
   } catch {
     return null;
@@ -500,7 +502,15 @@ export default function VoiceToSongTool({
   const [wait, setWait] = useState<Wait | null>(null);
   const [offlineSince, setOfflineSince] = useState<number | null>(null);
   const [retrying, setRetrying] = useState(false);
-  const canDownload = me?.plan === "creator" || me?.plan === "studio";
+  const [payment, setPayment] = useState<"checking" | "pending" | "paid" | "cancelled" | "unavailable" | null>(null);
+  const receipt = useRef("");
+  const canDownload = payment ? payment === "paid" : me?.plan === "creator" || me?.plan === "studio";
+  const leaveCheckout = () => {
+    if (!receipt.current) return;
+    receipt.current = "";
+    setPayment(null);
+    history.replaceState(history.state, "", location.pathname + location.search + "#take");
+  };
   const songLimit = me?.limits?.upload_length_seconds ?? 180;
   // Ceiling the server enforces on the decoded take (from /api/generate/status); 28 s on the short-window engine.
   const [takeLimit, setTakeLimit] = useState<number>(0);
@@ -566,6 +576,7 @@ export default function VoiceToSongTool({
         setFileError(strings.uploadBusy);
         return;
       }
+      leaveCheckout();
       cancelMic("upload");
       previewAudio.current?.pause();
       setPlayError(null);
@@ -1059,18 +1070,48 @@ export default function VoiceToSongTool({
     }
   };
 
+  const checkPayment = async () => {
+    const token = receipt.current;
+    if (!token) return;
+    setPayment("checking");
+    try {
+      const res = await fetch("/api/pay/song", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ receipt: token }), signal: AbortSignal.timeout(10000),
+      });
+      const data = await res.json();
+      if (receipt.current !== token) return;
+      if (!res.ok || !data.id || (jobIdRef.current && jobIdRef.current !== data.id)) throw Error();
+      const cancelled = new URLSearchParams(location.hash.slice(1)).get("cancelled") === "1";
+      setPayment(cancelled ? "cancelled" : data.state === "paid" ? "paid" : data.state === "pending" ? "pending" : "unavailable");
+      if (!jobIdRef.current || phaseRef.current === "error") void restore({ id: data.id, startedAt: Date.now(), completed: true });
+    } catch {
+      if (receipt.current === token) setPayment("unavailable");
+    }
+  };
+
   useEffect(() => {
     setMounted(true);
-    const saved = loadSavedJob();
-    if (saved) void restore(saved);
+    const token = new URLSearchParams(location.hash.slice(1)).get("mp3");
+    if (token !== null) {
+      receipt.current = token || "invalid";
+      void checkPayment();
+    } else {
+      const saved = loadSavedJob();
+      if (saved) void restore(saved);
+    }
     const onShow = (e: PageTransitionEvent) => {
-      if (e.persisted) refreshAllowance();
+      if (e.persisted) {
+        refreshAllowance();
+        if (receipt.current) void checkPayment();
+      }
     };
     window.addEventListener("pageshow", onShow);
     const stop = watchSignIn(refreshAllowance);
     return () => {
       window.removeEventListener("pageshow", onShow);
       stop();
+      receipt.current = "";
       cancelRef.current.cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1223,10 +1264,10 @@ export default function VoiceToSongTool({
     style?: string;
     used?: { voice?: string; style?: string; voice_source?: string } | null;
   }, returning = false) => {
-    clearSavedJob();
+    clearSavedJob(jobIdRef.current ?? undefined);
     setOfflineSince(null);
     setWait(null);
-    // The song is finished: nothing is left to resume.
+    // A finished checkout in this tab must not erase a working take in another tab.
     mixJobRef.current = null;
     setDownloadRequested(false);
     setPlayError(null);
@@ -1479,6 +1520,7 @@ export default function VoiceToSongTool({
   // fresh job from it instead of leaving a dead end.
   const retry = () => {
     if (phaseRef.current === "working" || reading) return;
+    if (receipt.current) { void checkPayment(); return; }
     const saved = !voice && loadSavedJob();
     if (saved) { void restore(saved); return; }
     setMsg(null);
@@ -1487,18 +1529,25 @@ export default function VoiceToSongTool({
   };
 
   const download = async () => {
-    if (!jobId || !result) return;
+    if (!jobId || !result || dl.state === "busy" || (payment && payment !== "paid")) return;
     setDl({ state: "busy" });
     try {
       const res = await fetch(`/api/generate/${jobId}/download`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: planCode.trim() || undefined }),
+        body: JSON.stringify({ code: planCode.trim() || undefined, receipt: receipt.current || undefined }),
+        signal: AbortSignal.timeout(15000),
       });
       const body = (await res.json().catch(() => ({}))) as ApiErr & { url?: string };
       // Only the server's explicit entitlement refusal (402 download_requires_plan)
       // opens the upgrade prompt. A 5xx, a login miss or any other fault is a
       // technical failure: retryable, never a paywall, never an export event.
+      if (jobIdRef.current !== jobId) return;
+      if (receipt.current && [401, 402, 403, 404].includes(res.status)) {
+        setPayment("unavailable");
+        setDl({ state: "locked" });
+        return;
+      }
       if (res.status === 402 && body?.error === "download_requires_plan") {
         readAllowance(res, body);
         setDl({ state: "locked", note: body?.message || strings.downloadGateLocked });
@@ -1510,30 +1559,31 @@ export default function VoiceToSongTool({
         refreshAllowance();
         return;
       }
-      // The signed file must really arrive as audio before anything is saved or
-      // reported: a 503 error page is never written out as an MP3.
-      const fileRes = await fetch(body.url);
-      const fileType = fileRes.headers.get("Content-Type") || "";
-      if (!fileRes.ok || !fileType.startsWith("audio/")) {
-        setDl({ state: "error", note: strings.downloadRetryBody });
-        return;
-      }
+      const target = new URL(body.url, location.origin);
+      if (target.origin !== location.origin || target.pathname !== `/api/generate/${jobId}/audio` || target.searchParams.get("dl") !== "1") throw Error();
+      const fileRes = await fetch(target, { redirect: "error", signal: AbortSignal.timeout(45000) });
+      const size = Number(fileRes.headers.get("Content-Length"));
+      const proof = fileRes.headers.get("X-MP3-Receipt");
+      if (fileRes.status !== 200 || fileRes.headers.get("Content-Type")?.split(";")[0] !== "audio/mpeg" || !size || !proof) throw Error();
       const blob = await fileRes.blob();
+      if (blob.size !== size) throw Error();
+      const digest = await takeHash(blob);
+      if (digest !== fileRes.headers.get("X-MP3-SHA256")) throw Error();
+      const decoded = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await blob.arrayBuffer());
+      if (decoded.duration < 0.5 || Math.abs(decoded.duration - result.seconds) > 0.65) throw Error();
+      if (jobIdRef.current !== jobId) return;
+      const ack = await fetch(target, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ proof, digest }), redirect: "error", signal: AbortSignal.timeout(15000) });
+      if (!ack.ok || !(await ack.json()).ok) throw Error();
+      if (jobIdRef.current !== jobId) return;
       const href = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = href;
-      a.download = `voicetosong-${style}-${jobId.slice(0, 8)}.mp3`;
+      a.download = `voicetosong-${result.style}-${jobId.slice(0, 8)}.mp3`;
       document.body.appendChild(a);
       a.click();
       a.remove();
-      // The file is genuinely saved: report the export itself (the key event the
-      // owner's record reads), not only the MP3 download diagnostic.
-      reportEvent("export", {
-        attempt_id: attemptId(),
-        song_id: jobId,
-        plan: planCodeNow(),
-        format: "mp3",
-      });
+      // Browser APIs confirm the save request, not the user's final disk write.
       reportEvent("mp3_download_started", {
         attempt_id: attemptId(),
         song_id: jobId,
@@ -1541,8 +1591,9 @@ export default function VoiceToSongTool({
         format: "mp3",
       });
       window.setTimeout(() => URL.revokeObjectURL(href), 4000);
-      setDl({ state: "ready" });
+      setDl({ state: "ready", note: "Your MP3 is ready. Check your browser’s downloads." });
     } catch {
+      if (jobIdRef.current !== jobId) return;
       // A network fault is a retryable technical error, never a paywall.
       setDl({ state: "error", note: strings.downloadRetryBody });
     }
@@ -1567,6 +1618,8 @@ export default function VoiceToSongTool({
   };
 
   const reset = () => {
+    const previousJob = jobIdRef.current;
+    leaveCheckout();
     songAudioRef.current?.pause();
     mixBufferRef.current = null;
     voiceAudioRef.current?.pause();
@@ -1584,7 +1637,7 @@ export default function VoiceToSongTool({
     setMsg(null);
     setJobId(null);
     jobIdRef.current = null;
-    clearSavedJob();
+    clearSavedJob(previousJob ?? undefined);
     // A fresh start clears any standing paywall with the job it belonged to.
     setPaywall(null);
     // The job is dropped with the result: a fresh start makes a fresh job.
@@ -1982,7 +2035,8 @@ export default function VoiceToSongTool({
               )}
         </p>
         {restoreMix.current ? <button type="button" className="link-quiet" onClick={reset}>Start over</button> : null}
-        {phase !== "success" && !canDownload && <p className="tool-note">{home && !voice && !me?.signed_in ? "One free song a day. " : "Listen and share free. "}<a href={pricingHref}>Paid MP3 downloads</a></p>}
+        {payment === "unavailable" && !result && <p className="tool-note" role="alert">We couldn’t find this checkout. Use the original browser and account. <button type="button" className="link-quiet" onClick={() => void checkPayment()}>Check again</button></p>}
+        {phase !== "success" && !payment && !canDownload && <p className="tool-note">{home && !voice && !me?.signed_in ? "One free song a day. " : "Listen and share free. "}<a href={pricingHref}>Paid MP3 downloads</a></p>}
         <details className="tool-more" hidden={choosing}>
           <summary>{strings.moreOptions}</summary>
           <div className="tool-more-body">
@@ -2153,16 +2207,29 @@ export default function VoiceToSongTool({
                 onTimeUpdate={(e) => setSongAt(e.currentTarget.currentTime)}
                 onLoadedMetadata={(e) => setSongDur(e.currentTarget.duration || result.seconds)}
               />
+              {payment && <div className="tool-message tool-message--offer" role="status">
+                <h4 className="tool-message__title">{payment === "paid" ? (dl.state === "error" ? "Payment confirmed. Try downloading again." : dl.state === "ready" ? "Your MP3 is ready" : "Payment confirmed") :
+                  payment === "cancelled" ? "Checkout canceled" : payment === "checking" ? "Checking your payment…" :
+                  payment === "pending" ? "Waiting for payment confirmation" : "We couldn’t verify this purchase"}</h4>
+                <p className="tool-message__body">{payment === "paid"
+                  ? dl.state === "error" ? "We couldn’t verify the complete file. Retrying won’t charge you again." :
+                    dl.state === "ready" ? "Check your browser’s downloads." : "Download this song or share a free listening link."
+                  : "You can still listen and share for free. If you paid, check again without placing another order."}</p>
+                {payment !== "paid" && payment !== "checking" && <button type="button" className="btn btn--secondary" onClick={() => {
+                  if (payment === "cancelled") history.replaceState(history.state, "", "#mp3=" + receipt.current);
+                  void checkPayment();
+                }}>Check payment</button>}
+              </div>}
               <div className="result-actions">
-                {canDownload || planCode.trim() ? (
-                  <button type="button" className="btn btn--secondary" onClick={() => void download()} disabled={dl.state === "busy"}>
-                    {dl.state === "busy" ? strings.downloadPreparing : dl.state === "ready" ? strings.downloadReady : strings.downloadLocked}
+                {canDownload || (!payment && planCode.trim()) ? (
+                  <button type="button" className="btn btn--primary" onClick={() => void download()} disabled={dl.state === "busy"}>
+                    {dl.state === "busy" ? strings.downloadPreparing : dl.state === "error" ? "Retry MP3 download" : strings.downloadReady}
                   </button>
                 ) : null}
                 <button type="button" className="btn btn--secondary" onClick={() => void share()}>
                   {shared ? strings.shareCopied : strings.shareAction}
                 </button>
-                {canDownload || planCode.trim() ? null : (
+                {payment || canDownload || planCode.trim() ? null : (
                   // Free: the share link is the first action; the MP3 download is
                   // a paid capability and is labelled as one, plainly.
                   <button type="button" className="btn btn--secondary tool-download-locked" onClick={() => {
@@ -2180,13 +2247,13 @@ export default function VoiceToSongTool({
                   {strings.resetAction}
                 </button>
               </div>
-              {dl.note ? <p className="tool-note">{dl.note}</p> : null}
+              {dl.note && payment !== "paid" ? <p className="tool-note">{dl.note}</p> : null}
               {jobId && <SongPrivacy key={jobId} id={jobId} onRemoved={() => {
                 if (jobIdRef.current !== jobId) return;
                 reset();
                 setMsg({ kind: "notice", title: "Song deleted", body: "The listening link has been disabled." });
               }} />}
-              <ResultOffer downloadRequested={downloadRequested} keepSong={keepSong} signedIn={!!me?.signed_in} paidPlan={canDownload ? me?.plan ?? "creator" : null} />
+              {!payment && jobId && <ResultOffer jobId={jobId} downloadRequested={downloadRequested} keepSong={keepSong} signedIn={!!me?.signed_in} paidPlan={canDownload ? me?.plan ?? "creator" : null} />}
               {dl.state === "ready" ? <AppHook variant="download" /> : null}
               <details className="tool-more"><summary>Save this tool to your phone</summary><AppHook variant="result" /></details>
               {shareLink ? (
