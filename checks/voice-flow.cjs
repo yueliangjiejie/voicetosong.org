@@ -5,7 +5,7 @@ const bundle=build('import {createRoot,hydrateRoot} from "react-dom/client";if(r
 const prerender=build('import {renderToString} from "react-dom/server";root.innerHTML=renderToString(tool)')
 ;(async()=>{
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-background-networking','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
-try{await Promise.all(['picker','trim','race','reload','backingReconnect','paid','error','reading','quota','mixrestore','autoMix','offline','probeRetry','probeDown','probeBridge','mixNet','mixDecode','mixDrop','mixLostReply','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
+try{await Promise.all(['picker','m4a','trim','race','reload','backingReconnect','paid','error','reading','quota','mixrestore','autoMix','offline','probeRetry','probeDown','probeBridge','mixNet','mixDecode','mixDrop','mixLostReply','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
 const p=await browser.newPage({viewport:{width:390,height:640},hasTouch:mode==='picker'||mode==='trim',locale:mode==='translated'?'fr-FR':mode==='micPT'?'pt-BR':'en-US',serviceWorkers:'block'})
 let releaseUpload
 const uploading=new Promise(resolve=>{releaseUpload=resolve})
@@ -31,7 +31,7 @@ await p.route('**/*',async r=>{
  if(s==='/api/generate'){
   starts++
   if(mode==='race')return r.fulfill({json:{job:{id,status:'working'}},headers:{'X-Allowance-Remaining':'0','X-Allowance-Limit':'1','X-Allowance-Period':'day'}})
-  if(mode==='autoMix'||mode==='trim'){
+  if(mode==='autoMix'||mode==='trim'||mode==='m4a'){
    const form=await new Response(r.request().postDataBuffer(),{headers:r.request().headers()}).formData()
    if(form.get('source').name!=='clip.wav')err.push('original filename sent')
    take=Buffer.from(await form.get('source').arrayBuffer())
@@ -97,20 +97,63 @@ if(mode==='picker'){
  const cancelled=await choose()
  await (cancelled.element()).dispatchEvent('cancel',{bubbles:true})
  if(!/No file selected/.test(await p.locator('.dropzone').innerText())||await input.isDisabled())err.push('no cancel recovery')
- await (await choose()).setFiles({name:'private.wav',mimeType:'audio/wav',buffer:Buffer.from('broken')})
- await p.locator('.dropzone [role=alert]').waitFor()
+ const invalid={name:'private.wav',mimeType:'audio/wav',buffer:Buffer.from('broken')}
+ const alert=p.locator('.dropzone [role=alert]')
+ await (await choose()).setFiles(invalid)
+ await alert.waitFor()
+ const failure=await alert.innerText()
+ if(!/decode/.test(failure))err.push('missing decode error')
+ const retry=await choose()
+ await retry.element().dispatchEvent('cancel',{bubbles:true})
+ if(!await alert.isVisible()||await alert.innerText()!==failure||/No file selected/.test(await p.locator('.dropzone').innerText()))err.push('cancel hid upload error')
+ await (await choose()).setFiles({...invalid,buffer:Buffer.alloc(0)})
+ await alert.filter({hasText:'empty'}).waitFor()
+ await p.evaluate(()=>{
+  const read=File.prototype.arrayBuffer
+  File.prototype.arrayBuffer=async function(){
+   if(this.name==='unreadable.wav')throw new DOMException('test','NotReadableError')
+   return read.call(this)
+  }
+ })
+ await (await choose()).setFiles({...invalid,name:'unreadable.wav'})
+ await alert.filter({hasText:'Save it to your device'}).waitFor()
  await (await choose()).setFiles(file)
  await p.locator('.voice-ready').waitFor()
+ await (await choose()).setFiles(invalid)
+ await alert.waitFor()
+ if(!await p.locator('.voice-ready').isVisible()||!await btn.isEnabled())err.push('failed swap lost previous take')
  const swap=await choose()
  await swap.element().dispatchEvent('cancel',{bubbles:true})
  if(!await p.locator('.voice-ready').count()||!await btn.isEnabled())err.push('lost take after cancel')
  await (await choose()).setFiles(file)
  await p.waitForFunction(()=>window.__shipsiteEvents.filter(e=>e.name==='upload').length===2)
+ if(await alert.isVisible())err.push('same file retry left a stale error')
  const seen=await events()
- for(const [name,n] of [['file_picker_requested',5],['file_picker_cancelled',2],['file_selected',3],['task_error',1]]){
+ for(const [name,n] of [['file_picker_requested',9],['file_picker_cancelled',3],['file_selected',6],['task_error',4]]){
   if(seen.filter(v=>v===name).length!==n)err.push('wrong '+name+' count')
  }
+ const reasons=await p.evaluate(()=>window.__shipsiteEvents.filter(e=>e.name==='task_error').map(e=>e.props.reason))
+ if(reasons.join()!=='decode_failed,empty_file,file_read_failed,decode_failed')err.push('incorrect upload reasons')
  if(starts||await p.evaluate(()=>JSON.stringify(window.__shipsiteEvents).includes('private.wav')))err.push('unexpected submission or filename')
+ return
+}
+if(mode==='m4a'){
+ // Simulate WebKit rejecting a valid M4A in Web Audio while WebCodecs can decode it.
+ const folder=fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'vts-m4a-'))
+ const file=folder+'/memo.m4a'
+ try{
+  require('node:child_process').execFileSync(require('ffmpeg-static'),['-v','error','-i','public/sounds/sample-voice-8s.wav','-ar','44100','-c:a','aac',file])
+  await p.evaluate(()=>{AudioContext.prototype.decodeAudioData=async()=>{throw new DOMException('test','EncodingError')}})
+  await p.locator('input[name=take]').setInputFiles(file)
+  await p.locator('.voice-ready').waitFor()
+  await btn.click()
+  await p.locator('.tool-result').waitFor()
+  if(!take||take.length!==44+8*take.readUInt32LE(28)||!take.subarray(44).some(Boolean)||starts!==1)err.push('wrong M4A audio or padding')
+  if((await events()).includes('task_error'))err.push('reported a recovered M4A failure')
+ }finally{
+  if(fs.existsSync(file))fs.unlinkSync(file)
+  fs.rmdirSync(folder)
+ }
  return
 }
 if(mode==='trim'){

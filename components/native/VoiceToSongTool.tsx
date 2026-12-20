@@ -183,12 +183,23 @@ async function decodeAudio(file: Blob): Promise<AudioBuffer> {
     window.AudioContext ||
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctx) throw new Error("no-audio-context");
+  const data = await file.arrayBuffer().catch(() => { throw new Error("read-failed"); });
+  if (!data.byteLength) throw new Error("empty-file");
+  const mp4 = data.byteLength >= 8 && new DataView(data).getUint32(4) === 0x66747970; // ftyp
   const ctx = new Ctx();
   try {
-    const data = await file.arrayBuffer();
     return await ctx.decodeAudioData(data);
+  } catch {
+    if (!mp4 || typeof AudioDecoder === "undefined") throw new Error("decode-failed");
   } finally {
     void ctx.close();
+  }
+  try {
+    const { decodeM4a } = await import("@/lib/audio/decode-m4a");
+    return await decodeM4a(file);
+  } catch (error) {
+    if (error instanceof Error && error.message === "decoded-too-large") throw error;
+    throw new Error("decode-failed");
   }
 }
 
@@ -265,7 +276,16 @@ function drawWaveform(canvas: HTMLCanvasElement | null, buffer: AudioBuffer): vo
   }
 }
 
-type LongTake = { file: File; buffer: AudioBuffer };
+function newAttemptId() {
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const bytes = crypto.getRandomValues(new Uint8Array(8));
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  return Math.random().toString(16).slice(2, 18);
+}
+
+type TakeSource = "record" | "upload" | "example";
+type LongTake = { file: File; buffer: AudioBuffer; source: TakeSource };
 
 function ClipPicker({ take, limit, onUse, onCancel }: {
   take: LongTake; limit: number; onUse: (clip: AudioBuffer) => void; onCancel: () => void;
@@ -480,7 +500,7 @@ export default function VoiceToSongTool({
   const updateElapsed = useCallback(() => {
     setElapsed(Math.max(0, Math.round((Date.now() - elapsedFromRef.current) / 1000)));
   }, []);
-  const sourceRef = useRef<"record" | "upload" | "example">("upload");
+  const sourceRef = useRef<TakeSource>("upload");
   // Which server step the current job is in, so an error names where it broke.
   const stepRef = useRef<string>("upload");
   const jobIdRef = useRef<string | null>(null);
@@ -570,42 +590,26 @@ export default function VoiceToSongTool({
   }, []);
 
   const acceptFile = useCallback(
-    async (file: File, clip?: AudioBuffer) => {
+    async (file: File, source: TakeSource, clip?: AudioBuffer) => {
       if (phaseRef.current === "working") {
         // Never a silent click: the click is answered next to the control.
         setFileError(strings.uploadBusy);
         return;
       }
-      leaveCheckout();
       cancelMic("upload");
+      voiceAudioRef.current?.pause();
       previewAudio.current?.pause();
       setPlayError(null);
       setVoicePlaying(false);
       setPicker(null);
       const selection = ++fileSequence.current;
-      attemptIdRef.current = null;
       setLongTake(null);
       setFileError(null);
-      if (voiceUrlRef.current) URL.revokeObjectURL(voiceUrlRef.current);
-      voiceUrlRef.current = null;
-      setVoice(null);
-      setJobId(null);
-      setMsg(null);
-      setResult(null);
-      setShared(false);
-      setShareLink(null);
-      setDl({ state: "locked" });
-      // A new file starts a new run: clear the old paywall and anything kept
-      // from a failed attempt, so no stale wall or old job survives the change.
-      setPaywall(null);
-      mixJobRef.current = null;
-      jobIdRef.current = null;
-      mixBufferRef.current = null;
-      setPhase("idle");
       setReading(true);
       let measuredBytes = file.size;
       let byteLimit = 20 * 1024 * 1024;
       try {
+        if (!file.size) throw new Error("empty-file");
         if (file.size > byteLimit) throw new Error("too-big");
         let buffer = clip ?? await decodeAudio(file);
         if (selection !== fileSequence.current) return;
@@ -613,7 +617,7 @@ export default function VoiceToSongTool({
         // Limit by the decoded take, not the file header (ACE-Step window: 28 s solo voice).
         const maxTake = maxAudioSecondsRef.current;
         if (maxTake && buffer.duration > maxTake) {
-          setLongTake({ file, buffer });
+          setLongTake({ file, buffer, source });
           reportEvent("clip_picker_shown", { tool: "voice-to-song" });
           return;
         }
@@ -626,7 +630,7 @@ export default function VoiceToSongTool({
         // Everything the engine receives is a real PCM16 WAV re-encoded from
         // the decoded AudioBuffer — correct extension, MIME and duration — so
         // the server's strict validation decodes exactly what was measured
-        // here. The original file stays for local playback.
+        // here. M4A previews also use this WAV to avoid a different AAC timeline.
         const wavBlob = encodeWavPcm16(buffer);
         byteLimit = maxBytesRef.current || byteLimit;
         measuredBytes = wavBlob.size;
@@ -640,17 +644,35 @@ export default function VoiceToSongTool({
             setFileError("Select the same recording to finish this song, or start over.");
             return;
           }
+        }
+        // Only replace a playable take and its resumable job once the new audio is ready.
+        const url = URL.createObjectURL(clip || lead || /\.m4a$/i.test(file.name) ? wavFile : file);
+        leaveCheckout();
+        if (voiceUrlRef.current) URL.revokeObjectURL(voiceUrlRef.current);
+        voiceUrlRef.current = url;
+        sourceRef.current = source;
+        attemptIdRef.current = null;
+        setJobId(null);
+        setMsg(null);
+        setResult(null);
+        setShared(false);
+        setShareLink(null);
+        setDl({ state: "locked" });
+        setPaywall(null);
+        jobIdRef.current = null;
+        mixBufferRef.current = null;
+        setPhase("idle");
+        if (pending) {
           mixJobRef.current = { id: pending.id, songSeconds: Math.round(buffer.duration) };
           restoreMix.current = null;
         } else {
+          mixJobRef.current = null;
           clearSavedJob();
         }
-        reportEvent("upload", { source: sourceRef.current, tool: "voice-to-song", seconds: Math.round(buffer.duration), bytes: wavBlob.size });
+        reportEvent("upload", { source, tool: "voice-to-song", seconds: Math.round(buffer.duration), bytes: wavBlob.size });
         if (clip) reportEvent("clip_selected", { tool: "voice-to-song", seconds: Math.round(buffer.duration) });
-        const url = URL.createObjectURL(clip || lead ? wavFile : file);
-        voiceUrlRef.current = url;
         setVoice({
-          sample: sourceRef.current === "example",
+          sample: source === "example",
           file: wavFile,
           name: file.name,
           seconds: buffer.duration,
@@ -665,42 +687,42 @@ export default function VoiceToSongTool({
         });
       } catch (error) {
         if (selection !== fileSequence.current) return;
-        if (error instanceof Error && error.message === "no-melody") {
-          setFileError("No clear pitch found. Try a sustained, louder voice without background music.");
-          reportEvent("task_error", { operation: "upload", reason: "no_melody" });
-          return;
-        }
-        reportEvent("task_error", {
-          attempt_id: attemptId(),
-          reason:
-            error instanceof Error && error.message === "too-big"
-              ? "too_large"
-              : error instanceof Error && error.message === "too-short"
-                ? "too_short"
-                : "unsupported_format",
-          operation: "upload",
-        });
-        if (sourceRef.current === "record" && error instanceof Error && error.message === "too-short") {
-          setMicState("short");
-          return;
-        }
-        setPhase("error");
-        if (error instanceof Error && error.message === "too-big") {
+        const code = error instanceof Error ? error.message : "";
+        let reason = "processing_failed";
+        let message = strings.readErrorBody;
+        if (code === "empty-file") {
+          reason = "empty_file";
+          message = portuguese ? "Arquivo vazio. Escolha outra gravação." : "This file is empty. Choose another recording.";
+        } else if (code === "read-failed") {
+          reason = "file_read_failed";
+          message = portuguese ? "Salve o áudio no dispositivo e selecione-o novamente." : "Couldn’t read this file. Save it to your device and select it again.";
+        } else if (code === "decode-failed") {
+          reason = "decode_failed";
+          message = portuguese ? "Não foi possível abrir o áudio. Exporte como MP3 ou WAV e tente de novo." : "Couldn’t decode this audio. Export it as MP3 or WAV and try again.";
+        } else if (code === "too-short") {
+          reason = "too_short";
+          message = portuguese ? "Grave pelo menos um segundo." : "Record at least one second.";
+        } else if (code === "decoded-too-large") {
+          reason = "too_large";
+          message = portuguese ? "Áudio longo demais. Corte um trecho menor e tente de novo." : "This recording is too long to open here. Trim it to a shorter clip and try again.";
+        } else if (code === "too-big") {
+          reason = "too_large";
           const size = (Math.ceil(measuredBytes / 1048576 * 10) / 10).toFixed(1);
-          setFileError(`This ${file.size === measuredBytes ? "file" : "decoded clip"} is ${size} MB. Choose a smaller file or shorten it first (up to ${byteLimit / 1048576} MB).`);
-          return;
+          message = portuguese
+            ? `Áudio de ${size} MB. Encurte ou escolha outro de até ${byteLimit / 1048576} MB.`
+            : `This ${file.size === measuredBytes ? "file" : "decoded clip"} is ${size} MB. Choose a smaller file or shorten it first (up to ${byteLimit / 1048576} MB).`;
+        } else if (code === "no-melody") {
+          reason = "no_melody";
+          message = "No clear pitch found. Try a sustained, louder voice without background music.";
         }
-        if (error instanceof Error && error.message === "too-short") {
-          setMsg({ kind: "error", title: "Recording too short", body: "Record at least one second of voice, then try again." });
-        } else {
-          setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.readErrorBody });
-        }
-        setFileError(error instanceof Error && error.message === "too-short" ? "Record at least one second." : strings.readErrorBody);
+        reportEvent("task_error", { attempt_id: newAttemptId(), reason, operation: "upload" });
+        if (source === "record" && code === "too-short") setMicState("short");
+        else setFileError(message);
       } finally {
         if (selection === fileSequence.current) setReading(false);
       }
     },
-    [strings, cancelMic, lead],
+    [strings, cancelMic, lead, portuguese],
   );
 
   const stopRecording = useCallback(() => {
@@ -753,8 +775,7 @@ export default function VoiceToSongTool({
         const blob = new Blob(chunksRef.current, { type: mimeType });
         if (blob.size > 2000) {
           const ext = mimeType.includes("webm") ? "webm" : "m4a";
-          sourceRef.current = "record";
-          void acceptFile(new File([blob], `voice-recording.${ext}`, { type: mimeType }));
+          void acceptFile(new File([blob], `voice-recording.${ext}`, { type: mimeType }), "record");
         } else {
           setMicState("short");
         }
@@ -840,18 +861,7 @@ export default function VoiceToSongTool({
   // stops without a result, or when a free plan limit is hit. It records
   // paywall_shown itself, once per show, with its reason and the page path.
   const [paywall, setPaywall] = useState<{ reason: string; code?: string } | null>(null);
-  const attemptId = () => {
-    if (!attemptIdRef.current) {
-      if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
-        const bytes = new Uint8Array(8);
-        crypto.getRandomValues(bytes);
-        attemptIdRef.current = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-      } else {
-        attemptIdRef.current = Math.random().toString(16).slice(2, 18);
-      }
-    }
-    return attemptIdRef.current;
-  };
+  const attemptId = () => (attemptIdRef.current ??= newAttemptId());
   const authState = () =>
     me?.signed_in ? (me?.plan === "creator" || me?.plan === "studio" ? "paid" : "free") : "anon";
   const voiceChoiceLabel = () => (voiceChoice === "own" ? "my_voice" : "library");
@@ -1356,6 +1366,7 @@ export default function VoiceToSongTool({
     const startedAt = pressedAt;
     const ticket: Ticket = { cancelled: false };
     cancelRef.current = ticket;
+    setFileError(null);
     setBlocker(null);
     setMsg(null);
     setResult(null);
@@ -1708,8 +1719,7 @@ export default function VoiceToSongTool({
       if (!res.ok) throw new Error("demo");
       const blob = await res.blob();
       if (selection !== fileSequence.current) return;
-      sourceRef.current = "example";
-      await acceptFile(new File([blob], "librivox-gettysburg-address-8s.wav", { type: "audio/wav" }));
+      await acceptFile(new File([blob], "librivox-gettysburg-address-8s.wav", { type: "audio/wav" }), "example");
     } catch {
       setPhase("error");
       setMsg({ kind: "error", title: strings.readErrorTitle, body: strings.readErrorBody });
@@ -1762,15 +1772,14 @@ export default function VoiceToSongTool({
   const controlsDisabled = !!longTake || !mounted || reading || demoLoading || phase === "working";
   const pickerHint = picker === "choosing"
     ? (portuguese ? "Selecione um áudio no seu dispositivo." : "Select audio on your device.")
-    : picker === "cancelled"
+    : picker === "cancelled" && !fileError
       ? voice ? (portuguese ? "Sua gravação foi mantida." : "Your recording is unchanged.")
         : (portuguese ? "Nenhum arquivo selecionado. Tente de novo." : "No file selected. Tap to try again.")
       : null;
   function selectFile(file: File, method: "picker" | "drop") {
     if (recording || controlsDisabled) return;
     if (mayReport()) reportEvent("file_selected", { method });
-    sourceRef.current = "upload";
-    void acceptFile(file);
+    void acceptFile(file, "upload");
   }
   const fileInput = (
     <input
@@ -1783,8 +1792,7 @@ export default function VoiceToSongTool({
       aria-label={voice?.sample && !portuguese ? "Choose another file" : voice ? strings.dropSwap : strings.dropChoose}
       onClick={() => {
         if (requestingMic) cancelMic("upload");
-        if (msg?.variant === "empty" || fileError) {
-          setFileError(null);
+        if (msg?.variant === "empty") {
           setMsg(null);
           setPhase("idle");
         }
@@ -1848,12 +1856,12 @@ export default function VoiceToSongTool({
             setLongTake(null);
             requestAnimationFrame(() => fileRef.current?.focus());
           }}
-            onUse={clip => void acceptFile(longTake.file, clip)} />
+            onUse={clip => void acceptFile(longTake.file, longTake.source, clip)} />
         ) : (
         <div className={`tool-row${memo ? " memo-row" : ""}${voice ? " tool-row--single" : ""}`}>
           {voice ? (
             <label
-              className={`dropzone dropzone--swap${dragOver ? " is-over" : ""}${phase === "error" && !voice ? " is-missing" : ""}`}
+              className={`dropzone dropzone--swap${dragOver ? " is-over" : ""}${fileError ? " has-error" : ""}`}
               onDragOver={(e) => {
                 e.preventDefault();
                 setDragOver(true);
@@ -1871,7 +1879,10 @@ export default function VoiceToSongTool({
               {phase === "working" ? <span role="status">{strings.uploadBusy}</span> : (
                 <>
                   {(!sample || portuguese) && <strong>{strings.dropSwap}</strong>}
-                  {pickerHint && <span className="field-hint" role="status">{pickerHint}</span>}
+                  {(reading || pickerHint) && <span className="field-hint" role="status">{reading ? strings.readingFile : pickerHint}</span>}
+                  {fileError && <span className="field-error" role="alert">
+                    {fileError} {portuguese ? "Sua gravação anterior foi mantida." : "Your previous recording is still selected."}
+                  </span>}
                   <span className="dz-choose">{sample && !portuguese ? "Choose another file" : strings.dropChoose}</span>
                 </>
               )}
@@ -1940,7 +1951,7 @@ export default function VoiceToSongTool({
         </div>
         )}
         {voice ? (
-          <div className="voice-ready">
+          <div className="voice-ready" hidden={!!longTake}>
             <div className="voice-ready__meta">
               <div className="voice-ready__name" data-clarity-mask="true">{sample && !portuguese ? "Sample voice · 8 sec" : voice.name}</div>
               {sample && <details className="sample-terms"><summary>About the sample</summary><p data-shipsite-example-credit>{strings.demoCredit}</p></details>}
