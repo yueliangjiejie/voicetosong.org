@@ -586,7 +586,7 @@ export default function VoiceToSongTool({
       micRequest.current = null;
       reportEvent("mic_cancelled", { reason, wait_ms: Date.now() - request.start });
     }
-    setMicState(null);
+    setMicState(reason === "cancel" ? "cancelled" : null);
   }, []);
 
   const acceptFile = useCallback(
@@ -1911,7 +1911,7 @@ export default function VoiceToSongTool({
               </button>
               {micState && (
                 <div className="take-guidance" data-mic-state={micState}>
-                  {micState !== "pending" && <p role={requestingMic ? "status" : "alert"}>{strings.mic[micState]}</p>}
+                  {micState !== "pending" && <p role={requestingMic || micState === "cancelled" ? "status" : "alert"}>{strings.mic[micState]}</p>}
                   {requestingMic && <button type="button" className="link-quiet" onClick={() => cancelMic("cancel")}>{strings.cancelMic}</button>}
                 </div>
               )}
@@ -1971,9 +1971,14 @@ export default function VoiceToSongTool({
                 {voicePlaying ? <PauseIcon /> : <PlayIcon />}
                 <span>{voicePlaying ? strings.voicePause : lead ? "Preview "+leadName.toLowerCase() : sample && !portuguese ? "Preview sample" : strings.voicePreview}</span>
               </button>
-              {phase !== "working" && <button type="button" ref={replaceButton} className="link-quiet" disabled={controlsDisabled} onClick={reset}>
-                {sample && !portuguese ? "Record my own voice" : strings.voiceReplace}
-              </button>}
+              {phase !== "working" && <>
+                {!sample && <button type="button" className="link-quiet" disabled={controlsDisabled} onClick={() => fileRef.current?.click()}>
+                  {strings.voiceReplace}
+                </button>}
+                <button type="button" ref={replaceButton} className="link-quiet" disabled={controlsDisabled} onClick={reset}>
+                  {sample ? (portuguese ? "Gravar minha voz" : "Record my own voice") : (portuguese ? "Recomeçar" : "Start over")}
+                </button>
+              </>}
             </div>
             {playError === "voice" && <p role="alert">{strings.playRetry}</p>}
           </div>

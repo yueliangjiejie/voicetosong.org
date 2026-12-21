@@ -165,10 +165,13 @@ export default {
       return new Response(null, { status: 301, headers: canonicalHeaders });
     }
     if (request.method === "GET" || request.method === "HEAD") {
-      const target = pageAliases.get(requestUrl.pathname.replace(/\/$/, ""));
+      const path = requestUrl.pathname.replace(/\/$/, "");
+      const audioTools = path === "/change-audio";
+      const target = audioTools ? "/" : pageAliases.get(path);
       if (target) {
         requestUrl.pathname = target;
-        return new Response(null, { status: 308, headers: {
+        if (audioTools) requestUrl.hash = "effects-home-title";
+        return new Response(null, { status: audioTools ? 301 : 308, headers: {
           Location: requestUrl.href,
           "Cache-Control": "public, max-age=3600",
           "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
