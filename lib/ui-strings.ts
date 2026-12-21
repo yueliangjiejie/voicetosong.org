@@ -24,7 +24,7 @@ export type UiStrings = {
   voiceReplace: string;
   voicePreview: string;
   voicePause: string;
-  mic: Record<"pending" | "waiting" | "denied" | "missing" | "busy" | "unsupported" | "failed" | "short", string>;
+  mic: Record<"pending" | "waiting" | "cancelled" | "denied" | "missing" | "busy" | "unsupported" | "failed" | "short", string>;
   cancelMic: string;
   uploadInstead: string;
   stopToUpload: string;
@@ -210,6 +210,7 @@ const en: UiStrings = {
   voicePause: "Pause",
   mic: {
     pending: "Waiting for microphone…",
+    cancelled: "Recording canceled. Try again or upload an audio file.",
     waiting: "Choose Allow in your browser. If no prompt appears, check microphone access in site settings.",
     denied: "Microphone access is blocked. Allow it in site settings, then try again or upload a file.",
     missing: "No microphone found. Connect one or upload a voice file.",
@@ -420,6 +421,7 @@ const pt: UiStrings = {
   recordTimerLabel: "Gravando",
   mic: {
     pending: "Aguardando o microfone…",
+    cancelled: "Gravação cancelada. Tente novamente ou envie um arquivo de áudio.",
     waiting: "Toque em Permitir no navegador. Se o aviso não aparecer, confira o acesso ao microfone nas configurações do site.",
     denied: "Microfone bloqueado. Libere o acesso nas configurações do site e tente de novo ou envie um arquivo.",
     missing: "Nenhum microfone encontrado. Conecte um microfone ou envie um arquivo.",
