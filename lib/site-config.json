@@ -666,6 +666,20 @@
       "guideFor": "/",
       "publicExposure": true,
       "lastModified": "2026-12-20"
+    },
+    {
+      "path": "/ai-christmas-song-generator/",
+      "contentKey": "ai-christmas-song-generator",
+      "title": "AI Christmas Song Generator – Record a Line, Gift a Christmas Song",
+      "description": "Record one spoken blessing or a hummed melody, choose a Christmas style, and generate a song you can send free. Try the AI christmas song generator this season.",
+      "index": true,
+      "canonical": "/ai-christmas-song-generator/",
+      "navLabel": "AI Christmas Song",
+      "role": "tool",
+      "routeArchetype": "tool",
+      "indexPolicy": "index",
+      "publicExposure": true,
+      "lastModified": "2026-12-21"
     }
   ],
   "nav": [
