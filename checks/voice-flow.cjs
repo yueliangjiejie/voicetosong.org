@@ -5,7 +5,7 @@ const bundle=build('import {createRoot,hydrateRoot} from "react-dom/client";if(r
 const prerender=build('import {renderToString} from "react-dom/server";root.innerHTML=renderToString(tool)')
 ;(async()=>{
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-background-networking','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
-try{await Promise.all(['picker','m4a','trim','race','reload','backingReconnect','paid','error','reading','quota','mixrestore','autoMix','offline','probeRetry','probeDown','probeBridge','mixNet','mixDecode','mixDrop','mixLostReply','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
+try{await Promise.all(['replace','picker','m4a','trim','race','reload','backingReconnect','paid','error','reading','quota','mixrestore','autoMix','offline','probeRetry','probeDown','probeBridge','mixNet','mixDecode','mixDrop','mixLostReply','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
 const p=await browser.newPage({viewport:{width:390,height:640},hasTouch:mode==='picker'||mode==='trim',locale:mode==='translated'?'fr-FR':mode==='micPT'?'pt-BR':'en-US',serviceWorkers:'block'})
 let releaseUpload
 const uploading=new Promise(resolve=>{releaseUpload=resolve})
@@ -88,6 +88,31 @@ const btn=p.locator('[data-tool-primary]'),events=()=>p.evaluate(()=>window.__sh
 const choose = async () => {
  const [dialog]=await Promise.all([p.waitForEvent('filechooser'),p.locator('.dz-choose').tap()])
  return dialog
+}
+if(mode==='replace'){
+ const file='public/sounds/sample-voice-8s.wav'
+ await p.locator('input[name=take]').setInputFiles(file)
+ const replace=p.getByRole('button',{name:'Replace',exact:true})
+ await replace.waitFor()
+ await p.locator('#vts-style').selectOption('ballad')
+ const player=p.locator('audio[src^="blob:"]').first()
+ const url=await player.getAttribute('src')
+ const play=async()=>{
+  await p.locator('.voice-ready .icon-btn').click()
+  await p.waitForFunction(()=>Array.from(document.querySelectorAll('audio')).some(a=>!a.paused&&a.currentTime>0))
+  await p.locator('.voice-ready .icon-btn').click()
+ }
+ await play()
+ const open=async()=> (await Promise.all([p.waitForEvent('filechooser',{timeout:2500}),replace.click()]))[0]
+ const dialog=await open()
+ await dialog.element().dispatchEvent('cancel',{bubbles:true})
+ await p.getByText('Your recording is unchanged.',{exact:true}).waitFor()
+ if(await player.getAttribute('src')!==url||await p.locator('#vts-style').inputValue()!=='ballad'||!await btn.isEnabled())err.push('replace lost original take or style')
+ await play()
+ await (await open()).setFiles(file)
+ await p.waitForFunction(old=>Array.from(document.querySelectorAll('audio')).some(a=>a.src.startsWith('blob:')&&a.src!==old),url)
+ if(await p.locator('#vts-style').inputValue()!=='ballad'||starts)err.push('bad replacement')
+ return
 }
 if(mode==='picker'){
  const file='public/sounds/sample-voice-8s.wav'
@@ -205,6 +230,13 @@ if(mode==='micErrors'||mode==='micPT'){
   await p.locator('.tool-row [data-mic-state="'+reason+'"]').waitFor({timeout:1600})
   if(await p.locator('.is-missing,.has-error').count()||await p.locator('input[name=take]').isDisabled())err.push('false upload error')
  }
+ if(mode==='micErrors'){
+  await p.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('denied','NotAllowedError')}})
+  await mic.click()
+  await p.locator('[data-mic-state=denied]').filter({hasText:'upload a file'}).waitFor()
+  await p.locator('input[name=take]').setInputFiles('public/sounds/sample-voice-8s.wav')
+  await p.locator('.voice-ready').waitFor()
+ }
  if(mode==='micPT'&&(!/Grave sua voz/.test(await mic.innerText())||!/microfone/.test(await p.locator('[data-mic-state]').innerText())))err.push('Portuguese missing')
  if(!(await events()).includes('mic_denied')||await p.evaluate(()=>JSON.stringify(window.__shipsiteEvents).includes('private device')))err.push('permission events')
  return
@@ -218,12 +250,15 @@ if(mode==='micCancel'){
  await p.locator('[data-mic-state=waiting]').waitFor({timeout:4300})
  if(await p.evaluate(()=>window.grants.length)!==1||!(await events()).includes('mic_waiting'))err.push('duplicate request or missing wait')
  await p.getByRole('button',{name:'Cancel'}).click()
+ if(!await p.locator('[data-mic-state=cancelled]').isVisible()||await p.locator('input[name=take]').isDisabled())err.push('missing cancel guidance or upload')
  await mic.click()
  await p.evaluate(()=>window.grants[0]())
  await p.waitForFunction(()=>window.released)
  if(!await mic.isDisabled()||!(await events()).includes('mic_cancelled'))err.push('late permission reset new request')
  await p.getByRole('button',{name:'Cancel'}).click()
  if(!await mic.isEnabled()||(await events()).includes('mic_granted'))err.push('cancel did not clear')
+ await p.locator('input[name=take]').setInputFiles('public/sounds/sample-voice-8s.wav')
+ await p.locator('.voice-ready').waitFor()
  return
 }
 if(mode==='quota'){
@@ -380,6 +415,7 @@ if(mode==='paid'){if(await p.locator('[data-upgrade-reason]').count())err.push('
 if(mode==='race'){
  await p.locator('[data-upgrade-reason]').first().scrollIntoViewIfNeeded()
  await p.waitForTimeout(1250)
+ if(!/paid plan/.test(await p.locator('.tool-download-locked').innerText())||!/Listening and sharing stay free/.test(await p.locator('[data-upgrade-reason]').innerText()))err.push('unclear MP3 terms')
  await p.locator('.tool-download-locked').click();await p.waitForTimeout(150)
  if(await p.locator('[data-upgrade-reason]').count()!==1||(await events()).filter(n=>n==='paywall_shown').length!==1)err.push('repeat wall')
  await p.getByRole('button',{name:'Make another song'}).click()
