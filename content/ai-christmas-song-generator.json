@@ -1,0 +1,109 @@
+{
+  "title": "AI Christmas Song Generator – Record a Line, Gift a Christmas Song",
+  "description": "Record one spoken blessing or a hummed melody, choose a Christmas style, and generate a song you can send free. Try the AI christmas song generator this season.",
+  "h1": "AI Christmas Song Generator",
+  "heroText": "Record one line of blessing or a hummed melody, choose a Christmas style, and hear a song you can send.",
+  "role": "landing_variant",
+  "growthRecord": "strat-2026-12-21-09badbaf",
+  "ctas": [
+    {
+      "label": "Record your line",
+      "href": "#take",
+      "primary": true
+    },
+    {
+      "label": "See download plans",
+      "href": "/pricing/"
+    }
+  ],
+  "sections": [
+    {
+      "id": "how-it-works",
+      "title": "One line in, one Christmas song out",
+      "body": "Turn a blessing or your own sung voice into a giftable Christmas song in three short steps. Tool guide: record a sentence or a hum right on this page, pick the Christmas style that fits the moment, then press Make my song. The AI christmas song generator lays your take over a fresh backing track in that style and hands back a clip you can play and share. Nothing to install, and the first song of the day is free.",
+      "steps": [
+        {
+          "title": "Record one line",
+          "body": "Say your wish — “Merry Christmas, we made it home this year” — or hum the chorus twice through. Use the microphone or open a voice file up to 20 MB; takes run up to 28 seconds."
+        },
+        {
+          "title": "Choose a Christmas style",
+          "body": "Pick Pop for a bright holiday chorus, Ballad for a quiet fireside message, or EDM for the family party. The backing track follows the style you choose."
+        },
+        {
+          "title": "Generate, listen, send",
+          "body": "Press Make my song and keep the tab open for about a minute. Play the finished clip in the browser, then share the free link — an MP3 download comes with paid plans."
+        }
+      ]
+    },
+    {
+      "id": "tool-and-answers",
+      "title": "Where the tool and the answers sit on this page",
+      "body": "The recorder owns the whole first screen. On a phone at 320×568 the input area, the style picker and the Make my song button are all visible without scrolling; on desktop the same controls widen into a single centered row above the fold. Everything that answers your questions — the finished song, the quick answers below and the full FAQ — appears underneath the tool, so nothing interrupts a take in progress. Start recording, then read on while it renders. If you want the other routes into a song, the [homepage](/) gathers them all in one place.",
+      "items": [
+        {
+          "title": "Is it free?",
+          "body": "Yes. Recording, previewing and sharing your first song of the day are free without an account."
+        },
+        {
+          "title": "How long can my take be?",
+          "body": "Up to 28 seconds per take — enough for a wish or one chorus. Longer recordings pick their best stretch first."
+        },
+        {
+          "title": "Which styles work for Christmas?",
+          "body": "All three: Pop for carols with a lift, Ballad for a candlelit message, EDM for a party hook."
+        }
+      ]
+    },
+    {
+      "id": "better-takes",
+      "title": "How to record a line that sings well",
+      "body": "A minute of preparation beats an hour of retakes:",
+      "items": [
+        {
+          "title": "Keep it to one wish",
+          "body": "A single sentence — who the song is for and what you hope for them — lands warmer than a speech. The generator follows your timing, so short lines stay legible under the music."
+        },
+        {
+          "title": "Give the room some quiet",
+          "body": "Record away from fans, traffic and TV. A clear take lets the backing track follow your pitch instead of the noise around it."
+        },
+        {
+          "title": "Hum when words stall",
+          "body": "If the line keeps tripping you up, hum the melody instead. The tool treats a hum as a lead voice just the same, and you can send the words along as a message."
+        }
+      ]
+    },
+    {
+      "id": "keep-or-gift",
+      "title": "Keep it, trim it, or wrap it as a gift",
+      "body": "A 28-second Christmas clip covers most wishes, but the same voice can go further. For a longer phone memo, open [Voice Memo to Song](/turn-your-voice-into-a-song/): trim an M4A, MP3 or WAV down to 28 seconds and keep your original voice over the backing track, exactly as you sang it. When you want a full present rather than a clip — editable lyrics, up to six photos and a printable card — build it as a [Personalized Music Gift](/music-gift/). One real memory becomes verse and chorus you can rewrite, sung by the AI voice or by your own recording, and it arrives as a private link the recipient can open and keep long after the decorations come down."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Is the AI christmas song generator free to try?",
+      "answer": "Yes. Record, preview and share your first song of the day free, with no signup. MP3 downloads are included with [Creator and Studio](/pricing/) plans; the 28-second clip limit applies on every plan."
+    },
+    {
+      "question": "Can I hum a famous Christmas carol?",
+      "answer": "Hum your own melody line instead. Familiar published tunes are copyrighted, so the generator pairs your take with original backing music it composes in the style you chose. Your words and melody stay yours."
+    },
+    {
+      "question": "Whose voice ends up in the finished song?",
+      "answer": "Yours. The recording you make or upload is mixed under the backing track as recorded — the tool never swaps it for a cloned or celebrity voice. Only record a voice you have the right to use."
+    },
+    {
+      "question": "What if my recording runs longer than 28 seconds?",
+      "answer": "Choose the best stretch in the clip selector before generating, or trim the full memo on the [voice memo page](/turn-your-voice-into-a-song/). Only the section you select is sent for processing; the original file stays on your device."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "AI Christmas Song Generator",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web browser",
+    "url": "https://voicetosong.org/ai-christmas-song-generator/"
+  }
+}
