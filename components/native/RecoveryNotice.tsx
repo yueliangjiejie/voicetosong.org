@@ -22,6 +22,33 @@ type Recover = {
 export function RecoveryNotice() {
   const [back, setBack] = useState(false);
   useEffect(() => {
+    const plans = document.getElementById("plans");
+    if (!plans) return;
+    let opening: HTMLAnchorElement | null = null;
+    let timer: number;
+    const reset = () => {
+      window.clearTimeout(timer);
+      opening?.removeAttribute("aria-busy");
+      opening = null;
+    };
+    const guard = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as Element).closest<HTMLAnchorElement>("a[data-shipsite-checkout]");
+      if (!link) return;
+      if (opening) { event.preventDefault(); return; }
+      opening = link;
+      link.setAttribute("aria-busy", "true");
+      timer = window.setTimeout(reset, 15000);
+    };
+    plans.addEventListener("click", guard);
+    window.addEventListener("pageshow", reset);
+    return () => {
+      reset();
+      plans.removeEventListener("click", guard);
+      window.removeEventListener("pageshow", reset);
+    };
+  }, []);
+  useEffect(() => {
     try {
       const song = JSON.parse(sessionStorage.getItem("vts.checkout.song") || "null");
       if (!location.pathname.startsWith("/pricing") || !/^[a-f0-9]{24}$/.test(song?.id) || !(Date.now() - song.at < 3600000)) return;

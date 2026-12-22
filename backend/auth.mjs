@@ -96,7 +96,12 @@ export async function googleCallback(request, env, url) {
   };
   const failed = async (reason, message, status) => {
     await recordEvent(env, "google_signin_failed", url.pathname, { ...event, reason });
-    return clear(html("Sign-in wasn’t completed", `${message}</p><p>${retrySignIn(returnTo)} · <a href="/pricing/">View plans</a>`, status));
+    const params = new URL(returnTo, url.origin).searchParams;
+    const plan = params.get("plan");
+    const selected = event.purpose === "checkout" && ["creator", "studio", "creator-annual", "studio-annual"].includes(plan)
+      ? ` Your selection: ${tiers[plan].name}${plan.endsWith("-annual") ? "" : " monthly"}.` : "";
+    const plans = selected && params.has("song") ? "/pricing/?from=song#plans" : "/pricing/";
+    return clear(html("Sign-in wasn’t completed", `${message}${selected}</p><p>${retrySignIn(returnTo)} · <a href="${plans}">View plans</a>`, status));
   };
   if (!valid) return failed("expired", "This sign-in has expired. Allow cookies and try again in the same browser.", 400);
   if (!code || url.searchParams.has("error")) {

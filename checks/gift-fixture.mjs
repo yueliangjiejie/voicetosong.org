@@ -15,14 +15,14 @@ export async function fixture(){
     const bound=(...args)=>{
       const stmt=db.prepare(sql);
       const params=args.map(a=>a instanceof ArrayBuffer?new Uint8Array(a):a);
-      return {run:async()=>({meta:stmt.run(...params)}),all:async()=>({results:stmt.all(...params)}),first:async()=>stmt.get(...params)??null};
+      return {batchResult:()=>({results:stmt.all(...params)}),run:async()=>({meta:stmt.run(...params)}),all:async()=>({results:stmt.all(...params)}),first:async()=>stmt.get(...params)??null};
     };
     return {...bound(),bind:bound};
   };
   const env={
     DB:{prepare,batch:async statements=>{
       db.exec("BEGIN");
-      try{for(const stmt of statements)await stmt.run();db.exec("COMMIT");}
+      try{const rows=statements.map(stmt=>stmt.batchResult());db.exec("COMMIT");return rows;}
       catch(e){db.exec("ROLLBACK");throw e;}
     }},
     ASSETS:{fetch:async req=>new Response(readFileSync("public"+new URL(req.url).pathname))},
