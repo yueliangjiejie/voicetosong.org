@@ -102,13 +102,19 @@ const clearSavedJob = (onlyId?: string) => {
 };
 const loadSavedJob = (): SavedJob | null => {
   try {
-    const raw = sessionStorage.getItem("vts.checkout.song") || localStorage.getItem(SAVED_JOB_KEY);
-    if (!raw) return null;
-    const j = JSON.parse(raw) as SavedJob & { at?: number };
-    if (!j?.id || typeof j.id !== "string") return null;
-    // A job older than an hour is closed on the server; do not chase it.
-    if (!j.at || Date.now() - j.at > 60 * 60 * 1000) { clearSavedJob(j.id); return null; }
-    return { id: j.id, startedAt: j.startedAt || j.at, elapsedFrom: j.elapsedFrom, take: j.take, completed: j.completed, source: j.source };
+    // Only ordinary visits use this fallback. Payment returns use their receipt exclusively.
+    for (const [store, key] of [[sessionStorage, "vts.checkout.song"], [localStorage, SAVED_JOB_KEY]] as const) {
+      const raw = store.getItem(key);
+      if (!raw) continue;
+      const j = JSON.parse(raw) as SavedJob & { at?: number };
+      if (!j?.id || typeof j.id !== "string") continue;
+      if (!j.at || Date.now() - j.at > 60 * 60 * 1000) {
+        store.removeItem(key);
+        continue;
+      }
+      return { id: j.id, startedAt: j.startedAt || j.at, elapsedFrom: j.elapsedFrom, take: j.take, completed: j.completed, source: j.source };
+    }
+    return null;
   } catch {
     return null;
   }
