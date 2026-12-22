@@ -17,7 +17,8 @@ export function PageViewBeacon() {
     previousPath = pathname;
     const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
     const referrer = document.referrer ? new URL(document.referrer).hostname : "";
-    const props: EventProps = {};
+    // Old tabs can still report the previous entrance rule after a release.
+    const props: EventProps = { entry_schema: 2 };
     if (firstView && navigation?.type !== "reload" && navigation?.type !== "back_forward" && referrer !== location.hostname) {
       props.entrance = true;
       if (referrer) props.referrer = referrer;
