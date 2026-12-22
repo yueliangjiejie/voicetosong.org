@@ -146,7 +146,7 @@ function clock(totalSeconds: number) {
   const s = Math.max(0, Math.round(totalSeconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
-type Dl = { state: "locked" | "busy" | "ready" | "error"; note?: string };
+type Dl = { state: "locked" | "busy" | "ready" | "error"; note?: string; incomplete?: boolean };
 
 // The site's own catalogue (lib/voices.ts) is the library before the engine
 // answers, so the picker always names each built-in style as synthetic. Voices
@@ -1080,9 +1080,12 @@ export default function VoiceToSongTool({
     }
   };
 
+  const paymentChecks = useRef(0);
+  const checkingPayment = useRef(false);
   const checkPayment = async () => {
     const token = receipt.current;
-    if (!token) return;
+    if (!token || checkingPayment.current) return;
+    checkingPayment.current = true;
     setPayment("checking");
     try {
       const res = await fetch("/api/pay/song", {
@@ -1097,8 +1100,25 @@ export default function VoiceToSongTool({
       if (!jobIdRef.current || phaseRef.current === "error") void restore({ id: data.id, startedAt: Date.now(), completed: true });
     } catch {
       if (receipt.current === token) setPayment("unavailable");
+    } finally {
+      checkingPayment.current = false;
     }
   };
+
+  // Recheck the receipt only. A delayed webhook must never reopen checkout.
+  useEffect(() => {
+    if (payment !== "pending" || paymentChecks.current >= 4) return;
+    const timer = window.setTimeout(() => {
+      paymentChecks.current++;
+      void checkPayment();
+    }, 3000 * (paymentChecks.current + 1));
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payment]);
+
+  const signInAgain = payment === "unavailable" && /^[a-f0-9]{32}$/.test(receipt.current)
+    ? <a className="link-quiet" href={"/api/auth/google/start?return=" + encodeURIComponent("/#mp3=" + receipt.current)}>Sign in again</a>
+    : null;
 
   useEffect(() => {
     setMounted(true);
@@ -1573,6 +1593,10 @@ export default function VoiceToSongTool({
       const target = new URL(body.url, location.origin);
       if (target.origin !== location.origin || target.pathname !== `/api/generate/${jobId}/audio` || target.searchParams.get("dl") !== "1") throw Error();
       const fileRes = await fetch(target, { redirect: "error", signal: AbortSignal.timeout(45000) });
+      const downloadError = fileRes.status === 502
+        ? await fileRes.clone().json().catch(() => null)
+        : null;
+      if (downloadError?.error === "incomplete_song") throw Object.assign(new Error(), { incomplete: true });
       const size = Number(fileRes.headers.get("Content-Length"));
       const proof = fileRes.headers.get("X-MP3-Receipt");
       if (fileRes.status !== 200 || fileRes.headers.get("Content-Type")?.split(";")[0] !== "audio/mpeg" || !size || !proof) throw Error();
@@ -1603,10 +1627,12 @@ export default function VoiceToSongTool({
       });
       window.setTimeout(() => URL.revokeObjectURL(href), 4000);
       setDl({ state: "ready", note: "Your MP3 is ready. Check your browser’s downloads." });
-    } catch {
+    } catch (error) {
       if (jobIdRef.current !== jobId) return;
       // A network fault is a retryable technical error, never a paywall.
-      setDl({ state: "error", note: strings.downloadRetryBody });
+      const incomplete = payment === "paid" && error instanceof Error && (error as Error & { incomplete?: boolean }).incomplete === true;
+      setDl({ state: "error", note: strings.downloadRetryBody, incomplete });
+      if (mayReport()) reportEvent("mp3_download_failed", { reason: incomplete ? "incomplete_song" : "verification_or_network" });
     }
   };
 
@@ -2051,7 +2077,7 @@ export default function VoiceToSongTool({
               )}
         </p>
         {restoreMix.current ? <button type="button" className="link-quiet" onClick={reset}>Start over</button> : null}
-        {payment === "unavailable" && !result && <p className="tool-note" role="alert">We couldn’t find this checkout. Use the original browser and account. <button type="button" className="link-quiet" onClick={() => void checkPayment()}>Check again</button></p>}
+        {payment === "unavailable" && !result && <p className="tool-note" role="alert">We couldn’t find this checkout. Use the original browser and account. {signInAgain} <button type="button" className="link-quiet" onClick={() => void checkPayment()}>Check again</button></p>}
         {phase !== "success" && !payment && !canDownload && <p className="tool-note">{home && !voice && !me?.signed_in ? "One free song a day. " : "Listen and share free. "}<a href={pricingHref}>Paid MP3 downloads</a></p>}
         <details className="tool-more" hidden={choosing}>
           <summary>{strings.moreOptions}</summary>
@@ -2224,13 +2250,15 @@ export default function VoiceToSongTool({
                 onLoadedMetadata={(e) => setSongDur(e.currentTarget.duration || result.seconds)}
               />
               {payment && <div className="tool-message tool-message--offer" role="status">
-                <h4 className="tool-message__title">{payment === "paid" ? (dl.state === "error" ? "Payment confirmed. Try downloading again." : dl.state === "ready" ? "Your MP3 is ready" : "Payment confirmed") :
+                <h4 className="tool-message__title">{payment === "paid" ? (dl.state === "error" ? (dl.incomplete ? "Payment confirmed. Your download is incomplete." : "Payment confirmed. Try downloading again.") : dl.state === "ready" ? "Your MP3 is ready" : "Payment confirmed") :
                   payment === "cancelled" ? "Checkout canceled" : payment === "checking" ? "Checking your payment…" :
                   payment === "pending" ? "Waiting for payment confirmation" : "We couldn’t verify this purchase"}</h4>
                 <p className="tool-message__body">{payment === "paid"
-                  ? dl.state === "error" ? "We couldn’t verify the complete file. Retrying won’t charge you again." :
+                  ? dl.state === "error" ? (dl.incomplete ? "Retry this song to get the full MP3. You won’t be charged again." : "We couldn’t verify the complete file. Retrying won’t charge you again.") :
                     dl.state === "ready" ? "Check your browser’s downloads." : "Download this song or share a free listening link."
+                  : payment === "pending" && paymentChecks.current < 4 ? "We’ll check again shortly. You can also check below without placing another order."
                   : "You can still listen and share for free. If you paid, check again without placing another order."}</p>
+                {signInAgain}
                 {payment !== "paid" && payment !== "checking" && <button type="button" className="btn btn--secondary" onClick={() => {
                   if (payment === "cancelled") history.replaceState(history.state, "", "#mp3=" + receipt.current);
                   void checkPayment();

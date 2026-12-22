@@ -32,6 +32,8 @@ test("checkout return is bound to the original job, signed-in buyer and confirme
   const {checkout,pay,call,db}=await setup(t);
   const receipt=await checkout();
   const status=async()=> (await call("/api/pay/song",{receipt})).json();
+  // A valid checkout can return long after the original one-hour window.
+  db.prepare("UPDATE song_checkouts SET expires_at=expires_at-? WHERE receipt=?").run(24*3600000,receipt);
   assert.deepEqual(await status(),{id:job,state:"pending"});
   assert.equal((await call("/api/pay/song",{receipt},"bob")).status,404);
   assert.equal((await call(path+"/download",{receipt})).status,402);
@@ -164,4 +166,17 @@ test("existing plan code can be retried without re-redeeming or altering subscri
     assert.equal((await call((await link.json()).url)).status,200);
   }
   assert.equal(db.prepare("SELECT count(*) n FROM entitlements WHERE sub='alice'").get().n,0);
+});
+
+test("concurrent requests for one song reuse the provider key but a different tier does not", async t=>{
+  const {call,merchant,db}=await setup(t);
+  const url="/api/pay/checkout?plan=creator&song="+job;
+  const results=await Promise.all([call(url),call(url)]);
+  assert.deepEqual(results.map(r=>r.status),[302,302]);
+  assert.ok(merchant[0].key);
+  assert.equal(merchant[0].key,merchant[1].key);
+  assert.deepEqual(merchant[0].params,merchant[1].params);
+  assert.equal(db.prepare("SELECT count(*) n FROM song_checkouts").get().n,1);
+  await call("/api/pay/checkout?plan=studio-annual&song="+job);
+  assert.notEqual(merchant[0].key,merchant[2].key);
 });

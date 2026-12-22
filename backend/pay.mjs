@@ -223,7 +223,8 @@ export async function checkout(request, env, url, ownsFinishedTake) {
     return html("Your sign-in didn’t carry over",
       `Allow cookies for Voicetosong and continue in the same browser. You haven’t been charged.</p><p>${retrySignIn(url.pathname + url.search)}`, 401);
   }
-  if (!session || !resuming) {
+  const retrying = url.searchParams.get("resume") === "retry";
+  if (!session || (!resuming && !retrying)) {
     try { await recordEvent(env, "checkout_requested", url.pathname, attribution); } catch {}
   }
   try {
@@ -241,10 +242,11 @@ export async function checkout(request, env, url, ownsFinishedTake) {
         )
       : json({ error: "sales_closed" }, 503);
   }
+  const params = new URLSearchParams({ plan, moment, variant: attribution.variant });
+  if (song) params.set("song", song);
+  if (attribution.ref) params.set("sfr", attribution.ref);
   if (!session) {
-    const params = new URLSearchParams({ plan, moment, variant: attribution.variant, resume: "login" });
-    if (song) params.set("song", song);
-    if (attribution.ref) params.set("sfr", attribution.ref);
+    params.set("resume", "login");
     const back = encodeURIComponent(`/api/pay/checkout?${params}`);
     try {
       await recordEvent(env, "checkout_login_required", url.pathname, attribution);
@@ -254,7 +256,9 @@ export async function checkout(request, env, url, ownsFinishedTake) {
       ? new Response(null, { status: 302, headers: { Location: `/api/auth/google/start?return=${back}`, "Cache-Control": "no-store", ...cookieHeader } })
       : json({ error: "login_required", sign_in: { url: `/api/auth/google/start?return=${back}` } }, 401, cookieHeader);
   }
-  const receipt = song ? randomToken(16) : null;
+  params.set("resume", "retry");
+  const retry = `<a href="/api/pay/checkout?${params.toString().replaceAll("&", "&amp;")}">Retry checkout</a>`;
+  let receipt = null;
   if (song) {
     const job = await env.DB.prepare("SELECT * FROM jobs WHERE id=?").bind(song).first();
     const ctx = await ownerContext(env, request);
@@ -271,8 +275,18 @@ export async function checkout(request, env, url, ownsFinishedTake) {
       return new Response(null, {status:302, headers:{Location:"/#mp3="+prior.receipt, "Cache-Control":"no-store"}});
     }
     await env.DB.prepare("DELETE FROM song_checkouts WHERE expires_at <= ?").bind(now).run();
-    await env.DB.prepare("INSERT INTO song_checkouts(receipt,sub,job_id,tier,expires_at) VALUES(?,?,?,?,?)")
-      .bind(receipt, session.user_sub, song, plan, now + 3600000).run();
+    // Keep the link through the provider’s 24-hour session plus time for a delayed return.
+    const expiry = now + 25 * 3600000;
+    // A double tap or immediate network retry uses the same provider session.
+    const recent = "SELECT receipt FROM song_checkouts WHERE sub=? AND job_id=? AND tier=? AND order_id IS NULL AND expires_at>? ORDER BY expires_at DESC LIMIT 1";
+    const lookup = [session.user_sub, song, plan, expiry - 60000];
+    const [, found] = await env.DB.batch([
+      env.DB.prepare(`INSERT INTO song_checkouts(receipt,sub,job_id,tier,expires_at)
+        SELECT ?,?,?,?,? WHERE NOT EXISTS (${recent})`)
+        .bind(randomToken(16), session.user_sub, song, plan, expiry, ...lookup),
+      env.DB.prepare(recent).bind(...lookup),
+    ]);
+    receipt = found.results[0].receipt;
   }
   const failCheckout = async (reason, extra = {}) => {
     try {
@@ -323,7 +337,7 @@ export async function checkout(request, env, url, ownsFinishedTake) {
       metadata: { tier: plan, account: session.user_sub, ...(receipt ? { receipt } : {}) },
       withTrial: false,
       successUrl: `${origin}/api/pay/return` + (receipt ? "?receipt=" + receipt : ""),
-    });
+    }, receipt ? { idempotencyKey: "mp3-" + receipt } : undefined);
     // The SDK also builds a URL when the provider omits the buyer token.
     data = { checkoutUrl: result?.token ? result.checkoutUrl : undefined };
   } catch (err) {
@@ -331,14 +345,14 @@ export async function checkout(request, env, url, ownsFinishedTake) {
     await failCheckout(provider_status !== undefined ? "provider_error" : "provider_fetch_failed",
       provider_status !== undefined ? { provider_status } : {});
     return wantsHtml(request)
-      ? html("Checkout failed", "The payment provider did not accept this checkout. Try again in a moment.", 502)
+      ? html("Checkout failed", `We couldn’t open checkout. Try again in a moment.</p><p>${retry}`, 502)
       : json({ error: "checkout_failed" }, 502);
   }
   const target = data?.checkoutUrl ?? data?.checkout_url ?? data?.url;
   if (typeof target !== "string" || !URL.canParse(target) || new URL(target).protocol !== "https:") {
     await failCheckout("missing_checkout_url");
     return wantsHtml(request)
-      ? html("Checkout failed", "The payment provider did not return a checkout page. Try again in a moment.", 502)
+      ? html("Checkout failed", `The payment provider did not return a checkout page. Try again in a moment.</p><p>${retry}`, 502)
       : json({ error: "checkout_failed" }, 502);
   }
   try {
