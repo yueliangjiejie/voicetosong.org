@@ -2,7 +2,7 @@
   "title": "How to Hum a Melody for a Song Maker",
   "description": "Try an eight-beat humming exercise, separate repeated notes and fix octave jumps before you add backing to a melody recorded on your phone.",
   "h1": "How to hum a melody a song maker can follow",
-  "heroText": "A little space between notes helps the melody tracker find the start of each one. Try this eight-beat exercise before recording your idea.",
+  "heroText": "Short answer: a hum the tracker can read is a line of steady single notes with a tiny breath between repeats, sung alone in the middle of your range. A little space between notes helps the melody tracker find the start of each one — the recorder is one click away above, and the exercise and fixes below get that recording right the first time.",
   "ctas": [
     {
       "label": "Try my hummed tune",
@@ -12,19 +12,96 @@
   ],
   "sections": [
     {
-      "id": "step-1",
-      "title": "Hum two short bars",
-      "body": "Count to four twice at an easy walking pace. Hum a low note on one, step up on two, then hold a higher note through three and four. In the next bar, repeat that high note, step back down and hold the starting note for two beats."
+      "id": "answer-first",
+      "title": "The short answer: what a recognizable hum looks like",
+      "body": "Yes — you can hum a melody into a real song, and the hum that survives recording has four traits. Each note holds one steady pitch for at least half a beat, so the tracker hears a note, not a glide. Repeated notes get a tiny break or a soft “dum” before the second one, so two notes register instead of one long one. The whole line sits in the comfortable middle of your range, where your pitch is steadiest and the phone microphone hears you loudest. And the recording is quiet around you: one voice, no music, no second singer, because the tracker follows the strongest pitch it hears. Eight to twenty-eight seconds is the sweet spot — long enough to carry a full chorus, short enough that one calm breath covers every note. The shape that works for almost every first take is low note, step up, hold the high note, repeat it, step back down, hold the start. Everything below — the warm-up, the beat-by-beat eight-bar example, and the three most common fixes — exists to get you one recording with those traits. Once you have it, the [humming to song tool](/humming-to-song/) turns it into a finished track with real backing."
     },
     {
-      "id": "step-2",
-      "title": "Make repeated notes distinct",
-      "body": "Leave a tiny break before the second high note. If it still sounds like one long note, sing a soft “dum” on each new beat instead. Keep the pitch steady through the vowel. Play back the melody before making a song."
+      "id": "warm-up-and-range",
+      "title": "Warm up and pick your range before you record",
+      "body": "Thirty seconds of warm-up saves five failed takes. Hum one comfortable note and count to four at an easy walking pace, twice. Then slide gently up until the hum starts to feel tight, back down until it turns airy, and settle in the middle — that middle zone is where you record. Humming in the middle of your range also leaves room for the octave-doubled instrument voice the tool adds, so your line and the doubled lead never crowd each other. Keep your volume conversational: loud enough that the mic clearly hears you over room noise, soft enough that the note does not crack at the ends. If you already know the song's key, start your low note near the bottom of the chorus melody; if you do not, just hum the chorus once quietly first to find where the highest note would land, then start low enough that it stays comfortable. Take one slow breath before recording and let your shoulders drop — tension is what makes a steady pitch wobble."
     },
     {
-      "id": "step-3",
-      "title": "If the tune jumps an octave",
-      "body": "Try the same line in the middle of your range and keep any chord accompaniment out of the microphone. A second singer or loud speaker can give the tracker two different pitches at once. [Learn how single-note tracking works](/sing-a-synth-melody/)."
+      "id": "eight-bar-example",
+      "title": "A followable eight-bar example, beat by beat",
+      "body": "Count every bar “one, two, three, four” at a relaxed walking pace, roughly 80 to 90 counts a minute, and tap your foot on each count. Each bar below says what to hum and what the tracker should recognize when you play the melody back.",
+      "steps": [
+        {
+          "title": "Bar 1 — beats 1–4",
+          "body": "Hum a low comfortable note on 1, step up one note on 2, then hold the higher note through 3 and 4. Expected result: three clean notes, with the last one lasting about two beats on the timeline."
+        },
+        {
+          "title": "Bar 2 — beats 1–4",
+          "body": "Leave a tiny break, hum the same high note again on 1, step down on 2, and hold your starting note through 3 and 4. Expected result: the repeated high note counts as a separate note, so the phrase closes and lands where it began."
+        },
+        {
+          "title": "Bar 3 — beats 1–4",
+          "body": "Hold the starting note for all four counts, steady through the vowel. Expected result: one long single note spanning the whole bar — proof your pitch can sit still."
+        },
+        {
+          "title": "Bar 4 — beats 1–4",
+          "body": "Hum four short notes, one per count, stepping down note by note. Expected result: four evenly spaced notes, each starting cleanly on its beat."
+        },
+        {
+          "title": "Bar 5 — beats 1–4",
+          "body": "Repeat bar 1 exactly: low on 1, step up on 2, hold through 3 and 4. Expected result: the tracker draws the same shape it drew in bar 1, confirming your first take was not luck."
+        },
+        {
+          "title": "Bar 6 — beats 1–4",
+          "body": "Repeat bar 2 with the small break before the repeated high note. Expected result: the repeated note splits cleanly again, and the phrase returns to the starting note."
+        },
+        {
+          "title": "Bar 7 — beats 1–4",
+          "body": "Hum the bar 3 long note, but let the volume swell slightly on 3 and fade on 4. Expected result: still one note — changing loudness without changing pitch shows you can shape a note without breaking it."
+        },
+        {
+          "title": "Bar 8 — beats 1–4",
+          "body": "Four short notes on 1, 2, 3, then hold the fourth note through 4 to end. Expected result: three evenly spaced notes and a held final note — a natural ending the song tool can phrase around."
+        }
+      ]
+    },
+    {
+      "id": "fix-two-notes",
+      "title": "Fix: the tracker hears two notes at once",
+      "body": "The tracker follows the strongest pitch in the room, so when it hears two, your melody comes back doubled, wobbly or wrong. The usual causes are background music on a speaker, a second person talking or humming, an accompaniment you are playing, or your own hand muffling the microphone. Record alone with the music off, hold the phone with the mic uncovered about a hand's width from your mouth, and keep any instrument or speaker out of range. If the doubled sound is your own repeated notes blurring together, articulate each new note with a soft “dum” instead of a continuous hum — the consonant resets the pitch on every beat. Learn how [single-note tracking works](/sing-a-synth-melody/), then re-record bar 2 and check that the repeated high note appears as two notes before continuing."
+    },
+    {
+      "id": "fix-rush-or-drag",
+      "title": "Fix: the melody rushes or drags",
+      "body": "Rushing shows up as notes crowding the front of each beat; dragging leaves gaps the tracker fills with silence. Both come from losing the count, not from your pitch. Set a slow walking-pace count and tap your foot or lightly pat your leg on every beat while you hum — the physical pulse keeps each note landing where the beat lands. Do not speed up to fit more melody into one recording: record a second 28-second clip instead. Hold the final beat of each phrase slightly longer than feels natural, because an abrupt cutoff reads as a missing note. Play the melody back after bars 1–4 and again after bar 8; if the note spacing looks even on the timeline, your tempo is stable enough to turn into a song."
+    },
+    {
+      "id": "fix-octave-jump",
+      "title": "Fix: an alternate way to sing an octave jump that still misreads",
+      "body": "A big octave leap is the note pairing trackers misread most: the jump can land an octave off, or the high note drops out because it sits at the edge of your range. Two alternate singings fix it without changing the melody's identity. First, replace the leap with a fast slide through the notes in between — sing the passing notes quickly on the same beat, so the tracker hears a smooth climb that ends on the right high note. Second, sing the high phrase an octave lower, in the same middle zone as everything else: the humming to song tool already doubles your line with a quiet instrument an octave up, so a lower sung octave still comes out of the song at the height the tune implies. Try the middle of your range first, keep the accompaniment out of the microphone, and compare the played-back pitch before deciding."
+    },
+    {
+      "id": "hum-to-song",
+      "title": "From hum to song: hand the recording to the humming to song tool",
+      "body": "When your eight bars play back as clean, evenly spaced notes, open the [humming to song tool](/humming-to-song/). Record with the built-in mic — up to 28 seconds per take — or upload a voice file up to 20 MB and choose your favorite part. Preview the lead first for free: you hear a soft instrument double your melody an octave higher while your original hum stays in the foreground. Re-record as many times as you like before spending anything. Then pick a backing style — Pop, Ballad or EDM — and press Make my song to have backing music mixed under your melody. Listening and sharing a link are free on any plan. If your idea lives in a longer voice memo instead of a hum, the same voice-first flow exists at [turn your voice into a song](/turn-your-voice-into-a-song/)."
+    },
+    {
+      "id": "humming-faq",
+      "title": "Humming questions",
+      "body": "",
+      "items": [
+        {
+          "title": "How long should my hum be?",
+          "body": "Eight to twenty-eight seconds. Long enough for a full chorus, short enough for one calm breath; longer files let you pick your favorite 28 seconds first."
+        },
+        {
+          "title": "Do I need to sing well?",
+          "body": "No. The tracker follows pitch and timing, not beauty. A steady, quiet, in-range hum in the middle of your voice is all it needs."
+        },
+        {
+          "title": "Why is there a higher note in the result?",
+          "body": "A quiet instrument doubles the notes it hears one octave up while your hum stays in the foreground — that is the designed lead sound of the humming to song tool."
+        },
+        {
+          "title": "Can I hum without any words?",
+          "body": "Yes. Pure “dum” or “mm” syllables are ideal — the melody is what gets recorded, and the tool adds lyrics-free backing in the style you pick."
+        }
+      ]
     }
   ]
 }
