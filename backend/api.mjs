@@ -989,6 +989,7 @@ export async function handleApi(request, env, url, execCtx) {
     if (serverOutcome(name, path)) return json({ ok: true, ignored: true });
     if (body?.entrance === true) props.entrance = true;
     const id = await recordEvent(env, name, path, props);
+    if (!id) return json({ error: "event_store_unavailable" }, 503);
     return json({ ok: true, id });
   }
 

@@ -3,19 +3,28 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-import { reportEvent } from "@/lib/events";
+import { reportEvent, type EventProps } from "@/lib/events";
+import { mayReport } from "@/lib/shipsite-events";
 
-/**
- * One page-view event per URL, fired when a page first mounts. It goes through
- * the site's one event helper (lib/events.ts): the Worker keeps it in D1
- * (POST /api/_site/events) and Clarity gets it as a named event. An event that
- * cannot be sent is dropped quietly, never shown to the visitor.
- */
+// Each document gets its own copy. Soft navigation and component remounts share it.
+let previousPath: string | undefined;
+
 export function PageViewBeacon() {
   const pathname = usePathname();
   useEffect(() => {
-    if (!pathname) return;
-    reportEvent("page_view", { entrance: true });
+    if (!pathname || pathname === previousPath || !mayReport()) return;
+    const firstView = previousPath === undefined;
+    previousPath = pathname;
+    const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const referrer = document.referrer ? new URL(document.referrer).hostname : "";
+    const props: EventProps = {};
+    if (firstView && navigation?.type !== "reload" && navigation?.type !== "back_forward" && referrer !== location.hostname) {
+      props.entrance = true;
+      if (referrer) props.referrer = referrer;
+      const source = new URLSearchParams(location.search).get("utm_source");
+      if (source && /^[a-z0-9._-]{1,80}$/i.test(source)) props.utm_source = source.toLowerCase();
+    }
+    reportEvent("page_view", props);
   }, [pathname]);
   return null;
 }
