@@ -136,6 +136,7 @@ export function ResultOffer({ jobId, paidPlan, signedIn, keepSong, downloadReque
       </p>
       <p className="tool-note"><strong>${CREATOR_INTRO.toFixed(2)} first month</strong> for new customers. Then ${CREATOR_PRICE.toFixed(2)}/month until canceled.</p>
       {!signedIn && <p className="tool-note">Sign in with Google to review your order before paying.</p>}
+      <p className="tool-note">Choose a payment method on Waffo and confirm. After paying, click Done to return to this song.</p>
       <div className="tool-message__actions">
         <a className="btn btn--primary" aria-busy={opening || undefined} aria-disabled={opening || undefined}
            onClick={event => {

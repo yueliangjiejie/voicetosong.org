@@ -32,6 +32,7 @@ export default function PricingPage({ content }: { content: PageContent }) {
           <div className="shell">
             <h2 className="sr-only">{section.title}</h2>
             {section.body ? <p className="section-lead">{renderCopy(section.body)}</p> : null}
+            <RecoveryNotice />
             <div className="billing-toggle" role="radiogroup" aria-label="Billing period">
               <input type="radio" name="billing" id="billing-monthly" defaultChecked />
               <label htmlFor="billing-monthly">Monthly</label>
@@ -72,7 +73,7 @@ export default function PricingPage({ content }: { content: PageContent }) {
                       <li key={feature}>{feature}</li>
                     ))}
                   </ul>
-                  {"annual" in plan && <p className="tier-meta">If you’re signed out, sign in with Google first. Review your order before paying.</p>}
+                  {"annual" in plan && <p className="tier-meta">If you’re signed out, sign in with Google first. Review your order before paying. Choose a payment method on Waffo, then confirm.</p>}
                   {"annual" in plan ? (
                     [plan.id, plan.annual.id].map(id => (
                       <a key={id} className="tier-cta tier-cta--paid" data-billing={id === plan.id ? "monthly" : "annual"}
@@ -87,7 +88,6 @@ export default function PricingPage({ content }: { content: PageContent }) {
                 </article>
               ))}
             </div>
-            <RecoveryNotice />
             <p className="tier-soon-note">
               <a rel="nofollow" href="/api/pay/portal" data-shipsite-billing-portal>Manage or cancel a subscription</a>
               {" · "}<a href="/refund-policy/">Refund policy</a>

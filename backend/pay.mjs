@@ -4,7 +4,7 @@
 // launch" state and no provider products, prices or webhooks are created.
 import siteConfig from "../lib/site-config.json" with { type: "json" };
 import tiers from "./tiers.json" with { type: "json" };
-import { html, json, ownerContext, allowanceFor, sessionFor, recordEvent, parseCookies, randomToken, anonCookie, planFor, recordFulfillment } from "./store.mjs";
+import { html, json, ownerContext, allowanceFor, sessionFor, recordEvent, parseCookies, randomToken, sha256Hex, anonCookie, recordFulfillment } from "./store.mjs";
 import { WAFFO_WEBHOOK_PUBLIC_KEYS } from "./waffo-webhook-keys.mjs";
 import productMap from "./product-map.json" with { type: "json" };
 // Official SDK. Checkout sessions are created through WaffoPancake, whose RSA
@@ -85,10 +85,8 @@ export function productMapFor(env) {
 }
 
 // --- abandoned checkouts (conversion recovery) -------------------------------
-// A visitor who clicked buy but did not pay leaves one row behind: who he is
-// (signed-in sub or the vts_anon cookie), which tier he left, and a real
-// expiry timestamp. The row is what /api/pay/recover reads, and it is cleared
-// when a verified provider event grants the plan.
+// Retain the signed-in buyer's tier and optional song only after a checkout
+// session is issued. Verified payment clears the reminder.
 const ABANDONED_TTL_MS = 14 * 86400000;
 
 function checkoutIdentity(request, session) {
@@ -97,14 +95,14 @@ function checkoutIdentity(request, session) {
   return { ownerKey: `anon:${anonId ?? ""}`, sub: null, email: null, anonId };
 }
 
-async function saveAbandoned(env, plan, identity) {
+async function saveAbandoned(env, plan, identity, song) {
   const now = new Date().toISOString();
   const expires = new Date(Date.now() + ABANDONED_TTL_MS).toISOString();
   try {
     await env.DB.prepare(
-      "INSERT INTO abandoned_checkouts (owner_key, sub, email, anon_id, plan, tier_id, created_at, updated_at, expires_at, shown_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL) ON CONFLICT(owner_key) DO UPDATE SET plan = excluded.plan, tier_id = excluded.tier_id, updated_at = excluded.updated_at, expires_at = excluded.expires_at, shown_at = NULL",
+      "INSERT INTO abandoned_checkouts (owner_key, sub, email, anon_id, plan, tier_id, created_at, updated_at, expires_at, shown_at, job_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?) ON CONFLICT(owner_key) DO UPDATE SET job_id = excluded.job_id, plan = excluded.plan, tier_id = excluded.tier_id, updated_at = excluded.updated_at, expires_at = excluded.expires_at, shown_at = NULL",
     )
-      .bind(identity.ownerKey, identity.sub, identity.email, identity.anonId, plan, plan, now, now, expires)
+      .bind(identity.ownerKey, identity.sub, identity.email, identity.anonId, plan, plan, now, now, expires, song)
       .run();
   } catch (err) {
     console.warn("abandoned_checkout_save_failed", err?.message ?? err);
@@ -130,16 +128,28 @@ export function recoveryEmailConsented(env) {
   return env.RECOVERY_EMAIL_CONSENT === "1";
 }
 
+async function eligibleForIntro(env, plan, session) {
+  return env.SHIPSITE_ENVIRONMENT === "production" && plan === "creator" && !await env.DB.prepare(
+    "SELECT 1 AS paid FROM entitlements WHERE provider = 'waffo' AND (sub = ? OR email = ?) LIMIT 1",
+  ).bind(session.user_sub, session.user_email ?? null).first();
+}
+
+// Scope the link and provider retry key to this specific reminder, including plan-only purchases.
+async function reminderId(ownerKey, shownAt) {
+  return (await sha256Hex(JSON.stringify([ownerKey, shownAt]))).slice(0, 32);
+}
+
 // GET /api/pay/recover — the returning visitor's reminder of the plan he left.
 // One-time per abandonment (shown_at marks it), suppressed once a verified
 // provider event grants the plan, answered with the tier's real stored price
 // only. Never a countdown, never an invented price.
-export async function recover(request, env) {
+export async function recover(request, env, ownsFinishedTake) {
   const session = await sessionFor(env, request);
-  const ownerKey = session ? `user:${session.user_sub}` : `anon:${parseCookies(request).vts_anon ?? ""}`;
+  if (!session || !salesOpen()) return json({ recover: null });
+  const ownerKey = `user:${session.user_sub}`;
   let row = null;
   try {
-    row = await env.DB.prepare("SELECT plan, tier_id, expires_at, shown_at FROM abandoned_checkouts WHERE owner_key = ?")
+    row = await env.DB.prepare("SELECT plan, tier_id, job_id, expires_at, shown_at FROM abandoned_checkouts WHERE owner_key = ?")
       .bind(ownerKey)
       .first();
   } catch {
@@ -152,38 +162,44 @@ export async function recover(request, env) {
   }
   // Shown once already: a quiet reminder does not nag.
   if (row.shown_at) return json({ recover: null });
-  // Already paying: nothing to recover.
-  if (session) {
-    const current = await planFor(env, session.user_sub);
-    if (current === "creator" || current === "studio") {
-      await clearAbandoned(env, { sub: session.user_sub });
-      return json({ recover: null });
-    }
+  const ctx = await ownerContext(env, request);
+  if (ctx.plan === "creator" || ctx.plan === "studio") {
+    await clearAbandoned(env, { sub: session.user_sub });
+    return json({ recover: null });
+  }
+  if (row.job_id) {
+    const job = await env.DB.prepare("SELECT * FROM jobs WHERE id=?").bind(row.job_id).first();
+    if (!job?.song_key || job.status !== "done" || !ownsFinishedTake(request, ctx, job)) return json({ recover: null });
   }
   const tier = tiers[row.tier_id] ?? null;
-  if (!tier || typeof tier.price_usd !== "number" || tier.price_usd <= 0) {
+  if (!PURCHASABLE.includes(row.tier_id) || !tier || typeof tier.price_usd !== "number" || tier.price_usd <= 0) {
     await clearAbandoned(env, { sub: session?.user_sub });
     return json({ recover: null });
   }
-  try {
-    await env.DB.prepare("UPDATE abandoned_checkouts SET shown_at = ? WHERE owner_key = ?")
-      .bind(new Date().toISOString(), ownerKey)
-      .run();
-  } catch {}
+  const intro = await eligibleForIntro(env, row.tier_id, session);
+  const shownAt = new Date().toISOString();
+  const shown = await env.DB.prepare("UPDATE abandoned_checkouts SET shown_at = ? WHERE owner_key = ? AND tier_id = ? AND job_id IS ? AND shown_at IS NULL")
+    .bind(shownAt, ownerKey, row.tier_id, row.job_id).run();
+  if (!shown.meta?.changes) return json({ recover: null });
   try {
     await recordEvent(env, "checkout_recovered_shown", "/api/pay/recover", { plan: row.plan, tier_id: row.tier_id });
   } catch {}
   const yearly = tier.period === "year";
-  const price = yearly ? `$${tier.price_usd}/year` : `$${tier.price_usd.toFixed(2)}/mo`;
+  const price = intro
+    ? `$${tier.intro_offer.price_usd.toFixed(2)} for your first month, then $${tier.price_usd.toFixed(2)}/month`
+    : `$${tier.price_usd.toFixed(2)}/${yearly ? "year" : "month"}`;
+  const params = new URLSearchParams({plan:row.tier_id, moment:"return", variant:"mp3", resume:"recovery", reminder:await reminderId(ownerKey, shownAt)});
+  if (row.job_id) params.set("song", row.job_id);
   return json({
     recover: {
       plan: row.plan,
       tier_id: row.tier_id,
       tier_name: tier.name,
+      has_song: Boolean(row.job_id),
       price_usd: tier.price_usd,
       period: yearly ? "year" : "month",
-      message: `You were looking at ${tier.name} — ${price}`,
-      checkout_url: `/api/pay/checkout?plan=${row.tier_id}`,
+      message: `${tier.name} · ${price}. Renews until canceled.`,
+      checkout_url: `/api/pay/checkout?${params}`,
     },
   });
 }
@@ -198,8 +214,7 @@ export async function checkout(request, env, url, ownsFinishedTake) {
   const badPlan = !PURCHASABLE.includes(plan);
   if (badPlan) return wantsHtml(request) ? html("Plan not found", "That plan link isn't valid — pick a plan on the pricing page.", 404) : json({ error: "unknown_plan" }, 404);
   const session = await sessionFor(env, request);
-  // A visitor with no identity yet (no session, no vts_anon cookie) mints one
-  // here so the recovery step can recognize him when he comes back.
+  // Preserve the visitor cookie across sign-in.
   const identity = checkoutIdentity(request, session);
   let mintedCookie = null;
   if (!session && !identity.anonId) {
@@ -211,6 +226,14 @@ export async function checkout(request, env, url, ownsFinishedTake) {
   const moment = ["result", "limit", "export", "return", "page"].find(m => m === url.searchParams.get("moment")) || "page";
   const ref = url.searchParams.get("sfr");
   const resuming = url.searchParams.get("resume") === "login";
+  const recovering = url.searchParams.get("resume") === "recovery";
+  const reminder = recovering ? url.searchParams.get("reminder") : null;
+  if (recovering) {
+    const saved = session && await env.DB.prepare(
+      "SELECT shown_at FROM abandoned_checkouts WHERE owner_key=? AND tier_id=? AND job_id IS ? AND expires_at>? AND shown_at IS NOT NULL"
+    ).bind(identity.ownerKey, plan, song, new Date().toISOString()).first();
+    if (!saved || reminder !== await reminderId(identity.ownerKey, saved.shown_at)) return html("Check your subscription", 'This checkout reminder is no longer available. <a href="/api/pay/portal">Check billing</a> before placing a new order.', 409);
+  }
   const traffic = requestTraffic(request);
   const attribution = {
     traffic, probe: Number(traffic === "automated"), resumed: resuming,
@@ -227,9 +250,6 @@ export async function checkout(request, env, url, ownsFinishedTake) {
   if (!session || (!resuming && !retrying)) {
     try { await recordEvent(env, "checkout_requested", url.pathname, attribution); } catch {}
   }
-  try {
-    await saveAbandoned(env, plan, identity);
-  } catch {}
   if (!salesOpen()) {
     try {
       await recordEvent(env, "checkout_error", url.pathname, { ...attribution, reason: "sales_closed" });
@@ -256,12 +276,13 @@ export async function checkout(request, env, url, ownsFinishedTake) {
       ? new Response(null, { status: 302, headers: { Location: `/api/auth/google/start?return=${back}`, "Cache-Control": "no-store", ...cookieHeader } })
       : json({ error: "login_required", sign_in: { url: `/api/auth/google/start?return=${back}` } }, 401, cookieHeader);
   }
-  params.set("resume", "retry");
+  params.set("resume", recovering ? "recovery" : "retry");
+  if (reminder) params.set("reminder", reminder);
   const retry = `<a href="/api/pay/checkout?${params.toString().replaceAll("&", "&amp;")}">Retry checkout</a>`;
   let receipt = null;
+  const ctx = await ownerContext(env, request);
   if (song) {
     const job = await env.DB.prepare("SELECT * FROM jobs WHERE id=?").bind(song).first();
-    const ctx = await ownerContext(env, request);
     if (!job?.song_key || job.status !== "done" || !ownsFinishedTake(request, ctx, job)) {
       return html("Song unavailable", "Return to your song in the browser you used to make it. No payment was started.", 404);
     }
@@ -274,6 +295,12 @@ export async function checkout(request, env, url, ownsFinishedTake) {
     if (prior && ctx.plan === (tiers[plan]?.grants ?? plan)) {
       return new Response(null, {status:302, headers:{Location:"/#mp3="+prior.receipt, "Cache-Control":"no-store"}});
     }
+  }
+  if (ctx.plan === "creator" || ctx.plan === "studio") {
+    return html("You already have a subscription", 'You can download MP3s with your current plan. <a href="/api/pay/portal">Manage your subscription</a> or <a href="/#take">return to your song</a>.');
+  }
+  if (song) {
+    const now = Date.now();
     await env.DB.prepare("DELETE FROM song_checkouts WHERE expires_at <= ?").bind(now).run();
     // Keep the link through the provider’s 24-hour session plus time for a delayed return.
     const expiry = now + 25 * 3600000;
@@ -291,9 +318,6 @@ export async function checkout(request, env, url, ownsFinishedTake) {
   const failCheckout = async (reason, extra = {}) => {
     try {
       await recordEvent(env, "checkout_error", url.pathname, { ...attribution, reason, ...extra });
-    } catch {}
-    try {
-      await saveAbandoned(env, plan, identity);
     } catch {}
   };
   const productId = productMapFor(env)[plan];
@@ -325,9 +349,7 @@ export async function checkout(request, env, url, ownsFinishedTake) {
       ? new URL(env.NEXT_PUBLIC_SITE_URL).origin
       : new URL(request.url).origin;
     // Expired and refunded subscriptions still have a Waffo entitlement row.
-    const firstMonth = !isTest && plan === "creator" && !await env.DB.prepare(
-      "SELECT 1 AS paid FROM entitlements WHERE provider = 'waffo' AND (sub = ? OR email = ?) LIMIT 1",
-    ).bind(session.user_sub, session.user_email ?? null).first();
+    const firstMonth = await eligibleForIntro(env, plan, session);
     const result = await waffo.checkout.authenticated.create({
       productId,
       promotionCode: firstMonth ? "FSAKQZSD" : undefined,
@@ -337,7 +359,8 @@ export async function checkout(request, env, url, ownsFinishedTake) {
       metadata: { tier: plan, account: session.user_sub, ...(receipt ? { receipt } : {}) },
       withTrial: false,
       successUrl: `${origin}/api/pay/return` + (receipt ? "?receipt=" + receipt : ""),
-    }, receipt ? { idempotencyKey: "mp3-" + receipt } : undefined);
+    }, receipt ? { idempotencyKey: "mp3-" + receipt }
+      : reminder ? { idempotencyKey: "resume-" + reminder } : undefined);
     // The SDK also builds a URL when the provider omits the buyer token.
     data = { checkoutUrl: result?.token ? result.checkoutUrl : undefined };
   } catch (err) {
@@ -359,9 +382,7 @@ export async function checkout(request, env, url, ownsFinishedTake) {
     await recordEvent(env, "checkout_started", url.pathname, attribution);
     await recordEvent(env, "checkout_opened", url.pathname, { ...attribution, tier_id: plan, product_id: productId });
   } catch {}
-  try {
-    await saveAbandoned(env, plan, identity);
-  } catch {}
+  await saveAbandoned(env, plan, identity, song);
   return new Response(null, { status: 302, headers: { Location: target, "Cache-Control": "no-store" } });
 }
 
