@@ -37,7 +37,7 @@ const dist = path.resolve(process.argv[2] || "dist");
         assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+" overflow");
         if(process.env.QA_DIR) await p.screenshot({path:process.env.QA_DIR+"/"+name+width+".png"});
       };
-      await p.goto(base+"/pricing/");
+      await Promise.all([p.waitForResponse(base+"/api/pay/recover"),p.goto(base+"/pricing/")]);
       assert.doesNotMatch(await p.locator("#comparison").innerText(),/8 minutes/);
       assert.equal(await p.locator("#plans [data-shipsite-checkout]").count(),4);
       for(const period of ["monthly","annual","monthly"]){
@@ -52,6 +52,19 @@ const dist = path.resolve(process.argv[2] || "dist");
         await p.locator(".billing-toggle").evaluate(el=>window.scrollBy({top:el.getBoundingClientRect().top-105,behavior:"instant"}));
         await capture(period);
       }
+      // Observe whether the page would navigate, then cancel navigation inside the test.
+      const attempted = await p.evaluate(() => {
+        const accepted=[];
+        const capture=e=>{accepted.push(!e.defaultPrevented);e.preventDefault();};
+        document.addEventListener("click",capture);
+        const link=document.querySelector("#plan-creator a[data-shipsite-checkout][data-billing=monthly]");
+        link.click();link.click();
+        window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true}));
+        link.click();
+        document.removeEventListener("click",capture);
+        return accepted;
+      });
+      assert.deepEqual(attempted,[true,false,true]);
       await p.goto(base+"/music-gift/");
       await p.getByText(/\$9\.90.*30.day/i).first().waitFor();
       await capture("gift");

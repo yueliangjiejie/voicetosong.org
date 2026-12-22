@@ -72,6 +72,7 @@ export default function PricingPage({ content }: { content: PageContent }) {
                       <li key={feature}>{feature}</li>
                     ))}
                   </ul>
+                  {"annual" in plan && <p className="tier-meta">If you’re signed out, sign in with Google first. Review your order before paying.</p>}
                   {"annual" in plan ? (
                     [plan.id, plan.annual.id].map(id => (
                       <a key={id} className="tier-cta tier-cta--paid" data-billing={id === plan.id ? "monthly" : "annual"}

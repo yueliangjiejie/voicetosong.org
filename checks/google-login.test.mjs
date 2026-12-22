@@ -147,3 +147,16 @@ test("login reports distinguish clicks, automation and unclassified traffic with
     assert.equal(db.prepare("SELECT count(*) n FROM shipsite_events WHERE name=?").get(name).n, name==="google_signin_started" ? 5 : 0);
   }
 });
+
+test("changing plans after a Google cancellation opens only the new selection",async t=>{
+  const {visit,start,callback,merchant}=await browser(t);
+  const first=await visit("/api/pay/checkout?plan=studio-annual");
+  const cancel=await callback(await start(first.headers.get("location")),"error=access_denied");
+  assert.match(await cancel.text(),/Studio yearly/);
+  assert.equal(merchant.length,0);
+  const next=await visit("/api/pay/checkout?plan=creator");
+  const session=await callback(await start(next.headers.get("location")));
+  assert.equal((await visit(session.headers.get("location"))).status,302);
+  assert.equal(merchant.length,1);
+  assert.equal(merchant[0].params.productId,products.test.creator);
+});
