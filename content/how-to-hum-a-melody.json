@@ -24,16 +24,7 @@
     {
       "id": "eight-bar-example",
       "title": "A follow-along example: eight bars, beat by beat",
-      "body": "Count at an easy walking pace — roughly one beat per second, four beats per bar. Record all eight bars in one continuous take, then use the table to check what the melody tracker should find in each bar. If your recording runs longer than 28 seconds, the clip selector lets you keep the strongest eight bars before anything is processed.\n\n|Bar|Beats|Hum this|What the tracker should show|
-|1|4|Hold a low, comfortable starting note through the whole bar|One long, steady note|
-|2|4|Step up to the next note on beat one and hold it through beat four|A second, higher steady note|
-|3|4|Repeat that high note on beats one and two with a tiny break between, then rest|Two separate high notes — the break must be audible|
-|4|4|Step back down on beat one, then hold the starting note on beats three and four|A return to the first pitch, held at the end|
-|5|4|Repeat bar one: the starting note, held|The same long, steady note as bar 1|
-|6|4|Repeat bar two: step up and hold|The same higher note as bar 2|
-|7|4|Rise one more small step on beat one and hold all four beats|A third pitch, the highest of the melody|
-|8|4|Resolve back to the starting note on beats one and two, then stay silent|The first pitch again, followed by clean silence|
-\n\nReading the result: after you record, look at the note line the tracker draws. Seven clean note events means the break between the repeated high notes was heard. Six events means the two high notes in bar 3 merged into one long note — leave a slightly longer break and try again. Far more than eight events usually means a wavering pitch or a background sound split into extra notes; re-record the wobbly bar more quietly and more steadily."
+      "body": "Count at an easy walking pace — roughly one beat per second, four beats per bar. Record all eight bars in one continuous take, then use the table to check what the melody tracker should find in each bar. If your recording runs longer than 28 seconds, the clip selector lets you keep the strongest eight bars before anything is processed.\n\n|Bar|Beats|Hum this|What the tracker should show|\n|1|4|Hold a low, comfortable starting note through the whole bar|One long, steady note|\n|2|4|Step up to the next note on beat one and hold it through beat four|A second, higher steady note|\n|3|4|Repeat that high note on beats one and two with a tiny break between, then rest|Two separate high notes — the break must be audible|\n|4|4|Step back down on beat one, then hold the starting note on beats three and four|A return to the first pitch, held at the end|\n|5|4|Repeat bar one: the starting note, held|The same long, steady note as bar 1|\n|6|4|Repeat bar two: step up and hold|The same higher note as bar 2|\n|7|4|Rise one more small step on beat one and hold all four beats|A third pitch, the highest of the melody|\n|8|4|Resolve back to the starting note on beats one and two, then stay silent|The first pitch again, followed by clean silence|\n\nReading the result: after you record, look at the note line the tracker draws. Seven clean note events means the break between the repeated high notes was heard. Six events means the two high notes in bar 3 merged into one long note — leave a slightly longer break and try again. Far more than eight events usually means a wavering pitch or a background sound split into extra notes; re-record the wobbly bar more quietly and more steadily."
     },
     {
       "id": "fix-two-notes",
