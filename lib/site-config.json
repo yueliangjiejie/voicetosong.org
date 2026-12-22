@@ -10,8 +10,8 @@
     {
       "path": "/",
       "contentKey": "home",
-      "title": "Voice to Song AI – Make a Song With Your Own Voice",
-      "description": "Try Voice to Song AI free. Record a line or upload a voice memo, add Pop, Ballad or EDM backing and share the song. MP3 downloads require a paid plan.",
+      "title": "Voice to Song AI – Turn a Voice Memo Into a Song",
+      "description": "Record or upload your voice and choose Pop, Ballad or EDM backing. Listen to one full song free each day without signing up. MP3 downloads require a paid plan.",
       "index": true,
       "canonical": "/",
       "navLabel": "Make a song",
@@ -618,8 +618,8 @@
     {
       "path": "/transpose-c-to-d/",
       "contentKey": "transpose-c-to-d",
-      "title": "Transpose C Major to D Major – Chords and Audio",
-      "description": "Move C major up two semitones to D major. See all seven chord changes, try a chorus and apply the shift to a recording at the same tempo.",
+      "title": "Transpose C Major to D Major (+2 Semitones) – Chord Chart",
+      "description": "C–G–Am–F becomes D–A–Bm–G. Check all seven chords and hear your recording two semitones higher at the same tempo.",
       "index": true,
       "canonical": "/transpose-c-to-d/",
       "navLabel": "Transpose C major to D major",
@@ -631,8 +631,8 @@
     {
       "path": "/transpose-a-minor-to-g-minor/",
       "contentKey": "transpose-a-minor-to-g-minor",
-      "title": "Transpose A Minor to G Minor – Chord Chart and Audio",
-      "description": "Lower an A minor track by two semitones without slowing it down. See the new chords for a minor verse and how to handle an E7 turnaround.",
+      "title": "Transpose A Minor to G Minor (−2 Semitones) – Chord Chart",
+      "description": "Am–F–C–G becomes Gm–E♭–B♭–F. See why E7 becomes D7 and shift your recording down two semitones without slowing it down.",
       "index": true,
       "canonical": "/transpose-a-minor-to-g-minor/",
       "navLabel": "Transpose A minor to G minor",
