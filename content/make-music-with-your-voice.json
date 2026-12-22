@@ -6,7 +6,7 @@
   "ctas": [
     {
       "label": "Try it in the voice to song tool",
-      "href": "/",
+      "href": "/#take",
       "primary": true
     },
     {
@@ -76,7 +76,30 @@
         },
         {
           "title": "A cappella singing",
-          "body": "A chorus sung with no music at all is the closest to the full result — start directly in the [voice to song tool](/) and keep your real voice as the lead."
+          "body": "A chorus sung with no music at all is the closest to the full result — start directly in the [voice to song tool](/#take) and keep your real voice as the lead."
+        }
+      ]
+    },
+    {
+      "id": "pick-your-first-tool",
+      "title": "Where each kind of voice should start",
+      "body": "Every path below begins in the same place: the [recorder in the voice to song tool](/#take). Pick the guide that matches the voice you have today.",
+      "items": [
+        {
+          "title": "Backing behind a vocal you already sing",
+          "body": "If the singing is done and what is missing is drums, bass and chords, follow [how to add music to vocals](/add-music-to-vocals/) — it covers keeping the words clear when the backing comes in."
+        },
+        {
+          "title": "A hummed hook",
+          "body": "No words yet? [Humming to Song](/humming-to-song/) doubles your hum on a soft instrument and adds Pop, Ballad or EDM around it."
+        },
+        {
+          "title": "A tune you would rather hear played",
+          "body": "To sketch a melody that comes back as a clean synth lead instead of your voice, practice with [how to sing a synth melody](/sing-a-synth-melody/)."
+        },
+        {
+          "title": "A voice memo on your phone",
+          "body": "If the take is already recorded, [turn a voice memo into a song](/turn-your-voice-into-a-song/) walks through trimming an M4A, MP3 or WAV down to the best 28 seconds."
         }
       ]
     },
@@ -101,7 +124,7 @@
     },
     {
       "question": "Where do I actually make the song?",
-      "answer": "In the [voice to song tool](/) on the homepage. This page is the guide: read the steps here, then record your take there."
+      "answer": "In the [voice to song tool](/#take) on the homepage. This page is the guide: read the steps here, then record your take there."
     },
     {
       "question": "Can I keep the song?",
