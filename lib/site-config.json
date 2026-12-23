@@ -665,6 +665,18 @@
       "routeArchetype": "tool",
       "publicExposure": true,
       "lastModified": "2026-12-23"
+    },
+    {
+      "path": "/tap-bpm/",
+      "contentKey": "tap-bpm",
+      "title": "Tap BPM – Free Online Tap Tempo Calculator",
+      "description": "Tap BPM by clicking, tapping or pressing Space along with a song. Get the tempo in beats per minute, no microphone or audio upload required.",
+      "index": true,
+      "canonical": "/tap-bpm/",
+      "navLabel": "Tap BPM",
+      "routeArchetype": "tool",
+      "publicExposure": true,
+      "lastModified": "2026-12-23"
     }
   ],
   "nav": [
