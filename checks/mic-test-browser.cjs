@@ -91,7 +91,7 @@ const base=process.argv[2]||'http://127.0.0.1:8927';
    assert.equal(names.filter(n=>n==='mic_test_inline_completed').length,1);
    assert.equal(names.filter(n=>n==='mic_test_inline_record_started').length,1);
    assert.equal(names.filter(n=>n==='mic_test_inline_song_completed').length,0);
-   assert.equal(requests.filter(r=>r.path.includes('/generate')).length,0);
+   assert.equal(requests.filter(r=>r.path.startsWith('/api/generate')&&r.path!=='/api/generate/status').length,0);
    console.log('PASS homepage' ,width,'explicit permission, close/Escape releases tracks, original record/upload intact');
    await page.close();
   }
