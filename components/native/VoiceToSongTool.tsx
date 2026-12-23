@@ -11,6 +11,7 @@ import { uiStringsFor } from "@/lib/ui-strings";
 import { BUILTIN_VOICES } from "@/lib/voices";
 import type { UiStrings } from "@/lib/ui-strings";
 import { renderCopy } from "./PageSections";
+import MicTestDialog from "./MicTestDialog";
 import { UpgradePrompt, ResultOffer } from "./UpgradePrompt";
 import tiers from "@/backend/tiers.json";
 
@@ -431,6 +432,10 @@ export default function VoiceToSongTool({
   const micRequest = useRef<{ start: number; timer: number } | null>(null);
   const [micState, setMicState] = useState<keyof UiStrings["mic"] | null>(null);
   const requestingMic = micState === "pending" || micState === "waiting";
+  const [micTestOpen, setMicTestOpen] = useState(false);
+  const micTestCompleted = useRef(false);
+  const micTestRecordStarted = useRef(false);
+  const micTestSongCompleted = useRef(false);
   const [recording, setRecording] = useState(false);
   const [recordSecs, setRecordSecs] = useState(0);
   const [voicePlaying, setVoicePlaying] = useState(false);
@@ -755,7 +760,7 @@ export default function VoiceToSongTool({
     const request = { start: Date.now(), timer: 0 };
     micRequest.current = request;
     setMicState("pending");
-    reportEvent("mic_requested");
+    reportEvent("mic_requested", { mic_test_completed: micTestCompleted.current });
     request.timer = window.setTimeout(() => {
       if (micRequest.current !== request) return;
       setMicState("waiting");
@@ -788,6 +793,10 @@ export default function VoiceToSongTool({
       };
       recorderRef.current = rec;
       rec.start();
+      if (micTestCompleted.current && !micTestRecordStarted.current) {
+        micTestRecordStarted.current = true;
+        if (mayReport()) reportEvent("mic_test_inline_record_started");
+      }
       setMicState(null);
       setRecording(true);
       setRecordSecs(0);
@@ -1314,6 +1323,10 @@ export default function VoiceToSongTool({
     setSongPlaying(false);
     setMsg(null);
     setPhase("success");
+    if (!returning && sourceRef.current === "record" && micTestRecordStarted.current && !micTestSongCompleted.current) {
+      micTestSongCompleted.current = true;
+      if (mayReport()) reportEvent("mic_test_inline_song_completed");
+    }
     reportEvent(returning ? "song_restored" : "task_complete", {
       tool: "voice-to-song",
       attempt_id: attemptId(),
@@ -1414,6 +1427,7 @@ export default function VoiceToSongTool({
       style,
       auth_state: authState(),
       input_method: inputMethodLabel(),
+      ...(sourceRef.current === "record" ? { mic_test_completed: micTestCompleted.current } : {}),
       ...(startCountRef.current > 1 ? { retry: true } : {}),
     });
     setPhase("working");
@@ -1982,6 +1996,10 @@ export default function VoiceToSongTool({
           )}
         </div>
         )}
+        {!portuguese && !voice && !longTake && !recording && !requestingMic && !reading && !controlsDisabled && (
+          <div className="mic-inline-link"><button type="button" onClick={()=>setMicTestOpen(true)}>Test your microphone</button><a href="/mic-test/">Mic test help ↗</a></div>
+        )}
+        {micTestOpen && <MicTestDialog close={()=>setMicTestOpen(false)} onComplete={()=>{ if (!micTestCompleted.current) { micTestCompleted.current=true; if (mayReport()) reportEvent("mic_test_inline_completed"); } }}/>}
         {voice ? (
           <div className="voice-ready" hidden={!!longTake}>
             <div className="voice-ready__meta">

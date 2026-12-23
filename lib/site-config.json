@@ -679,6 +679,18 @@
       "lastModified": "2026-12-23"
     },
     {
+      "path": "/mic-test/",
+      "contentKey": "mic-test",
+      "title": "Mic Test Online – Check Your Microphone & Hear Yourself",
+      "description": "Free online mic test: select a microphone, check its input level, record a five-second sample and play it back privately in your browser before recording a song.",
+      "index": true,
+      "canonical": "/mic-test/",
+      "navLabel": "Mic Test",
+      "routeArchetype": "tool",
+      "publicExposure": true,
+      "lastModified": "2026-12-24"
+    },
+    {
       "path": "/audio-to-midi/",
       "contentKey": "audio-to-midi",
       "title": "Audio to MIDI Converter – Monophonic MP3 or WAV to MIDI Free",

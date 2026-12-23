@@ -13,6 +13,7 @@ import DocRoute from "./DocRoute";
 import SharePage from "./SharePage";
 import AudioEffectsPage from "./AudioEffectsPage";
 import AudioTrimmerPage from "./AudioTrimmerPage";
+import MicTestPage from "./MicTestPage";
 import TapBpmPage from "./TapBpmPage";
 import AudioToMidiPage from "./AudioToMidiPage";
 
@@ -50,6 +51,7 @@ export const nativeRoutes: Record<string, ComponentType<NativeRouteProps>> = {
   "/key-finder/": ({ content, route }) => <AudioEffectsPage route={route} content={content} mode="key-finder" />,
   "/song-key-changer/": ({ content, route }) => <AudioEffectsPage route={route} content={content} mode="pitch" keyChange />,
   "/audio-trimmer/": AudioTrimmerPage,
+  "/mic-test/": MicTestPage,
   "/tap-bpm/": TapBpmPage,
   "/audio-to-midi/": AudioToMidiPage,
   "/change-audio-pitch/": ({ content, route }) => <AudioEffectsPage route={route} content={content} mode="pitch" />,
