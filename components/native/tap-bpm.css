@@ -1,0 +1,15 @@
+.tap-bpm{max-width:760px;min-width:0;margin:24px auto 0;padding:clamp(16px,4vw,32px);border:1px solid #d7e0f4;background:#fff;color:#203865;border-radius:22px;box-shadow:0 12px 38px #214d9010;text-align:center}
+.tap-bpm-readout{padding:14px;border-radius:16px;background:#f4f7ff;display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:8px}
+.tap-bpm-readout strong{font-size:clamp(48px,12vw,84px);line-height:1.15;font-variant-numeric:tabular-nums;color:#173876}
+.tap-bpm-readout span{font-size:18px;font-weight:700}
+.tap-bpm-readout p{flex-basis:100%;margin:4px 0;color:#475f8a;min-height:24px}
+.tap-bpm-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin:16px 0;font-size:14px}
+.tap-bpm-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
+.tap-primary,.tap-reset{border:1px solid #c5d4f7;border-radius:14px;cursor:pointer;min-height:48px;font-weight:700}
+.tap-primary{padding:18px;background:#1d4ed8;color:#fff;min-height:110px;font-size:22px;touch-action:manipulation;user-select:none}
+.tap-primary:active{background:#173fae;transform:scale(.99)}
+.tap-primary small{display:block;font-size:14px;font-weight:400;margin-top:4px}
+.tap-reset{background:#fff;color:#213d81;padding:12px 20px}
+.tap-bpm button:focus-visible{outline:3px solid #183b83;outline-offset:3px}
+.tap-bpm-note{font-size:14px;line-height:1.5;color:#475f8a;margin:16px 0 0}
+@media(max-width:480px){.tap-bpm-controls{grid-template-columns:1fr}.tap-primary{min-height:124px}.tap-bpm-stats{flex-direction:column;gap:8px}}

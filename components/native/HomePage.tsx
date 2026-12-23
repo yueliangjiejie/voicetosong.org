@@ -156,6 +156,7 @@ export default function HomePage({ route, content, memo = false, lead }: { route
             <Link href="/sped-up/">Sped Up <span aria-hidden="true">↗</span></Link>
             <Link href="/nightcore/">Nightcore <span aria-hidden="true">↗</span></Link>
             <Link href="/slowed-reverb/">Slowed + Reverb <span aria-hidden="true">↗</span></Link>
+            <Link href="/tap-bpm/">Tap BPM <span aria-hidden="true">↗</span></Link>
             <Link href="/change-audio-speed/">Change Audio Speed <span aria-hidden="true">↗</span></Link>
           </div>
         </section>}
