@@ -1,0 +1,60 @@
+{
+  "title": "Mic Test Online – Check Your Microphone & Hear Yourself",
+  "description": "Free online mic test: select a microphone, check its input level, record a five-second sample and play it back privately in your browser before recording a song.",
+  "h1": "Mic Test Online",
+  "heroText": "Check whether your microphone works before recording vocals or humming. See the live input level, choose a device and hear a short test recording. Your test audio never leaves this device.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "how-to",
+      "title": "How to test your microphone online",
+      "body": "Press Test my microphone and allow access in your browser. Speak or sing at your usual distance. Check that the input meter moves, record a five-second sample, then play it back. Stop the test before using another recording app."
+    },
+    {
+      "id": "level",
+      "title": "Check for quiet audio and clipping",
+      "body": "The input meter shows digital RMS and peak levels in dBFS, not calibrated sound pressure. A peak approaching 0 dBFS may clip. If your voice sounds too quiet, move closer; if it sounds distorted, move back or lower the input gain. Pause briefly in the test clip to listen for background noise."
+    },
+    {
+      "id": "devices",
+      "title": "Microphone permission and device problems",
+      "body": "If permission is denied, use your browser's site permissions to allow microphone access. If no device appears, plug in or reconnect the microphone, or close another app using it. The device selector is available after permission when supported by the browser."
+    },
+    {
+      "id": "music",
+      "title": "Test your microphone for singing or humming",
+      "body": "Browser voice processing can change the sound of singing. The optional music setting asks the browser to reduce automatic gain, echo cancellation and noise suppression; support varies. Inspect the reported settings and compare playback. It does not change your system's microphone settings or the song recorder's configuration."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Is this mic test free?",
+      "answer": "Yes. No account, audio upload, payment or song credit is required."
+    },
+    {
+      "question": "Does the mic test record or upload my voice?",
+      "answer": "It opens the microphone only after you press Test my microphone and grant permission. Recording is a separate five-second action. The clip is played from temporary browser memory; it is not sent to a server."
+    },
+    {
+      "question": "Why does the microphone meter not move?",
+      "answer": "Check the selected device, input gain, operating-system microphone permission and browser site permission. Reconnect external microphones and stop other recording apps before retrying."
+    },
+    {
+      "question": "Can I use this microphone test for singing?",
+      "answer": "Yes. Speak, sing or hum normally, then listen for distortion and background noise. The digital meter is not a professional microphone calibration or a diagnosis of hardware quality."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Mic Test Online",
+    "url": "https://voicetosong.org/mic-test/",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web browser",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+}
