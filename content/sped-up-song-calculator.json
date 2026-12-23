@@ -24,7 +24,7 @@
     {
       "id": "step-3",
       "title": "Check the final cut",
-      "body": "Listen to the last word. If it sounds rushed, keep more of the final vowel and trim silence at the start. To preserve the key, [calculate a tempo change with pitch locked](/bpm-speed-calculator/)."
+      "body": "Listen to the last word. If it sounds rushed, keep more of the final vowel and trim silence at the start. To preserve the key, [calculate a tempo change with pitch locked](/bpm-speed-calculator/). If you do not know the starting tempo, measure it with [Tap BPM](/tap-bpm/) first."
     }
   ]
 }

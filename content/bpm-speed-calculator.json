@@ -24,7 +24,7 @@
     {
       "id": "step-3",
       "title": "Check the beat count",
-      "body": "If the result sounds twice as fast as expected, you may have counted half-time in one track. Count the same drum pulse in both. This calculation assumes a steady tempo and won’t correct a performance that speeds up midway."
+      "body": "If the result sounds twice as fast as expected, you may have counted half-time in one track. Count the same drum pulse in both. This calculation assumes a steady tempo and won’t correct a performance that speeds up midway. For an unknown original tempo, use [Tap BPM](/tap-bpm/) to estimate the beat first."
     }
   ]
 }

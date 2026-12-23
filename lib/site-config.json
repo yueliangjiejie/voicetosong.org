@@ -665,6 +665,30 @@
       "routeArchetype": "tool",
       "publicExposure": true,
       "lastModified": "2026-12-23"
+    },
+    {
+      "path": "/tap-bpm/",
+      "contentKey": "tap-bpm",
+      "title": "Tap BPM – Free Online Tap Tempo Calculator",
+      "description": "Tap BPM by clicking, tapping or pressing Space along with a song. Get the tempo in beats per minute, no microphone or audio upload required.",
+      "index": true,
+      "canonical": "/tap-bpm/",
+      "navLabel": "Tap BPM",
+      "routeArchetype": "tool",
+      "publicExposure": true,
+      "lastModified": "2026-12-23"
+    },
+    {
+      "path": "/audio-to-midi/",
+      "contentKey": "audio-to-midi",
+      "title": "Audio to MIDI Converter – Monophonic MP3 or WAV to MIDI Free",
+      "description": "Convert audio to MIDI online: detect a single melody from an MP3, WAV or voice recording, preview the notes and download a standard MIDI file privately in your browser.",
+      "index": true,
+      "canonical": "/audio-to-midi/",
+      "navLabel": "Audio to MIDI",
+      "routeArchetype": "tool",
+      "publicExposure": true,
+      "lastModified": "2026-12-23"
     }
   ],
   "nav": [
