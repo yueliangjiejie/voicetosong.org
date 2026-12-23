@@ -1,0 +1,21 @@
+{
+  "title": "Audio to MIDI Converter – Monophonic MP3 or WAV to MIDI Free",
+  "description": "Convert audio to MIDI online: detect a single melody from an MP3, WAV or voice recording, preview the notes and download a standard MIDI file privately in your browser.",
+  "h1": "Audio to MIDI Converter",
+  "heroText": "Turn a short recording of humming, singing or a single instrument into editable MIDI notes. Hear the detected melody and save a standard .mid file. Your audio stays on this device.",
+  "ctas": [],
+  "sections": [
+    {"id":"convert","title":"How to convert audio to MIDI","body":"Choose a playable audio file or try the built-in melody sample. Click Convert to MIDI to find its stable pitches and note timing. Listen to the synthesized note preview, then download the MIDI file and import it into your music editor."},
+    {"id":"midi-explained","title":"What changes when you convert MP3 to MIDI?","body":"MP3 and WAV contain recorded sound. MIDI contains note numbers, their timing and instrument instructions instead of the sound itself. The converter writes a single melodic track at 120 BPM with timing preserved in seconds, so you can assign a new virtual instrument or edit individual notes."},
+    {"id":"clean-melody","title":"Use one clear melody for the best result","body":"Record a steady hum, sung phrase, or instrument playing one note at a time. Leave gaps between repeated notes. The converter detects pitches around C2 to B5 and ignores very short or unstable sounds. It cannot isolate vocals, transcribe chords, recover instruments from a full song, or guarantee an accurate score. Listen to the preview and correct notes in your editor."},
+    {"id":"limits","title":"A private, local MP3 or WAV converter","body":"The audio is decoded and analyzed on your device without a server upload. Files can be up to 20 MB and 60 seconds. MP3 and WAV are the most reliable formats; M4A and OGG depend on your browser. Shorter clips work faster on phones. You can use the converter without an account or paid model."}
+  ],
+  "faq":[
+    {"question":"Is this an MP3 to MIDI converter?","answer":"Yes, it can analyze a browser-decodable MP3 or WAV and export a single melody as a standard .mid file. Complex or overlapping sounds may not produce accurate notes."},
+    {"question":"Can I convert a whole song or piano chords into MIDI?","answer":"No. This is a monophonic melody tracker designed for one note at a time. A full mix, overlapping voices, chords or drums require a more specialized transcription system."},
+    {"question":"Will the MIDI sound exactly like my voice?","answer":"No. MIDI holds notes and timing, not the original voice or instrument. The preview uses a simple synthesized tone to help you check the detected pitches."},
+    {"question":"Does this tool upload my recording?","answer":"No. Audio decoding, pitch tracking, preview synthesis and MIDI export all happen locally in your browser."},
+    {"question":"How long can the input be?","answer":"Up to 60 seconds and 20 MB. If your browser cannot decode the file or your device runs slowly, use a shorter MP3 or WAV clip."}
+  ],
+  "schema":{"@context":"https://schema.org","@type":"WebApplication","name":"Audio to MIDI Converter","url":"https://voicetosong.org/audio-to-midi/","applicationCategory":"MultimediaApplication","operatingSystem":"Web browser","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+}

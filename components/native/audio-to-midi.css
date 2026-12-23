@@ -1,0 +1,14 @@
+.midi-tool{max-width:860px;margin:24px auto 0;padding:clamp(14px,3vw,26px);background:#fff;color:#203865;border:1px solid #d7e0f4;border-radius:22px;box-shadow:0 12px 38px #214d9010;min-width:0}
+.midi-picker,.midi-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+.midi-picker{background:#f4f7ff;border:2px dashed #b7c8ed;padding:18px;border-radius:14px}
+.midi-picker small{width:100%;text-align:center;line-height:1.5;color:#475f8a}
+.midi-file{position:relative;cursor:pointer}.midi-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.midi-file:focus-within{outline:3px solid #183b83;outline-offset:3px}
+.midi-secondary{border:1px solid #c5d4f7;background:#fff;color:#213d81;border-radius:12px;min-height:44px;padding:10px 15px;font-weight:600;cursor:pointer}
+.midi-tool .effects-render{margin:0;min-height:44px;text-align:center;display:inline-flex;align-items:center;justify-content:center}
+.midi-tool button:disabled{opacity:.5;cursor:default}.midi-tool audio{width:100%;min-width:0;max-width:100%}
+.midi-hint{background:#f6f8fd;border-radius:12px;padding:12px 16px;margin:14px 0}
+.midi-source{display:grid;gap:8px;margin:16px 0;grid-template-columns:minmax(0,1fr) auto;overflow-wrap:anywhere}.midi-source audio{grid-column:1/-1}
+.midi-result{display:grid;gap:12px;border-top:1px solid #d7e0f4;margin-top:18px;padding-top:18px}.midi-result p,.midi-result h2{margin:0}.midi-result h2{font-size:24px}
+.midi-roll{width:100%;height:140px;border:1px solid #d7e0f4;border-radius:10px;background:#f6f8ff}.midi-preview{display:grid;gap:8px;font-weight:600}
+.midi-tool [role=alert]{color:#a22428;margin:12px 0}.midi-tool [role=status]{margin-top:10px}.midi-tool [role=status]:empty{display:none}
+@media(max-width:480px){.midi-picker,.midi-actions{align-items:stretch}.midi-picker button,.midi-picker label,.midi-actions button{width:100%}.midi-source{grid-template-columns:1fr}.midi-roll{height:100px}}
