@@ -1,0 +1,60 @@
+{
+  "title": "Tap BPM – Free Online Tap Tempo Calculator",
+  "description": "Tap BPM by clicking, tapping or pressing Space along with a song. Get the tempo in beats per minute, no microphone or audio upload required.",
+  "h1": "Tap BPM – Tap Tempo Calculator",
+  "heroText": "Tap the beat of any song to estimate its tempo in beats per minute. Use your keyboard, mouse or phone, then carry the measured BPM into your next audio edit.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "how-to",
+      "title": "How to tap BPM",
+      "body": "Play a song on any device, and count its main pulse. Tap the button once per beat, or press Space. After two taps you get a preliminary BPM estimate; after four or more, keep tapping to check that the number settles. Reset if you change songs or tap a new pulse."
+    },
+    {
+      "id": "formula",
+      "title": "How tap tempo converts beats to BPM",
+      "body": "BPM is beats per minute. The tool measures the time between taps in milliseconds, then divides 60,000 by the averaged interval. A 500 ms beat interval gives 120 BPM; 750 ms gives 80 BPM. The estimate uses up to eight recent intervals and filters unusual intervals once there are enough taps."
+    },
+    {
+      "id": "accuracy",
+      "title": "Half-time, double-time and accuracy",
+      "body": "Tap the same beat in every bar. Counting every other beat gives half the number; tapping subdivisions gives double. Very fast accidental double taps are ignored, and a long gap starts a new count. This tool estimates steady tempo from your taps, not the exact tempo of a recording, and works from 30–240 BPM."
+    },
+    {
+      "id": "edit",
+      "title": "From measured BPM to audio editing",
+      "body": "If your taps suggest 120 BPM and you want to practise at 90 BPM, the target divided by the original gives a speed of 75%. Use the calculator or speed changer below to apply that result to a recording."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Is Tap BPM free?",
+      "answer": "Yes. Tap or use your keyboard to measure a beat without creating an account or uploading audio."
+    },
+    {
+      "question": "Does Tap BPM listen to my music?",
+      "answer": "No. It estimates tempo from the time between your taps. It does not activate your microphone, identify a song or inspect an audio file."
+    },
+    {
+      "question": "How many times should I tap?",
+      "answer": "Two taps give the first estimate. Four or more taps at a steady beat make it easier to check the tempo. Up to eight recent intervals are used."
+    },
+    {
+      "question": "Why does my estimate stop after a pause?",
+      "answer": "A gap longer than two seconds starts a new count. After three seconds without tapping, the last estimate stays visible with a pause message so you can read it before starting again."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Tap BPM",
+    "url": "https://voicetosong.org/tap-bpm/",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web browser",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+}
