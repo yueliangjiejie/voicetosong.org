@@ -12,6 +12,7 @@ import PricingPage from "./PricingPage";
 import DocRoute from "./DocRoute";
 import SharePage from "./SharePage";
 import AudioEffectsPage from "./AudioEffectsPage";
+import AudioTrimmerPage from "./AudioTrimmerPage";
 
 // AUTO-COMPOSED by the per-route native authoring pass — entries are
 // merged per route from each accepted patch; hand edits are overwritten.
@@ -46,6 +47,7 @@ export const nativeRoutes: Record<string, ComponentType<NativeRouteProps>> = {
   "/change-audio-speed/": ({ content, route }) => <AudioEffectsPage route={route} content={content} mode="speed" />,
   "/key-finder/": ({ content, route }) => <AudioEffectsPage route={route} content={content} mode="key-finder" />,
   "/song-key-changer/": ({ content, route }) => <AudioEffectsPage route={route} content={content} mode="pitch" keyChange />,
+  "/audio-trimmer/": AudioTrimmerPage,
   "/change-audio-pitch/": ({ content, route }) => <AudioEffectsPage route={route} content={content} mode="pitch" />,
 };
 

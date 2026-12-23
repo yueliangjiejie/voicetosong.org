@@ -653,6 +653,18 @@
       "guideFor": "/audio-joiner/",
       "publicExposure": true,
       "lastModified": "2026-12-17"
+    },
+    {
+      "path": "/audio-trimmer/",
+      "contentKey": "audio-trimmer",
+      "title": "Audio Trimmer – Cut MP3 or WAV Online Free",
+      "description": "Free audio trimmer: select start and end times, preview the clip, then export MP3 or WAV. Trim audio privately in your browser, without an account or upload.",
+      "index": true,
+      "canonical": "/audio-trimmer/",
+      "navLabel": "Audio Trimmer",
+      "routeArchetype": "tool",
+      "publicExposure": true,
+      "lastModified": "2026-12-23"
     }
   ],
   "nav": [

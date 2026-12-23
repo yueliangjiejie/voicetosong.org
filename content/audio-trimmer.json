@@ -1,0 +1,60 @@
+{
+  "title": "Audio Trimmer \u2013 Cut MP3 or WAV Online Free",
+  "description": "Free audio trimmer: select start and end times, preview the clip, then export MP3 or WAV. Trim audio privately in your browser, without an account or upload.",
+  "h1": "Audio Trimmer",
+  "heroText": "Cut a voice memo, song or recording to the exact part you want. Pick start and end times, preview the selection, and save MP3 or WAV. Your audio stays on this device.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "trim-audio",
+      "title": "How to trim audio in your browser",
+      "body": "Choose a recording or try the included voice sample. Move the start and end sliders, or enter exact times in seconds. Select Preview selection to hear just that passage. When it sounds right, trim to MP3 or WAV, listen to the result, and download it."
+    },
+    {
+      "id": "voice-memo",
+      "title": "Keep just the useful part of a voice memo",
+      "body": "For example, if the first 3 seconds of a voice memo are silence and the line you want ends at 12 seconds, set start to 3 and end to 12. You get a 9-second clip. Keep the original file; trimming produces a separate result. To use the clip for a song, download it and select it in Voice to Song."
+    },
+    {
+      "id": "formats",
+      "title": "MP3 or WAV: which output should you choose?",
+      "body": "MP3 is compact and convenient for sharing. WAV stores 16-bit PCM audio without another lossy MP3 encode, making it useful for subsequent editing. Neither format can restore quality lost in the source. The tool processes the original audio locally at 44.1 kHz; MP3 output uses 128 kbps."
+    },
+    {
+      "id": "limits",
+      "title": "Trim audio privately, without an upload",
+      "body": "The tool reads audio on your device using browser audio decoding, generates the selection and exports it locally. A file can be up to 30 MB and 10 minutes long. MP3 and WAV are the most reliable inputs; support for M4A and OGG depends on your browser. If decoding fails or your phone runs low on memory, choose a shorter playable file."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Can I trim an MP3 file for free?",
+      "answer": "Yes. Select an MP3 file, set the start and end times, preview the selection and export a new MP3 or WAV. There is no account or subscription needed for this editor."
+    },
+    {
+      "question": "Will trimming change the speed or pitch?",
+      "answer": "No. The trimmer keeps the selected audio at its original pace and pitch. MP3 encoding can add a small amount of format padding."
+    },
+    {
+      "question": "Does the tool upload recordings?",
+      "answer": "No. The file is read, trimmed and exported inside your browser. It does not send the audio file to a server."
+    },
+    {
+      "question": "Can I trim a larger or longer recording?",
+      "answer": "This editor accepts files up to 30 MB and 10 minutes. If your device cannot decode one of those files, try a smaller MP3 or WAV."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Audio Trimmer",
+    "url": "https://voicetosong.org/audio-trimmer/",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web browser",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+}

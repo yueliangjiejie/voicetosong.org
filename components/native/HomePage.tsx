@@ -152,6 +152,7 @@ export default function HomePage({ route, content, memo = false, lead }: { route
           </div>
           <div className="effects-home-links">
             <Link href="/audio-joiner/">Audio Joiner <span aria-hidden="true">↗</span></Link>
+            <Link href="/audio-trimmer/">Audio Trimmer <span aria-hidden="true">↗</span></Link>
             <Link href="/sped-up/">Sped Up <span aria-hidden="true">↗</span></Link>
             <Link href="/nightcore/">Nightcore <span aria-hidden="true">↗</span></Link>
             <Link href="/slowed-reverb/">Slowed + Reverb <span aria-hidden="true">↗</span></Link>

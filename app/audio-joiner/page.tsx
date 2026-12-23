@@ -40,6 +40,7 @@ export default function JoinPage() {
           <h2>More ways to use your recording</h2>
           <div className="effects-related-grid">
             <a href="/change-audio-speed/"><h3>Change audio speed ↗</h3><p>Adjust the tempo before joining your clips.</p></a>
+            <a href="/audio-trimmer/"><h3>Audio Trimmer ↗</h3><p>Cut just the part you want before joining clips.</p></a>
             <a href="/music-gift/"><h3>Create a music gift ↗</h3><p>Pair your finished MP3 with a personal note.</p></a>
           </div>
         </section>
