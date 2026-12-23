@@ -29,5 +29,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // content date and drops out here if the route contract already carries it,
   // so the page is never advertised twice.
   const teaching = { url: absoluteSiteUrl("/make-music-with-your-voice/"), lastModified: "2026-12-20" };
-  return [...primary, ...tools, ...(primary.some(route => route.url === teaching.url) ? [] : [teaching]), ...locales];
+  // Seasonal tool pages join the same contract: listed with their own content
+  // date, dropped here if the route contract already carries them.
+  const seasonal = { url: absoluteSiteUrl("/ai-christmas-song-generator/"), lastModified: "2026-12-23" };
+  return [...primary, ...tools, ...(primary.some(route => route.url === teaching.url) ? [] : [teaching]), ...(primary.some(route => route.url === seasonal.url) ? [] : [seasonal]), ...locales];
 }

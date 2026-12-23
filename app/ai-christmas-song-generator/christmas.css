@@ -1,0 +1,29 @@
+/* /ai-christmas-song-generator/ — seasonal tool page composition (December 2026).
+   The tool itself is the site's voice-to-song tool, styled by the shared
+   stylesheet (recipe styles + globals). These rules only place the tool and
+   the copy around it, and keep the record input visible at 320×568. */
+
+.christmas-main{max-width:920px;margin:0 auto;padding:18px 16px 56px}
+.christmas-hero h1{margin:0 0 8px;font-size:clamp(27px,6vw,42px);line-height:1.12;letter-spacing:-.015em;max-width:24ch;text-wrap:balance}
+.christmas-hint{margin:0;max-width:62ch;color:var(--text-soft,#465770);font-size:16px;line-height:1.5}
+.christmas-tool{margin:16px 0 0;min-width:0}
+.christmas-intro{max-width:70ch;margin:26px 0 0}
+.christmas-section{margin-top:44px}
+.christmas-section p{max-width:70ch}
+.christmas-section ul,.christmas-section ol{margin:12px 0 0;padding-left:22px}
+.christmas-section ul{list-style:disc}
+.christmas-section ol{list-style:decimal}
+.christmas-section li{margin-bottom:10px;max-width:68ch}
+.christmas-section li p{margin:2px 0 0}
+.christmas-faq{max-width:82ch}
+.christmas-faq .faq h3{margin:18px 0 4px}
+.christmas-faq .faq p{margin:0}
+.christmas-related ul{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.christmas-related a{color:#164fae;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.christmas-footer{display:flex;flex-wrap:wrap;gap:4px 24px;max-width:920px;margin:0 auto;padding:18px 16px 40px;border-top:1px solid var(--line,#d7e0f4)}
+.christmas-footer a{color:var(--muted,#52677f);text-decoration:none}
+.christmas-footer a:hover{color:var(--text,#1c2b3a);text-decoration:underline}
+@media(max-width:480px){
+  .christmas-main{padding-top:12px}
+  .christmas-tool{margin-top:12px}
+}
