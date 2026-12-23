@@ -13,7 +13,7 @@
     {
       "id": "practice",
       "title": "Slow down a passage for practice",
-      "body": "Try 0.75× with Keep the pitch enabled to hear a guitar phrase, lyric or spoken sentence more slowly. Trim to the section you want to study before exporting. At 0.75×, a 60-second section becomes about 80 seconds."
+      "body": "Try 0.75× with Keep the pitch enabled to hear a guitar phrase, lyric or spoken sentence more slowly. Trim to the section you want to study before exporting, or use the [Audio Trimmer](/audio-trimmer/) for a cut without speed changes. At 0.75×, a 60-second section becomes about 80 seconds."
     },
     {
       "id": "listen",

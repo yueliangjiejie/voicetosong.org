@@ -1,0 +1,21 @@
+.trimmer{margin:24px auto 0;padding:clamp(14px,3vw,26px);background:#fff;color:#203865;border:1px solid #d7e0f4;border-radius:22px;box-shadow:0 12px 38px #214d9010;max-width:860px;min-width:0}
+.trim-pick,.trim-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.trim-pick{padding:18px;background:#f4f7ff;border:2px dashed #b7c8ed;border-radius:14px}
+.trim-pick small{width:100%;text-align:center;color:#475f8a;line-height:1.5}
+.trim-file{position:relative;cursor:pointer}
+.trim-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.trim-file:focus-within{outline:3px solid #183b83;outline-offset:3px}
+.trim-secondary{border:1px solid #c5d4f7;border-radius:12px;background:white;color:#213d81;font-weight:600;padding:10px 15px;min-height:44px;cursor:pointer}
+.trimmer button:disabled{opacity:.5;cursor:default}
+.trimmer .effects-render{margin:0;min-height:44px}
+.trim-source{display:grid;gap:7px;margin:16px 0;grid-template-columns:minmax(0,1fr) auto;overflow-wrap:anywhere}.trim-source audio{grid-column:1/-1}
+.trimmer audio{width:100%;max-width:100%;min-width:0}
+.trim-wave{display:block;width:100%;height:96px;border:1px solid #dbe3f6;border-radius:8px;background:#f5f8ff}
+.trim-range{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}
+.trim-range label{display:grid;gap:8px;min-width:0;font-weight:600}
+.trim-range input[type=number]{width:100%;min-width:0;padding:10px;border:1px solid #c5d4f7;border-radius:8px;min-height:44px}
+.trim-range input[type=range]{width:100%;min-width:0}
+.trim-row{margin:12px 0;justify-content:space-between}
+.trim-result{border-top:1px solid #d7e0f4;padding-top:14px;margin-top:18px;display:grid;gap:10px}
+.trimmer [role=alert]{color:#a22428;margin:10px 0}.trimmer [role=status]:empty{display:none}
+@media(max-width:480px){.trim-range{grid-template-columns:1fr;gap:12px}.trim-pick,.trim-row{align-items:stretch}.trim-pick button,.trim-row button,.trim-row strong,.trim-pick label{width:100%}.trim-source{grid-template-columns:1fr}.trim-wave{height:72px}}
