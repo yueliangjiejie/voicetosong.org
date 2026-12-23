@@ -9,6 +9,7 @@ const { routes } = JSON.parse(read("lib/site-config.json"));
 const guides = routes.filter(r => r.guideFor);
 const sourcePages = new Map(guides.map(g => [g.path, new Set()]));
 sourcePages.set("/audio-trimmer/", new Set());
+sourcePages.set("/audio-to-midi/", new Set());
 const origin = "https://voicetosong.org";
 const pages = [...read("dist/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]));
 assert.ok(pages.length && guides.length, "Sitemap and guide list must be populated");
@@ -23,6 +24,7 @@ const toolPhrases = new Map(Object.entries({
   "/change-audio-pitch/": "pitch shifter", "/key-finder/": "song key finder",
   "/song-key-changer/": "song key changer", "/audio-joiner/": "audio joiner",
   "/audio-trimmer/": "audio trimmer",
+  "/audio-to-midi/": "audio to midi",
   "/bpm-speed-calculator/": "bpm speed calculator", "/sped-up-song-calculator/": "sped up song calculator",
   "/music-gift/": "personalized music gift", "/birthday-song-for-mom/": "birthday song for mom",
   "/personalized-birthday-song/": "personalized birthday song",
