@@ -8,7 +8,7 @@
     {
       "id": "how-it-works",
       "title": "How the audio speed changer keeps pitch steady",
-      "body": "Keep the pitch is on by default: time stretching changes duration while aiming to retain the original musical key. Turn it off for tape mode, where pitch follows speed. Both the live preview and exported audio use the same local engine."
+      "body": "Keep the pitch is on by default: time stretching changes duration while aiming to retain the original musical key. Turn it off for tape mode, where pitch follows speed. Both the live preview and exported audio use the same local engine. If you are matching a target tempo rather than picking a percentage by feel, the [bpm to playback speed](/bpm-speed-calculator/) calculator converts the original and target BPM into the exact slider setting."
     },
     {
       "id": "practice",
