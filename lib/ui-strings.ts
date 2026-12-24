@@ -186,6 +186,8 @@ export type UiStrings = {
   readingFile: string;
   readingHint: string;
   uploadBusy: string;
+  takeWorkingTitle: string;
+  takeWorkingRestored: string;
 };
 
 const en: UiStrings = {
@@ -411,7 +413,9 @@ const en: UiStrings = {
   voiceLibEmpty: "Library voices are not available right now. Record or upload your own voice instead.",
   readingFile: "Reading your recording…",
   readingHint: "Processing your file: reading and checking it…",
-  uploadBusy: "Preview your recording anytime. You can edit it again when the song is ready.",
+  uploadBusy: "Your recording is kept for this song. Preview it below; you can swap it once this run ends.",
+  takeWorkingTitle: "Recording locked while your song is being made",
+  takeWorkingRestored: "We’re finishing the same song. You can choose a different recording once this run ends.",
 };
 
 const pt: UiStrings = {
@@ -479,7 +483,9 @@ const pt: UiStrings = {
   uploadRetry: "A gravação continua aqui. Confira sua conexão e tente de novo.",
   playRetry: "Não foi possível reproduzir o áudio. Toque na onda para tentar de novo.",
   mp3Options: "Ver plano de MP3 abaixo",
-  uploadBusy: "Você pode ouvir a gravação agora. Troque o áudio ou o estilo quando o processo terminar.",
+  uploadBusy: "Sua gravação foi mantida. Ouça abaixo; você poderá trocar o áudio quando o processo terminar.",
+  takeWorkingTitle: "Gravação protegida enquanto a música é criada",
+  takeWorkingRestored: "Estamos finalizando a mesma música. Você poderá escolher outra gravação quando o processo terminar.",
   stageUploaded: "Áudio enviado",
   stageBacking: "Acompanhamento",
   stageMixing: "Mixagem",
