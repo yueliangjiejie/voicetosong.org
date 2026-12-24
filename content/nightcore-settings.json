@@ -14,7 +14,7 @@
     {
       "id": "step-1",
       "title": "Match the lift to the singer",
-      "body": "For a 130 BPM song, 110% gives 143 BPM and lifts the voice about 1.65 semitones. At 120% you get 156 BPM and about 3.16 semitones. The 125% preset reaches 162.5 BPM and about 3.86 semitones. Drop back one step if the words run together."
+      "body": "For a 130 BPM song, 110% gives 143 BPM and lifts the voice about 1.65 semitones. At 120% you get 156 BPM and about 3.16 semitones. The 125% preset reaches 162.5 BPM and about 3.86 semitones. Drop back one step if the words run together. To turn your own song’s tempo into a starting percentage, use the [bpm to playback speed](/bpm-speed-calculator/) calculator before opening the editor."
     },
     {
       "id": "step-2",
