@@ -91,7 +91,9 @@ footer button {
 .voice-ready__actions .icon-btn[aria-pressed=true]{border-color:#2878e8;background:#e3eeff}
 .voice-ready__actions .waveform{width:100%;height:44px}
 .tool-result button.player{width:100%;padding:0;cursor:pointer;background:none;border:0}
-.tool-card[data-state=working] .dropzone--swap{align-items:center;min-height:52px;border:0;cursor:default;background:#eef4ff;color:#244680;font-size:14px;line-height:1.45}
+.tool-card .take-locked-status{display:grid;gap:4px;align-content:center;min-height:52px;padding:10px 14px;border:0;border-radius:12px;cursor:default;background:#eef4ff;color:#244680;font-size:14px;line-height:1.45;text-align:center}
+.tool-card .take-locked-status strong{font-size:14px;font-weight:650;color:#183875}
+.tool-zone:has(.take-locked-status){cursor:default}
 .tool-card[data-state=working] .select:disabled{cursor:default;background:#eff3f9;border-color:#d1dae6;color:#465770;opacity:1}
 .tool-card .stage-chip{padding:2px 0;background:none;border-radius:0}
 .tool-card .stage-chip.is-now,.tool-card .stage-chip.is-done{color:#155aba;background:none}

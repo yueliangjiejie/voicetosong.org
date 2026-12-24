@@ -1,11 +1,11 @@
 const {chromium}=require(process.env.PLAYWRIGHT_PATH || 'playwright')
 const fs=require('fs'),dir=process.cwd(),esbuild=require(dir+'/node_modules/esbuild')
-const build=contents=>esbuild.buildSync({stdin:{contents:'import Tool from "./components/native/VoiceToSongTool";const root=document.getElementById("root"),tool=<Tool pricingHref="/pricing/" />;'+contents,resolveDir:dir,loader:'tsx'},bundle:true,write:false,jsx:'automatic',tsconfig:'tsconfig.json',define:{'process.env.NODE_ENV':'"production"','process.env.NEXT_PUBLIC_BUILD_ENV':'"test"'},alias:{'next/link':'react'}}).outputFiles[0].text
+const build=contents=>esbuild.buildSync({stdin:{contents:'import Tool from "./components/native/VoiceToSongTool";const root=document.getElementById("root"),tool=<Tool pricingHref="/pricing/" />;'+contents,resolveDir:dir,loader:'tsx'},bundle:true,write:false,loader:{".css":"empty"},jsx:'automatic',tsconfig:'tsconfig.json',define:{'process.env.NODE_ENV':'"production"','process.env.NEXT_PUBLIC_BUILD_ENV':'"test"'},alias:{'next/link':'react'}}).outputFiles[0].text
 const bundle=build('import {createRoot,hydrateRoot} from "react-dom/client";if(root.hasChildNodes())hydrateRoot(root,tool);else createRoot(root).render(tool)')
 const prerender=build('import {renderToString} from "react-dom/server";root.innerHTML=renderToString(tool)')
 ;(async()=>{
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-background-networking','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
-try{await Promise.all(['replace','picker','m4a','trim','race','reload','backingReconnect','paid','error','reading','quota','mixrestore','autoMix','offline','probeRetry','probeDown','probeBridge','mixNet','mixDecode','mixDrop','mixLostReply','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].map(async mode=>{
+try{await Promise.all(['replace','picker','m4a','trim','race','reload','backingReconnect','paid','error','reading','quota','mixrestore','autoMix','offline','probeRetry','probeDown','probeBridge','mixNet','mixDecode','mixDrop','mixLostReply','return','share','translated','progress','retry','hydration','micRace','micErrors','micCancel','micPT'].filter(mode=>!process.env.VTS_TEST_CASES||process.env.VTS_TEST_CASES.split(',').includes(mode)).map(async mode=>{
 const p=await browser.newPage({viewport:{width:390,height:640},hasTouch:mode==='picker'||mode==='trim',locale:mode==='translated'?'fr-FR':mode==='micPT'?'pt-BR':'en-US',serviceWorkers:'block'})
 let releaseUpload
 const uploading=new Promise(resolve=>{releaseUpload=resolve})
@@ -351,7 +351,7 @@ if(!['reload','return','translated'].includes(mode)){
   return
  }
  if(mode==='progress'||mode==='retry'){
-  if(!await p.locator('.dropzone--swap input').isDisabled()||!await p.locator('#vts-style').isDisabled())err.push('input changes during submit')
+  if(await p.locator('.dropzone--swap,input[type=file]').count()||!await p.locator('[data-take-locked=working]').isVisible()||!await p.locator('#vts-style').isDisabled())err.push('input changes or appears active during submit')
   const line=p.locator('.stage-line').first()
   const seconds=async()=>Number((await line.innerText()).match(/0:(\d+)/)?.[1])
   await p.waitForFunction(()=>/0:0[2-9]/.test(document.querySelector('.stage-line')?.textContent||''))

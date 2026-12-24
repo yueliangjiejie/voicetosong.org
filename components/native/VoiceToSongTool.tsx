@@ -1043,6 +1043,8 @@ export default function VoiceToSongTool({
     sourceRef.current = saved.source ?? "upload";
     mixStep.current = "";
     phaseRef.current = "working";
+    setPicker(null);
+    setDragOver(false);
     setPhase("working");
     setMsg(null);
     setOfflineSince(null);
@@ -1400,6 +1402,8 @@ export default function VoiceToSongTool({
     }
     // Stop a double press before the working state has rendered.
     phaseRef.current = "working";
+    setPicker(null);
+    setDragOver(false);
     setPaywall(null);
     const pressedAt = Date.now();
     const startedAt = pressedAt;
@@ -1675,6 +1679,8 @@ export default function VoiceToSongTool({
   };
 
   const reset = () => {
+    // Keep an in-flight song and its resumable job intact even on a stale tap.
+    if (phaseRef.current === "working" || reading || demoLoading) return;
     const previousJob = jobIdRef.current;
     leaveCheckout();
     songAudioRef.current?.pause();
@@ -1823,7 +1829,7 @@ export default function VoiceToSongTool({
         : (portuguese ? "Nenhum arquivo selecionado. Tente de novo." : "No file selected. Tap to try again.")
       : null;
   function selectFile(file: File, method: "picker" | "drop") {
-    if (recording || controlsDisabled) return;
+    if (phaseRef.current === "working" || recording || controlsDisabled) return;
     if (mayReport()) reportEvent("file_selected", { method });
     void acceptFile(file, "upload");
   }
@@ -1905,7 +1911,20 @@ export default function VoiceToSongTool({
             onUse={clip => void acceptFile(longTake.file, longTake.source, clip)} />
         ) : (
         <div className={`tool-row${memo ? " memo-row" : ""}${voice ? " tool-row--single" : ""}`}>
-          {voice ? (
+          {phase === "working" ? (
+            // A disabled file input inside a label still looks like an upload
+            // affordance to touch users and to replay tools. Replace the entire
+            // control with a non-interactive status while the same job runs.
+            <div className="take-locked-status" role="status" data-take-locked="working">
+              <strong>{strings.takeWorkingTitle}</strong>
+              <span>{voice ? strings.uploadBusy : strings.takeWorkingRestored}</span>
+            </div>
+          ) : voice && (reading || demoLoading) ? (
+            <div className="take-locked-status" role="status" data-take-locked="reading">
+              <strong>{strings.readingFile}</strong>
+              <span>{strings.readingHint}</span>
+            </div>
+          ) : voice ? (
             <label
               className={`dropzone dropzone--swap${dragOver ? " is-over" : ""}${fileError ? " has-error" : ""}`}
               onDragOver={(e) => {
@@ -1922,16 +1941,12 @@ export default function VoiceToSongTool({
               }}
             >
               {fileInput}
-              {phase === "working" ? <span role="status">{strings.uploadBusy}</span> : (
-                <>
-                  {(!sample || portuguese) && <strong>{strings.dropSwap}</strong>}
-                  {(reading || pickerHint) && <span className="field-hint" role="status">{reading ? strings.readingFile : pickerHint}</span>}
-                  {fileError && <span className="field-error" role="alert">
-                    {fileError} {portuguese ? "Sua gravação anterior foi mantida." : "Your previous recording is still selected."}
-                  </span>}
-                  <span className="dz-choose">{sample && !portuguese ? "Choose another file" : strings.dropChoose}</span>
-                </>
-              )}
+              {(!sample || portuguese) && <strong>{strings.dropSwap}</strong>}
+              {pickerHint && <span className="field-hint" role="status">{pickerHint}</span>}
+              {fileError && <span className="field-error" role="alert">
+                {fileError} {portuguese ? "Sua gravação anterior foi mantida." : "Your previous recording is still selected."}
+              </span>}
+              <span className="dz-choose">{sample && !portuguese ? "Choose another file" : strings.dropChoose}</span>
             </label>
           ) : (
             <>
@@ -2021,7 +2036,7 @@ export default function VoiceToSongTool({
                 {voicePlaying ? <PauseIcon /> : <PlayIcon />}
                 <span>{voicePlaying ? strings.voicePause : lead ? "Preview "+leadName.toLowerCase() : sample && !portuguese ? "Preview sample" : strings.voicePreview}</span>
               </button>
-              {phase !== "working" && <>
+              {phase !== "working" && !reading && !demoLoading && <>
                 {!sample && <button type="button" className="link-quiet" disabled={controlsDisabled} onClick={() => fileRef.current?.click()}>
                   {strings.voiceReplace}
                 </button>}
@@ -2100,7 +2115,7 @@ export default function VoiceToSongTool({
                 limitText, Math.max(1, Math.round((maxBytes || 20 * 1024 * 1024) / 1048576)),
               )}
         </p>
-        {restoreMix.current ? <button type="button" className="link-quiet" onClick={reset}>Start over</button> : null}
+        {restoreMix.current && phase !== "working" && !reading && !demoLoading ? <button type="button" className="link-quiet" onClick={reset}>Start over</button> : null}
         {payment === "unavailable" && !result && <p className="tool-note" role="alert">We couldn’t find this checkout. Use the original browser and account. {signInAgain} <button type="button" className="link-quiet" onClick={() => void checkPayment()}>Check again</button></p>}
         {phase !== "success" && !payment && !canDownload && <p className="tool-note">{home && !voice && !me?.signed_in ? "One free song a day. " : "Listen and share free. "}<a href={pricingHref}>Paid MP3 downloads</a></p>}
         <details className="tool-more" hidden={choosing}>
