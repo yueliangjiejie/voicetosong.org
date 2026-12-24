@@ -1,0 +1,79 @@
+{
+  "title": "How to Change the Pitch of a Song – Semitone Guide",
+  "description": "Change a song's pitch in semitones without changing its speed. Pick a shift, compare before and after with real settings, then export MP3 or WAV.",
+  "h1": "How to change the pitch of a song",
+  "heroText": "Pitch moves in semitones: pick a shift from −12 to +12, listen against the original, and only the key moves — the speed stays the same.",
+  "ctas": [
+    {
+      "label": "Open the pitch shifter",
+      "href": "/change-audio-pitch/#editor",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "pick-a-semitone-shift",
+      "title": "Step 1: pick a shift in semitones",
+      "body": "Load your file into the [pitch shifter](/change-audio-pitch/), then choose Up or Down in whole semitones. One semitone is the smallest step in Western music, and twelve make one octave. Singers usually need one or two: +2 lifts a low backing into a brighter range, −2 brings a high chorus down to where you can actually sing it. If you know both key names instead of the step size, the [song key changer](/song-key-changer/) calculates the shift for you from any pair, such as C to D."
+    },
+    {
+      "id": "before-and-after",
+      "title": "Step 2: before and after with real settings",
+      "body": "Here is a whole step down on a three-minute pop track, using settings you can reproduce exactly on your own file:",
+      "table": {
+        "columns": [
+          "Setting",
+          "Before",
+          "After (−2 semitones)"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "Pitch shift",
+              "0 (original key)",
+              "−2"
+            ]
+          },
+          {
+            "cells": [
+              "Highest chorus note",
+              "G4",
+              "F4"
+            ]
+          },
+          {
+            "cells": [
+              "Lowest verse note",
+              "A3",
+              "G3"
+            ]
+          },
+          {
+            "cells": [
+              "Tempo",
+              "96 BPM",
+              "96 BPM — unchanged"
+            ]
+          },
+          {
+            "cells": [
+              "Length",
+              "3:04",
+              "3:04 — unchanged"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "check-and-export",
+      "title": "Step 3: compare with the original, then export",
+      "body": "Press Play preview and move the slider while it plays — the pitch changes live beside the untouched original player, without starting the file over. Check the highest line in the chorus and the busiest section; if the edges sound metallic or bubbly, step the shift back toward 0. Then export MP3 or WAV at the same tempo. For a worked chord-chart example, see [transpose c to d](/transpose-c-to-d/), and for fitting a backing track one or two steps under your voice, see [how to lower a karaoke track](/lower-karaoke-key/)."
+    },
+    {
+      "id": "try-it",
+      "title": "Change the pitch of your song now",
+      "body": "The whole job happens in one place: load a file, set the semitone shift, listen against the original, and download. Open [the audio pitch shifter](/change-audio-pitch/) and try −2 or +2 on your track first."
+    }
+  ]
+}
