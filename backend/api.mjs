@@ -18,6 +18,7 @@ import {
   markFulfillmentUsed,
   periodWindow,
   putAudio,
+  deleteAudio,
   recordEvent,
   signDownload,
   verifyDownload,
@@ -149,6 +150,60 @@ function utcDayStart() {
 
 // --- generation -------------------------------------------------------------
 
+// Weak-network idempotent receive. The page generates a random 16-hex attempt
+// id before its first submit and repeats it on every retry of the same take.
+// The server stores it on the job it created, so a repeat submit — a lost
+// response, a retry after a timeout, a concurrent double press — resolves to
+// that same job instead of a second one and a second allowance unit. An
+// attempt the server never received is simply absent: the retry is an
+// ordinary first submit. A request the edge cancels mid-flight (499) records
+// nothing on its own.
+
+const ATTEMPT_ID_RE = /^[a-f0-9]{16}$/;
+
+async function jobForAttempt(env, attemptId) {
+  return env.DB.prepare("SELECT id, owner_key, status, stage FROM jobs WHERE attempt_id = ? AND status != 'deleted'")
+    .bind(attemptId)
+    .first()
+    .catch(() => null);
+}
+
+// The received attempt's job, or why it cannot resume: null when the server
+// never received it, { conflict: true } when it belongs to another visitor —
+// the current anonymous cookie or signed-in account decides, so a client
+// passed id never attaches (or confirms) someone else's job.
+async function receivedAttempt(env, ctx, attemptId) {
+  const job = await jobForAttempt(env, attemptId);
+  if (!job) return null;
+  return job.owner_key === ctx.ownerKey ? { job } : { conflict: true };
+}
+
+// The answer to a repeat submit of a received attempt, and to the GET probe:
+// where that job stands now. The page polls /api/generate/:id from here, the
+// same job it would have polled after the first response; no new bridge work
+// is started and nothing is counted again.
+async function receivedAttemptResponse(env, ctx, job, newCookieHeader) {
+  const fresh = await allowanceFor(env, ctx);
+  const headers = {};
+  if (newCookieHeader) headers["Set-Cookie"] = newCookieHeader;
+  if (fresh) Object.assign(headers, allowanceHeaders(fresh, ctx.plan));
+  return json({ job: { id: job.id, status: job.status, stage: job.stage, resumed: true } }, 200, headers);
+}
+
+// GET /api/generate?attempt_id=<16 hex> — the weak-network probe. Answers the
+// received job (same owner only) without any upload; 404 says the server has
+// nothing under this attempt, so the page can submit once, knowingly. A probe
+// creates, starts and counts nothing.
+async function attemptStatus(request, env, url) {
+  const attemptId = url.searchParams.get("attempt_id") ?? "";
+  if (!ATTEMPT_ID_RE.test(attemptId)) return json({ error: "bad_request" }, 400);
+  const ctx = await ownerContext(env, request);
+  const seen = await receivedAttempt(env, ctx, attemptId);
+  if (!seen) return json({ error: "not_found" }, 404);
+  if (seen.conflict) return json({ error: "attempt_conflict" }, 409);
+  return receivedAttemptResponse(env, ctx, seen.job, null);
+}
+
 // A cancelled Worker must leave a recoverable job, never an in-memory
 // promise that another request can get stuck awaiting.
 const backingLease = () => new Date(Date.now() + 35_000).toISOString();
@@ -275,6 +330,38 @@ async function generate(request, env, url, execCtx) {
   if (!magentaConfigured(env)) return json({ error: "api_key_missing" }, 503);
   if (!(await bridgeReady(env))) return json({ error: "bridge_offline" }, 503, { "Retry-After": "5" });
   const ctx = await ownerContext(env, request);
+  const newAnon = ctx.kind === "anon" && !ctx.anonId;
+  if (newAnon) {
+    ctx.anonId = randomToken(16);
+    ctx.ownerKey = `anon:${ctx.anonId}`;
+  }
+  const newCookieHeader = newAnon ? anonCookie(ctx.anonId) : null;
+
+  let form;
+  try {
+    form = await request.formData();
+  } catch {
+    return json({ error: "bad_request" }, 400);
+  }
+  const attemptRaw = form.get("attempt_id");
+  const attemptId = ATTEMPT_ID_RE.test(String(attemptRaw ?? "")) ? String(attemptRaw) : null;
+
+  // A repeat submit of an attempt the server already received resumes that
+  // job — checked before any cap or allowance is enforced against it, so a
+  // lost first response never becomes quota_exhausted or a second job. The
+  // page marks a switched take or style with a fresh attempt id.
+  if (attemptId) {
+    const seen = await receivedAttempt(env, ctx, attemptId);
+    if (seen?.conflict) {
+      return json(
+        { error: "attempt_conflict", message: "This upload was already received in another session. Start a new recording." },
+        409,
+        newCookieHeader ? { "Set-Cookie": newCookieHeader } : {},
+      );
+    }
+    if (seen) return receivedAttemptResponse(env, ctx, seen.job, newCookieHeader);
+  }
+
   // Reclaim jobs past the deadline, then enforce the studio's cap: a song
   // asked for while 20 songs wait is refused with a plain reason, not queued
   // into a bridge that will turn it away.
@@ -285,12 +372,6 @@ async function generate(request, env, url, execCtx) {
     await recordHealth(env, { kind: "bridge_wait", ok: false, reason: "bridge_full", detail: `${load.open} waiting` });
     return json({ error: "bridge_full", retry_after: 30, message: "The song studio is working on 20 songs right now. Try again in about half a minute." }, 503);
   }
-  const newAnon = ctx.kind === "anon" && !ctx.anonId;
-  if (newAnon) {
-    ctx.anonId = randomToken(16);
-    ctx.ownerKey = `anon:${ctx.anonId}`;
-  }
-  const newCookieHeader = newAnon ? anonCookie(ctx.anonId) : null;
 
   const capRow = await env.DB.prepare("SELECT COUNT(*) AS n FROM jobs WHERE created_at >= ?")
     .bind(utcDayStart())
@@ -318,12 +399,6 @@ async function generate(request, env, url, execCtx) {
     return json({ error: "quota_exhausted", allowance, upgrade: pay.salesOpen() ? upgradeInfo(bestUpgrade(ctx.plan)) : null }, 402);
   }
 
-  let form;
-  try {
-    form = await request.formData();
-  } catch {
-    return json({ error: "bad_request" }, 400);
-  }
   const file = form.get("source");
   const style = String(form.get("style") ?? "");
   const voice = String(form.get("voice") ?? "own");
@@ -375,15 +450,28 @@ async function generate(request, env, url, execCtx) {
   const id = randomToken(12);
   const voiceKey = `jobs/${id}/voice`;
   await putAudio(env, voiceKey, audio, file.type || "application/octet-stream");
-  await env.DB.prepare(
-    "INSERT INTO jobs (id, owner_key, email, style, voice, plan_code, status, stage, voice_key, voice_mime, voice_bytes, voice_duration, duration_seconds, created_at, next_retry_at) VALUES (?, ?, ?, ?, ?, ?, 'working', 'backing_pending', ?, ?, ?, ?, ?, ?, ?)",
-  )
-    .bind(id, ctx.ownerKey, ctx.email ?? null, style, voice, planCode || null, voiceKey, file.type || null, file.size, duration, songDuration, new Date().toISOString(), backingLease())
-    .run();
+  // The unique index on attempt_id (migrations/0015) decides a concurrent
+  // double submit atomically: the losing insert resumes the winner's job, so
+  // one received attempt can never own two jobs or two allowance units.
+  try {
+    await env.DB.prepare(
+      "INSERT INTO jobs (id, owner_key, email, style, voice, plan_code, status, stage, voice_key, voice_mime, voice_bytes, voice_duration, duration_seconds, created_at, next_retry_at, attempt_id) VALUES (?, ?, ?, ?, ?, ?, 'working', 'backing_pending', ?, ?, ?, ?, ?, ?, ?, ?)",
+    )
+      .bind(id, ctx.ownerKey, ctx.email ?? null, style, voice, planCode || null, voiceKey, file.type || null, file.size, duration, songDuration, new Date().toISOString(), backingLease(), attemptId)
+      .run();
+  } catch (err) {
+    const winner = attemptId ? await jobForAttempt(env, attemptId) : null;
+    if (!winner || winner.owner_key !== ctx.ownerKey) throw err;
+    // The losing duplicate's staged bytes are dropped; the winner's copy is
+    // the only audio this attempt keeps. Nothing was created or counted here.
+    await deleteAudio(env, voiceKey).catch(() => {});
+    return receivedAttemptResponse(env, ctx, winner, newCookieHeader);
+  }
 
-  const attempt = form.get("attempt_id");
+  // Received means received: this event is written only after the job row
+  // exists. A request the edge cancels mid-flight (499) never gets one.
   await recordEvent(env, "upload_accepted", songEntry(form), {
-    attempt_id: /^[a-f0-9]{16}$/.test(attempt ?? "") ? attempt : null,
+    attempt_id: attemptId,
     job_id: id, probe: form.get("probe") === "1" ? 1 : 0,
   }, "evt_upload_" + id);
   keepAlive(execCtx, startBacking(env, { id, style, duration_seconds: songDuration, attempts: 0 }, new Uint8Array(audio)));
@@ -603,7 +691,7 @@ async function deleteGeneration(request, env, id) {
   // must not refund its creation or allow another download via a shared link.
   const clear = "voice_key=NULL, voice_mime=NULL, voice_bytes=NULL, voice_duration=NULL";
   const fields = scope === "take" ? clear : clear +
-    ", backing_key=NULL, mix_key=NULL, song_key=NULL, email=NULL, plan_code=NULL, shared=0, status='deleted', stage='deleted'";
+    ", backing_key=NULL, mix_key=NULL, song_key=NULL, email=NULL, plan_code=NULL, shared=0, status='deleted', stage='deleted', attempt_id=NULL";
   statements.push(env.DB.prepare(`UPDATE jobs SET ${fields} WHERE id=?`).bind(id));
   await env.DB.batch(statements);
   return json({ ok: true, deleted: scope });
@@ -1026,6 +1114,8 @@ export async function handleApi(request, env, url, execCtx) {
     }
     if (seg[0] === "generate") {
       if (seg.length === 1 && request.method === "POST") return generate(request, env, url, execCtx);
+      // Weak-network probe: has this attempt already been received?
+      if (seg.length === 1 && request.method === "GET") return attemptStatus(request, env, url);
       if (seg.length === 2 && seg[1] === "voices" && request.method === "GET") return voices(request, env);
       if (seg.length === 3 && seg[2] === "retry" && request.method === "POST") return retryGeneration(request, env, url, seg[1], execCtx);
       // Owners can remove the source alone or the song and all associated audio.

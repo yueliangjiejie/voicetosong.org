@@ -174,6 +174,16 @@ export function getAudio(env, key, range) {
   return range ? store.get(key, { range }) : store.get(key);
 }
 
+// Removes one stored object and its chunk rows (the D1-backed store keeps no
+// buckets to empty). Used when a lost idempotency race leaves a staged copy
+// that no job row owns.
+export async function deleteAudio(env, key) {
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM audio_chunks WHERE key = ?").bind(key),
+    env.DB.prepare("DELETE FROM audio_meta WHERE key = ?").bind(key),
+  ]);
+}
+
 // --- events -----------------------------------------------------------------
 
 export async function recordEvent(env, name, path, props, id = `evt_${randomToken(8)}`) {
