@@ -69,6 +69,12 @@ export function SiteAnalytics() {
       append(`https://www.clarity.ms/tag/${encodeURIComponent(tags.clarity)}`);
     }
 
+    // Automated browsers are nobody's visit: their recordings carry the tag
+    // the owner's dashboard filters on (every event also reports probe: 1).
+    if (w.clarity && typeof navigator !== "undefined" && navigator.webdriver) {
+      w.clarity("set", "test_traffic", "1");
+    }
+
     if (tags.cloudflare) {
       append("https://static.cloudflareinsights.com/beacon.min.js", (el) => {
         el.setAttribute("data-cf-beacon", JSON.stringify({ token: tags.cloudflare }));
