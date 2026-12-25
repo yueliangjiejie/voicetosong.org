@@ -45,6 +45,12 @@ async function timedMixStep<T>(work: Promise<T>): Promise<T> {
 // WAV is already a small, proven payload — the exact bytes the existing
 // checks and the cross-version resume identity rely on — and is sent as-is.
 const VOICE_COMPRESS_BYTES = 2 * 1024 * 1024;
+// A dropped upload is never blindly resent: every retry first asks the server
+// whether the attempt already arrived, and the same compressed segment is
+// resent a bounded number of times — up to two probe-first resends per press,
+// four submissions per attempt in total — before the tool stops and says so.
+const ATTEMPT_MAX_RESENDS = 2;
+const ATTEMPT_MAX_SUBMITS = 4;
 type Ticket = { cancelled: boolean; upload?: XMLHttpRequest };
 
 // The upload itself can outlast the mix on a slow connection. Measure the
@@ -71,6 +77,54 @@ function sendTake(form: FormData, ticket: Ticket, progress: (percent: number) =>
     xhr.onloadend = () => { window.clearTimeout(timer); delete ticket.upload; };
     xhr.send(form);
     watch();
+  });
+}
+
+// The weak-network recovery probe (GET /api/generate?attempt_id=…): asks
+// whether the server has already received this attempt. The server answers
+// only for the current visitor's own attempt (its anonymous cookie or
+// signed-in account), so a copied id can never attach to someone else's job.
+// 404 simply means "nothing received — a resend is an ordinary first
+// submit", and a probe that cannot reach the server proves nothing either
+// way ("" as well). It creates, counts and uploads nothing.
+async function probeAttempt(attempt: string, ticket: Ticket): Promise<string> {
+  if (!/^[a-f0-9]{16}$/.test(attempt)) return "";
+  try {
+    const res = await fetch(`/api/generate?attempt_id=${attempt}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (ticket.cancelled) return "";
+    if (!res.ok) return "";
+    const body = (await res.json().catch(() => null)) as { job?: { id?: string } } | null;
+    const id = String(body?.job?.id ?? "");
+    return /^[a-f0-9]{8,32}$/.test(id) ? id : "";
+  } catch {
+    return "";
+  }
+}
+
+// A send just failed: give the link a moment (the browser's online event, a
+// tab return, or a short backoff) before the recovery probe, so the probe
+// rides a restored connection instead of failing into the same outage.
+function waitForNetwork(ticket: Ticket) {
+  return new Promise<void>((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("online", wake);
+      resolve();
+    };
+    const wake = () => {
+      if (document.visibilityState === "visible" && navigator.onLine !== false) finish();
+    };
+    const timer = window.setTimeout(finish, 4000);
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("online", wake);
+    if (ticket.cancelled) finish();
   });
 }
 type Wait = {
@@ -452,6 +506,12 @@ export default function VoiceToSongTool({
   // failure or silence): one plain notice beside the take until it changes.
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
   const [upload, setUpload] = useState({ percent: 0, at: 0 });
+  // The staged upload status while the first stage chip is active:
+  // compressing the selected clip, sending its bytes, then the server's
+  // receive confirmation as a stage of its own. 100% of bytes is "sent",
+  // never "received"; "recovering" asks the server whether a cut-off
+  // attempt already arrived.
+  const [uploadPhase, setUploadPhase] = useState<"compressing" | "uploading" | "confirming" | "recovering" | null>(null);
   const [playError, setPlayError] = useState<"voice" | "song" | null>(null);
   const [pct, setPct] = useState(0);
   const [elapsed, setElapsed] = useState(0);
@@ -509,9 +569,18 @@ export default function VoiceToSongTool({
   const voiceUrlRef = useRef<string | null>(null);
   const resultRef = useRef<HTMLDivElement | null>(null);
   const phaseRef = useRef<Phase>("idle");
-  // The plan's "Events" rules: one in-memory attempt_id per page load, carried
-  // by every task event; starts beyond the first carry retry:true.
+  // The plan's "Events" rules: an in-memory attempt id carried by every task
+  // event, established before the first byte of a submission leaves and kept
+  // across retries of the same take and style, so the server can answer with
+  // the job it already has (starts beyond the first still carry retry:true).
   const attemptIdRef = useRef<string | null>(null);
+  // The style the current attempt was created for: changing it starts a new
+  // attempt and retires any unconfirmed old receipt.
+  const attemptStyleRef = useRef<string | null>(null);
+  // Submissions of the current attempt, bound to its id. The same compressed
+  // segment is resent a bounded number of times per attempt before the tool
+  // stops and says so, instead of looping on a broken link.
+  const attemptTriesRef = useRef<{ id: string; tries: number } | null>(null);
   const startCountRef = useRef(0);
   const startedAtRef = useRef(0);
   // Keep the displayed duration across retries without changing attempt metrics or poll deadlines.
@@ -1428,7 +1497,17 @@ export default function VoiceToSongTool({
     // The visitor has started the tool: report it now, whatever the engine says
     // below (the press with a take loaded is the start, as owner-accounts.md
     // "Events" defines task_start: the visitor starts the core action).
-    if (!resume) attemptIdRef.current = null;
+    if (!resume) {
+      // One resumable attempt per take and style. A take whose submit never
+      // got its confirmation keeps its id, so the next press asks the server
+      // for that attempt first instead of creating a second job. A changed
+      // style starts a new attempt; a replaced take resets the id in
+      // acceptFile; Start over resets both below.
+      if (attemptStyleRef.current !== style) attemptIdRef.current = null;
+      if (!attemptIdRef.current) attemptIdRef.current = newAttemptId();
+      attemptStyleRef.current = style;
+      if (attemptTriesRef.current?.id !== attemptIdRef.current) attemptTriesRef.current = { id: attemptIdRef.current, tries: 0 };
+    }
     startCountRef.current += 1;
     startedAtRef.current = startedAt;
     reportEvent(resume ? "task_retry" : "task_start", {
@@ -1446,6 +1525,7 @@ export default function VoiceToSongTool({
     setPhase("working");
     setPct(8);
     setChipNow(resume ? -1 : 0);
+    setUploadPhase(null);
     setPreflight(resume ? null : strings.stageChecking);
     if (!resume) elapsedFromRef.current = startedAt;
     updateElapsed();
@@ -1486,6 +1566,7 @@ export default function VoiceToSongTool({
         let source: Blob = voice.file;
         let sourceName = "clip.wav";
         if (voice.file.size > VOICE_COMPRESS_BYTES) {
+          setUploadPhase("compressing");
           reportEvent("upload_encode_start", { attempt_id: attemptId(), wav_bytes: voice.file.size });
           try {
             const decodeCtx = new OfflineAudioContext(1, 1, 44100);
@@ -1520,35 +1601,109 @@ export default function VoiceToSongTool({
             reportEvent("upload_encode_fail", { attempt_id: attemptId(), reason: "encode_failed" });
           }
         }
+        // One attempt, one bounded upload conversation. The compressed segment
+        // (or the original WAV) is built once above; every submit after the
+        // first asks the server whether this attempt already arrived before the
+        // same form is resent — so a request the edge cancelled after its bytes
+        // arrived resumes the job it already created, never a second job or a
+        // second allowance unit. A deliberate cancel ends it all at once.
+        const attempt = attemptId();
         const fd = new FormData();
         fd.append("entry", location.pathname);
-        fd.append("attempt_id", attemptId());
+        fd.append("attempt_id", attempt);
         if (navigator.webdriver) fd.append("probe", "1");
         fd.append("source", source, sourceName);
         fd.append("style", style);
         fd.append("voice", voiceChoice);
         fd.append("duration", String(songSeconds));
         if (planCode.trim()) fd.append("plan_code", planCode.trim());
-        reportEvent("upload_submitted", { attempt_id: attemptId() });
-        setUpload({ percent: 0, at: Date.now() });
-        const res = await sendTake(fd, ticket, percent => {
-          setUpload({ percent, at: Date.now() });
-          setPct(8 + Math.floor(percent / 20));
-        });
-        if (ticket.cancelled) return;
-        const body = (res.response ?? {}) as ApiErr & { job?: { id?: string } };
-        readAllowance(res);
-        if (res.status < 200 || res.status >= 300) {
-          await holdBusy(pressedAt);
-          failFrom(res.status, body);
-          return;
+        const sentSoFar = () => (attemptTriesRef.current?.id === attempt ? attemptTriesRef.current.tries : 0);
+        const askReceived = async (): Promise<string> => {
+          // "" says: the server holds nothing under this attempt, or could not
+          // be asked — a probe that proves nothing never blocks a first submit.
+          setUploadPhase("recovering");
+          const resumed = await probeAttempt(attempt, ticket);
+          if (ticket.cancelled) return "";
+          return resumed;
+        };
+        let created = "";
+        if (sentSoFar() > 0) {
+          // A deliberate retry of an attempt that already went out: ask first.
+          created = await askReceived();
+          if (ticket.cancelled) return;
         }
-        const created = body?.job?.id ? String(body.job.id) : "";
-        if (!created) throw new Error("no-job");
+        for (let round = 0; !created && round <= ATTEMPT_MAX_RESENDS; round += 1) {
+          if (round > 0) {
+            created = await askReceived();
+            if (ticket.cancelled) return;
+            if (created) break;
+            // The socket just failed; let the link come back before probing on.
+            await waitForNetwork(ticket);
+            if (ticket.cancelled) return;
+          }
+          if (sentSoFar() >= ATTEMPT_MAX_SUBMITS) {
+            // The same segment went out a bounded number of times with no
+            // confirmation: stop resending and say so plainly. The recording
+            // stays; the next press still probes this attempt first, and a
+            // replaced take starts a fresh one.
+            refreshAllowance();
+            reportEvent("task_error", { attempt_id: attempt, reason: "upload_interrupted", operation: "upload", sends: sentSoFar() });
+            await holdBusy(pressedAt);
+            setPhase("error");
+            setMsg({
+              kind: "error",
+              title: strings.uploadInterrupted,
+              body: portuguese
+                ? "A conexão caiu várias vezes sem confirmação do servidor. Verifique sua rede e tente de novo — a tentativa ainda pode ser retomada, ou regrave para começar outra."
+                : "The connection dropped several times without a confirmation from the server. Check your network and try again — this attempt can still be resumed, or re-record to start a fresh one.",
+              actions: "retry",
+            });
+            return;
+          }
+          attemptTriesRef.current = { id: attempt, tries: sentSoFar() + 1 };
+          reportEvent("upload_submitted", { attempt_id: attempt, ...(round > 0 ? { resend: round } : {}) });
+          setUploadPhase("uploading");
+          setUpload({ percent: 0, at: Date.now() });
+          let res: XMLHttpRequest;
+          try {
+            res = await sendTake(fd, ticket, percent => {
+              setUpload({ percent, at: Date.now() });
+              setPct(8 + Math.floor(percent / 20));
+              // 100% means the bytes left this device. The receipt is its own
+              // stage below, reached only by the server's answer.
+              setUploadPhase(percent >= 100 ? "confirming" : "uploading");
+            });
+          } catch {
+            if (ticket.cancelled) return;
+            continue; // the next round asks the server before resending
+          }
+          if (ticket.cancelled) return;
+          const body = (res.response ?? {}) as ApiErr & { job?: { id?: string } };
+          readAllowance(res);
+          if (res.status < 200 || res.status >= 300) {
+            await holdBusy(pressedAt);
+            failFrom(res.status, body);
+            return;
+          }
+          created = body?.job?.id ? String(body.job.id) : "";
+          if (!created) throw new Error("no-job");
+        }
+        if (!created) {
+          // The last send's outcome is unknown even now: ask once more, so a
+          // job the server created is never abandoned while a poll can find it.
+          created = await askReceived();
+          if (ticket.cancelled) return;
+        }
+        if (!created) throw new Error("upload_interrupted");
         id = created;
       }
       stepRef.current = "backing";
-      if (!resume) setChipNow(1);
+      if (!resume) {
+        // The server answered with a job for this attempt: the receive
+        // confirmation is in, and the accompaniment stage begins.
+        setChipNow(1);
+        setUploadPhase(null);
+      }
       setJobId(id);
       jobIdRef.current = id;
       // Keep the job (its id and its song length) in the resumable ref: a mix
@@ -1572,6 +1727,7 @@ export default function VoiceToSongTool({
       setPct(100);
       finish(job.result);
     } catch (error) {
+      setUploadPhase(null);
       if (!ticket.cancelled) {
         const reason =
           error instanceof Error && ["timeout", "status_unreachable", "backing-missing", "upload_interrupted"].includes(error.message)
@@ -1751,6 +1907,11 @@ export default function VoiceToSongTool({
     setJobId(null);
     jobIdRef.current = null;
     clearSavedJob(previousJob ?? undefined);
+    // A fresh start is a fresh attempt: an unconfirmed receipt of the old take
+    // is never reused, even if the next recording is identical.
+    attemptIdRef.current = null;
+    attemptStyleRef.current = null;
+    attemptTriesRef.current = null;
     // A fresh start clears any standing paywall with the job it belonged to.
     setPaywall(null);
     // The job is dropped with the result: a fresh start makes a fresh job.
@@ -1851,9 +2012,20 @@ export default function VoiceToSongTool({
 
   const styleLabel = result?.style === "pop" ? strings.stylePop : result?.style === "ballad" ? strings.styleBallad : strings.styleEdm;
 
-  const sending = !preflight && upload.percent < 100;
-  const uploadStage = preflight ?? (sending ? strings.stageUploading : strings.uploadConfirming);
-  const stalled = chipNow === 0 && !preflight && Date.now() - upload.at >= 12_000;
+  // The staged upload states: prepare (the engine preflight), compress, send,
+  // and the server's receive confirmation. 100% is the last byte leaving this
+  // device — the text below stays on "waiting for confirmation" until the
+  // server answers, so a sent upload is never labelled received.
+  const sending = chipNow === 0 && uploadPhase === "uploading";
+  const uploadStage = preflight ?? (uploadPhase === "compressing"
+    ? portuguese ? "Comprimindo o clipe selecionado…" : "Compressing the selected clip…"
+    : uploadPhase === "recovering"
+    ? portuguese ? "Conexão caiu — perguntando ao servidor se o clipe já chegou…" : "Connection dropped — asking the server whether the clip already arrived…"
+    : uploadPhase === "confirming" || (chipNow === 0 && upload.percent >= 100)
+    ? portuguese ? "Clipe enviado. Aguardando a confirmação de recebimento do servidor…" : "Clip sent. Waiting for the server to confirm receipt…"
+    : strings.uploadConfirming);
+  const stalled = chipNow === 0 && !preflight && uploadPhase === "uploading" && Date.now() - upload.at >= 12_000;
+  const receiptStalled = chipNow === 0 && !preflight && uploadPhase === "confirming" && Date.now() - upload.at >= 20_000;
   const chips = [
     chipNow === 0 ? uploadStage : strings.stageUploaded,
     strings.stageBacking,
@@ -2140,13 +2312,17 @@ export default function VoiceToSongTool({
             <span>{primaryLabel}</span>
           </button>
           {phase === "working" && (
-            <div className="stage-line">
+            <div className="stage-line" data-upload-stage={uploadPhase ?? (preflight ? "preparing" : undefined)}>
               {/* One text node per span keeps updates working after browser translation. */}
               <span>{`${stageLine} `}</span>
               <span>{strings.elapsedLine(elapsed)}</span>
               <p>{offlineSince || wait?.reason === "bridge_offline" ? strings.waitOfflineTitle
                 : wait?.reason === "bridge_busy" ? strings.waitBusyTitle
                 : stalled ? strings.uploadSlow
+                : receiptStalled
+                ? portuguese
+                  ? "A conexão está lenta e o servidor ainda não confirmou o recebimento. Sua música mantém a vez — continue esperando ou verifique sua rede."
+                  : "Your connection is slow and the server hasn’t confirmed receipt yet. Your song keeps its place — keep waiting or check your network."
                 : elapsed < 60 ? strings.estimate : strings.longerWait}</p>
             </div>
           )}
