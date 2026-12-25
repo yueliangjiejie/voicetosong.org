@@ -25,6 +25,67 @@
       "id": "step-3",
       "title": "Check the beat count",
       "body": "If the result sounds twice as fast as expected, you may have counted half-time in one track. Count the same drum pulse in both. This calculation assumes a steady tempo and won’t correct a performance that speeds up midway. For an unknown original tempo, use [Tap BPM](/tap-bpm/) to estimate the beat first."
+    },
+    {
+      "id": "common-multipliers",
+      "title": "Common multipliers at a glance",
+      "body": "This BPM calculator table converts the multipliers you reach for most often into a playback speed percentage, so you can set the editor without doing the math each time. Divide the target BPM by the original — turning BPM to percent is just that ratio times 100. For example, 100 BPM at 1.25× = 125 BPM, written as 125%. Check the row, then [open the Speed Changer with that percentage](/change-audio-speed/?rate=125#editor) and hear it on your own track. As a music speed calculator it accepts any rate from 0.5× to 2×, not just these steps.",
+      "table": {
+        "caption": "Common speed multipliers: original BPM → new BPM",
+        "columns": [
+          "Multiplier",
+          "Playback speed percentage",
+          "100 BPM becomes",
+          "Typical use"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "0.5×",
+              "50%",
+              "50 BPM",
+              "Half-time practice at a very slow tempo"
+            ]
+          },
+          {
+            "cells": [
+              "0.75×",
+              "75%",
+              "75 BPM",
+              "Learning a fast passage note by note"
+            ]
+          },
+          {
+            "cells": [
+              "1.25×",
+              "125%",
+              "125 BPM",
+              "A gentle push for edits and warm-up sets"
+            ]
+          },
+          {
+            "cells": [
+              "1.5×",
+              "150%",
+              "150 BPM",
+              "Sped-up social cuts and lectures"
+            ]
+          },
+          {
+            "cells": [
+              "2×",
+              "200%",
+              "200 BPM",
+              "Double-time effect at the editor's maximum"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "fit-to-video",
+      "title": "Fit a track to a video length",
+      "body": "Suppose your song runs 3:42 — that is 222 seconds — and the video edit needs the track inside 100 seconds. Divide 222 by 100: the required playback speed percentage is about 222%. That is faster than the editor's 2× range, so trim an intro or outro first and redivide the shorter runtime. The slow-to-fit direction works the same way: a 45-second intro stretched across a 90-second scene needs 45 ÷ 90 = 0.5×, which you enter as 50%. Leave Keep the pitch on so the tempo moves while the key stays put — that is how you change tempo without changing key. Once the division gives you a percentage, [set it in the Speed Changer](/change-audio-speed/?rate=50#editor), preview against your video timeline and export the MP3 or WAV."
     }
   ]
 }
