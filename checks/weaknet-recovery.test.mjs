@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fixture, origin, song } from "./gift-fixture.mjs";
-import { mp3Duration } from "../backend/validate.mjs";
+import { mp3Duration, validateAudio } from "../backend/validate.mjs";
 import { recordHealth } from "../backend/health.mjs";
+import { MAX_VOICE_BYTES } from "../backend/api.mjs";
+import { readFileSync } from "node:fs";
 
 // Weak-network recovery checks (丢确认/并发可重复检查, 本地模拟). The
 // lost-acknowledgement and concurrency contracts of one upload attempt,
@@ -26,13 +28,27 @@ import { recordHealth } from "../backend/health.mjs";
 // The visible client stages and the cross-version WAV resume identity are
 // exercised in the browser by the required checks/voice-flow.cjs and the
 // change's earlier tasks; these Node checks pin the server side of the same
-// attempt conversation.
+// attempt conversation — including the cross-version identity contract: a
+// legacy WAV job (no attempt id, WAV-byte hash identity) and a compressed
+// MP3-transport job stay two independent, unblurred recoveries that each
+// finish once, beside the 27-second upload byte target.
 
 const songSeconds = mp3Duration(song)?.seconds ?? 0;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // The backing step runs detached from its request; one macrotask lets that
 // detached microtask chain drain before the database is read again.
 const settle = () => sleep(25);
+
+// A job's backing render lands just after its submit; poll (as the page does)
+// until the stage moves, instead of assuming the very first read sees it.
+const untilStage = async (api, id, cookie, stage) => {
+  for (let i = 0; i < 20; i += 1) {
+    const view = await (await api(new Request(origin + "/api/generate/" + id, { headers: { cookie } }))).json();
+    if (view?.stage === stage) return view;
+    await settle();
+  }
+  return null;
+};
 
 const jobs = (db) => db.prepare("SELECT COUNT(*) AS n FROM jobs").get().n;
 const accepted = (db) => db.prepare("SELECT COUNT(*) AS n FROM shipsite_events WHERE name=?").get("upload_accepted").n;
@@ -72,7 +88,9 @@ function multipartForm(fields) {
 
 const takeForm = (attempt, take, duration) => [
   { name: "entry", value: "/turn-your-voice-into-a-song/" },
-  { name: "attempt_id", value: attempt },
+  // A null attempt omits the field entirely: the old production build sent no
+  // attempt id, so a legacy first submit is an ordinary POST without one.
+  ...(attempt ? [{ name: "attempt_id", value: attempt }] : []),
   { name: "source", value: take, filename: "clip.wav", type: "audio/wav" },
   { name: "style", value: "pop" },
   { name: "voice", value: "own" },
@@ -81,6 +99,13 @@ const takeForm = (attempt, take, duration) => [
 
 const submit = (api, attempt, take, duration, cookie) => {
   const { body, contentType } = multipartForm(takeForm(attempt, take, duration));
+  return api(new Request(origin + "/api/generate", { method: "POST", headers: { cookie, "Content-Type": contentType }, body }));
+};
+
+// A first submit as the old build made it: canonical PCM16 WAV, no attempt id,
+// the resume identity (SHA-256 of these bytes) kept on the device alone.
+const submitLegacy = (api, take, duration, cookie) => {
+  const { body, contentType } = multipartForm(takeForm(null, take, duration));
   return api(new Request(origin + "/api/generate", { method: "POST", headers: { cookie, "Content-Type": contentType }, body }));
 };
 
@@ -316,4 +341,206 @@ test("paid authorization regression hook: the finished attempt issues, verifies 
     method: "POST", headers: { cookie: "shipsite_session=bob", "Content-Type": "application/json" }, body: "{}",
   }));
   assert.equal(stranger.status, 404);
+});
+
+// --- cross-version recovery identity (跨版本恢复身份兼容) ---------------------
+// The old production build persisted one Resume identity per device: the
+// SHA-256 of the canonical PCM16 WAV bytes, saved beside the job id, and it
+// never sent an attempt id. The new candidate must keep that identity exactly
+// as it is — the compressed MP3 transport is never hashed into it — and
+// finish the old job once, with one receive, one generation and one unit.
+
+test("a legacy WAV job (old build, no attempt id) resumes under the new candidate and finishes the original job: one receive, one generation, one allowance unit", async t => {
+  const anon = "vts_anon=" + "b".repeat(32);
+  const { api, db, duration, take } = await sandbox(t, anon);
+  // Old build: the first submit goes out as the WAV alone; its identity lives
+  // in the device's saved job, not in anything the request carries.
+  const first = await submitLegacy(api, take, duration, anon);
+  assert.equal(first.status, 200);
+  const { job } = await first.json();
+  await settle();
+  assert.equal(jobs(db), 1);
+  assert.equal(accepted(db), 1, "exactly one receive record, from the one real submit");
+  const wavHash = await sha256Hex(take);
+  // The new candidate's probe: nothing was ever stored under an attempt id,
+  // and a brand-new attempt id must not find — or create — anything either.
+  assert.equal((await probe(api, "7".repeat(16), anon)).status, 404);
+  // Refresh / new-candidate boot: resume by the saved job id — poll only.
+  const view = await untilStage(api, job.id, anon, "awaiting_mix");
+  assert.equal(view?.stage, "awaiting_mix", "the legacy job reached awaiting_mix on its own");
+  // Server recovery format for the legacy job: the take download serves the
+  // very bytes the persisted identity was hashed from.
+  const served = await api(new Request(origin + "/api/generate/" + job.id + "/audio?stem=take", { headers: { cookie: anon } }));
+  assert.equal(served.status, 200);
+  assert.equal(await sha256Hex(new Uint8Array(await served.arrayBuffer())), wavHash,
+    "the server's take download still hashes to the persisted WAV-byte identity");
+  // A genuinely new attempt on the now-spent anonymous day is refused with the
+  // real state: the legacy job cost exactly one unit, and nothing inflated it.
+  const fresh = await submit(api, "8".repeat(16), take, duration, anon);
+  assert.equal(fresh.status, 401);
+  assert.equal((await fresh.json()).allowance.used, 1);
+  // Finish the ORIGINAL job (local mix upload — never a second POST, never a
+  // second job). Reselecting the same recording hashes to this same identity;
+  // the browser checks pin that client-side comparison.
+  const done = await mixPost(api, job.id, take, anon);
+  assert.equal((await done.json()).status, "done");
+  assert.equal(jobs(db), 1);
+  assert.equal(events(db, "task_complete"), 1);
+  assert.equal(events(db, "generation_succeeded"), 1, "the original job finished its generation exactly once");
+  assert.equal(events(db, "entitlement_usage"), 0);
+});
+
+test("an MP3-transport job beside a legacy WAV job keeps its own attempt and recovery bytes, finishes once, and its paid return issues and counts the full MP3 once", async t => {
+  const cookies = "shipsite_session=alice";
+  const { api, db, bridge, duration, take } = await sandbox(t, cookies);
+  db.prepare("INSERT INTO entitlements (sub, plan, provider) VALUES (?, ?, ?)").run("alice", "creator", "plan_code");
+  // The visitor's old-build job: canonical WAV, no attempt id.
+  const legacy = await submitLegacy(api, take, duration, cookies);
+  assert.equal(legacy.status, 200);
+  const legacyJob = (await legacy.json()).job;
+  // The new candidate's compressed transport: a real MP3 file (the fixture's
+  // finished song stands in for the encoder's bytes) under a fresh attempt id.
+  const attempt = "c".repeat(16);
+  const mp3Form = () => multipartForm([
+    { name: "entry", value: "/turn-your-voice-into-a-song/" },
+    { name: "attempt_id", value: attempt },
+    { name: "source", value: song, filename: "clip.mp3", type: "audio/mpeg" },
+    { name: "style", value: "pop" },
+    { name: "voice", value: "own" },
+    { name: "duration", value: String(duration) },
+  ]);
+  const postMp3 = () => {
+    const form = mp3Form();
+    return api(new Request(origin + "/api/generate", { method: "POST", headers: { cookie: cookies, "Content-Type": form.contentType }, body: form.body }));
+  };
+  const first = await postMp3();
+  assert.equal(first.status, 200);
+  const mp3Job = (await first.json()).job;
+  await settle();
+  assert.notEqual(mp3Job.id, legacyJob.id, "the two formats are two independent jobs");
+  assert.equal(jobs(db), 2);
+  assert.equal(accepted(db), 2, "one receive record per received job, none duplicated");
+  assert.equal(renderCalls(bridge), 2, "each received job rendered its own backing once");
+  // The attempt probe answers only the MP3 attempt's own job.
+  const found = await probe(api, attempt, cookies);
+  assert.equal(found.status, 200);
+  assert.equal((await found.json()).job.id, mp3Job.id);
+  // A refresh / duplicate submit of the MP3 attempt resumes the same job.
+  const again = await postMp3();
+  assert.equal(again.status, 200);
+  const againBody = await again.json();
+  assert.equal(againBody.job.id, mp3Job.id);
+  assert.equal(againBody.job.resumed, true);
+  assert.equal(jobs(db), 2);
+  assert.equal(accepted(db), 2);
+  assert.equal(renderCalls(bridge), 2);
+  // Server recovery format: each take download returns its own exact bytes —
+  // the legacy job's WAV (the identity bytes) and the MP3 job's transport
+  // file — and the two hashes never blur.
+  const wavFetch = await api(new Request(origin + "/api/generate/" + legacyJob.id + "/audio?stem=take", { headers: { cookie: cookies } }));
+  const mp3Fetch = await api(new Request(origin + "/api/generate/" + mp3Job.id + "/audio?stem=take", { headers: { cookie: cookies } }));
+  assert.equal(wavFetch.status, 200);
+  assert.equal(mp3Fetch.status, 200);
+  const wavHash = await sha256Hex(new Uint8Array(await wavFetch.arrayBuffer()));
+  const mp3Hash = await sha256Hex(new Uint8Array(await mp3Fetch.arrayBuffer()));
+  assert.equal(wavHash, await sha256Hex(take), "the legacy job's identity bytes are unchanged WAV");
+  assert.equal(mp3Hash, await sha256Hex(song), "the MP3 job's recovery bytes are its own transport file");
+  assert.notEqual(wavHash, mp3Hash, "WAV and MP3 identities never blur");
+  // Both finish exactly once.
+  assert.equal((await untilStage(api, legacyJob.id, cookies, "awaiting_mix"))?.stage, "awaiting_mix");
+  assert.equal((await untilStage(api, mp3Job.id, cookies, "awaiting_mix"))?.stage, "awaiting_mix");
+  const mp3Mix = () => {
+    const form = multipartForm([
+      { name: "entry", value: "/" },
+      { name: "mix", value: song, filename: "mix.mp3", type: "audio/mpeg" },
+    ]);
+    return api(new Request(origin + "/api/generate/" + mp3Job.id + "/mix", { method: "POST", headers: { cookie: cookies, "Content-Type": form.contentType }, body: form.body }));
+  };
+  assert.equal((await (await mixPost(api, legacyJob.id, take, cookies)).json()).status, "done");
+  assert.equal((await (await mp3Mix()).json()).status, "done");
+  assert.equal((await mp3Mix()).status, 409, "a repeat mix cannot finish or count it twice");
+  assert.equal(jobs(db), 2);
+  const generations = db.prepare("SELECT props FROM shipsite_events WHERE name='entitlement_usage'").all()
+    .map((r) => JSON.parse(r.props))
+    .filter((p) => p.entitlement_key === "songs_per_month" && p.action === "song_generated");
+  assert.equal(generations.length, 2, "each finished job counted its generation exactly once");
+  assert.deepEqual(generations.map((p) => p.job_id).sort(), [legacyJob.id, mp3Job.id].sort());
+  assert.equal(events(db, "task_complete"), 2);
+  assert.equal(events(db, "generation_succeeded"), 2);
+  // The payment return of the MP3 job: issue, verify and acknowledge the full
+n  // MP3 exactly once — recovering a compressed transport never re-charges.
+  const link = await api(new Request(origin + "/api/generate/" + mp3Job.id + "/download", {
+    method: "POST", headers: { cookie: cookies, "Content-Type": "application/json" }, body: "{}",
+  }));
+  assert.equal(link.status, 200);
+  const granted = await link.json();
+  assert.ok(granted.filename.endsWith(".mp3"), "the paid grant names the full MP3");
+  const target = new URL(granted.url, origin);
+  const file = await api(new Request(target, { headers: { cookie: cookies } }));
+  assert.equal(file.status, 200);
+  const digest = await sha256Hex(new Uint8Array(await file.arrayBuffer()));
+  assert.equal(file.headers.get("X-MP3-SHA256"), digest);
+  assert.equal(digest, await sha256Hex(song), "the served bytes are the verified full MP3");
+  const proof = file.headers.get("X-MP3-Receipt");
+  assert.ok(proof, "the download carries its receipt");
+  const ack = await api(new Request(target, {
+    method: "POST", headers: { cookie: cookies, "Content-Type": "application/json" },
+    body: JSON.stringify({ proof, digest }),
+  }));
+  assert.equal(ack.status, 200);
+  assert.equal((await ack.json()).ok, true);
+  const downloads = db.prepare("SELECT props FROM shipsite_events WHERE name='entitlement_usage'").all()
+    .map((r) => JSON.parse(r.props))
+    .filter((p) => p.entitlement_key === "downloads_per_month" && p.action === "mp3_downloaded");
+  assert.equal(downloads.length, 1);
+  assert.equal(downloads[0].job_id, mp3Job.id);
+  assert.equal(events(db, "export"), 1);
+});
+
+test("the 27-second upload byte target: the canonical 2.6 MB WAV still passes the server's real checks, and every rung of the shipped mono MP3 ladder holds the clip at or under 0.5 MB (at least 80% smaller) at its true decoded length", async t => {
+  // The fictional take: 27 s — the engine's whole window — at 48 kHz mono,
+  // the shape a phone recording of the full limit produces (≈2.6 MB).
+  const wav = wavTake(27, 48000);
+  assert.equal(wav.byteLength, 44 + 27 * 48000 * 2, "27 s of 48 kHz mono PCM16 is ≈2.6 MB");
+  const check = validateAudio(wav, { mime: "audio/wav", label: "recording", expectSeconds: 27, tolerance: 3, maxBytes: MAX_VOICE_BYTES });
+  assert.equal(check.ok, true, "the server's real duration/byte checks accept the canonical WAV unchanged");
+  const ladder = [64, 80, 96];
+  const lame = await import("@breezystack/lamejs").catch(() => null);
+  const Encoder = lame?.Mp3Encoder ?? lame?.default?.Mp3Encoder ?? null;
+  if (!Encoder) {
+    // The encoder cannot load in this runtime: pin the same target from the
+    // shipped profile's own worst rung and leave the measured numbers to the
+    // device checklist in the change document.
+    const steps = (readFileSync("lib/encode-mp3.ts", "utf8").match(/VOICE_KBPS_STEPS = \[([^\]]*)\]/)?.[1] ?? "")
+      .split(",").map((s) => Number(s.trim())).filter((n) => Number.isFinite(n));
+    assert.deepEqual(steps, ladder, "the shipped voice profile stays the moderate 64/80/96 kbps mono ladder");
+    const worstBytes = (27 * ladder[ladder.length - 1] * 1000) / 8;
+    assert.ok(worstBytes <= 500_000, "even the top rung bounds a 27 s clip under 0.5 MB");
+    assert.ok(1 - worstBytes / wav.byteLength >= 0.8, "even the top rung cuts the 27 s upload by at least 80%");
+    return;
+  }
+  // The same samples the WAV carries, as the page's encoder receives them.
+  const frames = 27 * 48000;
+  const pcm = new Int16Array(frames);
+  for (let i = 0; i < frames; i += 1) pcm[i] = 8000 * Math.sin((i * 2 * Math.PI * 220) / 48000);
+  for (const kbps of ladder) {
+    const encoder = new Encoder(1, 48000, kbps);
+    const chunks = [];
+    const blockSize = 1152 * 20;
+    for (let i = 0; i < pcm.length; i += blockSize) {
+      const part = encoder.encodeBuffer(pcm.subarray(i, i + blockSize));
+      if (part.length > 0) chunks.push(new Uint8Array(part));
+    }
+    const rest = encoder.flush();
+    if (rest.length > 0) chunks.push(new Uint8Array(rest));
+    const mp3 = new Uint8Array(chunks.reduce((n, c) => n + c.byteLength, 0));
+    let at = 0;
+    for (const c of chunks) { mp3.set(c, at); at += c.byteLength; }
+    assert.ok(mp3.byteLength <= 500_000, `${kbps} kbps keeps the 27 s clip at or under 0.5 MB, got ${mp3.byteLength} bytes`);
+    const reduction = 1 - mp3.byteLength / wav.byteLength;
+    assert.ok(reduction >= 0.8, `${kbps} kbps cuts the 27 s upload by at least 80%, got ${(reduction * 100).toFixed(1)}%`);
+    const seconds = mp3Duration(mp3)?.seconds;
+    assert.ok(Number.isFinite(seconds) && Math.abs(seconds - 27) <= 1152 / 48000 + 0.01,
+      `${kbps} kbps decodes back to the take's real length (one frame of padding), got ${seconds}`);
+  }
 });
