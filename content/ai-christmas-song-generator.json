@@ -1,0 +1,96 @@
+{
+  "title": "AI Christmas Song Generator – Turn Your Words into a Christmas Song",
+  "description": "Record one line you want to say or sing, pick a style, and the AI Christmas song generator turns it into a full personalized Christmas song you can send as a gift this holiday season.",
+  "h1": "AI Christmas Song Generator",
+  "heroText": "Record one line — spoken or sung — choose a style, and hear a full Christmas song built around your words.",
+  "ctas": [
+    {
+      "label": "Record your line",
+      "href": "#take",
+      "primary": true
+    },
+    {
+      "label": "Send it as a music gift",
+      "href": "/music-gift/"
+    }
+  ],
+  "sections": [
+    {
+      "id": "how-it-works",
+      "title": "Three steps from your words to a finished Christmas song",
+      "body": "The tool above does the whole job in three moves. First, record the line you want the song to carry — say it or sing it, whichever feels more natural. Second, pick the style that fits the person you are sending it to. Third, press make the song and the AI Christmas song generator turns your recording into a complete track with verses, a chorus and holiday instrumentation, ready to play and share."
+    },
+    {
+      "id": "style-presets",
+      "title": "Pick a style preset that fits the person",
+      "body": "Each preset shapes the arrangement and the way your line sits in the chorus. Try one, listen, and switch — regenerating with a different style costs nothing but a minute.",
+      "items": [
+        {
+          "title": "Ballad — for a quiet, heartfelt message",
+          "body": "Soft piano and a slow build. The right preset for a message to a parent or a partner that you want to land gently."
+        },
+        {
+          "title": "Pop — for an upbeat family chorus",
+          "body": "Bright, singable and easy to play in the car on the way to dinner. Good when the whole household will hear it."
+        },
+        {
+          "title": "Carol — for a classic holiday feel",
+          "body": "Bell-like textures and a melody that nods to traditional Christmas carols, so the song feels at home between the familiar ones."
+        },
+        {
+          "title": "EDM — for friends who will dance to it",
+          "body": "A driving beat that turns an inside joke into the highlight of the holiday playlist."
+        }
+      ]
+    },
+    {
+      "id": "what-to-record",
+      "title": "What to say or sing into the microphone",
+      "body": "One sentence is enough for the generator to build a song around. Name the person and one specific thing: \u201cMerry Christmas, Dad — thanks for driving me to every practice this year.\u201d Keep it short enough to say in one breath, and put the words you most want them to hear at the end of the line, because that is where the chorus carries them. If you would rather write full lyrics first, the [personalized music gift](/music-gift/) flow lets you edit every line before the song is generated."
+    },
+    {
+      "id": "keep-your-own-voice",
+      "title": "Prefer to keep your own recording?",
+      "body": "The generator sings your song for you, but your original voice stays yours. If you have a voice memo you want to set to music without it being turned into a sung performance, [turn a voice memo into a song](/turn-your-voice-into-a-song/) instead — it trims your recording and adds backing music while keeping your words, pitch and timing exactly as recorded."
+    },
+    {
+      "id": "send-it-as-a-gift",
+      "title": "Send the song the moment it is ready",
+      "body": "Every song you generate plays straight from a shareable link, so the person you made it for can open it on their phone on Christmas morning. Free listening and sharing need no account; downloads are available on paid plans. To add photos, printable lyric cards and a private gift page around the same song, continue in [the music gift builder](/music-gift/) — it picks up where the generator stops."
+    },
+    {
+      "id": "faq",
+      "title": "AI Christmas song generator questions",
+      "body": ""
+    }
+  ],
+  "faq": [
+    {
+      "question": "Do I need to sing well for the song to sound good?",
+      "answer": "No. The generator uses your words and timing and performs the melody itself, so a clearly spoken line works as well as a sung one. Say the sentence the way you would say it to the person."
+    },
+    {
+      "question": "How long does it take to generate a full song?",
+      "answer": "Usually a couple of minutes from recording to a finished track. You can regenerate with a different style preset as many times as you like and keep the take you prefer."
+    },
+    {
+      "question": "Can I make a Christmas song for someone in another language?",
+      "answer": "Record the line in the language you want the song to carry. For longer lyrics, photo pages and a printable card around the finished song, use the [personalized music gift](/music-gift/) flow, which supports both English and Mandarin singing."
+    },
+    {
+      "question": "What happens to my recording?",
+      "answer": "Only the clip you record is sent for processing, and you control the result: share it, download it on a paid plan, or delete it. See [how recordings are stored](/privacy/) for the details."
+    },
+    {
+      "question": "Is there a limit on free songs?",
+      "answer": "You can listen to and share your first song of the day free without an account, and more generations are available when you sign in. The same limits apply across every tool on [voicetosong.org](/)."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": "AI Christmas Song Generator – Turn Your Words into a Christmas Song",
+    "description": "Record one line you want to say or sing, pick a style, and the AI Christmas song generator turns it into a full personalized Christmas song you can send as a gift this holiday season.",
+    "url": "https://voicetosong.org/ai-christmas-song-generator/"
+  }
+}
