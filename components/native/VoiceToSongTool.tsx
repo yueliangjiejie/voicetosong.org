@@ -1,5 +1,5 @@
 "use client";
-import { encodeMp3 } from "@/lib/encode-mp3";
+import { encodeMp3, encodeVoiceMp3, isSilent } from "@/lib/encode-mp3";
 import { melody, type Lead } from "@/lib/audio/melody";
 import { takeLogin, watchSignIn } from "@/components/AccountArea";
 import { AppHook } from "@/components/native/AppHook";
@@ -40,6 +40,11 @@ async function timedMixStep<T>(work: Promise<T>): Promise<T> {
   }
 }
 
+// Takes whose normalized PCM WAV exceeds this leave as a real MP3 of the same
+// selected clip (mono, smallest of 64/80/96 kbps that validates). Below it the
+// WAV is already a small, proven payload — the exact bytes the existing
+// checks and the cross-version resume identity rely on — and is sent as-is.
+const VOICE_COMPRESS_BYTES = 2 * 1024 * 1024;
 type Ticket = { cancelled: boolean; upload?: XMLHttpRequest };
 
 // The upload itself can outlast the mix on a slow connection. Measure the
@@ -443,6 +448,9 @@ export default function VoiceToSongTool({
   const [jobId, setJobId] = useState<string | null>(null);
   const [chipNow, setChipNow] = useState(-1);
   const [preflight, setPreflight] = useState<string | null>(null);
+  // Why a take left as original audio instead of a compressed clip (encode
+  // failure or silence): one plain notice beside the take until it changes.
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
   const [upload, setUpload] = useState({ percent: 0, at: 0 });
   const [playError, setPlayError] = useState<"voice" | "song" | null>(null);
   const [pct, setPct] = useState(0);
@@ -662,6 +670,7 @@ export default function VoiceToSongTool({
         if (voiceUrlRef.current) URL.revokeObjectURL(voiceUrlRef.current);
         voiceUrlRef.current = url;
         sourceRef.current = source;
+        setVoiceNote(null);
         attemptIdRef.current = null;
         setJobId(null);
         setMsg(null);
@@ -1470,11 +1479,52 @@ export default function VoiceToSongTool({
         // this run with the last one's failure.
         stepRef.current = "upload";
         jobErrorCode.current = null;
+        // This device keeps the PCM16 WAV whose hash is the resume identity.
+        // What leaves is the same selected clip: as a real MP3 when the WAV is
+        // big enough for a weak network to matter, as today's WAV otherwise.
+        // A failed or silent compression keeps the WAV and says so.
+        let source: Blob = voice.file;
+        let sourceName = "clip.wav";
+        if (voice.file.size > VOICE_COMPRESS_BYTES) {
+          reportEvent("upload_encode_start", { attempt_id: attemptId(), wav_bytes: voice.file.size });
+          try {
+            const decodeCtx = new OfflineAudioContext(1, 1, 44100);
+            const decoded = await decodeCtx
+              .decodeAudioData(await voice.file.arrayBuffer())
+              .finally(() => { void decodeCtx.close(); });
+            if (ticket.cancelled) return;
+            if (isSilent(decoded)) {
+              setVoiceNote(portuguese
+                ? "Este clipe está em silêncio. O áudio original está sendo enviado."
+                : "This clip is silent. Your original recording is being sent instead.");
+              reportEvent("upload_encode_fail", { attempt_id: attemptId(), reason: "silent" });
+            } else {
+              const mp3 = await encodeVoiceMp3(decoded);
+              if (ticket.cancelled) return;
+              source = new File([mp3.blob], "clip.mp3", { type: "audio/mpeg" });
+              sourceName = "clip.mp3";
+              reportEvent("upload_encode_done", {
+                attempt_id: attemptId(),
+                kbps: mp3.kbps,
+                wav_bytes: voice.file.size,
+                mp3_bytes: mp3.blob.size,
+                seconds: Math.round(voice.seconds * 10) / 10,
+                decoded_seconds: Math.round(mp3.decodedSeconds * 1000) / 1000,
+              });
+            }
+          } catch {
+            if (ticket.cancelled) return;
+            setVoiceNote(portuguese
+              ? "Não foi possível comprimir este áudio. O original está sendo enviado."
+              : "Couldn’t compress this recording. Your original audio is being sent instead.");
+            reportEvent("upload_encode_fail", { attempt_id: attemptId(), reason: "encode_failed" });
+          }
+        }
         const fd = new FormData();
         fd.append("entry", location.pathname);
         fd.append("attempt_id", attemptId());
         if (navigator.webdriver) fd.append("probe", "1");
-        fd.append("source", voice.file, "clip.wav");
+        fd.append("source", source, sourceName);
         fd.append("style", style);
         fd.append("voice", voiceChoice);
         fd.append("duration", String(songSeconds));
@@ -1717,6 +1767,7 @@ export default function VoiceToSongTool({
       voiceUrlRef.current = null;
     }
     setVoice(null);
+    setVoiceNote(null);
     if (fileRef.current) fileRef.current.value = "";
     requestAnimationFrame(() => {
       const card = fileRef.current?.closest(".tool-card");
@@ -2107,6 +2158,7 @@ export default function VoiceToSongTool({
             {lead ? "Making a song sends the processed lead to our server." : "Making a song sends only your selected clip to our server."}
             {" "}<a href="/privacy/#keeping-and-deleting" target="_blank" rel="noopener">Storage &amp; deletion ↗</a>
           </p>}
+          {voiceNote && <p className="tool-note" role="status" data-voice-note>{voiceNote}</p>}
         </div>
         <p className="tool-limit" data-tool-limit="upload" hidden={!!longTake}>
           {voice
