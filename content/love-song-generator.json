@@ -1,0 +1,135 @@
+{
+  "title": "Love Song Generator – Write a Unique Song for Your Love, Sung in Your Voice",
+  "description": "Use the love song generator to write a one-of-a-kind love song for your partner: add your names, your story and what you want to say, then hear it sung in your own voice.",
+  "h1": "Love song generator: a song for the person you love, in your own voice",
+  "heroText": "Write your names, the story of how you met and what you have been wanting to say. The love song generator drafts verse and chorus lyrics you can edit line by line, then sings them in your own voice or with an AI singer.",
+  "ctas": [
+    {
+      "label": "Write your love song",
+      "href": "#love-song",
+      "primary": true
+    },
+    {
+      "label": "Turn your voice into a song",
+      "href": "/turn-your-voice-into-a-song/"
+    }
+  ],
+  "sections": [
+    {
+      "id": "why-a-love-song",
+      "title": "Why a love song beats a card",
+      "body": "Anyone can buy a card. A love song carries your names, your inside jokes and the one small moment only the two of you share — and it plays out loud. This page walks you from one true memory to finished, editable lyrics, then to a recording you can send tonight.\n\nIf you already have a recording and just want music behind it, [turn your voice into a song](/turn-your-voice-into-a-song/) instead. If the song is for a birthday or a holiday gift with photos, the [personalized music gift](/music-gift/) flow adds photo pages and a printable card."
+    },
+    {
+      "id": "three-steps",
+      "title": "Three steps from your story to a finished love song",
+      "body": "The same three steps work whether you are three months in or thirty years married. Tool guide: follow the flow on this page — your names and story become editable lyrics, you choose how the song is sung, then you listen and share it.",
+      "steps": [
+        {
+          "title": "Fill in the names and the story",
+          "body": "Who the song is for, who it is from, and one true moment written the way you would tell it out loud: the rainy bus stop, the burnt first dinner, the dog who chose them. Two or three sentences is enough."
+        },
+        {
+          "title": "Edit the lyrics line by line",
+          "body": "The generator drafts a verse and a chorus around your story. Every line stays editable, so you can swap in the nickname you actually use and keep the line you want them to remember."
+        },
+        {
+          "title": "Hear it sung in your own voice",
+          "body": "Record or upload a short take of the chorus and the song is sung in your voice over a Pop or Ballad backing — or let the AI singer perform it. Listening and sharing are free."
+        }
+      ]
+    },
+    {
+      "id": "example-love-song",
+      "title": "A real example: full lyrics from one true story",
+      "body": "Here is what one short story — “we met at a bus stop in the rain, and you gave me your scarf but kept the wet end yourself” — becomes as a complete love song. Read it as a finished draft; on this page you could keep every line or rewrite any of them before anything is sung.\n\n**Verse 1**\n\nThe bus was late, the sky came down,\n\nyou stood there shivering in a coat too thin,\n\nyou wrapped your scarf around my neck\n\nand kept the wet end against your skin.\n\n**Chorus**\n\nSo here it is, my love, in one plain song:\n\nyou give the warm side, always, all along.\n\nWhatever weather finds us on the way,\n\nI want to be the scarf you keep today.\n\n**Verse 2**\n\nNow the bus stops we share have grown,\n\nand I have learned the way you fold your sleeve,\n\nbut every time the rain rolls in\n\nI still feel that wool, and I still believe.\n\nEverything in those lines came from the single sentence above — no names or private details were needed for it to feel personal. Bring your own sentence to the tool and your song will be just as specific, and just as yours."
+    },
+    {
+      "id": "what-to-write",
+      "title": "What to put in each box",
+      "body": "The generator only sings what you give it, so a few habits make the draft land:",
+      "items": [
+        {
+          "title": "Their name or the nickname you use",
+          "body": "The name that gets placed in the chorus should be the one they answer to — a pet name lands warmer than a full formal name."
+        },
+        {
+          "title": "One small true moment",
+          "body": "“You always save me the last bite” sings better than a list of everything you have done together. Choose one image and let it carry the song."
+        },
+        {
+          "title": "What you have been wanting to say",
+          "body": "If there is a sentence you have been saving, put it in the message box. The last line of your draft is where it belongs."
+        },
+        {
+          "title": "Leave out private details",
+          "body": "First names, nicknames and shared places are enough. Skip addresses, surnames and anything you would not post publicly."
+        }
+      ]
+    },
+    {
+      "id": "your-voice-or-ai",
+      "title": "Sung in your voice, or the AI singer",
+      "body": "A love song hits hardest when it is your own voice — even an imperfect take, because the person who loves you recognizes it in two seconds. Record or upload a short take in the tool and the backing builds around your timing and pitch. If you would rather not sing, the AI singer performs your lyrics in English or Mandarin over a Pop or Ballad backing.\n\nWant to hear any recording — a hum, a voice memo, a spoken line — turned into a full song? That is the same engine behind [turn your voice into a song](/turn-your-voice-into-a-song/)."
+    },
+    {
+      "id": "faq",
+      "title": "Love song questions",
+      "body": "Short answers to what people ask before writing one:",
+      "items": [
+        {
+          "title": "Do I need to be able to sing?",
+          "body": "No. The AI singer can perform your lyrics, or you can record a take and your own timing and pitch stay as the lead. Either way the words stay yours."
+        },
+        {
+          "title": "Can I rewrite the lyrics after they are drafted?",
+          "body": "Yes. Every line stays editable before anything is generated, and you can regenerate another draft from the same story at any time."
+        },
+        {
+          "title": "How long does the song take?",
+          "body": "A typical verse-and-chorus love song runs under a minute and takes a few minutes to make. You can listen free before you share it."
+        },
+        {
+          "title": "Can I send it as a gift?",
+          "body": "Yes — copy a free listening link from the tool, or use the [personalized music gift](/music-gift/) flow to add photos and a printable card."
+        },
+        {
+          "title": "What can I do with the finished song?",
+          "body": "Listening and sharing are free on every plan; MP3 downloads come with the paid plans. Only use a voice you have the right to record — see [what you may do with a song](/usage-rights/)."
+        }
+      ]
+    },
+    {
+      "id": "start-your-love-song",
+      "title": "Start your love song now",
+      "body": "Everything above runs through the love song generator on this page. Tool guide: enter your names and your story, review and edit the lyrics it drafts, record your voice or choose the AI singer, then listen and share the finished song.\n\nStart from the [Voicetosong home page](/) if you want to try a quick recording first, or come straight back here whenever the moment calls for a song — an anniversary, an apology, or an ordinary Tuesday. Every draft keeps your words editable, and the first song each day is free."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How does the love song generator work?",
+      "answer": "You fill in your names, a short true story and what you want to say. The generator drafts verse and chorus lyrics around them, you edit any line, and the song is sung in your own voice or by the AI singer with a Pop or Ballad backing."
+    },
+    {
+      "question": "Is it free to make a love song?",
+      "answer": "You can make one free song a day without signing in, and listening and sharing are free. Paid plans add more songs and MP3 downloads."
+    },
+    {
+      "question": "Will the song keep my real voice?",
+      "answer": "Yes. Your recording stays as the lead — the backing is arranged around it, not instead of it. If you choose the AI singer, it performs the lyrics you wrote."
+    },
+    {
+      "question": "Can I make a love song for someone else to sing?",
+      "body_placeholder": null,
+      "answer": "Write the lyrics with your story, then share the song link so they can listen — or make it with the [personalized music gift](/music-gift/) flow, which adds photos and a printable card to the same song."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Love Song Generator",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web browser",
+    "url": "https://voicetosong.org/love-song-generator/"
+  }
+}
