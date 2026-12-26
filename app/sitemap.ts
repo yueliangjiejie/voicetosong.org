@@ -20,9 +20,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: normalizeRoutePath(route.path) === "/" ? "weekly" as const : "monthly" as const,
       priority: normalizeRoutePath(route.path) === "/" ? 0.8 : 0.6,
     })));
-  const tools = ["/music-gift/", "/birthday-song-for-mom/", "/personalized-birthday-song/", "/audio-joiner/", "/demos/"].map(path => ({
+  const tools = ["/music-gift/", "/birthday-song-for-mom/", "/personalized-birthday-song/", "/love-song-generator/", "/audio-joiner/", "/demos/"].map(path => ({
     url: absoluteSiteUrl(path),
-    ...(path !== "/demos/" ? { lastModified: "2026-12-17" } : {}),
+    ...(path !== "/demos/" ? { lastModified: path === "/love-song-generator/" ? "2026-12-26" : "2026-12-17" } : {}),
   }))
     .filter(tool => !primary.some(route => route.url === tool.url));
   return [...primary, ...tools, ...locales];
